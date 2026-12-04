@@ -2,7 +2,7 @@
 
 **Требования:** R26, R26.1, R26.2, R27, R31i, A01
 **Blocked by:** 03, 04
-**Зона:** `src/domain/feedback/` · `src/ui/feedback/` · `src/app/profile/suggestions/` · `src/app/a/suggestions/` · `src/domain/reports/defs/suggestions.ts` · `messages/*/feedback.json`
+**Зона:** `src/domain/feedback/` · `src/ui/feedback/` · `src/app/profile/suggestions/` · `src/app/a/suggestions/` · `src/domain/reports/defs/suggestions.ts` · `messages/*/feedback.json` · по передаче 06-1 одобрено: `src/ui/kit/PinPad.tsx` (только необязательный проп `prompt`), `src/domain/alerts/notifications.ts` (только ссылки `hrefFor` для `suggestion_new` / `suggestion_status`), `src/app/profile/page.tsx` (только ссылка «Мои предложения»)
 **Волна:** 4
 **Status:** ready
 

@@ -33,6 +33,8 @@ function hrefFor(ctx: Ctx, kind: string, payload: Record<string, unknown>): stri
     if (ctx.actor.role === 'admin') return `/a/alerts#${payload.alertId}`;
     if (kind === 'explanation_requested') return ctx.actor.role === 'purchaser' ? '/p' : '/l';
   }
+  if (kind === 'suggestion_new') return '/a/suggestions';
+  if (kind === 'suggestion_status') return '/profile/suggestions';
   return null;
 }
 

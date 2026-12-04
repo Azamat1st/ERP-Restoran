@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/azamat/.claude/skills/autopilot",
   "startedAt": "2026-12-04T21:00:42+05:00",
-  "updatedAt": "2026-12-05T01:19:29+05:00",
+  "updatedAt": "2026-12-05T01:56:40+05:00",
   "finishedAt": null,
   "stages": [
     {
@@ -49,7 +49,7 @@ window.STATE =
       "id": "build",
       "status": "active",
       "startedAt": "2026-12-04T23:08:44+05:00",
-      "note": "4 из 11 тасков готовы"
+      "note": "5 из 11 тасков готовы"
     },
     {
       "id": "review",
@@ -61,9 +61,9 @@ window.STATE =
     }
   ],
   "requirements": {
-    "total": 47,
-    "done": 6,
-    "inTicket": 33,
+    "total": 49,
+    "done": 10,
+    "inTicket": 31,
     "inSpec": 0,
     "placeholder": 0,
     "deferred": 8,
@@ -330,12 +330,13 @@ window.STATE =
       "status": "in-progress",
       "retries": 0,
       "repairs": 0,
-      "handoffs": 0,
+      "handoffs": 1,
       "startedAt": "2026-12-05T01:19:29+05:00",
       "agent": {
-        "name": "exec-05",
-        "testDb": "erp_w1_test",
-        "agentId": "ae34a61bab5767de6"
+        "name": "exec-05b",
+        "agentId": "a1c9ca4568b3f7c15",
+        "prev": "ae34a61bab5767de6",
+        "testDb": "erp_w1_test"
       }
     },
     {
@@ -362,16 +363,22 @@ window.STATE =
         "src/domain/reports/defs/suggestions.ts",
         "messages/*/feedback.json"
       ],
-      "status": "in-progress",
+      "status": "done",
       "retries": 0,
-      "repairs": 0,
-      "handoffs": 0,
+      "repairs": 2,
+      "handoffs": 1,
       "startedAt": "2026-12-05T01:19:29+05:00",
       "agent": {
-        "name": "exec-06",
-        "testDb": "erp_w2_test",
-        "agentId": "adb12c1c3fa6d2952"
-      }
+        "name": "exec-06b",
+        "agentId": "a734ffa1d18ddcd96",
+        "prev": "adb12c1c3fa6d2952",
+        "testDb": "erp_w2_test"
+      },
+      "tests": {
+        "unit": 393,
+        "e2e": 38
+      },
+      "finishedAt": "2026-12-05T01:56:40+05:00"
     },
     {
       "id": "07",
@@ -581,7 +588,15 @@ window.STATE =
     "assumptions": [],
     "emptyEnv": []
   },
-  "additions": [],
+  "additions": [
+    {
+      "id": "A01",
+      "parent": "R31i",
+      "what": "ответ админа на предложение (до 500 символов), автор видит его в «Мои предложения»",
+      "why": "без ответа решение по предложению доходит до сотрудника без причины",
+      "ticket": "06"
+    }
+  ],
   "coverage": {
     "gate": "G2",
     "at": "2026-12-04T22:29:42+05:00",
@@ -757,30 +772,51 @@ window.STATE =
       "where": "ревью таска 04",
       "what": "вторая правка (фильтры в адресе, loadReportPageAction только читает сессию, awaiting по toLocationOf) не проходила повторное ревью: потолок дозапросов исчерпан, находки всё равно ушли бы в долг; проверено полным прогоном 322/322 и e2e 24/24",
       "at": "2026-12-05T01:19:16+05:00"
+    },
+    {
+      "ticket": "05",
+      "axis": "craft",
+      "where": "src/domain/purchasing (refs, duplicate search)",
+      "what": "ссылки на цены и поиск дубля читают documents напрямую SQL-ом (правило 1: чужие таблицы — через функции ledger)",
+      "at": "2026-12-05T01:35:45+05:00"
+    },
+    {
+      "ticket": "—",
+      "axis": "process",
+      "where": "manifest.md",
+      "what": "строки A01 не было в манифесте (была только в спецификации) — найдено ревью таска 06, строка добавлена задним числом",
+      "at": "2026-12-05T01:42:03+05:00"
+    },
+    {
+      "ticket": "05/06",
+      "axis": "craft",
+      "where": "src/domain/reports/defs/suggestions.ts:8-18, defs/purchases.ts:27-30",
+      "what": "ключ «новые сверху» и фильтр периода по дню бизнеса написаны дважды и по-разному (секунды / миллисекунды; пояс подзапросом / getSettings) — нужен один помощник в reports/queries/sql",
+      "at": "2026-12-05T01:42:03+05:00"
     }
   ],
   "reviewers": {
     "manifestSpec": {
-      "name": "reviewer",
-      "agentId": "aa96b17756d8ed367",
+      "name": "reviewer2",
+      "agentId": "a7c83a152b7e761f2",
       "axes": [
         "manifest",
         "spec",
         "craft"
       ],
-      "note": "один ревьюер на все три оси (правило пользователя «Один ревьюер по умолчанию»), оси в отчёте раздельно",
-      "since": "2026-12-04T23:38:21+05:00"
+      "note": "смена ревьюера на границе волн 3→4 (прежний: aa96b17756d8ed367, таски 01–04); один на три оси по правилу пользователя",
+      "since": "2026-12-05T01:37:41+05:00"
     },
     "craft": {
-      "name": "reviewer",
-      "agentId": "aa96b17756d8ed367",
+      "name": "reviewer2",
+      "agentId": "a7c83a152b7e761f2",
       "axes": [
         "manifest",
         "spec",
         "craft"
       ],
-      "note": "один ревьюер на все три оси (правило пользователя «Один ревьюер по умолчанию»), оси в отчёте раздельно",
-      "since": "2026-12-04T23:38:21+05:00"
+      "note": "смена ревьюера на границе волн 3→4 (прежний: aa96b17756d8ed367, таски 01–04); один на три оси по правилу пользователя",
+      "since": "2026-12-05T01:37:41+05:00"
     }
   },
   "blind": null

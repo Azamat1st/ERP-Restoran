@@ -775,3 +775,12 @@ fakePhoto(ctx: Ctx, opts?: { takenAt?: Date | null; purpose?: PhotoPurpose }): P
 - `@/ui/badges`: `<Bell />`, `<NavCount href />`, `useBadges(enabled)` — один опрос `/api/badges` раз в 60 с. `Screen` из кита принимает счётчик у пункта меню.
 - Справочники `/a/directory/*`: один список — `DataTable`; правка — `?edit=<id>` с текущими фильтрами в адресе, формы таска 02 в панели. Импорт: `/a/directory/products/import` (предпросмотр — `POST …/import/preview`, multipart `file`; шаблон — `GET …/import/template`).
 - HTTP: `GET /api/reports/:reportId/export` → `.xlsx` (отказ > 100 000 строк — ключ `reports.export.too_many_rows`), `GET /api/badges` → `Result<Badges>`.
+
+## Из таска 06 — «Adminga jo'natish» и предложения
+
+- `@/domain/feedback`: `submitSuggestion(ctx, { idempotencyKey, text, photoFileId, screen, from: { kind: 'self' } | { kind: 'worker', workerId, pin }, clientCreatedAt })`, `listMySuggestions(ctx)`, `listSuggestions(ctx, { status?, cursor? })` (испорченный курсор → `VALIDATION`), `setSuggestionStatus(ctx, { id, status, reply? })`; `SuggestionView`, `SuggestionStatus`, `SUGGESTION_TEXT_MAX`, `SUGGESTION_REPLY_MAX`, `SUGGESTION_WORKER_RECORDER_ROLES`. События — `entity_events` `suggestion`: `created`, `status_changed`.
+- `AdminSendButton` рисует `Screen` в шапке у всех ролей, кроме админа; панель — в `document.body` (иначе нижнее меню телефона закрывает «Отправить»). Черновик привязан к `userId`; ключ — по отправителю и тексту, живёт до успеха.
+- `<PinPad … prompt? />` — необязательный свой вопрос вместо «Вы получаете: …» (либо `linesSummary`, либо `prompt`).
+- `hrefFor`: `suggestion_new` → `/a/suggestions`, `suggestion_status` → `/profile/suggestions`. `<ListError />` в `@/ui/feedback` — ошибка списка вместо пустого состояния.
+- `messages/*.json` — **плоские**: имя файла = пространство имён, обёртка `{ "feedback": … }` внутри файла ломает подписи (экран показывает сырые ключи).
+- **Проверка занятости машины: `pgrep -f "<шаблон>" > /dev/null && echo busy || echo free`, а не `pgrep -fl`** — `-l` печатает командные строки чужих процессов вместе с ключами из окружения.

@@ -26,6 +26,7 @@ export default async function ProfilePage() {
           <LocaleSwitch signedIn />
         </section>
         <p className="rounded-xl border border-gray-200 bg-gray-50 p-3 text-base">{t('identity.profile.iphoneHint')}</p>
+        {ctx.actor.role !== 'admin' && <Link href="/profile/suggestions" className={SECONDARY_BUTTON}>{t('feedback.mine.title')}</Link>}
         <Link href="/password" className={SECONDARY_BUTTON}>{t('identity.profile.changePassword')}</Link>
         <form action={logoutAction}>
           <button type="submit" className={`${SECONDARY_BUTTON} w-full`}>{t('identity.profile.logout')}</button>
