@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/azamat/.claude/skills/autopilot",
   "startedAt": "2026-12-04T21:00:42+05:00",
-  "updatedAt": "2026-12-05T04:29:29+05:00",
+  "updatedAt": "2026-12-05T04:30:24+05:00",
   "finishedAt": null,
   "stages": [
     {
@@ -520,10 +520,13 @@ window.STATE =
         "src/domain/reports/defs/my_history.ts",
         "messages/*/movement.json"
       ],
-      "status": "pending",
+      "status": "in-progress",
       "retries": 0,
       "repairs": 0,
-      "handoffs": 0
+      "handoffs": 0,
+      "testDb": "erp_w1_test",
+      "agent": "exec-09",
+      "agentId": "a80304f22e006b9e8"
     },
     {
       "id": "10",
