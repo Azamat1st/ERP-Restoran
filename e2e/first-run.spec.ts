@@ -25,7 +25,7 @@ async function createUser(page: Page, u: { fullName: string; login: string; role
   await form.getByLabel('Точка').selectOption({ label: u.location ?? 'без точки' });
   await form.getByLabel('Временный пароль').fill(TEMP);
   await form.getByRole('button', { name: 'Добавить' }).click();
-  await expect(page.locator('li', { hasText: u.login })).toBeVisible();
+  await expect(page.getByTestId('table-users')).toContainText(u.login);
 }
 
 async function signIn(page: Page, login: string, password: string) {
@@ -54,7 +54,7 @@ test('первый запуск → люди → менеджер входит, 
   await worker.getByLabel('Точка').selectOption({ label: 'Основной склад' });
   await worker.getByLabel('PIN (4–6 цифр)').fill('1357');
   await worker.getByRole('button', { name: 'Добавить' }).click();
-  await expect(page.locator('li', { hasText: 'Грузчик Тест' })).toBeVisible();
+  await expect(page.getByTestId('table-workers')).toContainText('Грузчик Тест');
 
   await page.goto('/setup');
   await expect(page.getByRole('heading', { name: 'Система уже настроена' })).toBeVisible();

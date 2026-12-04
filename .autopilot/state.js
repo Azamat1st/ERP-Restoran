@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/azamat/.claude/skills/autopilot",
   "startedAt": "2026-12-04T21:00:42+05:00",
-  "updatedAt": "2026-12-05T01:15:15+05:00",
+  "updatedAt": "2026-12-05T01:19:16+05:00",
   "finishedAt": null,
   "stages": [
     {
@@ -49,7 +49,7 @@ window.STATE =
       "id": "build",
       "status": "active",
       "startedAt": "2026-12-04T23:08:44+05:00",
-      "note": "3 из 11 тасков готовы"
+      "note": "4 из 11 тасков готовы"
     },
     {
       "id": "review",
@@ -62,8 +62,8 @@ window.STATE =
   ],
   "requirements": {
     "total": 47,
-    "done": 5,
-    "inTicket": 34,
+    "done": 6,
+    "inTicket": 33,
     "inSpec": 0,
     "placeholder": 0,
     "deferred": 8,
@@ -230,7 +230,8 @@ window.STATE =
         "unit": 321,
         "e2e": 24
       },
-      "finishedAt": "2026-12-05T01:15:15+05:00"
+      "finishedAt": "2026-12-05T01:15:15+05:00",
+      "commit": "f0c7c99"
     },
     {
       "id": "04",
@@ -261,7 +262,7 @@ window.STATE =
         "messages/*/badges.json",
         "messages/*/import.json"
       ],
-      "status": "repair",
+      "status": "done",
       "retries": 0,
       "repairs": 2,
       "handoffs": 1,
@@ -272,9 +273,10 @@ window.STATE =
         "agentId": "a64625eb9a30ee4c1"
       },
       "tests": {
-        "unit": 309,
-        "e2e": 16
-      }
+        "unit": 322,
+        "e2e": 24
+      },
+      "finishedAt": "2026-12-05T01:19:16+05:00"
     },
     {
       "id": "05",
@@ -728,6 +730,20 @@ window.STATE =
       "where": "src/db/client (withTx)",
       "what": "нет повтора при взаимной блокировке 40P01 — человек увидит сбой; порядок блокировок записан в interfaces.md",
       "at": "2026-12-05T01:15:15+05:00"
+    },
+    {
+      "ticket": "04",
+      "axis": "craft",
+      "where": "src/domain/reports/awaiting.ts",
+      "what": "правило «куда» переписано на SQL копией toLocationOf из ledger/access.ts — два определения одного правила",
+      "at": "2026-12-05T01:19:16+05:00"
+    },
+    {
+      "ticket": "04",
+      "axis": "process",
+      "where": "ревью таска 04",
+      "what": "вторая правка (фильтры в адресе, loadReportPageAction только читает сессию, awaiting по toLocationOf) не проходила повторное ревью: потолок дозапросов исчерпан, находки всё равно ушли бы в долг; проверено полным прогоном 322/322 и e2e 24/24",
+      "at": "2026-12-05T01:19:16+05:00"
     }
   ],
   "reviewers": {

@@ -1,0 +1,55 @@
+// Реестр REPORTS: по файлу на каждый из 25 отчётов §12 (defs/<reportId>.ts). Запрос заполняет таск-владелец данных.
+import type { ReportDefinition, ReportId } from './types';
+import { alerts } from './defs/alerts';
+import { balances } from './defs/balances';
+import { discrepancies } from './defs/discrepancies';
+import { inventories } from './defs/inventories';
+import { issues_output } from './defs/issues_output';
+import { journal } from './defs/journal';
+import { locations } from './defs/locations';
+import { min_stock } from './defs/min_stock';
+import { my_history } from './defs/my_history';
+import { my_purchases } from './defs/my_purchases';
+import { my_requests } from './defs/my_requests';
+import { pluses_minuses } from './defs/pluses_minuses';
+import { price_history } from './defs/price_history';
+import { products } from './defs/products';
+import { purchasers } from './defs/purchasers';
+import { purchases } from './defs/purchases';
+import { receipts } from './defs/receipts';
+import { received } from './defs/received';
+import { requests } from './defs/requests';
+import { suggestions } from './defs/suggestions';
+import { suppliers } from './defs/suppliers';
+import { transfers } from './defs/transfers';
+import { users } from './defs/users';
+import { workers } from './defs/workers';
+import { write_offs_returns } from './defs/write_offs_returns';
+
+export const REPORTS: Record<ReportId, ReportDefinition> = {
+  alerts,
+  balances,
+  discrepancies,
+  inventories,
+  issues_output,
+  journal,
+  locations,
+  min_stock,
+  my_history,
+  my_purchases,
+  my_requests,
+  pluses_minuses,
+  price_history,
+  products,
+  purchasers,
+  purchases,
+  receipts,
+  received,
+  requests,
+  suggestions,
+  suppliers,
+  transfers,
+  users,
+  workers,
+  write_offs_returns,
+};

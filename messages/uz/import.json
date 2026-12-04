@@ -1,0 +1,46 @@
+{
+  "col": {
+    "name": "Nomi*",
+    "group": "Guruh",
+    "unit": "Birlik* (kg / l / dona)",
+    "packName": "Qadoq: nomi",
+    "packFactor": "Qadoq: necha birlik",
+    "isMeat": "Goʻsht (ha / yoʻq)",
+    "hasPieces": "Dona va vazn (ha / yoʻq)",
+    "supply": "Qayerdan beriladi (nuqta nomi; boʻsh — xaridor)"
+  },
+  "error": {
+    "nameRequired": "Nomi yoʻq",
+    "nameTooLong": "Nomi 120 belgidan uzun",
+    "groupTooLong": "Guruh 60 belgidan uzun",
+    "unknownUnit": "Nomaʼlum birlik — kg, l yoki dona kerak",
+    "packFactor": "Qadoqda son yoʻq yoki son 0 dan katta emas",
+    "packName": "Qadoq nomi yoʻq",
+    "yesNo": "«ha» yoki «yoʻq» kerak",
+    "piecesOnlyKg": "«Dona va vazn» — faqat kg uchun",
+    "supply": "Nuqta topilmadi yoki mahsulot bera olmaydi",
+    "duplicate": "Bu nom faylda yuqorida bor",
+    "tooLarge": "Fayl 5 MB dan katta",
+    "tooManyRows": "Faylda 5 000 dan ortiq qator",
+    "badFormat": ".xlsx yoki .csv fayl kerak",
+    "badFile": "Fayl oʻqilmadi",
+    "expired": "Koʻrib chiqish eskirgan — faylni qayta yuklang",
+    "hasErrors": "Xatolar bor — faylni tuzatib, qayta yuklang",
+    "tooManyPacks": "Mahsulotda allaqachon 3 ta qadoq bor — yangisini qoʻshib boʻlmaydi"
+  },
+  "page": {
+    "title": "Mahsulotlarni Exceldan yuklash",
+    "template": "Shablonni yuklab olish",
+    "file": ".xlsx yoki .csv fayl, 5 MB va 5 000 qatorgacha",
+    "check": "Faylni tekshirish",
+    "commit": "Yozish",
+    "summary": "Yaratiladi: {toCreate} · yangilanadi: {toUpdate}",
+    "errors": "Xatolar: {count}",
+    "row": "Qator",
+    "column": "Ustun",
+    "problem": "Muammo",
+    "done": "Yozildi: yaratildi {created}, yangilandi {updated}",
+    "back": "Mahsulotlarga",
+    "templateFile": "Mahsulotlar_shabloni"
+  }
+}

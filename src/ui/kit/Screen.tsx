@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { type ReactNode, useState } from 'react';
 import type { Role } from '@/domain/platform/types';
 import { Bell } from '@/ui/badges/Bell';
+import { NavCount } from '@/ui/badges/NavCount';
 import { AdminSendButton } from '@/ui/feedback/AdminSendButton';
 import { ActingBanner } from '@/ui/identity/ActingBanner';
 import { ADMIN_MORE_NAV, ADMIN_PHONE_NAV, ADMIN_SIDE_NAV, isActive, type NavItem, staffNav } from './nav';
@@ -91,7 +92,7 @@ function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
       aria-current={active ? 'page' : undefined}
       className={`flex min-h-12 flex-1 items-center justify-center px-2 text-base ${active ? 'font-semibold text-gray-900' : 'text-gray-500'}`}
     >
-      {t(item.labelKey)}
+      {t(item.labelKey)}<NavCount href={item.href} />
     </Link>
   );
 }
@@ -110,7 +111,7 @@ function BottomNav({ role }: { role: Role }) {
           {ADMIN_MORE_NAV.map((item) => (
             <li key={item.href}>
               <Link href={item.href} onClick={() => setMoreOpen(false)} className="flex min-h-12 items-center px-4 text-base">
-                {t(item.labelKey)}
+                {t(item.labelKey)}<NavCount href={item.href} />
               </Link>
             </li>
           ))}
@@ -151,7 +152,7 @@ function AdminSideNav() {
                 aria-current={active ? 'page' : undefined}
                 className={`flex min-h-12 items-center rounded-lg px-3 text-base ${active ? 'bg-white font-semibold shadow-sm' : 'text-gray-700'}`}
               >
-                {t(item.labelKey)}
+                {t(item.labelKey)}<NavCount href={item.href} />
               </Link>
             </li>
           );

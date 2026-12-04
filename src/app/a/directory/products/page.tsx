@@ -4,9 +4,10 @@ import { listLocations, listProducts, type Product } from '@/domain/catalog';
 import { BASE_UNITS } from '@/domain/platform/types';
 import { ActionButton, EntityForm, type FormField, type FormValues } from '@/ui/identity/EntityForm';
 import { adminCtx } from '@/ui/identity/server';
+import { DataTable } from '@/ui/table/DataTable';
 import { SECONDARY_BUTTON } from '@/ui/kit/tone';
 import { saveProductAction, setProductActiveAction } from '../actions';
-import { Fold, Row } from '../Section';
+import { EditPanel, editHref, filtersFrom, Fold, type SearchParams } from '../Section';
 
 const IMPORT_HREF = '/a/directory/products/import';
 
@@ -16,13 +17,14 @@ function initialOf(p: Product): FormValues {
 }
 
 /** Товары: фильтр «Проверить» (добавлены закупщиком); пустой справочник — с чего начать (история 9). */
-export default async function ProductsPage({ searchParams }: { searchParams: Promise<{ review?: string }> }) {
+export default async function ProductsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const ctx = await adminCtx();
   if (!ctx) return null;
-  const [t, { review }] = await Promise.all([getTranslations(), searchParams]);
+  const [t, sp] = await Promise.all([getTranslations(), searchParams]);
+  const editId = typeof sp.edit === 'string' ? sp.edit : undefined;
   const [products, sources] = await Promise.all([listProducts(ctx, {}), listLocations(ctx, { activeOnly: true, types: ['warehouse', 'cex', 'market'] })]);
   const all = products.ok ? products.data : [];
-  const shown = review ? all.filter((p) => p.needsReview) : all;
+  const editing = editId ? all.find((p) => p.id === editId) : undefined;
   const sourceName = new Map((sources.ok ? sources.data : []).map((l) => [l.id, l.name]));
   const fields: FormField[] = [
     { name: 'name', labelKey: 'catalog.product.name', kind: 'text' },
@@ -40,33 +42,17 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="space-y-4">
-      {all.length === 0 && (
-        <div className="flex flex-col items-center gap-3 py-6 text-center">
-          <p className="text-lg text-gray-600">{t('catalog.product.empty')}</p>
-          <a href="#new-product" className={SECONDARY_BUTTON}>{t('catalog.product.add')}</a>
-          <Link href={IMPORT_HREF} className={SECONDARY_BUTTON}>{t('catalog.product.import')}</Link>
-          <Link href={IMPORT_HREF} className={SECONDARY_BUTTON}>{t('catalog.product.template')}</Link>
-        </div>
+      {editing && (
+        <EditPanel title={`${t('identity.state.edit')}: ${editing.name}`}>
+          <EntityForm submitLabelKey="common.action.save" action={saveProductAction.bind(null, editing.id)} fields={fields} initial={initialOf(editing)} />
+          <ActionButton labelKey={editing.isActive ? 'identity.state.deactivate' : 'identity.state.activate'} action={setProductActiveAction.bind(null, editing.id, !editing.isActive)} />
+        </EditPanel>
       )}
-      <div className="flex gap-2">
-        <Link href="/a/directory/products" aria-current={review ? undefined : 'page'} className={SECONDARY_BUTTON}>{t('catalog.product.filterAll')}</Link>
-        <Link href="/a/directory/products?review=1" aria-current={review ? 'page' : undefined} className={SECONDARY_BUTTON}>{t('catalog.product.filterReview')}</Link>
-      </div>
+      <DataTable reportId="products" initialFilters={filtersFrom(sp)} editHref={editHref('products')} />
+      <Link href={IMPORT_HREF} className={SECONDARY_BUTTON}>{t('catalog.product.import')}</Link>
       <Fold id="new-product" summary={t('catalog.product.new')} open={all.length === 0}>
         <EntityForm submitLabelKey="identity.state.create" action={saveProductAction.bind(null, null)} fields={fields} />
       </Fold>
-      <ul className="space-y-2">
-        {shown.map((p) => (
-          <Row key={p.id} title={p.name} meta={[t(`common.unit.${p.baseUnit}`), ...p.packUnits.map((u) => `${u.name} ${u.factor}`), p.group,
-            p.supplyLocationId ? sourceName.get(p.supplyLocationId) : t('catalog.product.supplyPurchaser'),
-            p.needsReview ? t('catalog.product.needsReview') : null, p.isActive ? null : t('identity.state.inactive')].filter(Boolean).join(' · ')}>
-            <Fold summary={t('identity.state.edit')}>
-              <EntityForm submitLabelKey="common.action.save" action={saveProductAction.bind(null, p.id)} fields={fields} initial={initialOf(p)} />
-            </Fold>
-            <ActionButton labelKey={p.isActive ? 'identity.state.deactivate' : 'identity.state.activate'} action={setProductActiveAction.bind(null, p.id, !p.isActive)} />
-          </Row>
-        ))}
-      </ul>
     </div>
   );
 }
