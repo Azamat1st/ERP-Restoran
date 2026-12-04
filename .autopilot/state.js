@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/azamat/.claude/skills/autopilot",
   "startedAt": "2026-12-04T21:00:42+05:00",
-  "updatedAt": "2026-12-05T01:56:51+05:00",
+  "updatedAt": "2026-12-05T02:25:12+05:00",
   "finishedAt": null,
   "stages": [
     {
@@ -49,7 +49,7 @@ window.STATE =
       "id": "build",
       "status": "active",
       "startedAt": "2026-12-04T23:08:44+05:00",
-      "note": "5 из 11 тасков готовы"
+      "note": "6 из 11 тасков готовы"
     },
     {
       "id": "review",
@@ -62,8 +62,8 @@ window.STATE =
   ],
   "requirements": {
     "total": 49,
-    "done": 10,
-    "inTicket": 31,
+    "done": 13,
+    "inTicket": 28,
     "inSpec": 0,
     "placeholder": 0,
     "deferred": 8,
@@ -327,9 +327,9 @@ window.STATE =
         "src/domain/reports/defs/my_purchases.ts",
         "messages/*/purchasing.json"
       ],
-      "status": "in-progress",
+      "status": "done",
       "retries": 0,
-      "repairs": 0,
+      "repairs": 2,
       "handoffs": 1,
       "startedAt": "2026-12-05T01:19:29+05:00",
       "agent": {
@@ -337,7 +337,12 @@ window.STATE =
         "agentId": "a1c9ca4568b3f7c15",
         "prev": "ae34a61bab5767de6",
         "testDb": "erp_w1_test"
-      }
+      },
+      "tests": {
+        "unit": 400,
+        "e2e": 52
+      },
+      "finishedAt": "2026-12-05T02:25:12+05:00"
     },
     {
       "id": "06",
@@ -808,6 +813,20 @@ window.STATE =
       "where": ".e2e-lock",
       "what": "исполнитель таска 06 на несколько секунд удалил чужую блокировку e2e во время прогона таска 05 и сразу восстановил; прогон 05 дошёл до конца",
       "at": "2026-12-05T01:56:51+05:00"
+    },
+    {
+      "ticket": "05",
+      "axis": "craft",
+      "where": "src/domain/purchasing/*.test.ts",
+      "what": "нет тестов на границу окна средней цены (30 дней товар / 7 дней мясо, все поставщики) и на исправление, снимающее или переносящее связь с задачей; тесты D05 частично читают purchase_tasks / entity_events напрямую",
+      "at": "2026-12-05T02:21:17+05:00"
+    },
+    {
+      "ticket": "05",
+      "axis": "craft",
+      "where": "src/domain/purchasing/index.ts:5-6, e2e/purchasing.spec.ts:44-48",
+      "what": "наружу выставлены внутренние cancelPurchaseInTx, allocate (submitInTx без проверки прав); e2e объявляет тревоги второй раз вместо initDomain()",
+      "at": "2026-12-05T02:21:17+05:00"
     }
   ],
   "reviewers": {

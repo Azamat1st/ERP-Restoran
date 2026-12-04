@@ -1,0 +1,209 @@
+{
+  "warn": {
+    "priceConfirmRequired": "Narxni tasdiqlang: «Narx to'g'ri» belgisi",
+    "totalReasonRequired": "Chek bilan farq sababini yozing",
+    "overTaskReasonRequired": "Vazifadan ortiq xarid sababini yozing",
+    "priceGrowth": "Narx oldingisidan {pct}% yuqori: edi {price}",
+    "priceSanity": "Narxni tekshiring: odatda {price} / {unit}",
+    "priceCorrect": "Narx to'g'ri",
+    "totalDiff": "Farq {diff}",
+    "totalMatches": "mos ✓",
+    "overTask": "Vazifadan {pct}% ko'p olindi — sababini yozing",
+    "duplicate": "{date} dagi № {number} xaridga o'xshaydi"
+  },
+  "err": {
+    "photoRequired": "Kamida bitta rasm kerak: chek, nakladnoy yoki tarozidagi tovar",
+    "scalePhotoRequired": "Cheksiz — tarozidagi tovar rasmi kerak",
+    "taskMismatch": "Vazifa yopilgan yoki qatorga mos emas",
+    "alreadyReceived": "Xarid qabul qilingan — faqat admin tuzatadi",
+    "actAsPurchaser": "Admin xaridni «Xaridor uchun ishlash» orqali qiladi",
+    "photoNotYours": "Surat mos emas: o'zingizning chek, nakladnoy yoki tovar suratingizni biriktiring"
+  },
+  "task": {
+    "closed": "Vazifa yopilgan",
+    "takenByOther": "Vazifani boshqa xaridchi olgan",
+    "notYours": "Vazifani siz olmagansiz"
+  },
+  "duplicate": {
+    "alreadyReceived": "Xarid qabul qilingan — xaridni tuzating",
+    "cancelReason": "Takror xarid"
+  },
+  "alert": {
+    "totalFixed": "Xarid tuzatildi, jami mos keldi",
+    "cancelledByAuthor": "Muallif xaridni bekor qildi",
+    "field": {
+      "product": "Tovar",
+      "newPrice": "Yangi narx",
+      "lastPrice": "Oldingi narx",
+      "avgPrice": "O'rtacha narx",
+      "lastDate": "Oldingi sana",
+      "pct": "O'sish",
+      "diff": "Farq",
+      "lineCount": "O'sgan qatorlar",
+      "lines": "Qatorlar",
+      "linesSum": "Qatorlar summasi",
+      "receiptTotal": "Chek bo'yicha jami",
+      "reason": "Sabab",
+      "otherNumber": "O'xshash xarid №",
+      "otherDate": "Sana",
+      "invoiceNumber": "Nakladnoy raqami"
+    },
+    "cancelledByAdmin": "Admin xaridni bekor qildi"
+  },
+  "share": {
+    "title": "Buyurtma № {number} · {supplier}",
+    "delivery": "Yetkazish: {date}{note} → {to}",
+    "line": "— {product}: {qty} {unit}"
+  },
+  "ui": {
+    "home": {
+      "title": "Xaridlar",
+      "asked": "So'rashdi: izohingiz kerak ({count})",
+      "inTransit": "Yo'lda: {count} ta qabulni kutmoqda",
+      "newPurchase": "+ Xarid",
+      "newOrder": "+ Yetkazib beruvchiga buyurtma",
+      "more": "Yana",
+      "myPurchases": "Mening xaridlarim",
+      "stock": "Qoldiqlar",
+      "prices": "Narxlar"
+    },
+    "tasks": {
+      "title": "Mening vazifalarim",
+      "none": "Bugun vazifa yo'q",
+      "urgent": "Shoshilinch",
+      "fromRequest": "Buyurtmanoma № {number}",
+      "takenBy": "{name} ishlamoqda",
+      "take": "Olish",
+      "release": "Qo'yib yuborish",
+      "buySelected": "Tanlanganlarni xarid qilish ({count})"
+    },
+    "purchase": {
+      "title": "Xarid"
+    },
+    "order": {
+      "title": "Yetkazib beruvchiga buyurtma"
+    },
+    "purchases": {
+      "title": "Mening xaridlarim"
+    },
+    "form": {
+      "supplier": "Yetkazib beruvchi",
+      "change": "O'zgartirish",
+      "repeatLast": "Oldingisini takrorlash",
+      "to": "Qayerga",
+      "chooseTo": "Nuqtani tanlang",
+      "deliveryDate": "Yetkazish sanasi",
+      "deliveryNote": "Yetkazish izohi",
+      "deliveryNoteHint": "masalan, ertalab",
+      "lines": "Tovarlar: {count}",
+      "addProduct": "+ Tovar",
+      "newProductUnit": "Yangi tovar «{name}»: nimada hisoblanadi?",
+      "cancel": "Bekor qilish",
+      "needsReview": "tekshirish",
+      "removeLine": "Olib tashlash",
+      "qty": "Miqdor",
+      "pricePer": "{unit} narxi",
+      "lineSum": "Summa: {sum}",
+      "invoiceNumber": "Nakladnoy raqami (ixtiyoriy)",
+      "noReceipt": "Cheksiz",
+      "noReceiptHint": "«Xarid dalolatnomasi» bo'ladi: tarozidagi tovar surati kerak",
+      "receiptTotal": "Chek bo'yicha jami",
+      "mismatchReason": "Farq sababi",
+      "next": "Keyingi"
+    },
+    "reason": {
+      "otherWeight": "Chekda boshqa vazn",
+      "pricePerBag": "Qop uchun narx",
+      "totalTypo": "Jamida xato"
+    },
+    "photo": {
+      "title": "Surat",
+      "role": "Suratda nima",
+      "roles": {
+        "receipt": "Chek",
+        "invoice": "Nakladnoy",
+        "goods": "Tarozidagi tovar"
+      },
+      "add": "+ Yana surat",
+      "timeUnknown": "surat vaqti noma'lum"
+    },
+    "review": {
+      "title": "Xaridni tekshiring",
+      "act": "Xarid dalolatnomasi",
+      "orderTitle": "Buyurtmani tekshiring",
+      "delivery": "Yetkazish: {date}, {note}",
+      "total": "Jami: {sum}",
+      "receipt": "Chek bo'yicha {sum}",
+      "back": "Tuzatish",
+      "save": "Saqlash"
+    },
+    "saved": {
+      "purchase": "Saqlandi: Xarid № {number}",
+      "order": "Saqlandi: Buyurtma № {number}",
+      "home": "Bosh sahifaga",
+      "another": "Yana xarid",
+      "anotherOrder": "Yana buyurtma"
+    },
+    "share": {
+      "title": "Yetkazib beruvchiga yuborish",
+      "share": "Ulashish",
+      "copy": "Matnni nusxalash",
+      "copied": "Nusxalandi ✓"
+    },
+    "err": {
+      "supplier": "Yetkazib beruvchini tanlang",
+      "to": "Qayerga olib borishni tanlang",
+      "lines": "Kamida bitta tovar qo'shing",
+      "qty": "Har bir qatorda miqdorni kiriting",
+      "price": "Har bir qatorda narxni kiriting",
+      "receiptTotal": "Chek bo'yicha jamini kiriting yoki «Cheksiz»ni belgilang",
+      "deliveryDate": "Yetkazish sanasini kiriting",
+      "network": "Aloqa yo'q — xarid yuborilmadi, qayta urinib ko'ring",
+      "failed": "Bo'lmadi, qayta urinib ko'ring"
+    },
+    "stock": {
+      "title": "Ombor va sex qoldiqlari",
+      "min": "Minimum: {name}",
+      "save": "Saqlash",
+      "saved": "Saqlandi",
+      "error": "Saqlanmadi",
+      "empty": "Hozircha qoldiq yo'q",
+      "search": "Tovarni qidirish",
+      "find": "Topish"
+    },
+    "prices": {
+      "title": "Narxlar",
+      "product": "Tovar",
+      "show": "Ko'rsatish",
+      "empty": "Bu tovar xarid qilinmagan",
+      "report": "Narxlar hisoboti"
+    },
+    "edit": {
+      "title": "Xaridni tuzatish № {number}",
+      "reason": "Tuzatish sababi",
+      "photosKept": "Suratlar o'zgarmaydi: {count}"
+    }
+  },
+  "doc": {
+    "overTaskReason": "Vazifadan ortiq: {reason}",
+    "totalMismatchReason": "Chek bilan farq sababi",
+    "edit": "Tuzatish",
+    "cancel": "Bekor qilish",
+    "cancelReason": "Bekor qilish sababi",
+    "cancelConfirm": "Xaridni bekor qilish",
+    "cancelBack": "Bekor qilmaslik",
+    "reasonRequired": "Sababini kiriting",
+    "act": {
+      "title": "Xarid dalolatnomasi № {number}",
+      "seller": "Sotuvchi",
+      "product": "Tovar",
+      "qty": "Miqdor",
+      "price": "Narx",
+      "sum": "Summa",
+      "total": "Jami",
+      "purchaser": "Xaridor",
+      "time": "Vaqt",
+      "print": "Chop etish"
+    }
+  }
+}

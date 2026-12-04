@@ -4,13 +4,17 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { getSettings } from '@/domain/catalog';
 import { type DocumentLineView, type DocumentView, getDocument } from '@/domain/ledger';
-import type { Locale } from '@/domain/platform/types';
+import type { Actor, Locale } from '@/domain/platform/types';
 import { formatDateTime, formatMoney, formatQty } from '@/i18n/format';
 import { currentCtx } from '@/ui/identity/server';
 import { NoAccess } from '@/ui/kit/NoAccess';
 import { Screen } from '@/ui/kit/Screen';
 import { StatusBadge } from '@/ui/kit/StatusBadge';
 import { TONE_CLASSES } from '@/ui/kit/tone';
+import { showsAct } from '@/app/p/_doc/act';
+import { PurchaseAct } from '@/app/p/_doc/PurchaseAct';
+import { seesMoney } from '@/domain/ledger/access';
+import { PurchaseControls } from '@/app/p/_doc/PurchaseControls';
 
 type Translator = Awaited<ReturnType<typeof getTranslations>>;
 type Fmt = { at: (iso: string, withSeconds?: boolean) => string; money: (kopecks: number) => string; qty: (line: DocumentLineView) => string };
@@ -41,7 +45,7 @@ export default async function DocumentPage({ params, searchParams }: { params: P
         <TabLink href={`/doc/${doc.id}`} active={!isHistory}>{t('ledger.document.tabMain')}</TabLink>
         <TabLink href={`/doc/${doc.id}?tab=${HISTORY_TAB}`} active={isHistory}>{t('ledger.document.tabHistory')}</TabLink>
       </nav>
-      {isHistory ? <History doc={doc} t={t} fmt={fmt} /> : <Main doc={doc} t={t} fmt={fmt} />}
+      {isHistory ? <History doc={doc} t={t} fmt={fmt} /> : <Main doc={doc} t={t} fmt={fmt} viewer={ctx.actor} />}
     </Screen>
   );
 }
@@ -88,8 +92,12 @@ function carrierText(doc: DocumentView, t: Translator): string | null {
   return t('ledger.document.carrierUnsigned', { reason: c.unsignedReason });
 }
 
-function Main({ doc, t, fmt }: { doc: DocumentView; t: Translator; fmt: Fmt }) {
+function Main({ doc, t, fmt, viewer }: { doc: DocumentView; t: Translator; fmt: Fmt; viewer: Actor }) {
   const marks = markLabels(doc, t, fmt);
+  // Закупка (таск 05): автор до приёмки исправляет и отменяет, админ отменяет (§7); причина разницы с чеком — §8.
+  const editable = doc.type === 'purchase' && (doc.status === 'ordered' || doc.status === 'in_transit');
+  const mine = doc.author.userId === viewer.userId;
+  const mismatch = doc.revisions.find((r) => r.revision === doc.revision)?.header?.totalMismatchReason ?? null;
   const carrier = carrierText(doc, t);
   return (
     <div className="space-y-5">
@@ -97,6 +105,8 @@ function Main({ doc, t, fmt }: { doc: DocumentView; t: Translator; fmt: Fmt }) {
         <StatusBadge status={doc.status} />
         {doc.kind && <span className="text-base text-gray-700">{t(`common.docKind.${doc.kind}`)}</span>}
       </div>
+      {editable && (mine || viewer.role === 'admin') && <PurchaseControls documentId={doc.id} canEdit={mine} canCancel />}
+      {showsAct(doc, { seesMoney: seesMoney(viewer) }) && <PurchaseAct doc={doc} />}
       {marks.length > 0 && (
         <ul className="flex flex-wrap gap-2">
           {marks.map((m) => <li key={m} className={`rounded-full border px-3 py-1 text-base ${TONE_CLASSES.warn}`}>{m}</li>)}
@@ -111,6 +121,7 @@ function Main({ doc, t, fmt }: { doc: DocumentView; t: Translator; fmt: Fmt }) {
         {doc.invoiceNumber && <Row label={t('ledger.document.invoiceNumber')}>{doc.invoiceNumber}</Row>}
         {doc.receiptTotal !== null && <Row label={t('ledger.document.receiptTotal')}>{fmt.money(doc.receiptTotal)}</Row>}
         {doc.noReceipt && <Row label={t('ledger.document.receiptTotal')}>{t('ledger.document.noReceipt')}</Row>}
+        {mismatch && <Row label={t('purchasing.doc.totalMismatchReason')}>{mismatch}</Row>}
         {(doc.reasonText || doc.reasonCode) && <Row label={t('ledger.document.reason')}>{doc.reasonText ?? doc.reasonCode}</Row>}
         <Row label={t('ledger.document.createdAt')}>{fmt.at(doc.createdAt, true)}</Row>
       </dl>
@@ -148,6 +159,7 @@ function Lines({ lines, t, fmt }: { lines: DocumentLineView[]; t: Translator; fm
             {line.pricePerUnit !== null && line.pricePerUnit !== undefined ? ` · ${t('ledger.document.price')} ${fmt.money(line.pricePerUnit)}` : ''}
             {line.orderedQty !== null && line.orderedQty !== undefined ? ` · ${t('ledger.document.ordered')} ${fmt.qty({ ...line, qty: line.orderedQty })}` : ''}
           </span>
+          {line.overTaskReason && <span className='w-full text-amber-800'>{t('purchasing.doc.overTaskReason', { reason: line.overTaskReason })}</span>}
         </li>
       ))}
     </ul>

@@ -1,0 +1,209 @@
+{
+  "warn": {
+    "priceConfirmRequired": "Подтвердите цену: галочка «Цена верна»",
+    "totalReasonRequired": "Укажите причину разницы с чеком",
+    "overTaskReasonRequired": "Укажите причину покупки сверх задачи",
+    "priceGrowth": "Цена выше прошлой на {pct}%: было {price}",
+    "priceSanity": "Проверьте цену: обычно {price} за {unit}",
+    "priceCorrect": "Цена верна",
+    "totalDiff": "Разница {diff}",
+    "totalMatches": "сходится ✓",
+    "overTask": "Купили на {pct}% больше задачи — укажите причину",
+    "duplicate": "Похоже на закупку № {number} от {date}"
+  },
+  "err": {
+    "photoRequired": "Нужно хотя бы одно фото: чек, накладная или товар на весах",
+    "scalePhotoRequired": "Без чека нужно фото товара на весах",
+    "taskMismatch": "Задача уже закрыта или не подходит к строке",
+    "alreadyReceived": "Закупка уже принята — исправить может только админ",
+    "actAsPurchaser": "Закупку админ делает через «Работать за: Закупщик»",
+    "photoNotYours": "Фото не подходит: прикрепите своё фото чека, накладной или товара"
+  },
+  "task": {
+    "closed": "Задача уже закрыта",
+    "takenByOther": "Задачу уже взял другой закупщик",
+    "notYours": "Задачу взяли не вы"
+  },
+  "duplicate": {
+    "alreadyReceived": "Закупка уже принята — исправьте закупку",
+    "cancelReason": "Дубль закупки"
+  },
+  "alert": {
+    "totalFixed": "Закупку исправили, итог сошёлся",
+    "cancelledByAuthor": "Автор отменил закупку",
+    "field": {
+      "product": "Товар",
+      "newPrice": "Новая цена",
+      "lastPrice": "Прошлая цена",
+      "avgPrice": "Средняя цена",
+      "lastDate": "Дата прошлой",
+      "pct": "Рост",
+      "diff": "Разница",
+      "lineCount": "Строк с ростом",
+      "lines": "Строки",
+      "linesSum": "Сумма строк",
+      "receiptTotal": "Итого по чеку",
+      "reason": "Причина",
+      "otherNumber": "Похоже на закупку №",
+      "otherDate": "От",
+      "invoiceNumber": "Номер накладной"
+    },
+    "cancelledByAdmin": "Админ отменил закупку"
+  },
+  "share": {
+    "title": "Заказ № {number} · {supplier}",
+    "delivery": "Доставка: {date}{note} → {to}",
+    "line": "— {product}: {qty} {unit}"
+  },
+  "ui": {
+    "home": {
+      "title": "Закупки",
+      "asked": "Спросили: нужно ваше объяснение ({count})",
+      "inTransit": "В пути: {count} ждут приёмки",
+      "newPurchase": "+ Закупка",
+      "newOrder": "+ Заказ поставщику",
+      "more": "Ещё",
+      "myPurchases": "Мои закупки",
+      "stock": "Остатки",
+      "prices": "Цены"
+    },
+    "tasks": {
+      "title": "Мои задачи",
+      "none": "Сегодня задач нет",
+      "urgent": "Срочно",
+      "fromRequest": "Заявка № {number}",
+      "takenBy": "В работе у {name}",
+      "take": "Взять",
+      "release": "Отпустить",
+      "buySelected": "Закупить выбранные ({count})"
+    },
+    "purchase": {
+      "title": "Закупка"
+    },
+    "order": {
+      "title": "Заказ поставщику"
+    },
+    "purchases": {
+      "title": "Мои закупки"
+    },
+    "form": {
+      "supplier": "Поставщик",
+      "change": "Сменить",
+      "repeatLast": "Повторить прошлую",
+      "to": "Куда",
+      "chooseTo": "Выберите точку",
+      "deliveryDate": "Дата доставки",
+      "deliveryNote": "Пометка доставки",
+      "deliveryNoteHint": "например, утро",
+      "lines": "Товары: {count}",
+      "addProduct": "+ Товар",
+      "newProductUnit": "Новый товар «{name}»: в чём считать?",
+      "cancel": "Отмена",
+      "needsReview": "проверить",
+      "removeLine": "Убрать",
+      "qty": "Количество",
+      "pricePer": "Цена за {unit}",
+      "lineSum": "Сумма: {sum}",
+      "invoiceNumber": "Номер накладной (необязательно)",
+      "noReceipt": "Без чека",
+      "noReceiptHint": "Будет «Акт закупки»: нужно фото товара на весах",
+      "receiptTotal": "Итого по чеку",
+      "mismatchReason": "Причина разницы",
+      "next": "Дальше"
+    },
+    "reason": {
+      "otherWeight": "Другой вес в чеке",
+      "pricePerBag": "Цена за мешок",
+      "totalTypo": "Опечатка в итоге"
+    },
+    "photo": {
+      "title": "Фото",
+      "role": "Что на фото",
+      "roles": {
+        "receipt": "Чек",
+        "invoice": "Накладная",
+        "goods": "Товар на весах"
+      },
+      "add": "+ Ещё фото",
+      "timeUnknown": "время снимка неизвестно"
+    },
+    "review": {
+      "title": "Проверьте закупку",
+      "act": "Акт закупки",
+      "orderTitle": "Проверьте заказ",
+      "delivery": "Доставка: {date}, {note}",
+      "total": "Итого: {sum}",
+      "receipt": "По чеку {sum}",
+      "back": "Исправить",
+      "save": "Сохранить"
+    },
+    "saved": {
+      "purchase": "Сохранено: Закупка № {number}",
+      "order": "Сохранено: Заказ № {number}",
+      "home": "На главную",
+      "another": "Ещё закупка",
+      "anotherOrder": "Ещё заказ"
+    },
+    "share": {
+      "title": "Отправить поставщику",
+      "share": "Поделиться",
+      "copy": "Скопировать текст",
+      "copied": "Скопировано ✓"
+    },
+    "err": {
+      "supplier": "Выберите поставщика",
+      "to": "Выберите, куда везёте",
+      "lines": "Добавьте хотя бы один товар",
+      "qty": "Укажите количество в каждой строке",
+      "price": "Укажите цену в каждой строке",
+      "receiptTotal": "Укажите итого по чеку или отметьте «Без чека»",
+      "deliveryDate": "Укажите дату доставки",
+      "network": "Нет связи — закупка не отправлена, попробуйте ещё раз",
+      "failed": "Не получилось, попробуйте ещё раз"
+    },
+    "stock": {
+      "title": "Остатки складов и цехов",
+      "min": "Минимум: {name}",
+      "save": "Сохранить",
+      "saved": "Сохранено",
+      "error": "Не сохранилось",
+      "empty": "Остатков пока нет",
+      "search": "Поиск товара",
+      "find": "Найти"
+    },
+    "prices": {
+      "title": "Цены",
+      "product": "Товар",
+      "show": "Показать",
+      "empty": "Закупок этого товара не было",
+      "report": "Отчёт по ценам"
+    },
+    "edit": {
+      "title": "Исправление закупки № {number}",
+      "reason": "Причина исправления",
+      "photosKept": "Фото остаются прежние: {count}"
+    }
+  },
+  "doc": {
+    "overTaskReason": "Сверх задачи: {reason}",
+    "totalMismatchReason": "Причина разницы с чеком",
+    "edit": "Исправить",
+    "cancel": "Отменить",
+    "cancelReason": "Причина отмены",
+    "cancelConfirm": "Отменить закупку",
+    "cancelBack": "Не отменять",
+    "reasonRequired": "Укажите причину",
+    "act": {
+      "title": "Акт закупки № {number}",
+      "seller": "Продавец",
+      "product": "Товар",
+      "qty": "Количество",
+      "price": "Цена",
+      "sum": "Сумма",
+      "total": "Итого",
+      "purchaser": "Закупщик",
+      "time": "Время",
+      "print": "Печать"
+    }
+  }
+}

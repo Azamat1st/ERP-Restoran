@@ -12,11 +12,13 @@ import { register as feedback } from './feedback/register';
 
 const MODULES = [platform, identity, catalog, files, ledger, purchasing, receiving, movement, alerts, reports, feedback];
 
-let initialized = false;
+// Флаг на globalThis — по той же причине, что и реестр тревог (разные бандлы Next с разными копиями модулей).
+const INIT_KEY = '__erpDomainInitialized';
+const scope = globalThis as unknown as Record<string, boolean | undefined>;
 
 /** Регистрирует виды тревог и фоновые проверки всех модулей. Повторный вызов ничего не делает. */
 export function initDomain(): void {
-  if (initialized) return;
-  initialized = true;
+  if (scope[INIT_KEY]) return;
+  scope[INIT_KEY] = true;
   for (const register of MODULES) register();
 }

@@ -11,7 +11,11 @@ export type AlertTypeDef = { type: AlertType; actions: AlertActionDef[];
   fields?: AlertFieldDef[];
   onAction?: (tx: Tx, ctx: Ctx, alert: AlertView, actionId: string, input: { comment: string | null; employeeUserId: Id | null }) => Promise<void> };
 
-const registry = new Map<string, AlertTypeDef>();
+// Один реестр на процесс: Next собирает instrumentation (там зовётся initDomain) и обработчики запросов в разные бандлы
+// с разными копиями модулей; без globalThis маршруты видели пустой реестр и raise падал («не зарегистрирован»).
+const GLOBAL_KEY = '__erpAlertRegistry';
+const scope = globalThis as unknown as Record<string, Map<string, AlertTypeDef> | undefined>;
+const registry = scope[GLOBAL_KEY] ?? (scope[GLOBAL_KEY] = new Map<string, AlertTypeDef>());
 
 export function registerAlertType(def: AlertTypeDef): void {
   if (registry.has(def.type)) throw new Error(`Вид тревоги «${def.type}» уже зарегистрирован`);

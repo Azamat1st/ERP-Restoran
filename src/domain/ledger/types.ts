@@ -25,6 +25,7 @@ export type DocumentDraft = {
   lines: LineInput[]; idempotencyKey: string; clientCreatedAt?: IsoDateTime | null;
   /** D03: часы телефона в момент отправки; нет — равно clientCreatedAt (онлайн-формы). */
   clientSentAt?: IsoDateTime | null;
+  eventData?: Record<string, unknown>;   // D05: дополнительные данные события created (taskAllocation закупки)
 };
 
 /** Поля шапки, которые меняет только новая версия (D01). */

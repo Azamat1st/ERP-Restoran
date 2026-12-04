@@ -75,7 +75,7 @@ export async function createDocument(tx: Tx, ctx: Ctx, draft: DocumentDraft): Pr
     await tx.insert(documentPhotos).values(draft.photos.map((p) => ({ documentId: row.id, revision: 1, fileId: p.fileId, role: p.role })));
   }
   await tx.insert(documentEvents).values({ documentId: row.id, at: ctx.now, actorUserId: ctx.actor.userId, kind: 'created', toStatus: draft.status,
-    data: { clientSentAt: draft.clientSentAt ?? draft.clientCreatedAt ?? null } });
+    data: { ...draft.eventData, clientSentAt: draft.clientSentAt ?? draft.clientCreatedAt ?? null } });
   return { id: row.id, number, replayed: false };
 }
 
@@ -195,7 +195,7 @@ const PATCH_COLUMNS = ['supplierId', 'toLocationId', 'invoiceNumber', 'receiptTo
 
 /** Исправление = новая версия: строки заново с revision + 1, прежняя шапка — в document_events (revised, data.before), движения пересчитаны. */
 export async function reviseDocument(tx: Tx, ctx: Ctx, args: { documentId: Id; lines: LineInput[]; reason: string | null;
-  patch?: HeaderPatch }): Promise<{ revision: number }> {
+  patch?: HeaderPatch; eventData?: Record<string, unknown> }): Promise<{ revision: number }> {
   const doc = await lockRow(tx, args.documentId);
   if (doc.status === 'cancelled') await conflict(tx, doc);
   const revision = doc.currentRevision + 1;
@@ -208,7 +208,7 @@ export async function reviseDocument(tx: Tx, ctx: Ctx, args: { documentId: Id; l
       .where(and(eq(documentPhotos.documentId, doc.id), eq(documentPhotos.revision, doc.currentRevision))));
   if (photos.length > 0) await tx.insert(documentPhotos).values(photos.map((p) => ({ documentId: doc.id, revision, fileId: p.fileId, role: p.role })));
   await tx.insert(documentEvents).values({ documentId: doc.id, at: ctx.now, actorUserId: ctx.actor.userId, kind: 'revised',
-    reason: args.reason, data: { revision, before: headerOf(doc) } });
+    reason: args.reason, data: { ...args.eventData, revision, before: headerOf(doc) } });
   if (await hasPostedMovements(tx, doc.id)) {
     await reverseMovements(tx, doc, doc.currentRevision, ctx.now);
     await writeMovements(tx, { ...doc, ...header }, revision, ctx.now);

@@ -1,0 +1,184 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
+import { useMemo, useState } from 'react';
+import type { Product, Supplier } from '@/domain/catalog/types';
+import type { BaseUnit, DomainError, Id } from '@/domain/platform/types';
+import type { PurchaseBootstrap, PurchaseWarnings, SubmitPurchaseResult } from '@/domain/purchasing/types';
+import { computePurchaseWarnings } from '@/domain/purchasing/warnings';
+import { ProductPicker } from '@/ui/kit/ProductPicker';
+import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '@/ui/kit/tone';
+import { checkPurchaseAction, correctPurchaseAction, quickAddProductAction, quickAddSupplierAction } from '../actions';
+import { PhotoSection, ReceiptSection, SupplierSection, WhereSection, type Slot } from './FormParts';
+import { LineRow } from './LineRow';
+import { buildInput, type EditSeed, formErrors, fromTasks, MAX_LINES, newLine, priceFor, type Header, type Kind, type Line } from './model';
+import { Review } from './Review';
+import { Saved } from './Saved';
+import { sendPurchase, ServerFailure } from './send';
+
+type Step = { name: 'form' } | { name: 'review'; duplicate: PurchaseWarnings['duplicate'] } | { name: 'saved'; result: SubmitPurchaseResult };
+type Props = { bootstrap: PurchaseBootstrap; kind: Kind; taskIds: Id[]; supplierId: Id | null; edit: EditSeed | null; timeZone: string };
+const UNITS: BaseUnit[] = ['kg', 'l', 'pcs'];
+const errorKeys = (e: DomainError) => (e.fields && Object.keys(e.fields).length > 0 ? [...new Set(Object.values(e.fields))] : [e.messageKey]);
+const EMPTY_HEADER: Header = { supplierId: null, toLocationId: '', invoiceNumber: '', noReceipt: false, receiptTotal: null, totalMismatchReason: '',
+  deliveryDate: '', deliveryNote: '' };
+
+/** «+ Закупка», «+ Заказ поставщику» и «Исправить» (§8): один маршрут с шагами форма → проверка → «Сохранено»; введённое не стирается. */
+export function PurchaseFlow({ bootstrap, kind, taskIds, supplierId, edit, timeZone }: Props) {
+  const t = useTranslations('purchasing.ui');
+  const tr = useTranslations();
+  const router = useRouter();
+  const [idempotencyKey] = useState(() => crypto.randomUUID());
+  const [initial] = useState(() => fromTasks(bootstrap, taskIds, kind));
+  const [products, setProducts] = useState<Product[]>(bootstrap.products);
+  const [suppliers, setSuppliers] = useState<Supplier[]>(bootstrap.suppliers);
+  const [header, setHeader] = useState<Header>(() => edit?.header ?? { ...EMPTY_HEADER, toLocationId: initial.toLocationId,
+    supplierId: supplierId && bootstrap.suppliers.some((s) => s.id === supplierId && s.isActive) ? supplierId : null });
+  const [lines, setLines] = useState<Line[]>(edit?.lines ?? initial.lines);
+  const [slots, setSlots] = useState<Slot[]>(kind === 'self' && !edit ? [{ id: 'photo-0', role: 'receipt', photo: null }] : []);
+  const [pendingProduct, setPendingProduct] = useState<string | null>(null);
+  const [step, setStep] = useState<Step>({ name: 'form' });
+  const [errors, setErrors] = useState<string[]>([]);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const byId = useMemo(() => Object.fromEntries(products.map((p) => [p.id, p])), [products]);
+  const tasks = useMemo(() => Object.fromEntries(bootstrap.openTasks.map((x) => [x.id, x])), [bootstrap.openTasks]);
+  const captured = slots.filter((s) => s.photo !== null);
+  const photoRoles = edit ? edit.photos.map((p) => p.role) : captured.map((s) => s.role);
+  const built = buildInput({ idempotencyKey, kind, header, lines, products: byId, photoRoles, clientCreatedAt: '' });
+  const input = edit ? { ...built, photos: edit.photos } : built;
+  const warnings = computePurchaseWarnings(input, { priceRefs: bootstrap.priceRefs, products: byId, tasks, thresholds: bootstrap.thresholds });
+  const showKeys = (keys: string[]) => setErrors(keys.map((k) => tr(k)));
+  const showFailure = (error: unknown) => setErrors([error instanceof ServerFailure ? tr('errors.internal', { code: error.status }) : tr('purchasing.ui.err.network')]);
+
+  const setLine = (key: string, next: Line) => setLines((ls) => ls.map((l) => (l.key === key ? next : l)));
+  const addProduct = (product: Product) => setLines((ls) => (ls.length >= MAX_LINES ? ls
+    : [...ls, newLine(product.id, priceFor(bootstrap, kind, header.supplierId, product.id))]));
+  function pickSupplier(id: Id | null) {
+    setHeader((h) => ({ ...h, supplierId: id }));
+    if (id && kind === 'supplier_order') setLines((ls) => ls.map((l) => (l.price === null ? { ...l, price: priceFor(bootstrap, kind, id, l.productId) } : l)));
+  }
+  function repeatLast() {
+    const last = header.supplierId ? bootstrap.lastBySupplier[header.supplierId] ?? [] : [];
+    setLines(last.filter((l) => byId[l.productId]?.isActive).slice(0, MAX_LINES).map((l) =>
+      newLine(l.productId, l.pricePerUnit ?? priceFor(bootstrap, kind, header.supplierId, l.productId), { qty: { text: String(l.qty), unit: l.unit ?? null } })));
+  }
+  async function createSupplier(name: string) {
+    const r = await quickAddSupplierAction({ idempotencyKey: crypto.randomUUID(), name });
+    if ('crash' in r) return setErrors([tr('errors.internal', { code: r.crash.requestId })]);
+    if (!r.ok) return showKeys([r.error.messageKey]);
+    setSuppliers((s) => [...s, { id: r.data.id, name, phone: null, note: null, isActive: true, needsReview: true }]);
+    pickSupplier(r.data.id);
+  }
+  async function createProduct(baseUnit: BaseUnit) {
+    const name = pendingProduct;
+    setPendingProduct(null);
+    if (!name) return;
+    const r = await quickAddProductAction({ idempotencyKey: crypto.randomUUID(), name, baseUnit });
+    if ('crash' in r) return setErrors([tr('errors.internal', { code: r.crash.requestId })]);
+    if (!r.ok) return showKeys([r.error.messageKey]);
+    const product: Product = { id: r.data.id, name, group: null, baseUnit, packUnits: [], isMeat: false, hasPieces: false,
+      supplyLocationId: null, isActive: true, needsReview: true };
+    setProducts((ps) => [...ps, product]);
+    addProduct(product);
+  }
+
+  /** «Дальше»: правила формы, затем сервер — дубль и то, чего нет в кэше. Без сети дубль проверит сохранение. Исправление дубль не ищет. */
+  async function next() {
+    const local = formErrors({ kind, header, lines, products: byId, photoRoles, blocking: warnings.blocking });
+    showKeys(local);
+    if (local.length > 0) return;
+    let duplicate: PurchaseWarnings['duplicate'] = null;
+    if (!edit) {
+      setBusy(true);
+      try {
+        const probe = { ...input, clientCreatedAt: new Date().toISOString(), photos: input.photos.map((ph) => ({ ...ph, fileId: crypto.randomUUID() })) };
+        const r = await checkPurchaseAction(probe);
+        if (!('crash' in r)) {
+          if (!r.ok && r.error.fields?.photos === undefined) return showKeys(errorKeys(r.error));
+          if (r.ok) duplicate = r.data.duplicate ?? null;
+        }
+      } catch {
+        // нет сети — дубль проверит сервер при отправке
+      } finally {
+        setBusy(false);
+      }
+    }
+    setStep({ name: 'review', duplicate });
+    window.scrollTo(0, 0);
+  }
+
+  async function saveEdit(current: EditSeed) {
+    const r = await correctPurchaseAction({ documentId: current.documentId, purchase: { ...input, clientCreatedAt: new Date().toISOString() },
+      reason: reason.trim() || null });
+    if ('crash' in r) return setErrors([tr('errors.internal', { code: r.crash.requestId })]);
+    if (!r.ok) return showKeys(errorKeys(r.error));
+    router.push(`/doc/${current.documentId}?tab=history`);
+  }
+
+  async function save() {
+    setBusy(true);
+    setErrors([]);
+    try {
+      if (edit) return await saveEdit(edit);
+      const photos = captured.flatMap((s) => (s.photo ? [{ ...s.photo, role: s.role }] : []));
+      const r = await sendPurchase({ ...input, clientCreatedAt: new Date().toISOString() }, photos);
+      if (r.ok) setStep({ name: 'saved', result: r.data });
+      else {
+        showKeys(errorKeys(r.error));
+        if (r.error.code === 'VALIDATION') setStep({ name: 'form' });
+      }
+    } catch (error) {
+      showFailure(error);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (step.name === 'saved') return <Saved kind={kind} result={step.result} />;
+  if (step.name === 'review') {
+    return <Review kind={kind} header={header} lines={lines} products={byId} photos={captured} warnings={warnings} duplicate={step.duplicate}
+      supplierName={suppliers.find((s) => s.id === header.supplierId)?.name ?? ''} toName={bootstrap.locations.find((l) => l.id === header.toLocationId)?.name ?? ''}
+      currencySymbol={bootstrap.currencySymbol} timeZone={timeZone} busy={busy} errors={errors} editing={edit !== null} reason={reason}
+      onReason={setReason} onBack={() => setStep({ name: 'form' })} onSave={() => void save()} />;
+  }
+  return (
+    <div className="space-y-6">
+      <SupplierSection suppliers={suppliers} recentIds={Object.keys(bootstrap.lastBySupplier)} supplierId={header.supplierId}
+        canRepeat={!edit && !!header.supplierId && (bootstrap.lastBySupplier[header.supplierId]?.length ?? 0) > 0}
+        onPick={pickSupplier} onCreate={(name) => void createSupplier(name)} onRepeat={repeatLast} />
+      <WhereSection order={kind === 'supplier_order'} header={header} locations={bootstrap.locations} onChange={setHeader} />
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold">{t('form.lines', { count: lines.length })}</h2>
+        <ul className="space-y-3">
+          {lines.map((l, i) => (
+            <LineRow key={l.key} index={i} line={l} product={byId[l.productId]} warning={warnings.lines.find((w) => w.index === i)}
+              currencySymbol={bootstrap.currencySymbol} onChange={(nextLine) => setLine(l.key, nextLine)} onRemove={() => setLines((ls) => ls.filter((x) => x.key !== l.key))} />
+          ))}
+        </ul>
+        {lines.length < MAX_LINES && (
+          <div className="space-y-2">
+            <h3 className="text-base font-semibold">{t('form.addProduct')}</h3>
+            <ProductPicker products={products.filter((p) => p.isActive)} frequentIds={bootstrap.frequentProductIds} onPick={addProduct} onCreateNew={setPendingProduct} />
+          </div>
+        )}
+        {pendingProduct && (
+          <div className="space-y-2 rounded-xl border border-gray-200 bg-white p-3">
+            <p className="text-base">{t('form.newProductUnit', { name: pendingProduct })}</p>
+            <div className="flex flex-wrap gap-2">
+              {UNITS.map((u) => <button key={u} type="button" className={SECONDARY_BUTTON} onClick={() => void createProduct(u)}>{tr(`common.unit.${u}`)}</button>)}
+              <button type="button" className={SECONDARY_BUTTON} onClick={() => setPendingProduct(null)}>{t('form.cancel')}</button>
+            </div>
+          </div>
+        )}
+      </section>
+      {kind === 'self' && <ReceiptSection header={header} total={warnings.total} currencySymbol={bootstrap.currencySymbol} onChange={setHeader} />}
+      {kind === 'self' && !edit && <PhotoSection slots={slots} onChange={setSlots} />}
+      {edit && edit.photos.length > 0 && <p className="text-base text-gray-700">{t('edit.photosKept', { count: edit.photos.length })}</p>}
+      {errors.length > 0 && <ul role="alert" className="space-y-1 text-base text-red-700">{errors.map((e) => <li key={e}>{e}</li>)}</ul>}
+      <button type="button" className={`${PRIMARY_BUTTON} w-full`} disabled={busy} onClick={() => void next()}>{t('form.next')}</button>
+    </div>
+  );
+}

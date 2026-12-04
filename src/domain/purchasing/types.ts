@@ -1,0 +1,66 @@
+// Типы purchasing («Границы» → purchasing). Только типы и константы: безопасно для браузера.
+import type { AlertType, AlertView } from '@/domain/alerts/types';
+import type { Location, Product, Supplier } from '@/domain/catalog/types';
+import type { Thresholds } from '@/domain/platform/defaults';
+import type { DocStatus, Id, IsoDateTime, LocalDate, Money, Qty, TaskStatus } from '@/domain/platform/types';
+
+export const PURCHASE_KINDS = ['self', 'supplier_order'] as const;
+export type PurchaseKind = (typeof PURCHASE_KINDS)[number];
+export const PURCHASE_PHOTO_ROLES = ['receipt', 'invoice', 'goods'] as const;
+export type PurchasePhotoRole = (typeof PURCHASE_PHOTO_ROLES)[number];
+export const MAX_PURCHASE_LINES = 50;
+/** Сколько частых товаров показывает форма (история 25). */
+export const FREQUENT_PRODUCTS = 8;
+
+export type PurchaseLineInput = { productId: Id; taskIds?: Id[]; qty: number; unit?: string | null; pieces?: number | null;
+  pricePerUnit: Money | null; priceConfirmed?: boolean; overTaskReason?: string | null };
+export type PurchaseInput = { idempotencyKey: string; kind: PurchaseKind; supplierId: Id; toLocationId: Id;
+  invoiceNumber: string | null;
+  /** self: «Без чека» → акт закупки, нужно фото товара на весах. */
+  noReceipt: boolean;
+  /** self и !noReceipt — обязательно. */
+  receiptTotal: Money | null;
+  totalMismatchReason: string | null;
+  /** supplier_order — дата обязательна. */
+  deliveryDate: LocalDate | null; deliveryNote: string | null;
+  /** 1..50; self — цена обязательна. */
+  lines: PurchaseLineInput[];
+  /** self — минимум одно. */
+  photos: { fileId: Id; role: PurchasePhotoRole }[];
+  clientCreatedAt: IsoDateTime;
+  /** D03: часы телефона в момент отправки; нет — равно clientCreatedAt. */
+  clientSentAt?: IsoDateTime | null };
+
+/** avg — средняя по окну товара (мясо 7 дней, товар 30), взвешенная по количеству. */
+export type PriceRef = { lastPrice: Money | null; lastDate: LocalDate | null; avgPrice: Money | null };
+export type TaskOrigin = 'request' | 'shortage' | 'min_stock';
+export type TaskRow = { id: Id; productId: Id; productName: string; qty: Qty; purchasedQty: Qty; toLocationId: Id;
+  toLocationName: string; origin: TaskOrigin; requestNumber: number | null;
+  urgent: boolean; urgentReason: string | null; status: TaskStatus;
+  takenBy: { userId: Id; name: string } | null; createdAt: IsoDateTime };
+export type PurchaseWarnings = {
+  lines: { index: number;
+    priceGrowth?: { lastPrice: Money | null; lastDate: LocalDate | null; avgPrice: Money | null; pct: number };
+    /** Нужна priceConfirmed. */
+    priceSanity?: { usualPrice: Money };
+    /** Нужна overTaskReason. */
+    overTask?: { taskQty: Qty; pct: number } }[];
+  total?: { linesSum: Money; receiptTotal: Money; diff: Money; matches: boolean };
+  /** Только на сервере. */
+  duplicate?: { documentId: Id; number: number; date: LocalDate } | null;
+  /** Ключи перевода того, что мешает сохранить. */
+  blocking: string[] };
+export type WarningRefs = { priceRefs: Record<Id, PriceRef>; products: Record<Id, Product>; tasks: Record<Id, TaskRow>; thresholds: Thresholds };
+export type PurchaseBootstrap = { generatedAt: IsoDateTime; products: Product[]; suppliers: Supplier[];
+  locations: Location[]; openTasks: TaskRow[]; priceRefs: Record<Id, PriceRef>; frequentProductIds: Id[];
+  lastBySupplier: Record<Id, PurchaseLineInput[]>; thresholds: Thresholds; currencySymbol: string };
+export type PurchaserHome = { explanationsRequested: AlertView[]; tasks: TaskRow[]; inTransitCount: number;
+  recent: { documentId: Id; number: number; status: DocStatus; supplierName: string; createdAt: IsoDateTime }[] };
+export type SubmitPurchaseResult = { documentId: Id; number: number; status: DocStatus; alerts: AlertType[] };
+
+/** Ключи blocking (namespace purchasing). */
+export const BLOCK = {
+  priceConfirm: 'purchasing.warn.priceConfirmRequired',
+  totalReason: 'purchasing.warn.totalReasonRequired',
+  overTaskReason: 'purchasing.warn.overTaskReasonRequired',
+} as const;
