@@ -1,0 +1,100 @@
+import { and, asc, eq, inArray, ne, sql, type SQL } from 'drizzle-orm';
+import { z } from 'zod';
+import { getDb } from '@/db/client';
+import { locations } from '@/db/schema';
+import { can } from '@/domain/identity/permissions';
+import { idempotentId, uniqueViolation } from '@/domain/identity/idempotency';
+import { err, ok, validationError, withTx, type Tx } from '@/domain/platform';
+import { LOCATION_TYPES, type Ctx, type Id, type LocationType, type Result } from '@/domain/platform/types';
+import { fieldError, forbidden, idempotencyKeySchema, nameSchema, uuid } from './common';
+import { recordChange } from './internal';
+import { normName } from './normalize';
+import { SOURCE_LOCATION_TYPES, STOCK_LOCATION_TYPES, type Location } from './types';
+
+const LOCATION_NAME_MAX = 60;
+const nameTaken = () => fieldError('name', 'catalog.location.nameTaken');
+
+export const toLocation = (row: typeof locations.$inferSelect): Location => ({
+  id: row.id, name: row.name, type: row.type, isActive: row.isActive, isPlaceholderName: row.isPlaceholderName,
+  tracksStock: STOCK_LOCATION_TYPES.includes(row.type), canBeSource: SOURCE_LOCATION_TYPES.includes(row.type),
+});
+
+async function nameIsTaken(tx: Tx, name: string, exceptId?: Id): Promise<boolean> {
+  const where = [sql`lower(${locations.name}) = ${normName(name)}`];
+  if (exceptId) where.push(ne(locations.id, exceptId));
+  return (await tx.select({ id: locations.id }).from(locations).where(and(...where))).length > 0;
+}
+
+/** Все роли: «Куда», заявки, отчёты (история 5). activeOnly — для новых операций. */
+export async function listLocations(ctx: Ctx, input: { activeOnly?: boolean; types?: LocationType[] }): Promise<Result<Location[]>> {
+  const parsed = z.object({ activeOnly: z.boolean().optional(), types: z.array(z.enum(LOCATION_TYPES)).optional() }).safeParse(input ?? {});
+  if (!parsed.success) return validationError(parsed.error);
+  const where: SQL[] = [];
+  if (parsed.data.activeOnly) where.push(eq(locations.isActive, true));
+  if (parsed.data.types?.length) where.push(inArray(locations.type, parsed.data.types));
+  const rows = await getDb().select().from(locations).where(and(...where)).orderBy(asc(locations.name));
+  return ok(rows.map(toLocation));
+}
+
+export async function createLocation(ctx: Ctx, input: { idempotencyKey: string; name: string; type: LocationType }): Promise<Result<{ id: Id }>> {
+  if (!can(ctx.actor, 'catalog.manage')) return forbidden();
+  const parsed = z.object({ idempotencyKey: idempotencyKeySchema, name: nameSchema(LOCATION_NAME_MAX), type: z.enum(LOCATION_TYPES) }).safeParse(input);
+  if (!parsed.success) return validationError(parsed.error);
+  const data = parsed.data;
+  const id = idempotentId('location', ctx.actor.userId, data.idempotencyKey);
+  const replay = { ok: true as const, data: { id }, replayed: true };
+  try {
+    return await withTx(async (tx) => {
+      if ((await tx.select({ id: locations.id }).from(locations).where(eq(locations.id, id))).length > 0) return replay;
+      if (await nameIsTaken(tx, data.name)) return nameTaken();
+      await tx.insert(locations).values({ id, name: data.name, type: data.type, isPlaceholderName: false, createdAt: ctx.now });
+      await recordChange(tx, { at: ctx.now, actorUserId: ctx.actor.userId, entity: 'location', entityId: id, action: 'create', before: null,
+        after: { name: data.name, type: data.type } });
+      return ok({ id });
+    });
+  } catch (error) {
+    const unique = uniqueViolation(error);
+    if (unique?.constraint === 'locations_pkey') return replay;
+    if (unique) return nameTaken();
+    throw error;
+  }
+}
+
+/** Переименование снимает «название-заготовка». Запрет смены типа после первой операции добавит таск 09. */
+export async function updateLocation(ctx: Ctx, input: { id: Id; name?: string; type?: LocationType }): Promise<Result<void>> {
+  if (!can(ctx.actor, 'catalog.manage')) return forbidden();
+  const parsed = z.object({ id: uuid, name: nameSchema(LOCATION_NAME_MAX).optional(), type: z.enum(LOCATION_TYPES).optional() }).safeParse(input);
+  if (!parsed.success) return validationError(parsed.error);
+  const data = parsed.data;
+  try {
+    return await withTx(async (tx) => {
+      const [row] = await tx.select().from(locations).where(eq(locations.id, data.id));
+      if (!row) return err('NOT_FOUND');
+      if (data.name && (await nameIsTaken(tx, data.name, row.id))) return nameTaken();
+      const renamed = data.name !== undefined && data.name !== row.name;
+      const after = { name: data.name ?? row.name, type: data.type ?? row.type, isPlaceholderName: renamed ? false : row.isPlaceholderName };
+      await tx.update(locations).set(after).where(eq(locations.id, row.id));
+      await recordChange(tx, { at: ctx.now, actorUserId: ctx.actor.userId, entity: 'location', entityId: row.id, action: 'update',
+        before: { name: row.name, type: row.type, isPlaceholderName: row.isPlaceholderName }, after });
+      return ok(undefined);
+    });
+  } catch (error) {
+    if (uniqueViolation(error)) return nameTaken();
+    throw error;
+  }
+}
+
+/** Отключённой нет в новых операциях, история остаётся. CONFLICT {inTransit} при грузах «в пути» добавит таск 09. */
+export async function setLocationActive(ctx: Ctx, input: { id: Id; active: boolean }): Promise<Result<void>> {
+  if (!can(ctx.actor, 'catalog.manage')) return forbidden();
+  const parsed = z.object({ id: uuid, active: z.boolean() }).safeParse(input);
+  if (!parsed.success) return validationError(parsed.error);
+  return withTx(async (tx) => {
+    const [row] = await tx.select().from(locations).where(eq(locations.id, parsed.data.id));
+    if (!row) return err('NOT_FOUND');
+    await tx.update(locations).set({ isActive: parsed.data.active }).where(eq(locations.id, row.id));
+    await recordChange(tx, { at: ctx.now, actorUserId: ctx.actor.userId, entity: 'location', entityId: row.id,
+      action: parsed.data.active ? 'activate' : 'deactivate', before: { isActive: row.isActive }, after: { isActive: parsed.data.active } });
+    return ok(undefined);
+  });
+}

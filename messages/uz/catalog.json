@@ -1,0 +1,97 @@
+{
+  "nameTooLong": "Nom juda uzun",
+  "qty": {
+    "decimals": "Verguldan keyin 3 tadan ortiq raqam boʻlmasin"
+  },
+  "tabs": {
+    "users": "Xodimlar",
+    "workers": "Ishchilar",
+    "locations": "Nuqtalar",
+    "products": "Tovarlar",
+    "suppliers": "Yetkazuvchilar",
+    "minStock": "Minimum"
+  },
+  "location": {
+    "title": "Nuqtalar",
+    "new": "Yangi nuqta",
+    "name": "Nomi",
+    "type": "Turi",
+    "nameTaken": "Bunday nomli nuqta bor",
+    "placeholder": "vaqtinchalik nom",
+    "inTransit": "Oʻchirib boʻlmaydi: yoʻldagi hujjatlar — {inTransit}"
+  },
+  "product": {
+    "title": "Tovarlar",
+    "new": "Yangi tovar",
+    "name": "Nomi",
+    "group": "Guruh",
+    "baseUnit": "Birlik",
+    "packName": "{n}-qadoq: nomi",
+    "packFactor": "{n}-qadoq: necha birlik",
+    "isMeat": "Goʻsht",
+    "hasPieces": "Dona va vazn",
+    "supplyLocation": "Qayerdan beriladi",
+    "supplyPurchaser": "xaridor",
+    "nameTaken": "Bunday nomli tovar bor",
+    "packLimit": "3 tadan ortiq qadoq boʻlmasin",
+    "packDuplicate": "Qadoq nomlari takrorlanmasin",
+    "piecesOnlyKg": "«Dona va vazn» — faqat kg uchun",
+    "supplyInvalid": "Faqat ombor, sex yoki Market",
+    "needsReview": "tekshirish — xaridor qoʻshgan",
+    "filterReview": "Tekshirish",
+    "filterAll": "Hammasi",
+    "empty": "Hozircha tovarlar yoʻq",
+    "add": "Tovar qoʻshish",
+    "import": "Excel dan yuklash",
+    "template": "Shablonni yuklab olish"
+  },
+  "supplier": {
+    "title": "Yetkazuvchilar",
+    "new": "Yangi yetkazuvchi",
+    "name": "Nomi",
+    "phone": "Telefon",
+    "note": "Izoh",
+    "nameTaken": "Bunday nomli yetkazuvchi bor",
+    "empty": "Hozircha yetkazuvchilar yoʻq"
+  },
+  "minStock": {
+    "title": "Minimal qoldiq",
+    "product": "Tovar",
+    "location": "Ombor yoki sex",
+    "minQty": "Minimum",
+    "hint": "Boʻsh — kuzatilmaydi",
+    "locationType": "Minimum — faqat ombor va sex uchun",
+    "empty": "Minimumlar berilmagan"
+  },
+  "settings": {
+    "title": "Sozlamalar",
+    "timezone": "Vaqt mintaqasi",
+    "currency": "Valyuta (kod)",
+    "currencySymbol": "Valyuta belgisi",
+    "thresholds": "Tekshiruv chegaralari",
+    "timezoneInvalid": "Nomaʼlum vaqt mintaqasi",
+    "currencyInvalid": "Valyuta kodi — 3 ta lotin harfi",
+    "percentRange": "0 dan 100 gacha",
+    "positive": "Noldan katta",
+    "factorRange": "1 dan katta",
+    "saved": "Saqlandi",
+    "threshold": {
+      "priceGrowthGoodsPct": "Tovar narxi oʻsishi, %",
+      "priceGrowthGoodsWindowDays": "Tovar narxi oʻsishi oynasi, kun",
+      "priceGrowthMeatPct": "Goʻsht narxi oʻsishi, %",
+      "priceGrowthMeatWindowDays": "Goʻsht narxi oʻsishi oynasi, kun",
+      "priceSanityFactor": "Narx odatdagidan «N barobar»",
+      "overTaskPct": "Topshiriqdan ortiq, %",
+      "duplicateWindowDays": "Dublikat qidirish oynasi, kun",
+      "duplicateNoNumberDays": "Raqamsiz dublikat: ± kun",
+      "receiveDeadlineHours": "Qabul qilish muddati, soat",
+      "toleranceMeatSupplierPct": "Yetkazuvchidan goʻsht farqi, %",
+      "toleranceMeatInternalPct": "Nuqtalar orasida goʻsht farqi, %",
+      "toleranceWeightedPct": "Tortiladigan tovar farqi, %",
+      "receiptTotalTolerancePerLine": "Chek «jami» farqi har qatorga, ₽",
+      "photoTimeWindowMinutes": "Foto vaqti oynasi, daqiqa",
+      "ownCancelWindowHours": "Oʻz yozuvini bekor qilish, soat",
+      "clockSkewFlagMinutes": "Telefon soati farqi, daqiqa"
+    }
+  }
+}

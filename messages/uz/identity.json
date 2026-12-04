@@ -1,0 +1,109 @@
+{
+  "localeName": {
+    "ru": "Русский",
+    "uz": "Oʻzbekcha"
+  },
+  "login": {
+    "title": "Kirish",
+    "login": "Login",
+    "password": "Parol",
+    "submit": "Kirish",
+    "invalid": "Login yoki parol notoʻgʻri",
+    "rateLimited": "Kirish urinishlari juda koʻp",
+    "lockedUntil": "Kirish {time} gacha yopiq",
+    "format": "3–32 belgi: lotin harflari, raqamlar, nuqta, _ va -",
+    "taken": "Bunday login bor",
+    "language": "Til"
+  },
+  "password": {
+    "title": "Oʻz parolingizni oʻrnating",
+    "hint": "Parolni faqat siz bilasiz: kamida 8 belgi, login bilan bir xil boʻlmasin.",
+    "current": "Joriy (vaqtinchalik) parol",
+    "new": "Yangi parol",
+    "repeat": "Yangi parolni takrorlang",
+    "mismatch": "Parollar mos emas",
+    "length": "8 dan 128 gacha belgi",
+    "equalsLogin": "Parol login bilan bir xil boʻlmasin",
+    "currentWrong": "Joriy parol notoʻgʻri",
+    "submit": "Parolni saqlash"
+  },
+  "pin": {
+    "format": "PIN — 4 dan 6 gacha raqam",
+    "invalid": "PIN notoʻgʻri",
+    "locked": "PIN 15 daqiqaga yopildi",
+    "workerUnavailable": "Ishchi oʻchirilgan yoki boshqa nuqtadan"
+  },
+  "setup": {
+    "title": "Birinchi sozlash",
+    "intro": "Administrator hisobini yarating va tarmoq nuqtalarini tasdiqlang.",
+    "admin": "Administrator",
+    "fullName": "F.I.Sh.",
+    "login": "Login",
+    "password": "Parol",
+    "language": "Til",
+    "timezone": "Vaqt mintaqasi",
+    "currency": "Valyuta (kod, masalan RUB)",
+    "locations": "Nuqtalar",
+    "locationsHint": "Tasdiqlashdan oldin nomini oʻzgartiring yoki keraksizini olib tashlang. Oʻzgartirilmaganlari «vaqtinchalik nom» belgisi bilan qoladi.",
+    "submit": "Yaratish va kirish",
+    "noLocations": "Kamida bitta nuqta kerak",
+    "done": "Tizim allaqachon sozlangan",
+    "toLogin": "Kirish"
+  },
+  "users": {
+    "title": "Xodimlar",
+    "new": "Yangi xodim",
+    "fullName": "F.I.Sh.",
+    "login": "Login",
+    "role": "Rol",
+    "location": "Nuqta",
+    "locale": "Til",
+    "tempPassword": "Vaqtinchalik parol",
+    "resetPassword": "Parolni tiklash",
+    "newTempPassword": "Yangi vaqtinchalik parol",
+    "mustChange": "parolni almashtirishi kerak",
+    "adminLimit": "Faol adminlar ikkitadan oshmaydi",
+    "lastAdmin": "Oxirgi faol adminni oʻchirib yoki rolini oʻzgartirib boʻlmaydi",
+    "noLocationForRole": "Bu rolda nuqta yoʻq",
+    "locationRequired": "Nuqtani tanlang",
+    "locationTypeMismatch": "Nuqta mos emas: menejer — restoran yoki Market, sex qabulchisi — sex, ombor qabulchisi — ombor",
+    "noLocation": "nuqtasiz",
+    "empty": "Hozircha xodimlar yoʻq"
+  },
+  "workers": {
+    "title": "PIN bilan ishchilar",
+    "new": "Yangi ishchi",
+    "fullName": "F.I.Sh.",
+    "location": "Nuqta",
+    "pin": "PIN (4–6 raqam)",
+    "resetPin": "PIN ni almashtirish",
+    "newPin": "Yangi PIN",
+    "locationType": "Ishchi — faqat omborda yoki sexda",
+    "lockedUntil": "PIN {time} gacha yopiq",
+    "empty": "Hozircha ishchilar yoʻq"
+  },
+  "profile": {
+    "title": "Profil",
+    "language": "Til",
+    "iphoneHint": "iPhone da: «Ulashish» → «Bosh ekranga» — ERP ilova kabi ochiladi.",
+    "changePassword": "Parolni almashtirish",
+    "logout": "Chiqish",
+    "role": "Rol",
+    "location": "Nuqta"
+  },
+  "actAs": {
+    "title": "Nuqta nomidan ishlash",
+    "hint": "Nuqtani yoki xaridorni tanlang: ularning bosh ekrani ochiladi, yozuvlar «admin bajardi» deb belgilanadi.",
+    "purchaser": "Xaridor",
+    "banner": "Siz {name} nomidan ishlayapsiz (admin)",
+    "exit": "Chiqish"
+  },
+  "state": {
+    "active": "faol",
+    "inactive": "oʻchirilgan",
+    "activate": "Yoqish",
+    "deactivate": "Oʻchirish",
+    "edit": "Oʻzgartirish",
+    "create": "Qoʻshish"
+  }
+}

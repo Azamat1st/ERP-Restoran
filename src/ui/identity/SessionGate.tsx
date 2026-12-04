@@ -1,10 +1,16 @@
 import type { ReactNode } from 'react';
 import { ViewerProvider } from '@/ui/kit/viewer';
+import { GateRedirect } from './GateRedirect';
+import { getSessionState, getViewer } from './server';
 
-/**
- * Заглушка таска 01. Таск 02 проверяет здесь «первый запуск / есть сессия» (§5) — серверный корневой layout
- * оборачивает в неё всё приложение — и передаёт зрителя в ViewerProvider.
- */
+/** Корневой layout оборачивает всё приложение: «первый запуск / есть сессия» (§5) и зритель для экранов. */
 export async function SessionGate({ children }: { children: ReactNode }) {
-  return <ViewerProvider viewer={null}>{children}</ViewerProvider>;
+  const { setupDone, session } = await getSessionState();
+  const viewer = await getViewer();
+  const state = { setupDone, signedIn: session !== null, mustChangePassword: session?.mustChangePassword ?? false };
+  return (
+    <ViewerProvider viewer={viewer}>
+      <GateRedirect state={state}>{children}</GateRedirect>
+    </ViewerProvider>
+  );
 }

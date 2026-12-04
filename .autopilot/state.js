@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/azamat/.claude/skills/autopilot",
   "startedAt": "2026-12-04T21:00:42+05:00",
-  "updatedAt": "2026-12-04T23:51:12+05:00",
+  "updatedAt": "2026-12-05T00:28:47+05:00",
   "finishedAt": null,
   "stages": [
     {
@@ -49,7 +49,7 @@ window.STATE =
       "id": "build",
       "status": "active",
       "startedAt": "2026-12-04T23:08:44+05:00",
-      "note": "1 из 11 тасков готовы"
+      "note": "2 из 11 тасков готовы"
     },
     {
       "id": "review",
@@ -62,8 +62,8 @@ window.STATE =
   ],
   "requirements": {
     "total": 45,
-    "done": 3,
-    "inTicket": 34,
+    "done": 4,
+    "inTicket": 33,
     "inSpec": 0,
     "placeholder": 0,
     "deferred": 8,
@@ -165,15 +165,20 @@ window.STATE =
         "messages/*/identity.json",
         "messages/*/catalog.json"
       ],
-      "status": "in-progress",
+      "status": "done",
       "retries": 0,
-      "repairs": 0,
+      "repairs": 1,
       "handoffs": 0,
       "startedAt": "2026-12-04T23:51:12+05:00",
       "agent": {
         "name": "exec-02",
         "agentId": "abca1016a96787fb4"
-      }
+      },
+      "tests": {
+        "unit": 247,
+        "e2e": 14
+      },
+      "finishedAt": "2026-12-05T00:28:47+05:00"
     },
     {
       "id": "03",
@@ -602,6 +607,41 @@ window.STATE =
       "where": "src/domain/platform/logger.ts:8",
       "what": "pin ищется подстрокой: ключи shipping, mapping, opinion скрываются в логе (секрет не утекает, теряется диагностика) — нужна граница слова",
       "at": "2026-12-04T23:50:55+05:00"
+    },
+    {
+      "ticket": "02",
+      "axis": "craft",
+      "where": "identity/context.ts:15, guards.ts:23; users.ts:5, workers.ts:5",
+      "what": "петля identity↔catalog: identity читает locations напрямую и пишет журнал через catalog/internal, catalog зовёт can из identity; recordChange место — platform",
+      "at": "2026-12-05T00:21:21+05:00"
+    },
+    {
+      "ticket": "02",
+      "axis": "craft",
+      "where": "src/domain/identity/idempotency.ts",
+      "what": "idempotentId и uniqueViolation нужны всем модулям с командами, а живут в identity — место им в platform",
+      "at": "2026-12-05T00:21:21+05:00"
+    },
+    {
+      "ticket": "02",
+      "axis": "deploy",
+      "where": "src/ui/identity/request.ts (clientIp)",
+      "what": "лимит 30 входов на IP работает только за обратным прокси, который дописывает адрес в X-Forwarded-For (nginx $proxy_add_x_forwarded_for): Next 16.5 сам адрес сокета не дописывает — в отчёт, раздел развёртывания. Обратная сторона: при двух прокси (CDN + nginx) или прокси только с X-Real-IP правым будет адрес прокси — у всех один IP, 30 чужих неудач закрывают вход всем на 15 мин; порт приложения не должен быть доступен в обход прокси.",
+      "at": "2026-12-05T00:26:51+05:00"
+    },
+    {
+      "ticket": "02",
+      "axis": "verify",
+      "where": "scripts/seed-demo.ts",
+      "what": "полный проход seed:demo после /setup не проверен вживую — проверить в приёмке",
+      "at": "2026-12-05T00:26:51+05:00"
+    },
+    {
+      "ticket": "02",
+      "axis": "security",
+      "where": "src/domain/identity/secrets.ts",
+      "what": "PIN хешируется argon2id (19456 KiB, t=2, p=1) без pepper: при утечке базы короткие PIN подбираются офлайн; спецификация pepper не требует — строка в отчёт",
+      "at": "2026-12-05T00:28:47+05:00"
     }
   ],
   "reviewers": {

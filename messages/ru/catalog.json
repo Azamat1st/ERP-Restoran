@@ -1,0 +1,97 @@
+{
+  "nameTooLong": "Слишком длинное название",
+  "qty": {
+    "decimals": "Не больше 3 знаков после запятой"
+  },
+  "tabs": {
+    "users": "Сотрудники",
+    "workers": "Работники",
+    "locations": "Точки",
+    "products": "Товары",
+    "suppliers": "Поставщики",
+    "minStock": "Минимум"
+  },
+  "location": {
+    "title": "Точки",
+    "new": "Новая точка",
+    "name": "Название",
+    "type": "Тип",
+    "nameTaken": "Точка с таким названием уже есть",
+    "placeholder": "название-заготовка",
+    "inTransit": "Нельзя отключить: в пути документов — {inTransit}"
+  },
+  "product": {
+    "title": "Товары",
+    "new": "Новый товар",
+    "name": "Название",
+    "group": "Группа",
+    "baseUnit": "Единица",
+    "packName": "Упаковка {n}: название",
+    "packFactor": "Упаковка {n}: сколько единиц",
+    "isMeat": "Мясо",
+    "hasPieces": "Штуки и вес",
+    "supplyLocation": "Откуда отпускается",
+    "supplyPurchaser": "закупщик",
+    "nameTaken": "Товар с таким названием уже есть",
+    "packLimit": "Не больше 3 упаковок",
+    "packDuplicate": "Названия упаковок не должны повторяться",
+    "piecesOnlyKg": "«Штуки и вес» — только у кг",
+    "supplyInvalid": "Только склад, цех или Маркет",
+    "needsReview": "проверить — добавлен закупщиком",
+    "filterReview": "Проверить",
+    "filterAll": "Все",
+    "empty": "Товаров пока нет",
+    "add": "Добавить товар",
+    "import": "Загрузить из Excel",
+    "template": "Скачать шаблон"
+  },
+  "supplier": {
+    "title": "Поставщики",
+    "new": "Новый поставщик",
+    "name": "Название",
+    "phone": "Телефон",
+    "note": "Заметка",
+    "nameTaken": "Поставщик с таким названием уже есть",
+    "empty": "Поставщиков пока нет"
+  },
+  "minStock": {
+    "title": "Минимальный остаток",
+    "product": "Товар",
+    "location": "Склад или цех",
+    "minQty": "Минимум",
+    "hint": "Пусто — не следим",
+    "locationType": "Минимум — только для склада и цеха",
+    "empty": "Минимумы не заданы"
+  },
+  "settings": {
+    "title": "Настройки",
+    "timezone": "Часовой пояс",
+    "currency": "Валюта (код)",
+    "currencySymbol": "Символ валюты",
+    "thresholds": "Пороги проверок",
+    "timezoneInvalid": "Неизвестный часовой пояс",
+    "currencyInvalid": "Код валюты — 3 латинские буквы",
+    "percentRange": "От 0 до 100",
+    "positive": "Больше нуля",
+    "factorRange": "Больше 1",
+    "saved": "Сохранено",
+    "threshold": {
+      "priceGrowthGoodsPct": "Рост цены товара, %",
+      "priceGrowthGoodsWindowDays": "Окно роста цены товара, дней",
+      "priceGrowthMeatPct": "Рост цены мяса, %",
+      "priceGrowthMeatWindowDays": "Окно роста цены мяса, дней",
+      "priceSanityFactor": "Цена «в N раз» от обычной",
+      "overTaskPct": "Сверх задачи, %",
+      "duplicateWindowDays": "Окно поиска дубля, дней",
+      "duplicateNoNumberDays": "Дубль без номера: ± дней",
+      "receiveDeadlineHours": "Срок приёмки, часов",
+      "toleranceMeatSupplierPct": "Допуск мяса от поставщика, %",
+      "toleranceMeatInternalPct": "Допуск мяса между точками, %",
+      "toleranceWeightedPct": "Допуск весового товара, %",
+      "receiptTotalTolerancePerLine": "Допуск «итого по чеку» на строку, ₽",
+      "photoTimeWindowMinutes": "Окно времени фото, минут",
+      "ownCancelWindowHours": "Отмена своей записи, часов",
+      "clockSkewFlagMinutes": "Расхождение часов телефона, минут"
+    }
+  }
+}
