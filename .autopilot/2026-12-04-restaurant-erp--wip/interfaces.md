@@ -1,0 +1,720 @@
+# Интерфейсы и правила сборки — ERP сети ресторанов
+
+Этот файл каждый таск читает **до того, как писать код**. Здесь — правила, которые нельзя
+вывести из кода, и границы модулей, решённые в спецификации. Раздел «Что построили таски»
+заполняет оркестратор по мере сборки.
+
+## Правила проекта
+
+### Стек
+
+- Node 22 (уже установлен). Next.js App Router — актуальная стабильная версия на момент
+  установки, фиксируется в `package.json`. TypeScript `strict`.
+- PostgreSQL **17** — сервер уже работает локально через Homebrew на порту 5432. В
+  спецификации (§1) записан 16; здесь работает 17, он совместим. Ничего не ставить, не
+  понижать, Docker не использовать.
+- Drizzle ORM + drizzle-kit, миграции — SQL-файлы в репозитории. Tailwind CSS, next-intl,
+  exceljs, Vitest, Playwright. Пакетный менеджер — npm.
+- Базы на локальном сервере: `erp_dev` (разработка) и `erp_test` (Vitest); для e2e по §2
+  спецификации — `erp_e2e`. Адреса — `DATABASE_URL`, `DATABASE_URL_TEST`, `DATABASE_URL_E2E`
+  в `.env` (он в `.gitignore`). `.env.example` со всеми ключами §2 и комментарием к каждому —
+  в репозитории.
+
+### Команды
+
+<!-- slot:commands — заполняет таск 01; до него команд нет -->
+| Команда | Что делает |
+|---|---|
+| `npm run dev` | _таск 01_ |
+| `npm test` | _таск 01_ |
+| `npm run test:e2e` | _таск 01_ |
+| `npm run db:migrate` | _таск 01_ |
+| `npm run lint` | _таск 01_ |
+| `npm run typecheck` | _таск 01_ |
+| `npm run build` | _таск 01_ |
+<!-- /slot:commands -->
+
+### Зависимости и схема базы
+
+- Пакеты ставит **только таск 01** — весь список плана одной командой. Любой следующий таск,
+  которому нужен новый пакет, останавливается и возвращает `BLOCKED` с именем пакета и
+  причиной. Сам никогда не ставит.
+- Все таблицы, триггеры, последовательности и индексы (§17, §19) создаёт таск 01 своими
+  миграциями. Таск, которому не хватает колонки или индекса, миграцию сам не пишет —
+  возвращает `BLOCKED: нужна миграция` с точным DDL; оркестратор применит её между волнами.
+
+### Сборки и e2e — строго по одной
+
+- Перед `npm run build` или Playwright проверить, что никто уже не собирает и не держит
+  сервер: `pgrep -fl "next build"` и `pgrep -fl "next (dev|start)"`.
+- Никогда не пересобирать под работающим сервером: остановить сервер, собрать, поднять заново.
+  e2e идут на собранной версии (§2).
+
+### TDD
+
+- Сначала тест, потом код. Тест идёт через шов спецификации: публичные функции модулей домена
+  (команды и чистые функции) с `Ctx` нужной роли против настоящей `erp_test`, через `testkit`
+  (`resetDb`, `makeWorld`). Внутренние функции отдельно не тестируются. Что живёт только в
+  браузере — Playwright e2e.
+- Каждой команде нужен тест «своя роль и точка — да, чужая — `FORBIDDEN`». Каждой команде,
+  которая что-то создаёт, нужен тест идемпотентности. Покрытие слоя домена — не меньше 80%.
+
+### Не трогать
+
+- `.autopilot/` целиком. Единственное исключение — слот «Команды» в этом файле: его заполняет
+  таск 01.
+- `prompt.md`.
+- Блок `<!-- autopilot:start -->…<!-- autopilot:end -->` в `CLAUDE.md`.
+
+### Секреты и данные
+
+- Секреты — только через env, никогда в коде и в логах.
+- Данные о бизнесе не выдумываются. Названия точек, товаров и людей — только заготовки с
+  видимой пометкой: «Ресторан 1», «название-заготовка», «[демо]».
+
+### Коммиты
+
+- Минимум один коммит на таск, в conventional-стиле: `feat: …`, `fix: …`, `test: …`,
+  `chore: …`. Без строк соавторства и атрибуции.
+
+### Раскладка и владение (закрепляет таск 01)
+
+Чтобы таски одной волны не писали одни и те же файлы:
+
+- **Домен**: `src/domain/<модуль>/` — по одной папке на `platform`, `identity`, `catalog`,
+  `files`, `ledger`, `purchasing`, `receiving`, `movement`, `alerts`, `reports`, `feedback`.
+  Схема Drizzle `src/db/schema/` и миграции `drizzle/` — только таск 01.
+- **Регистрация при старте**: `initDomain()` вызывает `register()` из
+  `src/domain/<модуль>/register.ts` каждого модуля. Таск 01 создаёт их пустыми. Модуль
+  регистрирует там свои виды тревог (`alerts.registerAlertType`) и фоновые проверки
+  (`registerJob` из `platform`). Владельцы видов тревог:
+  - `purchasing` — `price_growth`, `purchase_duplicate`, `receipt_total_mismatch`;
+  - `receiving` — `receipt_discrepancy`, `not_received`, `unplanned_delivery`;
+  - `movement` — `transfer_without_request`, `inventory_shortage`.
+
+  Подписи всех видов и кнопок лежат в namespace `alerts` (таск 03).
+- **Словари**: `messages/ru/<namespace>.json` и `messages/uz/<namespace>.json`, загрузчик
+  таска 01 их сливает. Каждый таск пишет только свои namespace — они указаны в его «Зоне».
+  Таск 01 пишет `common` (виды документов, статусы, роли, типы точек, единицы) и `errors`
+  (тексты кодов `ErrorCode`). Ключи ошибок модуля лежат в namespace модуля.
+- **UI-кит**: `src/ui/kit/` — таск 01. Компоненты, которые показывает `Screen`, но наполняют
+  другие таски, таск 01 кладёт заглушками (они рендерят `null`):
+  - `src/ui/identity/ActingBanner` — таск 02;
+  - `src/ui/badges/Bell` — таск 04;
+  - `src/ui/feedback/AdminSendButton` — таск 06.
+
+  Остальные компоненты из «Границ»:
+  - `PhotoCapture` — `src/ui/files/`, таск 03;
+  - `AlertCard` — `src/ui/alerts/`, таск 03;
+  - `DataTable` — `src/ui/table/`, таск 04;
+  - `ComparisonTable` — `src/ui/receiving/`, таск 07.
+- **Отчёты**: таск 04 создаёт реестр `REPORTS` и по файлу на каждый из 25 отчётов —
+  `src/domain/reports/defs/<reportId>.ts`. В файле — колонки, фильтры, доступ и область по
+  §12. Подписи всех колонок лежат в namespace `reports`. Запрос (`query`) каждого отчёта
+  заполняет таск-владелец данных; файл чужого отчёта не трогать. Отчёт без запроса не
+  показывается и отвечает `NOT_FOUND`.
+
+| Таск | Запросы отчётов |
+|---|---|
+| 04 | `users`, `workers`, `locations`, `products`, `suppliers`, `min_stock`, `balances` |
+| 05 | `purchases`, `price_history`, `my_purchases` |
+| 06 | `suggestions` |
+| 07 | `receipts`, `discrepancies`, `received` |
+| 09 | `transfers`, `requests`, `my_requests`, `my_history` |
+| 10 | `write_offs_returns`, `issues_output`, `inventories` |
+| 11 | `journal`, `pluses_minuses`, `alerts`, `purchasers` |
+
+## Границы, решённые в спецификации
+
+> Дословная копия раздела «Границы и швы» из `spec.md` (Phase 3). Не правится здесь: если
+> граница не сходится с кодом, это повод для записи `D##` и правки спецификации, а не этого
+> файла.
+
+
+Проект — один Next.js-процесс. Внутри: **слой домена** из десяти модулей (чистый TypeScript,
+без React и без знания о HTTP) и **веб-слой**, который только переводит запрос в вызов
+домена и результат — в экран. Тикеты Phase 5 строят модули по этим границам.
+
+| Модуль | Владеет | Выставляет | Прячет |
+|---|---|---|---|
+| `platform` | подключение к БД, транзакции, миграции, конфиг из env, часы, общие типы, лог | `withTx`, `clock`, `config`, `nextNumber`, `ok/err`, `logger`, общие типы | пул, настройку Drizzle, формат лога, разбор env |
+| `identity` | `users`, `workers`, `sessions`, `auth_attempts`, матрица прав, первый запуск | настройка, вход/выход, сессия → `Actor`, учётки и работники, проверка PIN, `can` | хэширование, токены, счётчики блокировок, сроки сессий |
+| `catalog` | `settings`, `locations`, `products`, `min_stock`, `suppliers`, `import_previews`, `change_log` | справочники, импорт из Excel, настройки, пересчёт единиц | нормализацию названий, разбор Excel, правила единиц |
+| `files` | `files`, каталог `UPLOAD_DIR` | сохранить фото, прочитать с проверкой прав, метка времени фото | раскладку на диске, EXIF, проверку типа и размера |
+| `ledger` | `documents`, `document_lines`, `document_photos`, `document_events`, `stock_movements`, нумерация | создание, переходы статусов, версии, отмена, блокировка, просмотр (полный и слепой), остатки | правила движения по видам, механику версий, триггеры |
+| `purchasing` | закупки (через `ledger`), `purchase_tasks`, проверки цены, дубля и чека, цена оценки | главная закупщика, данные для офлайна, проверка и сохранение закупки, задачи, история цен, текст заказа | формулы проверок, привязку задач к строкам |
+| `receiving` | приёмки (через `ledger`), `receipt_invoices`, `receipt_invoice_lines`, `discrepancies`, `discrepancy_lines`, допуски, сроки | «ждут приёмки», слепой лист, подтверждение, накладная, пересчёт, приход без заказа, сравнение, пересчёт сверки, проверка сроков | правила сверки и допуска, расчёт сумм |
+| `movement` | `requests`, `request_lines`, `inventory_counts`; отгрузки, возвраты, выдачи, выпуск, списания, инвентаризации (через `ledger`) | главная точки, заявки, сборка, отгрузка, возвраты, выдача, выпуск, списание, инвентаризация | маршрутизацию заявок, недостачу → задачи, минимум → задачи |
+| `alerts` | `alerts`, `alert_events`, `notifications`, реестр видов тревог | поднять, закрыть, список, действие, объяснение, уведомить, уведомления | дедупликацию, получателей, переходы статусов |
+| `reports` | ничего не пишет; читает все таблицы | панель админов, отчёты по определениям, выгрузка Excel, счётчики | SQL агрегатов, exceljs |
+| `feedback` | `suggestions` | отправить, мои, список, статус с ответом | — |
+| `web` | страницы, server actions, route handlers, словари `ru`/`uz`, UI-кит, PWA, офлайн-очередь | маршруты (§13), HTTP API, компоненты UI-кита, `outbox` | вёрстку, состояние форм, IndexedDB |
+
+**Правила границ**
+
+1. Модуль пишет только в свои таблицы. Чужие данные — только через функции владельца.
+   Исключение одно: `reports` читает любые таблицы и никогда не пишет.
+2. Документы, строки и движения пишет только `ledger`. `purchasing`, `receiving` и `movement`
+   описывают документ и зовут `ledger` внутри своей транзакции.
+3. Две формы функций. **Команда** `(ctx, input) => Promise<Result<T>>`: сама открывает
+   транзакцию, первым делом проверяет вход zod-схемой и права через `identity.can`. **Внутренняя**
+   функция `(tx, ctx | sys, args)` вызывается другим модулем внутри его транзакции и права не
+   проверяет — их проверила вызывающая команда.
+4. Тревоги поднимаются только `alerts.raise` в той же транзакции, что и причина.
+5. Веб-слой не знает о базе: не импортирует Drizzle и таблицы; только функции модулей и типы
+   `platform`. Домен не импортирует ничего из веб-слоя.
+6. Время — только `ctx.now` (из `clock.now()`); `new Date()` в домене запрещён — иначе тесты
+   сроков невозможны.
+7. Все виды тревог регистрируются один раз в `initDomain()` — её вызывают старт сервера и
+   тесты.
+8. Ошибки домена — `Result` с кодом и ключом перевода; исключения — только для поломок
+   (база недоступна), веб-слой показывает их как «Что-то пошло не так (код …)».
+
+**Общие типы и `platform`**
+
+```ts
+type Id = string;                  // uuid v4
+type Money = number;               // целое, копейки
+type Qty = number;                 // в базовой единице товара; кг и л — до 3 знаков, шт — целое
+type IsoDateTime = string;         // ISO-8601, UTC
+type LocalDate = string;           // 'YYYY-MM-DD' в часовом поясе бизнеса
+type Locale = 'ru' | 'uz';
+type Role = 'admin' | 'purchaser' | 'point_manager' | 'cex_receiver' | 'warehouse_receiver';
+type LocationType = 'warehouse' | 'cex' | 'restaurant' | 'market';
+type BaseUnit = 'kg' | 'l' | 'pcs';
+
+type Actor = { userId: Id; fullName: string; role: Role; locationId: Id | null;
+               locale: Locale; sessionId: Id; deviceId: string | null };
+type Ctx = { actor: Actor; now: Date;
+             actingLocationId: Id | null };   // точка, за которую выполняется команда: у сотрудника — точка учётки,
+                                              // у админа — выбранная в «Работать за точку» (иначе null)
+type SysCtx = { now: Date };       // фоновые проверки, без пользователя
+type Tx = unknown;                 // транзакция Drizzle; наружу из домена не выходит
+
+type ErrorCode = 'VALIDATION' | 'FORBIDDEN' | 'NOT_FOUND' | 'CONFLICT' | 'RATE_LIMITED'
+  | 'UNAUTHENTICATED' | 'PIN_INVALID' | 'SETUP_REQUIRED' | 'SETUP_DONE';
+type DomainError = { code: ErrorCode; messageKey: string;           // ключ next-intl, напр. 'errors.forbidden'
+                     fields?: Record<string, string>;               // поле → ключ перевода
+                     meta?: Record<string, unknown> };              // attemptsLeft, retryAt, by, at …
+type Result<T> = { ok: true; data: T; replayed?: boolean } | { ok: false; error: DomainError };
+type PageReq = { cursor?: string | null; limit?: number };          // limit: по умолчанию 50, максимум 200
+type Page<T> = { items: T[]; nextCursor: string | null };
+// HTTP-коды для route handlers: VALIDATION 422, FORBIDDEN 403, NOT_FOUND 404, CONFLICT 409,
+// RATE_LIMITED 429, UNAUTHENTICATED 401, PIN_INVALID 422; тело всегда Result.
+
+withTx<T>(fn: (tx: Tx) => Promise<T>): Promise<T>
+clock: { now(): Date; set(d: Date | null): void }   // set — только в тестах
+config: { databaseUrl: string; uploadDir: string; appUrl: string; cookieSecure: boolean; logLevel: string }
+nextNumber(tx: Tx, series: DocType | 'request'): Promise<number>
+ok<T>(data: T): Result<T>
+err(code: ErrorCode, messageKey: string, extra?: { fields?: Record<string, string>; meta?: Record<string, unknown> }): Result<never>
+logger: { info(event: string, data?: object): void; warn(...): void; error(...): void }  // без паролей, PIN, токенов
+initDomain(): void                                   // регистрирует виды тревог
+```
+
+**`identity`**
+
+```ts
+type DeviceInfo = { deviceId: string | null; userAgent: string | null; ip: string | null };
+type Permission =
+  | 'purchase.create' | 'receipt.confirm' | 'request.create' | 'request.pick' | 'transfer.create'
+  | 'supplier_return.create' | 'issue.create' | 'output.create' | 'write_off.create'
+  | 'inventory.run' | 'balances.view' | 'tasks.work' | 'tasks.cancel' | 'min_stock.set'
+  | 'catalog.manage' | 'catalog.quick_add' | 'users.manage' | 'settings.manage'
+  | 'alerts.resolve' | 'alerts.explain' | 'document.admin_fix' | 'journal.view_all'
+  | 'reports.view' | 'feedback.submit' | 'feedback.manage';
+type UserRow = { id: Id; fullName: string; login: string; role: Role; locationId: Id | null;
+                 locale: Locale; isActive: boolean; mustChangePassword: boolean; createdAt: IsoDateTime };
+type WorkerRow = { id: Id; fullName: string; locationId: Id; isActive: boolean; pinLockedUntil: IsoDateTime | null };
+
+isSetupDone(): Promise<boolean>
+setupFirstRun(input: { admin: { fullName: string; login: string; password: string; locale: Locale };
+  timezone: string; currency: string; locations: { name: string; type: LocationType; isPlaceholderName: boolean }[];
+  device: DeviceInfo }): Promise<Result<{ sessionToken: string; userId: Id }>>      // SETUP_DONE
+login(input: { login: string; password: string; device: DeviceInfo; now: Date }):
+  Promise<Result<{ sessionToken: string; mustChangePassword: boolean; locale: Locale; role: Role }>>  // RATE_LIMITED {retryAt}
+logout(sessionToken: string): Promise<void>
+resolveSession(sessionToken: string, now: Date): Promise<Actor | null>
+buildCtx(actor: Actor, now: Date, requestedActingLocationId: Id | null): Promise<Ctx>
+  // сотрудник: actingLocationId = actor.locationId (запрос игнорируется); админ: проверенная активная точка или null
+changeOwnPassword(ctx: Ctx, input: { currentPassword: string; newPassword: string }): Promise<Result<void>>
+setOwnLocale(ctx: Ctx, input: { locale: Locale }): Promise<Result<void>>
+createUser(ctx: Ctx, input: { idempotencyKey: string; fullName: string; login: string; role: Role;
+  locationId: Id | null; locale: Locale; tempPassword: string }): Promise<Result<{ userId: Id }>>
+updateUser(ctx: Ctx, input: { userId: Id; fullName?: string; role?: Role; locationId?: Id | null; locale?: Locale }): Promise<Result<void>>
+resetUserPassword(ctx: Ctx, input: { userId: Id; tempPassword: string }): Promise<Result<void>>
+setUserActive(ctx: Ctx, input: { userId: Id; active: boolean }): Promise<Result<void>>
+listUsers(ctx: Ctx, input: { role?: Role; locationId?: Id; active?: boolean }): Promise<Result<UserRow[]>>
+createWorker(ctx: Ctx, input: { idempotencyKey: string; fullName: string; locationId: Id; pin: string }): Promise<Result<{ workerId: Id }>>
+updateWorker(ctx: Ctx, input: { workerId: Id; fullName?: string; locationId?: Id }): Promise<Result<void>>
+resetWorkerPin(ctx: Ctx, input: { workerId: Id; pin: string }): Promise<Result<void>>
+setWorkerActive(ctx: Ctx, input: { workerId: Id; active: boolean }): Promise<Result<void>>
+listWorkers(ctx: Ctx, input: { locationId?: Id; active?: boolean }): Promise<Result<WorkerRow[]>>   // приёмщику — только своей точки
+// внутренняя:
+verifyWorkerPin(tx: Tx, ctx: Ctx, args: { workerId: Id; pin: string; locationId: Id }):
+  Promise<Result<{ workerId: Id; fullName: string }>>   // PIN_INVALID {attemptsLeft} | RATE_LIMITED {retryAt}
+can(actor: Actor, perm: Permission, scope?: { locationId?: Id | null; authorUserId?: Id | null }): boolean
+  // админ проходит любую проверку, кроме «автор входящего не принимает его»;
+  // для операций точки нужна ctx.actingLocationId — это проверяет команда
+activeAdminCount(tx: Tx): Promise<number>   // createUser/updateUser/setUserActive держат ≤ 2 активных и ≥ 1
+```
+
+**`catalog`**
+
+```ts
+type PackUnit = { name: string; factor: Qty };
+type Location = { id: Id; name: string; type: LocationType; isActive: boolean; isPlaceholderName: boolean;
+                  tracksStock: boolean; canBeSource: boolean };              // оба вычисляются из типа (§4)
+type Product = { id: Id; name: string; group: string | null; baseUnit: BaseUnit; packUnits: PackUnit[];
+                 isMeat: boolean; hasPieces: boolean; supplyLocationId: Id | null; isActive: boolean; needsReview: boolean };
+type ProductInput = Omit<Product, 'id' | 'isActive' | 'needsReview'>;
+type Supplier = { id: Id; name: string; phone: string | null; note: string | null; isActive: boolean; needsReview: boolean };
+type Thresholds = { priceGrowthGoodsPct: number; priceGrowthGoodsWindowDays: number; priceGrowthMeatPct: number;
+  priceGrowthMeatWindowDays: number; priceSanityFactor: number; overTaskPct: number; duplicateWindowDays: number;
+  duplicateNoNumberDays: number; receiveDeadlineHours: number; toleranceMeatSupplierPct: number;
+  toleranceMeatInternalPct: number; toleranceWeightedPct: number; receiptTotalTolerancePerLine: Money;
+  photoTimeWindowMinutes: number; ownCancelWindowHours: number; clockSkewFlagMinutes: number };
+type Settings = { timezone: string; currency: string; currencySymbol: string; thresholds: Thresholds };
+
+listLocations(ctx: Ctx, input: { activeOnly?: boolean; types?: LocationType[] }): Promise<Result<Location[]>>
+createLocation(ctx: Ctx, input: { idempotencyKey: string; name: string; type: LocationType }): Promise<Result<{ id: Id }>>
+updateLocation(ctx: Ctx, input: { id: Id; name?: string; type?: LocationType }): Promise<Result<void>>   // type — CONFLICT после первой операции
+setLocationActive(ctx: Ctx, input: { id: Id; active: boolean }): Promise<Result<void>>              // CONFLICT {inTransit: number}
+listProducts(ctx: Ctx, input: { activeOnly?: boolean }): Promise<Result<Product[]>>                 // весь список
+createProduct(ctx: Ctx, input: ProductInput & { idempotencyKey: string }): Promise<Result<{ id: Id }>>  // закупщик → needsReview
+updateProduct(ctx: Ctx, input: { id: Id } & Partial<ProductInput>): Promise<Result<void>>
+setProductActive(ctx: Ctx, input: { id: Id; active: boolean }): Promise<Result<void>>
+setMinStock(ctx: Ctx, input: { productId: Id; locationId: Id; minQty: Qty | null }): Promise<Result<void>>
+listMinStock(ctx: Ctx, input: { locationId?: Id }): Promise<Result<{ productId: Id; locationId: Id; minQty: Qty }[]>>
+importProductsPreview(ctx: Ctx, input: { fileName: string; bytes: Uint8Array }): Promise<Result<{
+  previewId: Id; toCreate: number; toUpdate: number; errors: { row: number; column: string; messageKey: string }[] }>>
+importProductsCommit(ctx: Ctx, input: { previewId: Id }): Promise<Result<{ created: number; updated: number }>>  // CONFLICT при ошибках
+productImportTemplate(locale: Locale): Promise<Uint8Array>
+listSuppliers(ctx: Ctx, input: { activeOnly?: boolean }): Promise<Result<Supplier[]>>
+createSupplier(ctx: Ctx, input: { idempotencyKey: string; name: string; phone?: string | null; note?: string | null }): Promise<Result<{ id: Id }>>
+updateSupplier(ctx: Ctx, input: { id: Id; name?: string; phone?: string | null; note?: string | null }): Promise<Result<void>>
+setSupplierActive(ctx: Ctx, input: { id: Id; active: boolean }): Promise<Result<void>>
+getSettings(): Promise<Settings>
+updateSettings(ctx: Ctx, input: Partial<Omit<Settings, 'thresholds'>> & { thresholds?: Partial<Thresholds> }): Promise<Result<Settings>>
+// чистые (работают и в браузере):
+toBaseQty(product: Product, input: { qty: number; unit: string | null }): Qty          // unit: null | BaseUnit | имя упаковки
+parseQty(text: string, unit: BaseUnit): { ok: true; value: number } | { ok: false; messageKey: string }
+```
+
+**`files`**
+
+```ts
+type PhotoPurpose = 'receipt' | 'invoice' | 'goods' | 'scale' | 'damage' | 'suggestion';
+storePhoto(ctx: Ctx, input: { idempotencyKey: string; bytes: Uint8Array; mimeType: string; purpose: PhotoPurpose;
+  exifTakenAt: IsoDateTime | null; fileModifiedAt: IsoDateTime | null }):
+  Promise<Result<{ fileId: Id; takenAt: IsoDateTime | null; takenAtSource: 'exif' | 'file' | 'unknown' }>>
+readPhoto(ctx: Ctx, input: { fileId: Id }): Promise<Result<{ stream: ReadableStream; mimeType: string; size: number }>>
+// внутренние:
+storePhotoInTx(tx: Tx, ctx: Ctx, input: /* как storePhoto */): Promise<{ fileId: Id; takenAt: IsoDateTime | null; takenAtSource: string }>
+photoTimeFlag(tx: Tx, args: { fileIds: Id[]; operationAt: Date }): Promise<'ok' | 'far' | 'unknown'>
+deleteOrphanPhotos(sys: SysCtx): Promise<{ deleted: number }>
+```
+
+**`ledger`**
+
+```ts
+type DocType = 'purchase' | 'receipt' | 'transfer' | 'supplier_return' | 'issue' | 'output' | 'write_off' | 'inventory';
+type DocKind = 'self' | 'supplier_order' | 'unplanned'          // purchase
+  | 'by_request' | 'without_request' | 'return'                 // transfer
+  | 'opening' | 'regular' | null;                               // inventory; остальные null
+type DocStatus = 'ordered' | 'in_transit' | 'received' | 'received_with_discrepancy'
+  | 'awaiting_invoice' | 'done' | 'posted' | 'counting' | 'finished' | 'cancelled';
+type PhotoRole = 'receipt' | 'invoice' | 'goods' | 'scale' | 'damage';
+
+type LineInput = { productId: Id; qty: Qty; pieces?: number | null; pieceWeights?: Qty[] | null;
+  enteredQty?: number | null; enteredUnit?: string | null; pricePerUnit?: Money | null; orderedQty?: Qty | null;
+  taskIds?: Id[] | null; requestLineId?: Id | null; workerId?: Id | null; overTaskReason?: string | null;
+  priceConfirmed?: boolean; notReceived?: boolean; note?: string | null };
+
+type DocumentDraft = { type: DocType; kind: DocKind; status: DocStatus;
+  locationId: Id; fromLocationId?: Id | null; toLocationId?: Id | null; supplierId?: Id | null;
+  sourceDocumentId?: Id | null; requestId?: Id | null; workerId?: Id | null;
+  carrier?: { workerId: Id } | { text: string } | { unsignedReason: string } | null;
+  invoiceNumber?: string | null; receiptTotal?: Money | null; noReceipt?: boolean; totalMismatchReason?: string | null;
+  reasonCode?: string | null; reasonText?: string | null; deliveryDate?: LocalDate | null; deliveryNote?: string | null;
+  dueAt?: Date | null; withoutTask?: boolean; photos?: { fileId: Id; role: PhotoRole }[];
+  lines: LineInput[]; idempotencyKey: string; clientCreatedAt?: IsoDateTime | null };
+
+type DocumentLineView = LineInput & { id: Id; productName: string; unit: BaseUnit };
+type DocumentEvent = { at: IsoDateTime; kind: string; actorName: string | null; workerName: string | null;
+                       fromStatus: DocStatus | null; toStatus: DocStatus | null; reason: string | null };
+type DocumentView = { id: Id; type: DocType; kind: DocKind; number: number; status: DocStatus; revision: number;
+  location: { id: Id; name: string }; from: { kind: 'location' | 'supplier'; id: Id; name: string } | null;
+  to: { kind: 'location' | 'supplier'; id: Id; name: string } | null;
+  author: { userId: Id; name: string }; worker: { id: Id; name: string } | null;
+  carrier: { workerName: string; confirmedAt: IsoDateTime } | { text: string } | { unsignedReason: string } | null;
+  performedByAdmin: boolean; isBlind: boolean | null;     // isBlind — у receipt
+  invoiceNumber: string | null; receiptTotal: Money | null; noReceipt: boolean; reasonCode: string | null; reasonText: string | null;
+  createdAt: IsoDateTime; clientCreatedAt: IsoDateTime | null; clockSkewMinutes: number | null; offline: boolean;
+  photoFlag: 'ok' | 'far' | 'unknown' | null; photos: { fileId: Id; role: PhotoRole }[];
+  lines: DocumentLineView[];              // view 'blind': qty, pieces, цены, ordered — null
+  revisions: { revision: number; at: IsoDateTime; by: string; reason: string | null; lines: DocumentLineView[] }[];
+  events: DocumentEvent[]; blind: boolean };
+type BalanceRow = { productId: Id; productName: string; unit: BaseUnit; qty: Qty; pieces: number | null;
+                    minQty: Qty | null; belowMin: boolean; negative: boolean };
+
+// внутренние (в транзакции вызывающего модуля):
+createDocument(tx: Tx, ctx: Ctx, draft: DocumentDraft): Promise<{ id: Id; number: number; replayed: boolean }>
+lockDocument(tx: Tx, documentId: Id): Promise<DocumentView>                         // SELECT … FOR UPDATE, полный вид
+transition(tx: Tx, ctx: Ctx | SysCtx, args: { documentId: Id; from: DocStatus[]; to: DocStatus;
+  event: string; reason?: string | null; data?: object }): Promise<void>            // CONFLICT {status, by, at}
+postMovements(tx: Tx, args: { documentId: Id }): Promise<void>                      // движения текущей версии по правилу вида (§7)
+reviseDocument(tx: Tx, ctx: Ctx, args: { documentId: Id; lines: LineInput[]; reason: string | null;
+  patch?: Partial<Pick<DocumentDraft, 'supplierId' | 'toLocationId' | 'invoiceNumber' | 'receiptTotal' | 'noReceipt'
+  | 'totalMismatchReason' | 'deliveryDate' | 'deliveryNote' | 'photos'>> }): Promise<{ revision: number }>  // + обратные и новые движения
+cancelDocument(tx: Tx, ctx: Ctx, args: { documentId: Id; reason: string }): Promise<void>   // обратные движения + cancelled
+setPhotoFlag(tx: Tx, args: { documentId: Id; flag: 'ok' | 'far' | 'unknown' }): Promise<void>
+getBalance(tx: Tx, args: { locationId: Id; productId: Id }): Promise<{ qty: Qty; pieces: number }>
+getBalancesTx(tx: Tx, args: { locationId: Id; productIds?: Id[] }): Promise<Map<Id, { qty: Qty; pieces: number }>>
+hasMovements(tx: Tx, args: { locationId: Id }): Promise<boolean>
+// команды:
+getDocument(ctx: Ctx, input: { id: Id }): Promise<Result<DocumentView>>   // сам выбирает слепой вид, если ctx — принимающий непринятого
+getBalances(ctx: Ctx, input: { locationId: Id; search?: string; onlyNonZero?: boolean }): Promise<Result<BalanceRow[]>>
+```
+
+**`purchasing`**
+
+```ts
+type PurchaseLineInput = { productId: Id; taskIds?: Id[]; qty: number; unit?: string | null; pieces?: number | null;
+  pricePerUnit: Money | null; priceConfirmed?: boolean; overTaskReason?: string | null };
+type PurchaseInput = { idempotencyKey: string; kind: 'self' | 'supplier_order'; supplierId: Id; toLocationId: Id;
+  invoiceNumber: string | null;
+  noReceipt: boolean;                    // self: «Без чека» → акт закупки, нужно фото товара на весах
+  receiptTotal: Money | null;            // self и !noReceipt — обязательно
+  totalMismatchReason: string | null;
+  deliveryDate: LocalDate | null; deliveryNote: string | null;   // supplier_order — дата обязательна
+  lines: PurchaseLineInput[];            // 1..50; self — цена обязательна
+  photos: { fileId: Id; role: 'receipt' | 'invoice' | 'goods' }[];  // self — минимум одно
+  clientCreatedAt: IsoDateTime };
+type PriceRef = { lastPrice: Money | null; lastDate: LocalDate | null; avgPrice: Money | null };  // avg — по окну товара
+type TaskRow = { id: Id; productId: Id; productName: string; qty: Qty; purchasedQty: Qty; toLocationId: Id;
+  toLocationName: string; origin: 'request' | 'shortage' | 'min_stock'; requestNumber: number | null;
+  urgent: boolean; urgentReason: string | null; status: 'open' | 'in_progress' | 'done' | 'cancelled';
+  takenBy: { userId: Id; name: string } | null; createdAt: IsoDateTime };
+type PurchaseWarnings = {
+  lines: { index: number;
+    priceGrowth?: { lastPrice: Money | null; lastDate: LocalDate | null; avgPrice: Money | null; pct: number };
+    priceSanity?: { usualPrice: Money };                       // нужна priceConfirmed
+    overTask?: { taskQty: Qty; pct: number } }[];              // нужна overTaskReason
+  total?: { linesSum: Money; receiptTotal: Money; diff: Money; matches: boolean };
+  duplicate?: { documentId: Id; number: number; date: LocalDate } | null;     // только на сервере
+  blocking: string[] };                                        // ключи перевода того, что мешает сохранить
+type PurchaseBootstrap = { generatedAt: IsoDateTime; products: Product[]; suppliers: Supplier[];
+  locations: Location[]; openTasks: TaskRow[]; priceRefs: Record<Id, PriceRef>; frequentProductIds: Id[];
+  lastBySupplier: Record<Id, PurchaseLineInput[]>; thresholds: Thresholds; currencySymbol: string };
+type PurchaserHome = { explanationsRequested: AlertView[]; tasks: TaskRow[]; inTransitCount: number;
+  recent: { documentId: Id; number: number; status: DocStatus; supplierName: string; createdAt: IsoDateTime }[] };
+
+// чистая, работает и в браузере:
+computePurchaseWarnings(input: PurchaseInput, ref: { priceRefs: Record<Id, PriceRef>; products: Record<Id, Product>;
+  tasks: Record<Id, TaskRow>; thresholds: Thresholds }): PurchaseWarnings
+// команды:
+getPurchaserHome(ctx: Ctx): Promise<Result<PurchaserHome>>
+getPurchaseBootstrap(ctx: Ctx): Promise<Result<PurchaseBootstrap>>
+checkPurchase(ctx: Ctx, input: PurchaseInput): Promise<Result<PurchaseWarnings>>          // ничего не пишет
+submitPurchase(ctx: Ctx, input: PurchaseInput): Promise<Result<{ documentId: Id; number: number; status: DocStatus; alerts: AlertType[] }>>
+correctPurchase(ctx: Ctx, input: { documentId: Id; purchase: PurchaseInput; reason: string | null }): Promise<Result<{ revision: number }>>
+cancelPurchase(ctx: Ctx, input: { documentId: Id; reason: string }): Promise<Result<void>>
+listTasks(ctx: Ctx, input: { status?: TaskRow['status'][] }): Promise<Result<TaskRow[]>>
+takeTask(ctx: Ctx, input: { taskId: Id }): Promise<Result<void>>
+releaseTask(ctx: Ctx, input: { taskId: Id }): Promise<Result<void>>
+cancelTask(ctx: Ctx, input: { taskId: Id; reason: string }): Promise<Result<void>>        // админ
+getPriceHistory(ctx: Ctx, input: { productId: Id; supplierId?: Id; from?: LocalDate; to?: LocalDate }):
+  Promise<Result<{ date: LocalDate; supplierName: string; price: Money; documentId: Id; number: number }[]>>
+shareText(ctx: Ctx, input: { documentId: Id }): Promise<Result<{ text: string }>>
+// внутренние:
+createTasks(tx: Tx, ctx: Ctx | SysCtx, drafts: { productId: Id; qty: Qty; toLocationId: Id;
+  origin: 'request' | 'shortage' | 'min_stock'; requestLineId?: Id | null; urgent?: boolean; urgentReason?: string | null }[]): Promise<Id[]>
+ensureMinStockTask(tx: Tx, sys: SysCtx, args: { productId: Id; locationId: Id }): Promise<void>
+getValuationPrice(tx: Tx, args: { productId: Id; at: Date }): Promise<Money | null>
+getLinePrice(tx: Tx, args: { incomingDocumentId: Id; productId: Id }): Promise<Money | null>   // цена закупки для сверки
+```
+
+**`receiving`**
+
+```ts
+type ReceiptLineInput = { lineId: Id | null;            // null — товар сверх списка
+  productId: Id; qty: number; unit?: string | null; pieces?: number | null; pieceWeights?: Qty[] | null;
+  notReceived?: boolean; note?: string | null; photoIds?: Id[] };
+type AwaitingItem = { documentId: Id; type: 'purchase' | 'transfer'; kind: DocKind; number: number;
+  from: { kind: 'supplier' | 'location'; name: string }; sentAt: IsoDateTime; dueAt: IsoDateTime; overdue: boolean;
+  lineCount: number; stage: 'count' | 'invoice'; receiptId: Id | null };
+type BlindSheet = { documentId: Id; number: number; from: { kind: 'supplier' | 'location'; name: string };
+  lines: { lineId: Id; productId: Id; productName: string; unit: BaseUnit; hasPieces: boolean; packUnits: PackUnit[] }[] };
+type ComparisonLine = { productId: Id; productName: string; unit: BaseUnit; ordered: Qty | null; expected: Qty; received: Qty;
+  diff: Qty; expectedPieces: number | null; receivedPieces: number | null; diffPieces: number | null;
+  withinTolerance: boolean; value: Money | null };      // value — только админу и закупщику, иначе null
+type Comparison = { receiptId: Id; incomingDocumentId: Id; status: 'match' | 'within_tolerance' | 'discrepancy';
+  lines: ComparisonLine[]; shortageValue: Money | null; surplusValue: Money | null; canRecount: boolean;
+  discrepancyId: Id | null; isBlind: boolean };          // false — приёмку выполнил админ
+
+listAwaitingReceipt(ctx: Ctx): Promise<Result<AwaitingItem[]>>                        // для точки ctx
+getBlindSheet(ctx: Ctx, input: { documentId: Id }): Promise<Result<BlindSheet>>
+confirmReceipt(ctx: Ctx, input: { idempotencyKey: string; documentId: Id; lines: ReceiptLineInput[];
+  photoIds: Id[]; clientCreatedAt: IsoDateTime }):
+  Promise<Result<{ receiptId: Id; next: 'invoice' | 'result'; comparison: Comparison | null }>>   // CONFLICT {by, at}; FORBIDDEN автору
+receiveUnplanned(ctx: Ctx, input: { idempotencyKey: string; supplierId: Id; lines: ReceiptLineInput[];
+  photoIds: Id[]; clientCreatedAt: IsoDateTime }): Promise<Result<{ receiptId: Id; purchaseId: Id; next: 'invoice' }>>
+submitInvoice(ctx: Ctx, input: { receiptId: Id; invoiceNumber: string; photoIds: Id[];
+  lines: { productId: Id; incomingLineId: Id | null; invoiceQty: Qty; invoicePrice: Money | null }[];
+  invoiceTotal: Money | null }): Promise<Result<{ comparison: Comparison }>>
+recount(ctx: Ctx, input: { idempotencyKey: string; receiptId: Id;
+  lines: { productId: Id; qty: number; unit?: string | null; pieces?: number | null; pieceWeights?: Qty[] | null }[] }):
+  Promise<Result<{ comparison: Comparison }>>                                         // один раз, тот же день, только строки вне допуска
+getComparison(ctx: Ctx, input: { receiptId: Id }): Promise<Result<Comparison>>
+correctReceipt(ctx: Ctx, input: { receiptId: Id; lines: ReceiptLineInput[]; reason: string }): Promise<Result<{ comparison: Comparison }>>  // админ
+// внутренние:
+recomputeForIncoming(tx: Tx, ctx: Ctx, args: { incomingDocumentId: Id }): Promise<void>   // после исправления закупки или отгрузки
+recordInventoryDifferences(tx: Tx, ctx: Ctx, args: { inventoryId: Id; locationId: Id;
+  lines: { productId: Id; expectedQty: Qty; countedQty: Qty; diffPieces: number | null; pricePerUnit: Money | null }[] }): Promise<{ discrepancyId: Id | null }>
+runOverdueCheck(tx: Tx, sys: SysCtx): Promise<{ raised: number }>
+resolveDiscrepancy(tx: Tx, ctx: Ctx, args: { discrepancyId: Id; resolution: 'supplier_claim' | 'employee_fault' | 'write_off' | 'accept_surplus' | 'accepted';
+  employeeUserId: Id | null; comment: string | null }): Promise<void>                  // зовётся из обработчика тревоги
+```
+
+**`movement`**
+
+```ts
+type QtyLine = { productId: Id; qty: number; unit?: string | null; pieces?: number | null; pieceWeights?: Qty[] | null };
+type RequestView = { id: Id; number: number; status: 'submitted' | 'in_progress' | 'done' | 'closed' | 'cancelled';
+  locationName: string; urgent: boolean; urgentReason: string | null; note: string | null; createdAt: IsoDateTime;
+  lines: { id: Id; productName: string; unit: BaseUnit; qty: Qty; shippedQty: Qty;
+    source: { kind: 'location'; name: string } | { kind: 'purchaser' };
+    state: 'waiting' | 'picking' | 'in_transit' | 'received' | 'at_purchaser' | 'purchased' | 'closed' }[] };
+type PickList = { requestId: Id; number: number; toLocation: { id: Id; name: string }; urgent: boolean;
+  lines: { requestLineId: Id; productId: Id; productName: string; unit: BaseUnit; hasPieces: boolean;
+    requested: Qty; shipped: Qty; remaining: Qty; bookBalance: Qty | null }[];
+  workers: { id: Id; fullName: string }[] };
+type LocationHome = { location: Location; awaiting: AwaitingItem[]; toPick: { requestId: Id; number: number;
+  fromName: string; urgent: boolean; lineCount: number; createdAt: IsoDateTime }[];
+  myRequests: { requestId: Id; number: number; status: RequestView['status']; updatedAt: IsoDateTime }[];
+  explanationsRequested: AlertView[]; openInventoryId: Id | null };
+type InventorySheet = { inventoryId: Id; kind: 'opening' | 'regular'; startedAt: IsoDateTime;
+  lines: { productId: Id; productName: string; unit: BaseUnit; hasPieces: boolean; qty: Qty | null; pieces: number | null }[] };
+type InventoryResult = { inventoryId: Id; kind: 'opening' | 'regular'; movementsDuringCount: number;
+  lines: { productId: Id; productName: string; expected: Qty; counted: Qty; diff: Qty; value: Money | null }[];
+  shortageValue: Money | null; surplusValue: Money | null };
+
+getLocationHome(ctx: Ctx): Promise<Result<LocationHome>>
+createRequest(ctx: Ctx, input: { idempotencyKey: string; lines: { productId: Id; qty: number; unit?: string | null }[];
+  urgent: boolean; urgentReason: string | null; note: string | null }):
+  Promise<Result<{ requestId: Id; number: number; routes: { source: { kind: 'location'; id: Id; name: string } | { kind: 'purchaser' }; lineCount: number }[] }>>
+getRequest(ctx: Ctx, input: { requestId: Id }): Promise<Result<RequestView>>
+cancelRequest(ctx: Ctx, input: { requestId: Id; reason: string | null }): Promise<Result<void>>
+closeRequestRemainder(ctx: Ctx, input: { requestId: Id; reason: string }): Promise<Result<void>>
+getPickList(ctx: Ctx, input: { requestId: Id }): Promise<Result<PickList>>
+ship(ctx: Ctx, input: { idempotencyKey: string; kind: 'by_request' | 'without_request' | 'return'; requestId: Id | null;
+  toLocationId: Id; lines: (QtyLine & { requestLineId?: Id | null })[];
+  reasonCode: 'spoiled' | 'defect' | 'excess' | 'other' | null; reasonText: string | null; photoIds: Id[];
+  carrier: { workerId: Id; pin: string }        // у точки есть активные работники
+         | { unsignedReason: string }           // «Грузчика нет» — только там же, с причиной
+         | { text: string };                    // у точки работников нет
+  overdraftConfirmed: boolean; clientCreatedAt: IsoDateTime }):
+  Promise<Result<{ documentId: Id; number: number; tasksCreated: number }>>
+  // PIN_INVALID {attemptsLeft} | RATE_LIMITED {retryAt} | VALIDATION {meta.overdraft: {productId, book, shipping}[]}
+correctTransfer(ctx: Ctx, input: { documentId: Id; lines: QtyLine[]; reason: string | null }): Promise<Result<{ revision: number }>>
+cancelTransfer(ctx: Ctx, input: { documentId: Id; reason: string }): Promise<Result<void>>
+returnToSupplier(ctx: Ctx, input: { idempotencyKey: string; supplierId: Id; purchaseDocumentId: Id | null; lines: QtyLine[];
+  reasonCode: 'defect' | 'spoiled' | 'wrong_item' | 'other'; reasonText: string | null; photoIds: Id[];
+  overdraftConfirmed: boolean; clientCreatedAt: IsoDateTime }): Promise<Result<{ documentId: Id; number: number }>>
+issueToWorker(ctx: Ctx, input: { idempotencyKey: string; workerId: Id; pin: string; lines: QtyLine[];
+  overdraftConfirmed: boolean; clientCreatedAt: IsoDateTime }): Promise<Result<{ documentId: Id; number: number }>>   // PIN_INVALID | RATE_LIMITED
+recordOutput(ctx: Ctx, input: { idempotencyKey: string; lines: (QtyLine & { workerId?: Id | null })[];
+  clientCreatedAt: IsoDateTime }): Promise<Result<{ documentId: Id; number: number }>>
+writeOff(ctx: Ctx, input: { idempotencyKey: string; lines: QtyLine[]; reasonCode: 'spoiled' | 'broken' | 'expired' | 'waste' | 'other';
+  reasonText: string | null; photoIds: Id[]; overdraftConfirmed: boolean; clientCreatedAt: IsoDateTime }):
+  Promise<Result<{ documentId: Id; number: number }>>
+cancelRecent(ctx: Ctx, input: { documentId: Id; reason: string }): Promise<Result<void>>   // автор ≤ 2 ч: output, write_off, supplier_return; админ — они и issue
+startInventory(ctx: Ctx, input: { idempotencyKey: string }): Promise<Result<InventorySheet>>   // CONFLICT, если уже идёт
+getInventory(ctx: Ctx, input: { inventoryId: Id }): Promise<Result<InventorySheet>>
+saveInventoryCounts(ctx: Ctx, input: { inventoryId: Id; counts: { productId: Id; qty: number | null; unit?: string | null; pieces?: number | null }[] }):
+  Promise<Result<{ savedAt: IsoDateTime }>>
+finishInventory(ctx: Ctx, input: { inventoryId: Id; blanks: 'block' | 'keep_book' }): Promise<Result<InventoryResult>>
+cancelInventory(ctx: Ctx, input: { inventoryId: Id; reason: string }): Promise<Result<void>>
+```
+
+**`alerts`**
+
+```ts
+type AlertType = 'receipt_discrepancy' | 'price_growth' | 'purchase_duplicate' | 'receipt_total_mismatch'
+  | 'not_received' | 'transfer_without_request' | 'unplanned_delivery' | 'inventory_shortage';
+type AlertStatus = 'open' | 'waiting_explanation' | 'resolved' | 'auto_closed';
+type AlertActionDef = { id: string; labelKey: string; needsComment?: boolean; needsEmployee?: boolean;
+  isAsk?: boolean;                                   // «Спросить …» — не закрывает, ждёт объяснения
+  availableWhen?: (alert: AlertView) => boolean };
+type AlertView = { id: Id; type: AlertType; status: AlertStatus; createdAt: IsoDateTime; openMinutes: number;
+  location: { id: Id; name: string } | null; document: { id: Id; type: DocType; number: number } | null;
+  product: { id: Id; name: string } | null; responsible: { userId: Id; name: string } | null;
+  data: Record<string, unknown>;                     // цены, проценты, суммы — по виду
+  actions: { id: string; labelKey: string; needsComment: boolean; needsEmployee: boolean }[];   // уже отфильтрованы
+  explanation: { text: string; at: IsoDateTime; by: string } | null;
+  resolution: { actionId: string; comment: string | null; employeeName: string | null; by: string; at: IsoDateTime } | null };
+type NotificationKind = 'alert_new' | 'explanation_requested' | 'explanation_given' | 'task_new' | 'incoming'
+  | 'receipt_overdue' | 'discrepancy_on_mine' | 'short_delivery' | 'request_progress' | 'suggestion_new' | 'suggestion_status';
+
+// при старте (initDomain):
+registerAlertType(def: { type: AlertType; actions: AlertActionDef[];
+  onAction?: (tx: Tx, ctx: Ctx, alert: AlertView, actionId: string,
+              input: { comment: string | null; employeeUserId: Id | null }) => Promise<void> }): void
+// внутренние:
+raise(tx: Tx, args: { type: AlertType; dedupeKey: string; at: Date; locationId?: Id | null; documentId?: Id | null;
+  productId?: Id | null; responsibleUserId?: Id | null; data: Record<string, unknown> }): Promise<{ alertId: Id; created: boolean }>
+autoClose(tx: Tx, args: { dedupeKey: string; reasonKey: string; at: Date }): Promise<void>
+notify(tx: Tx, args: { to: { userIds?: Id[]; roles?: Role[]; locationId?: Id }; kind: NotificationKind;
+  payload: Record<string, unknown>; at: Date }): Promise<void>
+// команды:
+listAlerts(ctx: Ctx, input: PageReq & { status?: AlertStatus[]; type?: AlertType[]; locationId?: Id; from?: LocalDate; to?: LocalDate }):
+  Promise<Result<Page<AlertView>>>
+getAlert(ctx: Ctx, input: { alertId: Id }): Promise<Result<AlertView>>
+act(ctx: Ctx, input: { alertId: Id; actionId: string; comment?: string | null; employeeUserId?: Id | null }): Promise<Result<AlertView>>
+explain(ctx: Ctx, input: { alertId: Id; text: string }): Promise<Result<AlertView>>        // только ответственный
+listMyExplanationRequests(ctx: Ctx): Promise<Result<AlertView[]>>
+listNotifications(ctx: Ctx, input: PageReq): Promise<Result<Page<{ id: Id; kind: NotificationKind; payload: Record<string, unknown>;
+  createdAt: IsoDateTime; read: boolean; href: string | null }>>>
+markNotificationsRead(ctx: Ctx, input: { ids: Id[] | 'all' }): Promise<Result<void>>
+```
+
+Обработчики действий регистрируют владельцы причин: `receiving` — `receipt_discrepancy`
+(зовёт `resolveDiscrepancy`), `movement` — `inventory_shortage` (тоже зовёт
+`receiving.resolveDiscrepancy`; «Принято» → `accepted`), `purchasing` —
+`purchase_duplicate` («Дубль» отменяет закупку в пути); остальные виды — только метка.
+
+**`reports`**
+
+```ts
+type ColumnType = 'text' | 'number' | 'qty' | 'money' | 'percent' | 'datetime' | 'date' | 'status' | 'link' | 'flags';
+type ColumnDef = { id: string; labelKey: string; type: ColumnType; unitColumn?: string; totals?: boolean };
+type FilterDef = { id: string; labelKey: string;
+  type: 'period' | 'location' | 'product' | 'supplier' | 'person' | 'status' | 'docType' | 'flag' | 'text' | 'datetimeRange';
+  required?: boolean; default?: unknown };
+type ReportId = 'journal' | 'balances' | 'received' | 'pluses_minuses' | 'purchases' | 'price_history' | 'purchasers'
+  | 'receipts' | 'discrepancies' | 'transfers' | 'requests' | 'write_offs_returns' | 'issues_output' | 'inventories'
+  | 'alerts' | 'suggestions' | 'users' | 'workers' | 'locations' | 'products' | 'suppliers' | 'min_stock'
+  | 'my_history' | 'my_purchases' | 'my_requests';
+type ReportDefinition = { id: ReportId; titleKey: string; columns: ColumnDef[]; filters: FilterDef[];
+  access: (actor: Actor) => boolean; scope: (actor: Actor) => { locationId?: Id; authorUserId?: Id } | null };
+type Dashboard = {
+  tiles: { receivedValue: Money; receiptsCount: number; shortageValue: Money; surplusValue: Money;
+    priceGrowthCount: number; priceGrowthMaxPct: number | null; openAlerts: number; oldestOpenMinutes: number | null;
+    inTransit: number; overdue: number; writtenOffValue: Money; withoutTask: number; withoutReceipt: number; photoFlagged: number;
+    unsignedShipments: number; byAdmin: number };
+  pending: AlertView[];                                                                  // «Ждут вашего решения»
+  byLocation: { locationId: Id; name: string; receivedValue: Money; shippedValue: Money; shortageValue: Money;
+    surplusValue: Money; writtenOffValue: Money; overdue: number; openAlerts: number; red: boolean }[];
+  byProduct: { productId: Id; name: string; unit: BaseUnit; receivedQty: Qty; receivedValue: Money; shortageQty: Qty;
+    shortageValue: Money; surplusValue: Money; priceGrowthMaxPct: number | null; lastPrice: Money | null }[];  // 10 с наибольшим минусом
+  daily: { date: LocalDate; receivedValue: Money; shortageValue: Money }[] };              // 30 дней до конца периода
+type Badges = { notifications: number; openAlerts: number; tasks: number; explanations: number;
+  awaitingReceipt: number; toPick: number; newSuggestions: number };
+
+REPORTS: Record<ReportId, ReportDefinition>
+getAdminDashboard(ctx: Ctx, input: { from: LocalDate; to: LocalDate; locationId: Id | null; productId: Id | null }): Promise<Result<Dashboard>>
+runReport(ctx: Ctx, input: { reportId: ReportId; filters: Record<string, unknown>; page?: PageReq }):
+  Promise<Result<{ columns: ColumnDef[]; rows: Record<string, unknown>[]; totals: Record<string, unknown> | null; nextCursor: string | null }>>
+exportReport(ctx: Ctx, input: { reportId: ReportId; filters: Record<string, unknown> }):
+  Promise<Result<{ fileName: string; stream: ReadableStream<Uint8Array> }>>              // VALIDATION 'export.too_many_rows'
+getBadges(ctx: Ctx): Promise<Result<Badges>>
+```
+
+**`feedback`**
+
+```ts
+type SuggestionView = { id: Id; text: string; photoFileId: Id | null; screen: string; status: 'new' | 'accepted' | 'rejected';
+  reply: string | null;
+  author: { kind: 'user'; userId: Id; name: string; role: Role; locationName: string | null }
+        | { kind: 'worker'; workerId: Id; name: string; locationName: string; recordedBy: { userId: Id; name: string } };
+  createdAt: IsoDateTime; statusChangedAt: IsoDateTime | null; statusChangedBy: string | null };
+submitSuggestion(ctx: Ctx, input: { idempotencyKey: string; text: string; photoFileId: Id | null; screen: string;
+  from: { kind: 'self' } | { kind: 'worker'; workerId: Id; pin: string };   // worker — только склад и цех, работник своей точки
+  clientCreatedAt: IsoDateTime }): Promise<Result<{ id: Id }>>             // PIN_INVALID {attemptsLeft} | RATE_LIMITED {retryAt}
+listMySuggestions(ctx: Ctx): Promise<Result<SuggestionView[]>>             // свои и записанные мной от работников
+listSuggestions(ctx: Ctx, input: PageReq & { status?: SuggestionView['status'][] }): Promise<Result<Page<SuggestionView>>>
+setSuggestionStatus(ctx: Ctx, input: { id: Id; status: SuggestionView['status']; reply?: string | null }): Promise<Result<void>>
+```
+
+**`web`: HTTP API** (стабильные маршруты; всё остальное — server actions, которые только
+зовут команды домена и возвращают их `Result`)
+
+```
+POST /api/purchases                 multipart: payload = JSON PurchaseInput (photos[].fileId = "local:<n>"),
+                                    photo_<n> = файл, photo_<n>_meta = {exifTakenAt, fileModifiedAt, role}
+                                    → Result<{ documentId, number, status }>; фото + документ одной транзакцией;
+                                    идемпотентно по payload.idempotencyKey (и фото — по "<key>:<n>")
+GET  /api/purchaser/bootstrap       → Result<PurchaseBootstrap>
+POST /api/photos                    multipart: file, meta = {idempotencyKey, purpose, exifTakenAt, fileModifiedAt}
+                                    → Result<{ fileId, takenAt, takenAtSource }>
+GET  /api/files/:id                 → изображение (права — files.readPhoto); Cache-Control: private
+GET  /api/reports/:reportId/export  ?<фильтры> → .xlsx потоком
+GET  /api/badges                    → Result<Badges>
+GET  /api/health                    → { ok: true, db: boolean }
+```
+
+**`web`: UI-кит** — общие компоненты; тикеты экранов берут их, а не пишут свои.
+
+```tsx
+<Screen titleKey backHref? primaryAction?>        // шапка: заголовок, колокольчик, AdminSendButton (не у admin); нижнее меню роли
+<AdminSendButton />                                // форма предложения; сама подставляет экран и время; на складе и в цехе — «От кого: я / работник» + PinPad
+<ActingBanner />                                   // «Вы работаете за: <точка> (админ)» и «Выйти»; виден только админу с выбранной точкой
+<QtyInput product value onChange />                // запятая и точка, единица, выбор упаковки; у hasPieces — штуки, кг, режим «по одной»
+<MoneyInput value onChange />                      // ввод в рублях, наружу — копейки
+<ProductPicker products frequentIds? onPick onCreateNew? />
+<SupplierPicker suppliers recentIds? onPick onCreateNew? />
+<PhotoCapture purpose mode="camera" | "any" onCaptured={(p: { blob: Blob; exifTakenAt: string | null; fileModifiedAt: string | null }) => void} />
+<PinPad workerName linesSummary onSubmit={(pin: string) => Promise<Result<unknown>>} onReject />
+<DataTable reportId initialFilters? />             // колонки и фильтры из REPORTS, подгрузка, карточки на телефоне, «Выгрузить в Excel»
+<AlertCard alert onActed />                        // кнопки из alert.actions, комментарий и выбор сотрудника по требованию
+<ComparisonTable comparison />                     // заказано / ожидалось / пришло / разница, цвета
+<EmptyState titleKey actionHref? actionLabelKey? />
+<StatusBadge status />
+<NetworkBanner />                                  // нет связи; «ждут отправки: N»; «данные от …»
+<DraftPrompt draftKey onRestore onDiscard />
+```
+
+**`web`: офлайн-клиент** (только браузер)
+
+```ts
+outbox.enqueuePurchase(item: { idempotencyKey: string; userId: Id; payload: PurchaseInput;
+  photos: { blob: Blob; exifTakenAt: string | null; fileModifiedAt: string | null; role: 'receipt' | 'invoice' | 'goods' }[] }): Promise<void>
+outbox.flush(currentUserId: Id): Promise<{ sent: number; failed: number; waitingLogin: number }>
+outbox.list(userId: Id): Promise<{ idempotencyKey: string; state: 'pending' | 'failed'; error: DomainError | null; savedAt: string }[]>
+outbox.remove(idempotencyKey: string): Promise<void>
+outbox.subscribe(listener: () => void): () => void
+bootstrapCache.get(): Promise<PurchaseBootstrap | null>;  bootstrapCache.set(b: PurchaseBootstrap): Promise<void>
+drafts.save(key: string, value: unknown): void;  drafts.load<T>(key: string): T | null;  drafts.clear(key: string): void
+```
+
+**`testkit`** (только тесты; все тикеты пишут тесты на нём)
+
+```ts
+resetDb(): Promise<void>
+makeWorld(): Promise<World>
+type World = {
+  ctx: { admin: Ctx; admin2: Ctx; purchaser: Ctx; purchaser2: Ctx; warehouse: Ctx; cex: Ctx; rest1: Ctx; rest2: Ctx; market: Ctx };
+  loc: { warehouse: Id; cex: Id; rest1: Id; rest2: Id; market: Id };
+  workers: { loader: { id: Id; pin: string }; cexWorkers: { id: Id; pin: string }[] };      // 1 грузчик, 3 работника цеха
+  products: { rice: Id;         // кг, упаковка «мешок» 25 кг, отпускает склад
+              water: Id;        // шт, упаковка 6 шт, отпускает склад
+              lambCarcass: Id;  // мясо, штуки и вес, без источника (закупщик)
+              lambMeat: Id;     // мясо, кг, отпускает цех
+              milk: Id };       // л, без источника
+  suppliers: { meatYard: Id; dairy: Id; marketSeller: Id };
+  setNow(d: Date): void };       // двигает clock для всех ctx
+fakePhoto(ctx: Ctx, opts?: { takenAt?: Date | null; purpose?: PhotoPurpose }): Promise<Id>
+```
+
+**Швы для тестов.** Шов один — **публичные функции слоя домена** (команды и чистые функции
+`computePurchaseWarnings`, `toBaseQty`, `parseQty`) с `Ctx` нужной роли против настоящей
+базы `erp_test`, через `testkit`. Внутренние функции отдельно не тестируются — их поведение
+видно через команды. Всё, чего в домене нет (офлайн-очередь, PIN-клавиатура в руках
+работника, камера, число экранов, языки), проверяют e2e из §18 — через браузер, а не новым
+швом.
+
+
+## Что построили таски
+
+<!-- заполняет оркестратор после каждого таска -->
