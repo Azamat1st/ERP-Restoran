@@ -2,7 +2,7 @@
 
 **Требования:** R15.3, R21, R28, R28.1, R30i.3, R32i.2, R33i
 **Blocked by:** 02
-**Зона:** `src/domain/reports/` (движок, реестр `REPORTS`, все 25 файлов `defs/*.ts` — колонки, фильтры, доступ, область; запросы — только `users`, `workers`, `locations`, `products`, `suppliers`, `min_stock`, `balances`) · `src/domain/catalog/` (только импорт товаров из Excel) · `src/ui/table/` · `src/ui/badges/` · `src/app/a/reports/` · `src/app/a/directory/` (таблицы справочников и страница импорта) · `src/app/api/reports/`, `src/app/api/badges/` · `messages/*/reports.json`, `messages/*/badges.json`, `messages/*/import.json`
+**Зона:** `src/domain/reports/` (движок, реестр `REPORTS`, все 25 файлов `defs/*.ts` — колонки, фильтры, доступ, область; запросы — только `users`, `workers`, `locations`, `products`, `suppliers`, `min_stock`, `balances`) · `src/domain/catalog/` (только импорт товаров из Excel) · `src/ui/table/` · `src/ui/badges/` · `src/app/a/reports/` · `src/app/a/directory/` (таблицы справочников и страница импорта) · `src/app/api/reports/`, `src/app/api/badges/` · `messages/*/reports.json`, `messages/*/badges.json`, `messages/*/import.json` · `src/ui/kit/Screen.tsx` (только место для счётчика в пункте меню — по блокеру таска 04, одобрено)
 **Волна:** 3
 **Status:** ready
 

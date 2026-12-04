@@ -1,0 +1,69 @@
+{
+  "document": {
+    "title": "{type} № {number}",
+    "from": "Откуда",
+    "to": "Куда",
+    "author": "Автор",
+    "worker": "Работник",
+    "carrier": "Грузчик",
+    "carrierUnsigned": "Грузчика нет: {reason}",
+    "invoiceNumber": "Накладная",
+    "receiptTotal": "Итого по чеку",
+    "noReceipt": "Без чека",
+    "reason": "Причина",
+    "createdAt": "Записано",
+    "lines": "Строки",
+    "photos": "Фото",
+    "qty": "Количество",
+    "price": "Цена",
+    "ordered": "Заказано",
+    "notReceived": "Не пришло",
+    "blindNote": "Количества скрыты до приёмки",
+    "tabMain": "Документ",
+    "tabHistory": "История"
+  },
+  "mark": {
+    "clockSkew": "часы телефона: {minutes} мин",
+    "offline": "записано без сети в {client}, получено в {server}",
+    "photoNotFromCamera": "фото не с камеры?",
+    "performedByAdmin": "выполнил админ",
+    "notBlind": "не вслепую",
+    "cancelled": "отменено",
+    "revised": "исправлено"
+  },
+  "history": {
+    "revisions": "Версии",
+    "revision": "Версия {revision}",
+    "by": "{by}, {at}",
+    "events": "События",
+    "noReason": "без причины",
+    "changed": "{field}: {before} → {after}",
+    "none": "—",
+    "yes": "да",
+    "no": "нет",
+    "field": {
+      "supplierId": "Поставщик",
+      "toLocationId": "Куда",
+      "invoiceNumber": "Накладная",
+      "receiptTotal": "Итого по чеку",
+      "noReceipt": "Без чека",
+      "totalMismatchReason": "Причина разницы по чеку",
+      "deliveryDate": "Дата доставки",
+      "deliveryNote": "Комментарий к доставке"
+    }
+  },
+  "event": {
+    "created": "Создан",
+    "revised": "Исправлен",
+    "cancelled": "Отменён",
+    "accepted": "Принят",
+    "other": "Изменён статус"
+  },
+  "balances": {
+    "noStock": "У этой точки остаток не ведётся",
+    "negative": "минус",
+    "belowMin": "ниже минимума"
+  },
+  "idempotencyKeyTaken": "Этот ключ отправки уже использован другим человеком",
+  "statusChanged": "Документ уже изменили"
+}

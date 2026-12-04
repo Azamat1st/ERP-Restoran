@@ -1,0 +1,69 @@
+{
+  "document": {
+    "title": "{type} № {number}",
+    "from": "Qayerdan",
+    "to": "Qayerga",
+    "author": "Muallif",
+    "worker": "Ishchi",
+    "carrier": "Yuk tashuvchi",
+    "carrierUnsigned": "Yuk tashuvchi yo'q: {reason}",
+    "invoiceNumber": "Nakladnoy",
+    "receiptTotal": "Chek bo'yicha jami",
+    "noReceipt": "Cheksiz",
+    "reason": "Sabab",
+    "createdAt": "Yozilgan",
+    "lines": "Qatorlar",
+    "photos": "Rasmlar",
+    "qty": "Miqdor",
+    "price": "Narx",
+    "ordered": "Buyurtma qilingan",
+    "notReceived": "Kelmadi",
+    "blindNote": "Miqdorlar qabul qilinguncha yashirin",
+    "tabMain": "Hujjat",
+    "tabHistory": "Tarix"
+  },
+  "mark": {
+    "clockSkew": "telefon soati: {minutes} daq",
+    "offline": "internetsiz {client} da yozilgan, {server} da qabul qilingan",
+    "photoNotFromCamera": "rasm kameradan emasmi?",
+    "performedByAdmin": "admin bajardi",
+    "notBlind": "ko'r-ko'rona emas",
+    "cancelled": "bekor qilingan",
+    "revised": "tuzatilgan"
+  },
+  "history": {
+    "revisions": "Versiyalar",
+    "revision": "{revision}-versiya",
+    "by": "{by}, {at}",
+    "events": "Hodisalar",
+    "noReason": "sababsiz",
+    "changed": "{field}: {before} → {after}",
+    "none": "—",
+    "yes": "ha",
+    "no": "yo'q",
+    "field": {
+      "supplierId": "Yetkazib beruvchi",
+      "toLocationId": "Qayerga",
+      "invoiceNumber": "Nakladnoy",
+      "receiptTotal": "Chek bo'yicha jami",
+      "noReceipt": "Cheksiz",
+      "totalMismatchReason": "Chekdagi farq sababi",
+      "deliveryDate": "Yetkazib berish sanasi",
+      "deliveryNote": "Yetkazib berish izohi"
+    }
+  },
+  "event": {
+    "created": "Yaratildi",
+    "revised": "Tuzatildi",
+    "cancelled": "Bekor qilindi",
+    "accepted": "Qabul qilindi",
+    "other": "Holat o'zgardi"
+  },
+  "balances": {
+    "noStock": "Bu nuqtada qoldiq yuritilmaydi",
+    "negative": "minus",
+    "belowMin": "minimumdan past"
+  },
+  "idempotencyKeyTaken": "Bu yuborish kaliti boshqa odam tomonidan ishlatilgan",
+  "statusChanged": "Hujjat allaqachon o'zgartirilgan"
+}

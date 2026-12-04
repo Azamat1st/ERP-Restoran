@@ -1,0 +1,84 @@
+{
+  "title": "Signallar",
+  "empty": "Ochiq signallar yo'q",
+  "type": {
+    "receipt_discrepancy": "Qabulda farq",
+    "price_growth": "Narx oshdi",
+    "purchase_duplicate": "Xarid takrorlangan bo'lishi mumkin",
+    "receipt_total_mismatch": "Chek jami mos kelmadi",
+    "not_received": "O'z vaqtida qabul qilinmadi",
+    "transfer_without_request": "Buyurtmasiz jo'natma",
+    "unplanned_delivery": "Buyurtmasiz kirim",
+    "inventory_shortage": "Inventarizatsiyada kamomad"
+  },
+  "action": {
+    "supplier_claim": "Yetkazib beruvchiga da'vo",
+    "purchaser_fault": "Xaridorning aybi",
+    "sender_fault": "Jo'natuvchining aybi",
+    "write_off": "Hisobdan chiqarish",
+    "accept_surplus": "Ortiqchani qabul qilish",
+    "ask": "So'rash",
+    "accepted": "Qabul qilindi",
+    "ask_purchaser": "Xaridordan so'rash",
+    "ask_sender": "Jo'natuvchidan so'rash",
+    "duplicate": "Takror",
+    "not_duplicate": "Takror emas",
+    "employee_fault": "Xodimning aybi"
+  },
+  "hint": {
+    "fixPurchase": "Xarid allaqachon qabul qilingan — xaridni tuzating"
+  },
+  "card": {
+    "location": "Nuqta",
+    "document": "Hujjat",
+    "product": "Mahsulot",
+    "responsible": "Javobgar",
+    "openFor": "{minutes} daqiqadan beri ochiq",
+    "explanation": "Izoh",
+    "explanationPlaceholder": "Nima uchun shunday bo'lganini yozing",
+    "sendExplanation": "Izohni yuborish",
+    "comment": "Izoh",
+    "employee": "Xodim",
+    "chooseEmployee": "Xodimni tanlang",
+    "resolvedBy": "{by} hal qildi, {at}",
+    "question": "Admin savoli"
+  },
+  "filter": {
+    "status": "Holat",
+    "type": "Turi",
+    "location": "Nuqta",
+    "all": "Hammasi",
+    "more": "Yana ko'rsatish",
+    "active": "Ochiq va izoh kutayotgan",
+    "from": "Dan",
+    "to": "Gacha",
+    "apply": "Ko'rsatish"
+  },
+  "autoClosed": {
+    "recounted": "Qayta sanashdan keyin farq yo'qoldi",
+    "corrected": "Hujjat tuzatildi",
+    "cancelled": "Hujjat bekor qilindi",
+    "received": "Hujjat qabul qilindi"
+  },
+  "alreadyClosed": "Signal allaqachon hal qilingan",
+  "actionUnavailable": "Bu amal hozir mavjud emas",
+  "noResponsible": "Signalning javobgari yo'q — so'raydigan odam yo'q",
+  "notification": {
+    "title": "Bildirishnomalar",
+    "empty": "Bildirishnomalar yo'q",
+    "markAllRead": "Hammasini o'qilgan deb belgilash",
+    "kind": {
+      "alert_new": "Yangi signal",
+      "explanation_requested": "Signal bo'yicha sizdan so'rashdi",
+      "explanation_given": "Izoh olindi",
+      "task_new": "Yangi vazifa",
+      "incoming": "Yangi kiruvchi hujjat",
+      "receipt_overdue": "Qabul muddati o'tdi",
+      "discrepancy_on_mine": "Hujjatingiz bo'yicha farq",
+      "short_delivery": "Xaridingiz bo'yicha kam yetkazildi",
+      "request_progress": "Buyurtma qatori jo'natildi yoki sotib olindi",
+      "suggestion_new": "Yangi taklif",
+      "suggestion_status": "Taklif holati o'zgardi"
+    }
+  }
+}

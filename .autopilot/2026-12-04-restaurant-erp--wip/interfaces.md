@@ -342,7 +342,8 @@ type DocumentDraft = { type: DocType; kind: DocKind; status: DocStatus;
   invoiceNumber?: string | null; receiptTotal?: Money | null; noReceipt?: boolean; totalMismatchReason?: string | null;
   reasonCode?: string | null; reasonText?: string | null; deliveryDate?: LocalDate | null; deliveryNote?: string | null;
   dueAt?: Date | null; withoutTask?: boolean; photos?: { fileId: Id; role: PhotoRole }[];
-  lines: LineInput[]; idempotencyKey: string; clientCreatedAt?: IsoDateTime | null };
+  lines: LineInput[]; idempotencyKey: string; clientCreatedAt?: IsoDateTime | null;
+  clientSentAt?: IsoDateTime | null };   // D03: часы телефона в момент отправки; нет — равно clientCreatedAt
 
 type DocumentLineView = LineInput & { id: Id; productName: string; unit: BaseUnit };
 type DocumentEvent = { at: IsoDateTime; kind: string; actorName: string | null; workerName: string | null;
@@ -751,3 +752,16 @@ fakePhoto(ctx: Ctx, opts?: { takenAt?: Date | null; purpose?: PhotoPurpose }): P
 - `seed:demo` требует пройденной настройки; пароли и PIN демо случайные и не печатаются — админ сбрасывает их сам.
 - `idempotentId(...)` и `uniqueViolation(...)` пока живут в `@/domain/identity/idempotency` — **бери оттуда, не пиши свои** (перенос в `platform` — в долге).
 - После ревью: `safeNext(next, origin)` и `clientIp(headers)` — в `src/ui/identity/request.ts` (адрес возврата только своего origin; IP — крайний правый элемент `x-forwarded-for`). `pinLocks(db, { workerIds, now })` в `identity/attempts.ts` — блокировки PIN списком, одним запросом. `seed:demo` кладёт всё только на свои точки «[демо] …».
+- **Для владельцев отчётов (таски 05, 06, 09, 10, 11):** движок `reports` перекрывает областью сервера только фильтр «Точка». Если отчёт ограничен автором (`scope.authorUserId` — например, закупщик видит только свои), **запрос обязан фильтровать по нему сам**, и нужен тест «тот же отчёт от чужого сотрудника не показывает чужих строк».
+
+## Из таска 03 — журнал, фото, тревоги
+
+- `@/domain/ledger` — всё из «Границ» плюс `postMovements(tx, { documentId, at? })`, `lockDocument`, `hasMovements`, `DomainFailure` / `fail()` / `catchFailure()` (внутренние функции бросают `DomainFailure`, команды превращают его в `Result`). `DocumentDraft.clientSentAt?` (D03, хранится в событии `created`). `DocumentView`: `marks { clockSkew, offline, photoNotFromCamera, performedByAdmin, notBlind, cancelled, revised }`, `clockSkewMinutes`, `offline`, `recordedOfflineAt`, `clientSentAt`, `revisions[].header`, `refNames`. `OFFLINE_DELAY_MINUTES = 5`.
+- `ledger/access.ts`: `toLocationOf(doc)` (= `toLocationId ?? locationId`), `fromLocationOf(doc)`, `isBlindFor(ctx, doc)` — **единственное определение «куда» и слепоты**; приёмка, счётчики и файлы берут их, своих не пишут.
+- **Порядок блокировок (во избежание взаимной блокировки):** сначала строки документов `FOR UPDATE` (`lockDocument`), потом все затронутые точки **одним** вызовом в отсортированном порядке (`pg_advisory_xact_lock(7001, hashtext(locationId))` — его ставит запись движений сама). Команда, проводящая документы двух точек в одной транзакции, соблюдает этот порядок. Повтора при `40P01` в `withTx` нет.
+- `createDocument` — внутренняя: `clientCreatedAt` / `clientSentAt` проверяет как ISO-время **бизнес-команда** (zod) до вызова.
+- `@/domain/files`: `storePhoto` / `storePhotoInTx`, `readPhoto` (отказывает принимающей стороне непринятого входящего — D04), `photoTimeFlag`, `PHOTO_PURPOSES`, `MAX_PHOTO_BYTES`, задача `files.deleteOrphanPhotos` (24 ч). HTTP: `POST /api/photos` → `Result<{ fileId, takenAt, takenAtSource }>`, `GET /api/files/:id`.
+- `@/ui/files`: `<PhotoCapture purpose mode="camera"|"any" onCaptured onRemoved? />`, `preparePhoto(file)`. Первый экран-хозяин (таск 05) пишет e2e на съёмку.
+- `@/domain/alerts`: `registerAlertType({ …, fields })`, `raise`, `autoClose`, `act`, `explain`, `listAlerts`, `getAlert`, `listMyExplanationRequests`, `notify`, `listNotifications`, `markNotificationsRead`, `ALERT_TYPES`, `ALERT_ACTIONS`, `NOTIFICATION_KINDS`. **Каждое поле `data` тревоги объявляй в `fields` с форматом** (`text | number | qty | money | percent | datetime`): поля `money` вырезаются у ролей без денег (§9), а необъявленный ключ уходит всем как есть. Карточка рисует `details` сама — `AlertCard` не правь.
+- `@/ui/alerts`: `<AlertCard alert timeZone currencySymbol employees? onActed? />`, actions `actAlertAction`, `explainAlertAction`; `markAllReadAction`. Маршруты: `/doc/[id]` (`?tab=history`), `/notifications`, `/a/alerts?status&type&location&from&to&cursor` (карточка с якорем `#<alertId>`). Ссылки уведомлений `explanation_requested` ведут на `/p` или `/l` — их хозяева (05, 07) показывают там карточку «Объяснение».
+- e2e: данные готовятся доменными функциями в процессе Playwright (`DATABASE_URL` = база e2e, `resetE2eDb`) — образец в `e2e/journal-alerts.spec.ts`.

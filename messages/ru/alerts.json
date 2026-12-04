@@ -1,0 +1,84 @@
+{
+  "title": "Тревоги",
+  "empty": "Открытых тревог нет",
+  "type": {
+    "receipt_discrepancy": "Расхождение при приёмке",
+    "price_growth": "Рост цены",
+    "purchase_duplicate": "Возможный дубль закупки",
+    "receipt_total_mismatch": "Итог по чеку не сошёлся",
+    "not_received": "Не принято в срок",
+    "transfer_without_request": "Отгрузка без заявки",
+    "unplanned_delivery": "Приход без заказа",
+    "inventory_shortage": "Недостача по инвентаризации"
+  },
+  "action": {
+    "supplier_claim": "Претензия поставщику",
+    "purchaser_fault": "Вина закупщика",
+    "sender_fault": "Вина отправителя",
+    "write_off": "Списать",
+    "accept_surplus": "Принять излишек",
+    "ask": "Спросить",
+    "accepted": "Принято",
+    "ask_purchaser": "Спросить закупщика",
+    "ask_sender": "Спросить отправителя",
+    "duplicate": "Дубль",
+    "not_duplicate": "Не дубль",
+    "employee_fault": "Вина сотрудника"
+  },
+  "hint": {
+    "fixPurchase": "Закупка уже принята — исправьте закупку"
+  },
+  "card": {
+    "location": "Точка",
+    "document": "Документ",
+    "product": "Товар",
+    "responsible": "Отвечает",
+    "openFor": "Открыта {minutes} мин",
+    "explanation": "Объяснение",
+    "explanationPlaceholder": "Напишите, почему так вышло",
+    "sendExplanation": "Отправить объяснение",
+    "comment": "Комментарий",
+    "employee": "Сотрудник",
+    "chooseEmployee": "Выберите сотрудника",
+    "resolvedBy": "Решил {by}, {at}",
+    "question": "Вопрос админа"
+  },
+  "filter": {
+    "status": "Статус",
+    "type": "Вид",
+    "location": "Точка",
+    "all": "Все",
+    "more": "Показать ещё",
+    "active": "Открытые и ждут объяснения",
+    "from": "С",
+    "to": "По",
+    "apply": "Показать"
+  },
+  "autoClosed": {
+    "recounted": "Разница исчезла после пересчёта",
+    "corrected": "Документ исправлен",
+    "cancelled": "Документ отменён",
+    "received": "Документ принят"
+  },
+  "alreadyClosed": "Тревогу уже решили",
+  "actionUnavailable": "Это действие сейчас недоступно",
+  "noResponsible": "У тревоги нет ответственного — спросить некого",
+  "notification": {
+    "title": "Уведомления",
+    "empty": "Уведомлений нет",
+    "markAllRead": "Прочитать все",
+    "kind": {
+      "alert_new": "Новая тревога",
+      "explanation_requested": "Вас спросили по тревоге",
+      "explanation_given": "Получено объяснение",
+      "task_new": "Новая задача",
+      "incoming": "Новый входящий документ",
+      "receipt_overdue": "Приёмка просрочена",
+      "discrepancy_on_mine": "Расхождение по вашему документу",
+      "short_delivery": "Недопоставка по вашей закупке",
+      "request_progress": "Строка заявки отгружена или куплена",
+      "suggestion_new": "Новое предложение",
+      "suggestion_status": "Статус предложения изменился"
+    }
+  }
+}

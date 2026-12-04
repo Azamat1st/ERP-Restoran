@@ -1,0 +1,6 @@
+// alerts: поднять, закрыть, список, действие, объяснение, уведомить, уведомления («Границы» → alerts).
+// Браузерный код импортирует только './types'.
+export * from './types';
+export { registerAlertType, type AlertActionDef, type AlertTypeDef } from './registry';
+export { act, autoClose, explain, getAlert, listAlerts, listMyExplanationRequests, raise } from './alerts';
+export { listNotifications, markNotificationsRead, notify } from './notifications';

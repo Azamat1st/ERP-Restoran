@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/azamat/.claude/skills/autopilot",
   "startedAt": "2026-12-04T21:00:42+05:00",
-  "updatedAt": "2026-12-05T00:28:58+05:00",
+  "updatedAt": "2026-12-05T01:15:15+05:00",
   "finishedAt": null,
   "stages": [
     {
@@ -49,7 +49,7 @@ window.STATE =
       "id": "build",
       "status": "active",
       "startedAt": "2026-12-04T23:08:44+05:00",
-      "note": "2 из 11 тасков готовы"
+      "note": "3 из 11 тасков готовы"
     },
     {
       "id": "review",
@@ -61,9 +61,9 @@ window.STATE =
     }
   ],
   "requirements": {
-    "total": 45,
-    "done": 4,
-    "inTicket": 33,
+    "total": 47,
+    "done": 5,
+    "inTicket": 34,
     "inSpec": 0,
     "placeholder": 0,
     "deferred": 8,
@@ -215,16 +215,22 @@ window.STATE =
         "messages/*/files.json",
         "messages/*/alerts.json"
       ],
-      "status": "in-progress",
+      "status": "done",
       "retries": 0,
-      "repairs": 0,
-      "handoffs": 0,
+      "repairs": 1,
+      "handoffs": 1,
       "startedAt": "2026-12-05T00:28:58+05:00",
       "agent": {
-        "name": "exec-03",
-        "agentId": "aedec9d0faa6cd18e",
-        "testDb": "erp_w1_test"
-      }
+        "name": "exec-03b",
+        "prev": "aedec9d0faa6cd18e",
+        "testDb": "erp_w1_test",
+        "agentId": "a701039fc22ad4b09"
+      },
+      "tests": {
+        "unit": 321,
+        "e2e": 24
+      },
+      "finishedAt": "2026-12-05T01:15:15+05:00"
     },
     {
       "id": "04",
@@ -255,15 +261,19 @@ window.STATE =
         "messages/*/badges.json",
         "messages/*/import.json"
       ],
-      "status": "in-progress",
+      "status": "repair",
       "retries": 0,
-      "repairs": 0,
-      "handoffs": 0,
+      "repairs": 2,
+      "handoffs": 1,
       "startedAt": "2026-12-05T00:28:58+05:00",
       "agent": {
-        "name": "exec-04",
-        "agentId": "ac79d9c3270fae83d",
-        "testDb": "erp_w2_test"
+        "name": "exec-04b",
+        "prev": "ac79d9c3270fae83d",
+        "agentId": "a64625eb9a30ee4c1"
+      },
+      "tests": {
+        "unit": 309,
+        "e2e": 16
       }
     },
     {
@@ -655,6 +665,69 @@ window.STATE =
       "where": "src/domain/identity/secrets.ts",
       "what": "PIN хешируется argon2id (19456 KiB, t=2, p=1) без pepper: при утечке базы короткие PIN подбираются офлайн; спецификация pepper не требует — строка в отчёт",
       "at": "2026-12-05T00:28:47+05:00"
+    },
+    {
+      "ticket": "04",
+      "axis": "craft",
+      "where": "src/domain/reports/reports.test.ts:18, badges.test.ts:17",
+      "what": "тесты reports вставляют строки documents, stock_movements, alerts, notifications, purchase_tasks, requests напрямую, а не через фикстуры testkit — по craft-review это была бы блокирующая находка; схема заморожена (миграций больше нет), поэтому риск поломки низкий",
+      "at": "2026-12-05T00:59:47+05:00"
+    },
+    {
+      "ticket": "04",
+      "axis": "security",
+      "where": "src/domain/reports/engine.ts:79",
+      "what": "область сервера перекрывает только фильтр «Точка»; ограничение по автору (scope.authorUserId) оставлено на запросы тасков 05 и 09 — нужен общий тест «каждый отчёт от чужого сотрудника»",
+      "at": "2026-12-05T00:59:47+05:00"
+    },
+    {
+      "ticket": "04",
+      "axis": "craft",
+      "where": "src/domain/reports/export.ts:29,150, src/ui/table/DataTable.tsx:30",
+      "what": "«сегодня в поясе бизнеса» считается двумя способами — нужна одна функция в platform",
+      "at": "2026-12-05T00:59:47+05:00"
+    },
+    {
+      "ticket": "03",
+      "axis": "craft",
+      "where": "src/domain/files/photos.ts:70,133",
+      "what": "файл пишется на диск до вставки строки; при откате транзакции вызывающего файл остаётся без строки, а deleteOrphanPhotos обходит только строки базы — уборка должна сверять каталог с базой",
+      "at": "2026-12-05T01:03:48+05:00"
+    },
+    {
+      "ticket": "03",
+      "axis": "craft",
+      "where": "src/domain/files/photos.ts:13,93,136, src/domain/alerts/alerts.ts:8",
+      "what": "files и alerts берут механизм отказа из ledger/failure (место — platform); files читает чужие таблицы documents, document_photos, suggestions (правило 1)",
+      "at": "2026-12-05T01:03:48+05:00"
+    },
+    {
+      "ticket": "04",
+      "axis": "craft",
+      "where": "messages/*/catalog.json",
+      "what": "остались неиспользуемые ключи product.empty, add, template, filterAll, filterReview после замены списка на DataTable",
+      "at": "2026-12-05T01:12:48+05:00"
+    },
+    {
+      "ticket": "04",
+      "axis": "craft",
+      "where": "src/domain/catalog/translate.ts:3, eslint.config.mjs",
+      "what": "домен импортирует @/i18n/messages; линт-запрет для домена не включает @/i18n",
+      "at": "2026-12-05T01:12:48+05:00"
+    },
+    {
+      "ticket": "03",
+      "axis": "security",
+      "where": "src/domain/alerts (toViews)",
+      "what": "денежные поля вырезаются по запретному списку: ключ data, не объявленный в fields, уходит всем ролям — надёжнее отдавать ролям без денег только объявленные поля",
+      "at": "2026-12-05T01:15:15+05:00"
+    },
+    {
+      "ticket": "03",
+      "axis": "craft",
+      "where": "src/db/client (withTx)",
+      "what": "нет повтора при взаимной блокировке 40P01 — человек увидит сбой; порядок блокировок записан в interfaces.md",
+      "at": "2026-12-05T01:15:15+05:00"
     }
   ],
   "reviewers": {
