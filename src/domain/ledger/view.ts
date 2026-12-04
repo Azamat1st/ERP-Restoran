@@ -3,6 +3,7 @@ import { and, asc, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { documentEvents, documentLines, documentPhotos, documents, locations, products, suppliers, users, workers } from '@/db/schema';
 import { getSettings } from '@/domain/catalog/settings';
+import { recountWindowFor } from '@/domain/receiving/window';
 import { err, ok, validationError, withTx, type Tx } from '@/domain/platform';
 import type { Ctx, DocStatus, Id, Result } from '@/domain/platform/types';
 import { canSee, fromLocationOf, isBlindFor, seesMoney, toLocationOf } from './access';
@@ -149,7 +150,7 @@ export async function lockDocument(tx: Tx, documentId: Id): Promise<DocumentView
   return buildView(tx, doc, { blind: false, money: true });
 }
 
-/** Команда: админу — полностью; автору и людям точек документа — полностью, принимающей стороне непринятого — слепой вид; чужим — FORBIDDEN. */
+/** Команда: админу — полностью; автору и людям точек документа — полностью, принимающей стороне непринятого (и в окне пересчёта, D06) — слепой вид; чужим — FORBIDDEN. */
 export async function getDocument(ctx: Ctx, input: { id: Id }): Promise<Result<DocumentView>> {
   const parsed = z.object({ id: z.uuid('errors.field.invalid') }).safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
@@ -157,6 +158,7 @@ export async function getDocument(ctx: Ctx, input: { id: Id }): Promise<Result<D
     const [doc] = await tx.select().from(documents).where(eq(documents.id, parsed.data.id));
     if (!doc) return err('NOT_FOUND');
     if (!canSee(ctx.actor, doc)) return err('FORBIDDEN');
-    return ok(await buildView(tx, doc, { blind: isBlindFor(ctx.actor, doc), money: seesMoney(ctx.actor) }));
+    const blind = isBlindFor(ctx.actor, doc, await recountWindowFor(tx, doc, ctx.now));
+    return ok(await buildView(tx, doc, { blind, money: seesMoney(ctx.actor) }));
   });
 }

@@ -10,7 +10,9 @@ export function register(): void {
   registerAlertType({ type: 'price_growth', actions: [action('accepted'), action('ask_purchaser', true)],
     // lines — массив строк с ценами: объявлен как деньги, чтобы роли без денег его не получали; карточка рисует только простые поля.
     fields: [field('product', 'text'), field('newPrice', 'money'), field('lastPrice', 'money'), field('avgPrice', 'money'), field('lastDate', 'text'),
-      field('pct', 'percent'), field('diff', 'money'), field('lineCount', 'number'), field('lines', 'money')] });
+      field('pct', 'percent'), field('diff', 'money'), field('lineCount', 'number'), field('lines', 'money'),
+      // «выше заказа» (G09.1) пишет receiving при накладной; подпись — в его словаре.
+      { key: 'aboveOrder', labelKey: 'receiving.alert.field.aboveOrder', format: 'text' }] });
   registerAlertType({ type: 'receipt_total_mismatch', actions: [action('accepted'), action('ask_purchaser', true)],
     fields: [field('linesSum', 'money'), field('receiptTotal', 'money'), field('diff', 'money'), field('reason', 'text')] });
   registerAlertType({ type: 'purchase_duplicate', actions: [action('duplicate'), action('not_duplicate')],

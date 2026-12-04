@@ -8,9 +8,11 @@ import { getSettings, listLocations, listProducts, listSuppliers, qtyError } fro
 import type { Product } from '@/domain/catalog/types';
 import { photoTimeFlag } from '@/domain/files';
 import { can } from '@/domain/identity/permissions';
-import { cancelDocument, catchFailure, createDocument, lockDocument, reviseDocument, setPhotoFlag, type LineInput } from '@/domain/ledger';
+import { correctionReplay, STALE_REVISION } from '@/domain/receiving/correctionKey';
+import { recomputeForIncoming } from '@/domain/receiving/recount';
+import { cancelDocument, catchFailure, createDocument, type DocumentView, lockDocument, reviseDocument, setPhotoFlag, type LineInput } from '@/domain/ledger';
 import { err, ok, validationError, withTx, type Tx } from '@/domain/platform';
-import type { Ctx, DocStatus, Id, Result } from '@/domain/platform/types';
+import type { Ctx, DocStatus, Id, Money, Result } from '@/domain/platform/types';
 import { findDuplicate, priceRefs } from './refs';
 import { asInput, kindRuleErrors, purchaseSchema, type ParsedPurchase } from './schema';
 import { allocate, applyAllocation, readAllocation, roundQty, sumByTask, type TaskAllocation } from './allocation';
@@ -104,8 +106,13 @@ export async function checkPurchase(ctx: Ctx, input: PurchaseInput): Promise<Res
   }));
 }
 
-function lineInputs(prep: Prepared): LineInput[] {
+/** «Заказано» строки по задачам — сколько по ним ещё не куплено (сверка §9 показывает его рядом с «ожидалось»). */
+const orderedByTasks = (taskIds: Id[] | undefined, tasks: Record<Id, TaskRow>) => (taskIds?.length
+  ? roundQty(taskIds.reduce((s, id) => s + Math.max(0, (tasks[id]?.qty ?? 0) - (tasks[id]?.purchasedQty ?? 0)), 0)) : null);
+
+function lineInputs(prep: Prepared, tasks: Record<Id, TaskRow>): LineInput[] {
   return prep.p.lines.map((l, i) => ({ productId: l.productId, qty: prep.baseQtys[i], pieces: l.pieces, enteredQty: l.qty, enteredUnit: l.unit,
+    orderedQty: orderedByTasks(l.taskIds, tasks),
     pricePerUnit: l.pricePerUnit, taskIds: l.taskIds?.length ? l.taskIds : null, overTaskReason: l.overTaskReason, priceConfirmed: l.priceConfirmed ?? false }));
 }
 
@@ -175,7 +182,7 @@ export async function submitInTx(tx: Tx, ctx: Ctx, prep: Prepared): Promise<Resu
   const allocation = allocate(p.lines, prep.baseQtys, tasks.data);
   const doc = await createDocument(tx, ctx, { type: 'purchase', kind: p.kind, status, locationId: p.toLocationId, ...header(p, w),
     dueAt: p.kind === 'self' ? new Date(ctx.now.getTime() + settings.thresholds.receiveDeadlineHours * MS_PER_HOUR) : null,
-    withoutTask: !p.lines.some((l) => l.taskIds?.length), lines: lineInputs(prep), idempotencyKey: p.idempotencyKey,
+    withoutTask: !p.lines.some((l) => l.taskIds?.length), lines: lineInputs(prep, tasks.data.byId), idempotencyKey: p.idempotencyKey,
     clientCreatedAt: p.clientCreatedAt, clientSentAt: p.clientSentAt, eventData: { taskAllocation: allocation } });
   if (doc.replayed) return { ok: true, data: { documentId: doc.id, number: doc.number, status, alerts: [] }, replayed: true };
   if (p.photos.length > 0) {
@@ -203,6 +210,20 @@ async function lockOwn(tx: Tx, ctx: Ctx, documentId: Id, allowAdmin: boolean) {
   return ok(doc);
 }
 
+/**
+ * Исправление: автор — до приёмки; после приёмки — только админ и с причиной (§7, история 37), и только командой
+ * correctPurchaseAfterReceipt (ревизия формы и ключ повтора): сверка приёмки считается заново. Фото админа — свои загрузки или уже приложенные.
+ */
+async function lockForCorrection(tx: Tx, ctx: Ctx, documentId: Id, reason: string | null, afterReceiptAllowed: boolean) {
+  const doc = await lockDocument(tx, documentId);
+  if (doc.type !== 'purchase') return err('NOT_FOUND');
+  if (doc.status === 'cancelled') return err('CONFLICT', 'ledger.statusChanged', { meta: { status: doc.status } });
+  if (NOT_ACCEPTED.includes(doc.status)) return doc.author.userId === ctx.actor.userId ? ok({ doc, afterReceipt: false }) : err('FORBIDDEN');
+  if (ctx.actor.role !== 'admin' || !afterReceiptAllowed) return err('FORBIDDEN', 'purchasing.err.alreadyReceived');
+  if (!reason) return invalid({ reason: 'errors.field.required' });
+  return ok({ doc, afterReceipt: true });
+}
+
 /** Исправление автором до приёмки: новая версия; итог сошёлся — тревога «итого по чеку» закрывается сама. */
 export async function correctPurchase(ctx: Ctx, input: { documentId: Id; purchase: PurchaseInput; reason: string | null }): Promise<Result<{ revision: number }>> {
   const ids = docSchema.safeParse(input);
@@ -211,22 +232,89 @@ export async function correctPurchase(ctx: Ctx, input: { documentId: Id; purchas
   if (!prep.ok) return prep;
   const reason = typeof input.reason === 'string' ? input.reason.trim().slice(0, 500) || null : null;
   return catchFailure(() => withTx(async (tx) => {
-    const own = await lockOwn(tx, ctx, ids.data.documentId, false);
-    if (!own.ok) return own;
-    if (!(await photosOwned(tx, ctx, prep.data.p.photos.map((ph) => ph.fileId)))) return invalid(PHOTO_NOT_YOURS);
-    const before = await readAllocation(tx, own.data.id);
-    const p = { ...prep.data.p, kind: own.data.kind as ParsedPurchase['kind'] };
-    const tasks = await tasksFor(tx, p, before);
-    if (!tasks.ok) return tasks;
-    const w = await warningsIn(tx, ctx, { ...prep.data, p }, tasks.data.byId, own.data.id);
-    if (w.blocking.length > 0) return invalid(blockingFields(w), { warnings: w });
-    const after = allocate(p.lines, prep.data.baseQtys, tasks.data);
-    const { revision } = await reviseDocument(tx, ctx, { documentId: own.data.id, lines: lineInputs({ ...prep.data, p }), reason, patch: header(p, w),
-      eventData: { taskAllocation: after } });
-    await applyAllocation(tx, ctx, { rows: tasks.data.rows, before, after, documentId: own.data.id, reopenReason: `закупка № ${own.data.number} исправлена` });
-    if (w.total?.matches || !w.total) await autoClose(tx, { dedupeKey: `receipt_total_mismatch:${own.data.id}`, reasonKey: 'purchasing.alert.totalFixed', at: ctx.now });
-    await raiseAlerts(tx, ctx, { documentId: own.data.id, p, w: { ...w, duplicate: null }, products: prep.data.products });
-    return ok({ revision });
+    const locked = await lockForCorrection(tx, ctx, ids.data.documentId, reason, false);
+    if (!locked.ok) return locked;
+    return applyCorrection(tx, ctx, { ...locked.data, prep: prep.data, reason });
+  }));
+}
+
+type Locked = { doc: DocumentView; afterReceipt: boolean };
+
+/** Внутренняя: версия закупки под блокировкой вызывающего — задачи, тревоги, после приёмки — пересчёт сверки. */
+async function applyCorrection(tx: Tx, ctx: Ctx, a: Locked & { prep: Prepared; reason: string | null; eventData?: Record<string, unknown> }): Promise<Result<{ revision: number }>> {
+  const { doc, prep } = a;
+  const attached = new Set(doc.photos.map((ph) => ph.fileId));
+  const added = prep.p.photos.map((ph) => ph.fileId).filter((id) => !(a.afterReceipt && attached.has(id)));
+  if (!(await photosOwned(tx, ctx, added))) return invalid(PHOTO_NOT_YOURS);
+  const before = await readAllocation(tx, doc.id);
+  const p = { ...prep.p, kind: doc.kind as ParsedPurchase['kind'] };
+  const tasks = await tasksFor(tx, p, before);
+  if (!tasks.ok) return tasks;
+  const w = await warningsIn(tx, ctx, { ...prep, p }, tasks.data.byId, doc.id);
+  if (w.blocking.length > 0) return invalid(blockingFields(w), { warnings: w });
+  const after = allocate(p.lines, prep.baseQtys, tasks.data);
+  const { revision } = await reviseDocument(tx, ctx, { documentId: doc.id, lines: lineInputs({ ...prep, p }, tasks.data.byId), reason: a.reason, patch: header(p, w),
+    eventData: { ...a.eventData, taskAllocation: after } });
+  await applyAllocation(tx, ctx, { rows: tasks.data.rows, before, after, documentId: doc.id, reopenReason: `закупка № ${doc.number} исправлена` });
+  if (w.total?.matches || !w.total) await autoClose(tx, { dedupeKey: `receipt_total_mismatch:${doc.id}`, reasonKey: 'purchasing.alert.totalFixed', at: ctx.now });
+  await raiseAlerts(tx, ctx, { documentId: doc.id, p, w: { ...w, duplicate: null }, products: prep.products });
+  if (a.afterReceipt) await recomputeForIncoming(tx, ctx, { incomingDocumentId: doc.id });
+  return ok({ revision });
+}
+
+const ACCEPTED: DocStatus[] = ['received', 'received_with_discrepancy'];
+const CORRECTABLE_KINDS = ['self', 'supplier_order'];
+const PHOTO_ROLES = ['receipt', 'invoice', 'goods'] as const;
+const afterReceiptSchema = z.object({
+  idempotencyKey: z.uuid('errors.field.invalid'), documentId: z.uuid('errors.field.invalid'), expectedRevision: z.number().int().min(1),
+  reason: z.string().trim().min(1, 'errors.field.required').max(500),
+  lines: z.array(z.object({ lineId: z.uuid('errors.field.invalid'), qty: z.number().min(0).nullable(), pricePerUnit: z.number().int().min(0).nullable(),
+    pieces: z.number().int().min(0).nullable() })).max(200),
+});
+export type PurchaseLineEdit = { lineId: Id; qty: number | null; pricePerUnit: Money | null; pieces: number | null };
+type AfterReceipt = z.infer<typeof afterReceiptSchema>;
+
+/**
+ * Закупка целиком из текущей версии (под блокировкой); админ меняет только количества и цены строк, остальное — как было.
+ * Цена, которую поставил админ, — подтверждённая; сумма строк разошлась с чеком — причиной разницы служит причина исправления (§8).
+ */
+function fromDocument(doc: DocumentView, p: AfterReceipt): PurchaseInput {
+  const header = doc.revisions.find((r) => r.revision === doc.revision)?.header ?? null;
+  const text = (v: unknown) => (typeof v === 'string' ? v : null);
+  const edits = new Map(p.lines.map((l) => [l.lineId, l]));
+  return { idempotencyKey: p.idempotencyKey, kind: doc.kind === 'supplier_order' ? 'supplier_order' : 'self',
+    supplierId: doc.from?.kind === 'supplier' ? doc.from.id : String(header?.supplierId ?? ''), toLocationId: doc.to?.id ?? doc.location.id,
+    invoiceNumber: doc.invoiceNumber, noReceipt: doc.noReceipt, receiptTotal: doc.receiptTotal,
+    totalMismatchReason: text(header?.totalMismatchReason) ?? p.reason, deliveryDate: text(header?.deliveryDate), deliveryNote: text(header?.deliveryNote),
+    lines: doc.lines.map((l) => {
+      const e = edits.get(l.id);
+      return { productId: l.productId, taskIds: l.taskIds ?? [], qty: (e ? e.qty : l.qty) ?? 0, unit: null, pieces: e ? e.pieces : (l.pieces ?? null),
+        pricePerUnit: e ? e.pricePerUnit : (l.pricePerUnit ?? null), priceConfirmed: true, overTaskReason: l.overTaskReason ?? null };
+    }),
+    photos: doc.photos.flatMap((ph) => (PHOTO_ROLES.some((r) => r === ph.role) ? [{ fileId: ph.fileId, role: ph.role as (typeof PHOTO_ROLES)[number] }] : [])),
+    clientCreatedAt: doc.clientCreatedAt ?? doc.createdAt };
+}
+
+/**
+ * Команда админа (история 37): исправление принятой закупки — сборка, ревизия формы и ключ повтора под блокировкой документа.
+ * Другая версия — CONFLICT «Документ уже изменён — обновите страницу»; тот же ключ — прежний ответ (replayed).
+ */
+export async function correctPurchaseAfterReceipt(ctx: Ctx, input: { idempotencyKey: string; documentId: Id; expectedRevision: number;
+  lines: PurchaseLineEdit[]; reason: string }): Promise<Result<{ revision: number }>> {
+  if (ctx.actor.role !== 'admin') return err('FORBIDDEN');
+  const parsed = afterReceiptSchema.safeParse(input);
+  if (!parsed.success) return validationError(parsed.error);
+  const p = parsed.data;
+  return catchFailure(() => withTx(async (tx) => {
+    const doc = await lockDocument(tx, p.documentId);
+    const replayed = await correctionReplay(tx, ctx, doc.id, p.idempotencyKey);
+    if (replayed) return { ok: true as const, data: replayed, replayed: true };
+    if (doc.type !== 'purchase' || !CORRECTABLE_KINDS.includes(doc.kind ?? '')) return err('NOT_FOUND');
+    if (!ACCEPTED.includes(doc.status)) return err('CONFLICT', 'ledger.statusChanged', { meta: { status: doc.status } });
+    if (doc.revision !== p.expectedRevision) return err('CONFLICT', STALE_REVISION, { meta: { revision: doc.revision } });
+    const prep = await prepare(ctx, fromDocument(doc, p));
+    if (!prep.ok) return prep;
+    return applyCorrection(tx, ctx, { doc, afterReceipt: true, prep: prep.data, reason: p.reason, eventData: { correctionKey: p.idempotencyKey } });
   }));
 }
 

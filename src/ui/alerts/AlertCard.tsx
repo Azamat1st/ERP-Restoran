@@ -91,7 +91,9 @@ type DetailFormat = { t: ReturnType<typeof useTranslations>; locale: Locale; tim
 /** Поле data по формату, который объявил вид тревоги; деньги сюда доходят только у тех, кому они положены (домен их вырезает). */
 function detailText(d: AlertDetail, f: DetailFormat): string {
   const { value } = d;
-  if (typeof value === 'boolean' || typeof value === 'string' && d.format !== 'datetime') return String(value);
+  // Логические поля («выше заказа», «не вслепую») — «да / нет» на языке экрана.
+  if (typeof value === 'boolean') return f.t(value ? 'ledger.history.yes' : 'ledger.history.no');
+  if (typeof value === 'string' && d.format !== 'datetime') return String(value);
   if (d.format === 'datetime') return formatDateTime(String(value), { locale: f.locale, timeZone: f.timeZone });
   const n = Number(value);
   if (d.format === 'money') return formatMoney(n, { locale: f.locale, symbol: f.currencySymbol });
@@ -121,7 +123,11 @@ function AdminActions({ alert, employees, onActed }: { alert: AlertView; employe
   const t = useTranslations();
   const [picked, setPicked] = useState<ActionDef | null>(null);
   const [comment, setComment] = useState('');
-  const [employeeUserId, setEmployeeUserId] = useState('');
+  // «Вина закупщика / отправителя»: по умолчанию выбран ответственный (автор входящего), если его можно выбрать.
+  const [employeeUserId, setEmployeeUserId] = useState(() => {
+    const responsible = alert.responsible?.userId ?? '';
+    return employees.some((e) => e.id === responsible) ? responsible : '';
+  });
   const request = useRef<Parameters<typeof actAlertAction>[0] | null>(null);
   const done = useDone(onActed);
   const send = useCallback(() => actAlertAction(request.current!), []);

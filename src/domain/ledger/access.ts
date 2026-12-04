@@ -1,6 +1,7 @@
 // Кто что видит в документе (§4, §9, §14 D04): чистые функции без базы — их берут вид документа и files.
 import type { documents } from '@/db/schema';
 import type { Actor, DocStatus, DocType, Id } from '@/domain/platform/types';
+import { isRecountWindowOpen, type RecountWindowState } from '@/domain/receiving/window';
 
 type DocRow = typeof documents.$inferSelect;
 const INCOMING_TYPES: DocType[] = ['purchase', 'transfer'];
@@ -19,11 +20,15 @@ export const toLocationOf = (doc: Pick<DocRow, 'type' | 'toLocationId' | 'locati
 /** Цены и суммы видят только админ и закупщик (§9). */
 export const seesMoney = (actor: Actor) => actor.role === 'admin' || actor.role === 'purchaser';
 
-/** Слепой вид: принимающая сторона непринятого входящего, кроме админа и автора (§4). */
-export function isBlindFor(actor: Actor, doc: Pick<DocRow, 'type' | 'status' | 'toLocationId' | 'locationId' | 'authorUserId'>): boolean {
+/**
+ * Слепой вид: принимающая сторона входящего, кроме админа и автора, — до приёмки (§4) и после неё, пока открыто окно пересчёта
+ * (§9, D06; правило — receiving.isRecountWindowOpen, состояние окна готовит вызывающий через receiving.recountWindowFor).
+ */
+export function isBlindFor(actor: Actor, doc: Pick<DocRow, 'type' | 'status' | 'toLocationId' | 'locationId' | 'authorUserId'>,
+  recountWindow: RecountWindowState | null = null): boolean {
   if (actor.role === 'admin' || actor.userId === doc.authorUserId) return false;
-  return INCOMING_TYPES.includes(doc.type) && NOT_ACCEPTED.includes(doc.status) && Boolean(actor.locationId)
-    && actor.locationId === toLocationOf(doc);
+  if (!INCOMING_TYPES.includes(doc.type) || !actor.locationId || actor.locationId !== toLocationOf(doc)) return false;
+  return NOT_ACCEPTED.includes(doc.status) || isRecountWindowOpen(recountWindow);
 }
 
 /** Админ — любой; сотрудник — свой документ или документ своей точки (откуда, куда, где). */

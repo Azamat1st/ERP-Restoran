@@ -1,0 +1,139 @@
+{
+  "err": {
+    "lineEmpty": "Son kiriting yoki «Kelmadi» deb belgilang",
+    "wholePieces": "Faqat butun dona",
+    "lineMissing": "Ro'yxatda hujjatning barcha qatorlari bo'lishi kerak",
+    "photoNotYours": "Faqat o'zingiz olgan rasmlarni qo'shish mumkin",
+    "alreadyReceived": "Allaqachon qabul qilingan: {by}, {at}",
+    "cancelled": "Hujjat bekor qilingan",
+    "invoicePhotoRequired": "Nakladnoyni rasmga oling",
+    "invoiceDone": "Nakladnoy allaqachon kiritilgan",
+    "invoiceFirst": "Avval nakladnoyni kiriting",
+    "alreadyRecounted": "Qayta sanash bo'lgan — ikkinchi marta mumkin emas",
+    "recountDayPassed": "Qayta sanash faqat qabul kunida mumkin",
+    "nothingToRecount": "Hammasi ruxsat doirasida — qayta sanash shart emas",
+    "recountOnlyOut": "Faqat ruxsatdan tashqari qatorlar qayta sanaladi",
+    "discrepancyClosed": "Farq allaqachon hal qilingan",
+    "staleRevision": "Hujjat allaqachon o‘zgartirilgan — sahifani yangilang"
+  },
+  "alert": {
+    "superseded": "Qaytadan hisoblandi",
+    "matchedAfterRecount": "Qayta sanashdan keyin to'g'ri chiqdi",
+    "fixedByCorrection": "Tuzatishdan keyin to'g'ri chiqdi",
+    "received": "Qabul qilindi",
+    "invoiceDone": "Nakladnoy kiritildi",
+    "cancelled": "Hujjat bekor qilindi",
+    "field": {
+      "from": "Qayerdan",
+      "outLines": "Ruxsatdan tashqari qatorlar",
+      "diff": "Farq",
+      "diffPieces": "Farq, dona",
+      "shortageValue": "Kam",
+      "surplusValue": "Ortiq",
+      "surplusLines": "Ortiqcha qatorlar",
+      "attempt": "Urinish",
+      "notBlind": "Ko'r-ko'rona emas",
+      "unit": "O'lchov",
+      "dueAt": "Muddat",
+      "stage": "Bosqich",
+      "supplier": "Yetkazib beruvchi",
+      "lineCount": "Pozitsiyalar",
+      "aboveOrder": "Buyurtmadan qimmat"
+    }
+  },
+  "ui": {
+    "home": {
+      "title": "Bosh sahifa",
+      "awaiting": "Qabulni kutmoqda",
+      "empty": "Bugun vazifa yo‘q",
+      "asked": "So‘rashdi: {count}",
+      "unplanned": "Buyurtmasiz kirim",
+      "docTitle": "{kind} № {number}",
+      "sentAt": "Yuborilgan: {at}",
+      "lines": "Pozitsiyalar: {count}",
+      "left": "{time} qoldi",
+      "overdue": "{time} kechikdi",
+      "hours": "{n} soat",
+      "minutes": "{n} daq",
+      "stage": {
+        "count": "sanash",
+        "invoice": "nakladnoyni kiriting"
+      }
+    },
+    "sheet": {
+      "title": "Qabul № {number}",
+      "from": "Qayerdan: {name}",
+      "hint": "Nima kelganini sanang. Jo‘natuvchining raqamlari bu yerda yo‘q.",
+      "notReceived": "Kelmadi",
+      "note": "Izoh",
+      "photo": "Rasm (brak, plomba)",
+      "scalePhoto": "Tarozi tablosi rasmi",
+      "addProduct": "+ Mahsulot",
+      "extra": "Ro‘yxatdan tashqari",
+      "remove": "Olib tashlash",
+      "confirm": "Tasdiqlash",
+      "photoFailed": "Rasm yuklanmadi — qayta suratga oling",
+      "piecesError": "Faqat butun dona"
+    },
+    "invoice": {
+      "title": "Nakladnoy",
+      "number": "Nakladnoy raqami",
+      "photo": "Nakladnoy rasmi",
+      "qty": "Nakladnoy bo‘yicha miqdor",
+      "price": "Nakladnoy bo‘yicha narx",
+      "ordered": "Buyurtma: {qty}",
+      "agreed": "Kelishilgan narx: {price}",
+      "received": "Keldi: {qty}",
+      "total": "Nakladnoy bo‘yicha jami",
+      "submit": "Nakladnoyni saqlash"
+    },
+    "result": {
+      "title": "Natija № {number}",
+      "match": "Mos keldi",
+      "within_tolerance": "Farq ruxsat doirasida — signalsiz yozildi",
+      "discrepancy": "Tafovut — adminlarga signal yuborildi",
+      "notBlind": "ko‘r-ko‘rona emas",
+      "recounted": "Qayta sanashdan keyin",
+      "recount": "Qayta sanash",
+      "recountHint": "Ruxsatdan tashqari qatorlarni yana bir marta sanang — faqat bugun",
+      "recountSubmit": "Qayta sanashni tasdiqlash",
+      "home": "Bosh sahifaga",
+      "shortage": "Kam: {value}",
+      "surplus": "Ortiqcha: {value}"
+    },
+    "table": {
+      "ordered": "Buyurtma",
+      "expected": "Kutilgan",
+      "received": "Keldi",
+      "diff": "Farq",
+      "value": "Summa",
+      "pieces": "{n} dona",
+      "recountHint": "Farq bor — qayta sanang"
+    },
+    "unplanned": {
+      "title": "Buyurtmasiz kirim",
+      "supplier": "Yetkazib beruvchi: {name}",
+      "pickSupplier": "Yetkazib beruvchini tanlang",
+      "change": "Almashtirish",
+      "noLines": "Olib kelingan mahsulotni qo‘shing"
+    },
+    "error": {
+      "home": "Bosh sahifaga"
+    },
+    "doc": {
+      "comparison": "Qabul solishtiruvi",
+      "correctPurchase": "Xaridni tuzatish",
+      "correctReceipt": "Qabulni tuzatish",
+      "purchaseTitle": "Xarid № {number}ni tuzatish",
+      "receiptTitle": "Qabul № {number}ni tuzatish",
+      "reason": "Tuzatish sababi",
+      "reasonHint": "Majburiy: qabuldan keyin nega o'zgartiryapsiz",
+      "qty": "Miqdor",
+      "price": "Birlik narxi",
+      "pieces": "Dona",
+      "notReceived": "Kelmadi",
+      "save": "Tuzatishni saqlash",
+      "back": "Hujjatga"
+    }
+  }
+}
