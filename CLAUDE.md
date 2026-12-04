@@ -5,7 +5,24 @@
 
 ## Команды
 
-Появятся, когда будет выбран стек.
+Стек: Next.js 16 (App Router) · React 19 · TypeScript · PostgreSQL 17 (локально Homebrew, :5432) · Drizzle · next-intl (ru/uz) · Vitest · Playwright.
+
+| Команда | Что делает |
+|---|---|
+| `npm install && npm run db:setup` | зависимости; создаёт `erp_dev`, `erp_test`, `erp_e2e` и применяет миграции (повторно — безопасно) |
+| `npm run dev` | http://localhost:3000 на `erp_dev` |
+| `npm test` | Vitest на `erp_test`, файлы по одному |
+| `npx vitest run <путь>.test.ts` | один файл тестов |
+| `npm run test:e2e` | Playwright: сборка + `next start` на :3100, база `erp_e2e` |
+| `npm run lint` / `npm run typecheck` / `npm run build` | ESLint (держит границы модулей) / `tsc --noEmit` / прод-сборка |
+
+## Подводные камни
+
+- Два прогона `npm test` одновременно ломают друг друга: оба сбрасывают одну базу `erp_test`.
+- `npm run build` под запущенным `next start`/e2e затирает его вывод — сначала остановить сервер.
+- В Next 16 `middleware.ts` устарел: проверка Origin и cookie `did` живут в `src/proxy.ts`.
+- Журнал (`documents`, строки, события, движения, `entity_events`) защищён триггерами: UPDATE/DELETE запрещены, кроме перечисленного в `drizzle/0002`, `0004`, `0005` (шапка — только с `current_revision` +1). Исправление — новой записью.
+- У колонок времени нет DEFAULT в базе: домен всегда пишет `ctx.now`.
 
 ## Как здесь работает Autopilot
 

@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/azamat/.claude/skills/autopilot",
   "startedAt": "2026-12-04T21:00:42+05:00",
-  "updatedAt": "2026-12-04T23:50:55+05:00",
+  "updatedAt": "2026-12-04T23:51:12+05:00",
   "finishedAt": null,
   "stages": [
     {
@@ -115,7 +115,8 @@ window.STATE =
         "unit": 58,
         "e2e": 10
       },
-      "finishedAt": "2026-12-04T23:50:55+05:00"
+      "finishedAt": "2026-12-04T23:50:55+05:00",
+      "commit": "0dad755"
     },
     {
       "id": "02",
@@ -164,10 +165,15 @@ window.STATE =
         "messages/*/identity.json",
         "messages/*/catalog.json"
       ],
-      "status": "pending",
+      "status": "in-progress",
       "retries": 0,
       "repairs": 0,
-      "handoffs": 0
+      "handoffs": 0,
+      "startedAt": "2026-12-04T23:51:12+05:00",
+      "agent": {
+        "name": "exec-02",
+        "agentId": "abca1016a96787fb4"
+      }
     },
     {
       "id": "03",
