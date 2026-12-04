@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/azamat/.claude/skills/autopilot",
   "startedAt": "2026-12-04T21:00:42+05:00",
-  "updatedAt": "2026-12-05T01:19:16+05:00",
+  "updatedAt": "2026-12-05T01:19:29+05:00",
   "finishedAt": null,
   "stages": [
     {
@@ -276,7 +276,8 @@ window.STATE =
         "unit": 322,
         "e2e": 24
       },
-      "finishedAt": "2026-12-05T01:19:16+05:00"
+      "finishedAt": "2026-12-05T01:19:16+05:00",
+      "commit": "ca0cf45"
     },
     {
       "id": "05",
@@ -326,10 +327,16 @@ window.STATE =
         "src/domain/reports/defs/my_purchases.ts",
         "messages/*/purchasing.json"
       ],
-      "status": "pending",
+      "status": "in-progress",
       "retries": 0,
       "repairs": 0,
-      "handoffs": 0
+      "handoffs": 0,
+      "startedAt": "2026-12-05T01:19:29+05:00",
+      "agent": {
+        "name": "exec-05",
+        "testDb": "erp_w1_test",
+        "agentId": "ae34a61bab5767de6"
+      }
     },
     {
       "id": "06",
@@ -355,10 +362,16 @@ window.STATE =
         "src/domain/reports/defs/suggestions.ts",
         "messages/*/feedback.json"
       ],
-      "status": "pending",
+      "status": "in-progress",
       "retries": 0,
       "repairs": 0,
-      "handoffs": 0
+      "handoffs": 0,
+      "startedAt": "2026-12-05T01:19:29+05:00",
+      "agent": {
+        "name": "exec-06",
+        "testDb": "erp_w2_test",
+        "agentId": "adb12c1c3fa6d2952"
+      }
     },
     {
       "id": "07",
