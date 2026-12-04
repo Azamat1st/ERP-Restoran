@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import type { Locale } from '@/domain/platform/types';
 import { formatDateTime } from '@/i18n/format';
+import { forgetOfflineUser } from '@/offline/reset';
 import { loginAction } from '@/ui/identity/actions';
 import { FormStatus } from '@/ui/kit/FormStatus';
 import { useSubmit } from '@/ui/kit/submit';
@@ -15,7 +16,7 @@ export function LoginForm({ next, timeZone }: { next: string | null; timeZone: s
   const [login, setLogin] = useState('');
   const [password, setPassword] = useState('');
   const { state, submit, retry } = useSubmit(() => loginAction({ login, password, next }), {
-    onDone: (data) => window.location.assign(data.redirectTo),
+    onDone: (data) => void forgetOfflineUser().then(() => window.location.assign(data.redirectTo)),
   });
   const retryAt = state.kind === 'invalid' && state.error.code === 'RATE_LIMITED' ? String(state.error.meta?.retryAt ?? '') : null;
   return (

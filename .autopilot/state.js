@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/azamat/.claude/skills/autopilot",
   "startedAt": "2026-12-04T21:00:42+05:00",
-  "updatedAt": "2026-12-05T02:25:12+05:00",
+  "updatedAt": "2026-12-05T04:00:21+05:00",
   "finishedAt": null,
   "stages": [
     {
@@ -49,7 +49,7 @@ window.STATE =
       "id": "build",
       "status": "active",
       "startedAt": "2026-12-04T23:08:44+05:00",
-      "note": "6 из 11 тасков готовы"
+      "note": "7 из 11 тасков готовы"
     },
     {
       "id": "review",
@@ -61,9 +61,9 @@ window.STATE =
     }
   ],
   "requirements": {
-    "total": 49,
-    "done": 13,
-    "inTicket": 28,
+    "total": 51,
+    "done": 16,
+    "inTicket": 27,
     "inSpec": 0,
     "placeholder": 0,
     "deferred": 8,
@@ -342,7 +342,8 @@ window.STATE =
         "unit": 400,
         "e2e": 52
       },
-      "finishedAt": "2026-12-05T02:25:12+05:00"
+      "finishedAt": "2026-12-05T02:25:12+05:00",
+      "commit": "e954867"
     },
     {
       "id": "06",
@@ -428,10 +429,14 @@ window.STATE =
         "src/domain/reports/defs/received.ts",
         "messages/*/receiving.json"
       ],
-      "status": "pending",
+      "status": "repair",
       "retries": 0,
-      "repairs": 0,
-      "handoffs": 0
+      "repairs": 1,
+      "handoffs": 1,
+      "startedAt": "2026-12-05T02:25:22+05:00",
+      "agent": "exec-07c",
+      "agentId": "ac396e8def9d8f6bc",
+      "note": "ревью: fix-needed — R05.9 без экрана, R16.4 без кнопки админа; плюс D06/D07. Дозапрос 1"
     },
     {
       "id": "08",
@@ -454,10 +459,19 @@ window.STATE =
         "src/app/p/ (путь сохранения, ждут отправки, черновик)",
         "messages/*/offline.json"
       ],
-      "status": "pending",
+      "status": "done",
       "retries": 0,
-      "repairs": 0,
-      "handoffs": 0
+      "repairs": 1,
+      "handoffs": 1,
+      "startedAt": "2026-12-05T02:25:22+05:00",
+      "agent": "exec-08b",
+      "agentId": "a4202e9a4f31c4575",
+      "note": "ревью pass-with-notes после дозапроса 1; e2e без сети 7/7 на телефоне; полный e2e — вместе с 07",
+      "finishedAt": "2026-12-05T04:00:21+05:00",
+      "tests": {
+        "unit": 438,
+        "e2e": 58
+      }
     },
     {
       "id": "09",
@@ -827,7 +841,21 @@ window.STATE =
       "where": "src/domain/purchasing/index.ts:5-6, e2e/purchasing.spec.ts:44-48",
       "what": "наружу выставлены внутренние cancelPurchaseInTx, allocate (submitInTx без проверки прав); e2e объявляет тревоги второй раз вместо initDomain()",
       "at": "2026-12-05T02:21:17+05:00"
-    }
+    },
+    "процесс: `next build` проверяет типы и в тестовых файлах — недописанный тест одного исполнителя валит сборку и e2e параллельного (волна 5, 07→08)",
+    "07: «купил сам» — «Заказано» пусто (количества задачи не читаются без таблиц закупки) — проверить на ревью",
+    "07: getValuationPrice и ownPhotos читают чужие таблицы напрямую (только чтение), как уже делает закупка",
+    "07: кнопки вины в receipt_discrepancy требуют выбрать работника; автор по умолчанию не подставлен",
+    "07: тесты отчётов написаны после запросов — красными не были",
+    "08: черновик закупки в IndexedDB и свой «Продолжить черновик?», не DraftPrompt кита — фото не помещаются в localStorage",
+    "08: SW отдаётся маршрутом src/app/sw.js/route.ts, а не public/sw.js; регистрируется только с /p и /p/purchase",
+    "07: aboveOrder пишется как 1 вместо true — AlertCard печатает булевы как «true»; подпись «(1 — да)»",
+    "07: e2e не ведёт экран «без заявки», пересчёт, «по одной», приёмку админом за точку — только юнит",
+    "07: recordInventoryDifferences из «Границ» не построен — нужен таску 10",
+    "08: SW кэширует /offline с данными того, кто ставил SW — в дозапросе 1",
+    "08: решение — после «Открыть и исправить» clientCreatedAt остаётся моментом первого «Сохранить»",
+    "07: prices.ts читает таблицы накладных receiving, queries.ts — таблицу files; взаимный импорт purchasing ↔ receiving — известная связность",
+    "07: решения D06 (пересчёт вслепую по-настоящему) и D07 (менеджер без суммы в «Получено») — в спецификации"
   ],
   "reviewers": {
     "manifestSpec": {

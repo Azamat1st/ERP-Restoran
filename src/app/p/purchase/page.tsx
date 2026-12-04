@@ -5,7 +5,9 @@ import { NoAccess } from '@/ui/kit/NoAccess';
 import { Screen } from '@/ui/kit/Screen';
 import { purchaserAccess } from '../access';
 import { editSeed, type EditSeed, type Kind } from './model';
+import { OfflinePurchase } from './OfflinePurchase';
 import { PurchaseFlow } from './PurchaseFlow';
+import { SHELL_MARKER } from '@/offline/sw-source';
 
 const MAX_TASKS = 50;
 const EDITABLE = ['ordered', 'in_transit'];
@@ -30,7 +32,12 @@ export default async function PurchasePage({ searchParams }: { searchParams: Pro
   const titleKey = edit ? 'purchasing.ui.edit.title' : kind === 'self' ? 'purchasing.ui.purchase.title' : 'purchasing.ui.order.title';
   return (
     <Screen titleKey={titleKey} titleValues={edit ? { number: edit.number } : undefined} backHref={edit ? `/doc/${edit.documentId}` : '/p'}>
-      <PurchaseFlow bootstrap={boot.data} kind={kind} taskIds={edit ? [] : taskIds} supplierId={sp.supplier ?? null} edit={edit} timeZone={settings.timezone} />
+      {edit ? <PurchaseFlow bootstrap={boot.data} kind={kind} taskIds={[]} supplierId={null} edit={edit} timeZone={settings.timezone} /> : (
+        // Оболочка без сети (§15): service worker кэширует эту страницу, только если в ней есть эта метка.
+        <div {...{ [SHELL_MARKER]: '' }}>
+          <OfflinePurchase bootstrap={boot.data} kind={kind} taskIds={taskIds} supplierId={sp.supplier ?? null} timeZone={settings.timezone} userId={ctx.actor.userId} />
+        </div>
+      )}
     </Screen>
   );
 }

@@ -2,7 +2,7 @@
 
 **Требования:** R02, R04, R05.9, R08, R09, R11, R15.1, R16.4, R17, R17.1, R17.2, R17.3, R17.4, R17.5, R17.6, R17.7, R17.8, R21.1, R32i, R32i.1, G09.1
 **Blocked by:** 05
-**Зона:** `src/domain/receiving/` · `src/domain/purchasing/` (только внутренние `getLinePrice`, `getValuationPrice` и вызов пересчёта сверки из `correctPurchase`) · `src/app/l/layout.tsx`, `src/app/l/page.tsx` (блок «Ждут приёмки»), `src/app/l/receive/` · `src/ui/receiving/` · `src/domain/reports/defs/receipts.ts`, `discrepancies.ts`, `received.ts` · `messages/*/receiving.json`
+**Зона:** `src/domain/receiving/` · `src/domain/purchasing/` (только внутренние `getLinePrice`, `getValuationPrice` и вызов пересчёта сверки из `correctPurchase`) · `src/app/l/layout.tsx`, `src/app/l/page.tsx` (блок «Ждут приёмки»), `src/app/l/receive/` · `src/ui/receiving/` · `src/domain/reports/defs/receipts.ts`, `discrepancies.ts`, `received.ts` · `messages/*/receiving.json` · *(дозапрос 1)* `src/app/doc/[id]/` (блок сравнения R05.9 и кнопки админа «Исправить закупку» / «Исправить приёмку» R16.4, новые файлы под ним) · `src/domain/reports/defs/my_purchases.ts` (номер — ссылка на документ) · `src/ui/alerts/AlertCard.tsx` (выбор автора по умолчанию, логические поля «да / нет») · `src/domain/purchasing/purchases.ts` (`orderedQty` в строках из раскладки)
 **Волна:** 5
 **Status:** ready
 

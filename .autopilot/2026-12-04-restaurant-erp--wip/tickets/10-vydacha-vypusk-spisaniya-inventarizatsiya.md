@@ -2,7 +2,7 @@
 
 **Требования:** R02, R04, R10, R10.1, R12.1, R13.3, R15, R15.2, G09, G09.8, G09.10, G09.11, G09.12, G09.13
 **Blocked by:** 09
-**Зона:** `src/domain/movement/` · `src/app/l/issue/`, `src/app/l/output/`, `src/app/l/write-off/`, `src/app/l/supplier-return/`, `src/app/l/inventory/` · `src/domain/reports/defs/write_offs_returns.ts`, `issues_output.ts`, `inventories.ts` · `messages/*/movement.json`
+**Зона:** `src/domain/movement/` · `src/app/l/issue/`, `src/app/l/output/`, `src/app/l/write-off/`, `src/app/l/supplier-return/`, `src/app/l/inventory/` · `src/domain/reports/defs/write_offs_returns.ts`, `issues_output.ts`, `inventories.ts` · `messages/*/movement.json` · `src/domain/receiving/` (только новый `recordInventoryDifferences` и его экспорт из `index.ts` — передано ревью таска 07)
 **Волна:** 7
 **Status:** ready
 

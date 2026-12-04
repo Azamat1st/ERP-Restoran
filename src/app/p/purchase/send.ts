@@ -1,34 +1,32 @@
-// Единственная клиентская функция отправки закупки: «Сохранить» зовёт только её. Таск 08 поставит за неё
-// офлайн-очередь (outbox.enqueuePurchase), не меняя форму.
-import type { Result } from '@/domain/platform/types';
+// Единственная клиентская функция отправки закупки: «Сохранить» зовёт только её. За ней — офлайн-очередь (таск 08, §15):
+// закупка всегда сначала ложится в телефон, потом уходит в POST /api/purchases с тем же ключом.
+import type { DomainError, Id, Result } from '@/domain/platform/types';
 import type { PurchaseInput, SubmitPurchaseResult } from '@/domain/purchasing/types';
+import { formDrafts } from '@/offline/form-drafts';
+import { type OutboxPhoto, warnOffline } from '@/offline/idb';
+import { outbox } from '@/offline/outbox';
+import { postPurchase } from '@/offline/post';
 
-export type PurchasePhoto = { blob: Blob; exifTakenAt: string | null; fileModifiedAt: string | null; role: 'receipt' | 'invoice' | 'goods' };
+export { ServerFailure } from '@/offline/post';
+export type PurchasePhoto = OutboxPhoto;
+/** sent — сервер принял (номер есть); queued — лежит в телефоне и уйдёт сам; rejected — 422/403/409: «Не отправлено», форма показывает ошибку. */
+export type SendOutcome = { state: 'sent'; result: SubmitPurchaseResult } | { state: 'queued' } | { state: 'rejected'; error: DomainError };
+type QueueMeta = { userId: Id; form: unknown; draftKey: string | null };
 
-/** Сервер ответил не Result (5xx, страница ошибки): это сбой с кодом, а не «нет связи». */
-export class ServerFailure extends Error {
-  constructor(readonly status: number) {
-    super(`HTTP ${status}`);
-  }
-}
+const fromResult = (r: Result<SubmitPurchaseResult>): SendOutcome => (r.ok ? { state: 'sent', result: r.data } : { state: 'rejected', error: r.error });
 
-/** POST /api/purchases. Бросает TypeError при сбое сети и ServerFailure, если ответ не JSON-Result. */
-export async function sendPurchase(payload: PurchaseInput, photos: PurchasePhoto[]): Promise<Result<SubmitPurchaseResult>> {
-  const form = new FormData();
-  const body = { ...payload, clientSentAt: new Date().toISOString(), photos: photos.map((p, n) => ({ fileId: `local:${n}`, role: p.role })) };
-  form.set('payload', JSON.stringify(body));
-  photos.forEach((p, n) => {
-    form.set(`photo_${n}`, p.blob, `photo_${n}.jpg`);
-    form.set(`photo_${n}_meta`, JSON.stringify({ exifTakenAt: p.exifTakenAt, fileModifiedAt: p.fileModifiedAt, role: p.role }));
-  });
-  const response = await fetch('/api/purchases', { method: 'POST', body: form, credentials: 'same-origin' });
-  const text = await response.text();
-  let parsed: unknown;
+/** В очередь, черновик удаляется, первая попытка сразу. */
+export async function sendPurchase(payload: PurchaseInput, photos: PurchasePhoto[], queue: QueueMeta): Promise<SendOutcome> {
   try {
-    parsed = JSON.parse(text);
-  } catch {
-    throw new ServerFailure(response.status);
+    await outbox.enqueuePurchase({ idempotencyKey: payload.idempotencyKey, userId: queue.userId, payload, photos, form: queue.form });
+  } catch (error) {
+    // Единственный путь мимо очереди: IndexedDB недоступна (приватный режим) — одна прямая отправка; бросает TypeError / ServerFailure.
+    warnOffline('enqueue', error);
+    return fromResult(await postPurchase(payload, photos, queue.userId));
   }
-  if (typeof parsed !== 'object' || parsed === null || !('ok' in parsed)) throw new ServerFailure(response.status);
-  return parsed as Result<SubmitPurchaseResult>;
+  if (queue.draftKey) await formDrafts.clear(queue.draftKey).catch((error: unknown) => warnOffline('draft clear', error));
+  const attempt = await outbox.send(payload.idempotencyKey);
+  if (attempt?.kind === 'sent') return { state: 'sent', result: attempt.result };
+  if (attempt?.kind === 'failed') return { state: 'rejected', error: attempt.error };
+  return { state: 'queued' };
 }

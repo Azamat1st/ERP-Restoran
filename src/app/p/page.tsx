@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { getSettings } from '@/domain/catalog';
 import { getPurchaserHome } from '@/domain/purchasing';
+import { PurchaserOffline } from '@/offline/PurchaserOffline';
 import { AlertCard } from '@/ui/alerts/AlertCard';
 import { Screen } from '@/ui/kit/Screen';
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '@/ui/kit/tone';
@@ -18,6 +19,7 @@ export default async function PurchaserHomePage() {
   return (
     <Screen titleKey="purchasing.ui.home.title">
       <div className="space-y-6">
+        <PurchaserOffline userId={access.data.actor.userId} timeZone={settings.timezone} />
         {asked.length > 0 && (
           <section aria-labelledby="asked" className="space-y-3 rounded-xl border-2 border-amber-400 bg-amber-50 p-3">
             <h2 id="asked" className="text-lg font-semibold">{t('asked', { count: asked.length })}</h2>

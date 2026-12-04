@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Product, Supplier } from '@/domain/catalog/types';
 import type { BaseUnit, DomainError, Id } from '@/domain/platform/types';
 import type { PurchaseBootstrap, PurchaseWarnings, SubmitPurchaseResult } from '@/domain/purchasing/types';
@@ -13,35 +13,42 @@ import { checkPurchaseAction, correctPurchaseAction, quickAddProductAction, quic
 import { PhotoSection, ReceiptSection, SupplierSection, WhereSection, type Slot } from './FormParts';
 import { LineRow } from './LineRow';
 import { buildInput, type EditSeed, formErrors, fromTasks, MAX_LINES, newLine, priceFor, type Header, type Kind, type Line } from './model';
+import { Queued } from './Queued';
 import { Review } from './Review';
 import { Saved } from './Saved';
 import { sendPurchase, ServerFailure } from './send';
+import type { FormSnapshot, OfflineHooks } from './snapshot';
 
-type Step = { name: 'form' } | { name: 'review'; duplicate: PurchaseWarnings['duplicate'] } | { name: 'saved'; result: SubmitPurchaseResult };
-type Props = { bootstrap: PurchaseBootstrap; kind: Kind; taskIds: Id[]; supplierId: Id | null; edit: EditSeed | null; timeZone: string };
+type Step = { name: 'form' } | { name: 'review'; duplicate: PurchaseWarnings['duplicate'] } | { name: 'saved'; result: SubmitPurchaseResult } | { name: 'queued' };
+type Props = { bootstrap: PurchaseBootstrap; kind: Kind; taskIds: Id[]; supplierId: Id | null; edit: EditSeed | null; timeZone: string;
+  offline?: OfflineHooks };   // новая закупка: очередь, черновик с фото, «Открыть и исправить» (таск 08)
 const UNITS: BaseUnit[] = ['kg', 'l', 'pcs'];
 const errorKeys = (e: DomainError) => (e.fields && Object.keys(e.fields).length > 0 ? [...new Set(Object.values(e.fields))] : [e.messageKey]);
 const EMPTY_HEADER: Header = { supplierId: null, toLocationId: '', invoiceNumber: '', noReceipt: false, receiptTotal: null, totalMismatchReason: '',
   deliveryDate: '', deliveryNote: '' };
 
 /** «+ Закупка», «+ Заказ поставщику» и «Исправить» (§8): один маршрут с шагами форма → проверка → «Сохранено»; введённое не стирается. */
-export function PurchaseFlow({ bootstrap, kind, taskIds, supplierId, edit, timeZone }: Props) {
+export function PurchaseFlow({ bootstrap, kind, taskIds, supplierId, edit, timeZone, offline }: Props) {
   const t = useTranslations('purchasing.ui');
   const tr = useTranslations();
   const router = useRouter();
-  const [idempotencyKey] = useState(() => crypto.randomUUID());
+  const seed = offline?.seed ?? null;
+  const [idempotencyKey] = useState(() => seed?.idempotencyKey ?? crypto.randomUUID());
   const [initial] = useState(() => fromTasks(bootstrap, taskIds, kind));
-  const [products, setProducts] = useState<Product[]>(bootstrap.products);
-  const [suppliers, setSuppliers] = useState<Supplier[]>(bootstrap.suppliers);
-  const [header, setHeader] = useState<Header>(() => edit?.header ?? { ...EMPTY_HEADER, toLocationId: initial.toLocationId,
+  const [products, setProducts] = useState<Product[]>(() => [...bootstrap.products, ...(seed?.added.products ?? [])]);
+  const [suppliers, setSuppliers] = useState<Supplier[]>(() => [...bootstrap.suppliers, ...(seed?.added.suppliers ?? [])]);
+  const [header, setHeader] = useState<Header>(() => seed?.header ?? edit?.header ?? { ...EMPTY_HEADER, toLocationId: initial.toLocationId,
     supplierId: supplierId && bootstrap.suppliers.some((s) => s.id === supplierId && s.isActive) ? supplierId : null });
-  const [lines, setLines] = useState<Line[]>(edit?.lines ?? initial.lines);
-  const [slots, setSlots] = useState<Slot[]>(kind === 'self' && !edit ? [{ id: 'photo-0', role: 'receipt', photo: null }] : []);
+  const [lines, setLines] = useState<Line[]>(seed?.lines ?? edit?.lines ?? initial.lines);
+  const [slots, setSlots] = useState<Slot[]>(() => seed?.slots.map((s) => ({ ...s, restored: s.photo !== null }))
+    ?? (kind === 'self' && !edit ? [{ id: 'photo-0', role: 'receipt', photo: null }] : []));
   const [pendingProduct, setPendingProduct] = useState<string | null>(null);
   const [step, setStep] = useState<Step>({ name: 'form' });
   const [errors, setErrors] = useState<string[]>([]);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
+  // clientCreatedAt — момент первого «Сохранить»: и после «Открыть и исправить», и при повторном «Сохранить» (закупка была тогда).
+  const firstSave = useRef<string | null>(offline?.firstSavedAt ?? null);
 
   const byId = useMemo(() => Object.fromEntries(products.map((p) => [p.id, p])), [products]);
   const tasks = useMemo(() => Object.fromEntries(bootstrap.openTasks.map((x) => [x.id, x])), [bootstrap.openTasks]);
@@ -51,6 +58,19 @@ export function PurchaseFlow({ bootstrap, kind, taskIds, supplierId, edit, timeZ
   const input = edit ? { ...built, photos: edit.photos } : built;
   const warnings = computePurchaseWarnings(input, { priceRefs: bootstrap.priceRefs, products: byId, tasks, thresholds: bootstrap.thresholds });
   const showKeys = (keys: string[]) => setErrors(keys.map((k) => tr(k)));
+  const snapshot = (): FormSnapshot => {
+    const knownP = new Set(bootstrap.products.map((p) => p.id));
+    const knownS = new Set(bootstrap.suppliers.map((x) => x.id));
+    return { idempotencyKey, kind, header, lines, slots, added: { products: products.filter((p) => !knownP.has(p.id)), suppliers: suppliers.filter((x) => !knownS.has(x.id)) } };
+  };
+  // Черновик с фото (история 36): каждый шаг ввода — в IndexedDB; первый рендер — ещё не ввод.
+  const touched = useRef(seed !== null);
+  useEffect(() => {
+    if (!offline || edit) return;
+    if (!touched.current) { touched.current = true; return; }
+    offline.onSnapshot(snapshot());
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- снимок пишется на изменение введённого
+  }, [header, lines, slots, products, suppliers]);
   const showFailure = (error: unknown) => setErrors([error instanceof ServerFailure ? tr('errors.internal', { code: error.status }) : tr('purchasing.ui.err.network')]);
 
   const setLine = (key: string, next: Line) => setLines((ls) => ls.map((l) => (l.key === key ? next : l)));
@@ -123,9 +143,13 @@ export function PurchaseFlow({ bootstrap, kind, taskIds, supplierId, edit, timeZ
     setErrors([]);
     try {
       if (edit) return await saveEdit(edit);
+      if (!offline) throw new Error('новая закупка сохраняется только через очередь (OfflinePurchase)');
       const photos = captured.flatMap((s) => (s.photo ? [{ ...s.photo, role: s.role }] : []));
-      const r = await sendPurchase({ ...input, clientCreatedAt: new Date().toISOString() }, photos);
-      if (r.ok) setStep({ name: 'saved', result: r.data });
+      firstSave.current ??= new Date().toISOString();
+      const r = await sendPurchase({ ...input, clientCreatedAt: firstSave.current }, photos,
+        { userId: offline.userId, draftKey: offline.draftKey, form: snapshot() });
+      if (r.state === 'sent') setStep({ name: 'saved', result: r.result });
+      else if (r.state === 'queued') setStep({ name: 'queued' });
       else {
         showKeys(errorKeys(r.error));
         if (r.error.code === 'VALIDATION') setStep({ name: 'form' });
@@ -138,6 +162,7 @@ export function PurchaseFlow({ bootstrap, kind, taskIds, supplierId, edit, timeZ
   }
 
   if (step.name === 'saved') return <Saved kind={kind} result={step.result} />;
+  if (step.name === 'queued') return <Queued kind={kind} userId={offline?.userId ?? ''} idempotencyKey={idempotencyKey} />;
   if (step.name === 'review') {
     return <Review kind={kind} header={header} lines={lines} products={byId} photos={captured} warnings={warnings} duplicate={step.duplicate}
       supplierName={suppliers.find((s) => s.id === header.supplierId)?.name ?? ''} toName={bootstrap.locations.find((l) => l.id === header.toLocationId)?.name ?? ''}

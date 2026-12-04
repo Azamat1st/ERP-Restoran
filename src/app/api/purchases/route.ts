@@ -4,6 +4,7 @@ import { err } from '@/domain/platform/result';
 import { HTTP_STATUS_BY_CODE, type Result } from '@/domain/platform/types';
 import { submitPurchaseWithPhotos, type PurchaseInput, type PurchasePhotoUpload } from '@/domain/purchasing';
 import { purchaserAccess } from '@/app/p/access';
+import { OWNER_HEADER } from '@/offline/post';
 
 export const dynamic = 'force-dynamic';
 
@@ -51,6 +52,8 @@ async function readPhotos(form: FormData): Promise<PurchasePhotoUpload[] | Respo
 export async function POST(request: Request): Promise<Response> {
   const access = await purchaserAccess();
   if (!access.ok) return reply(access);
+  // Закупка из очереди телефона — только под сессией её владельца; чужая сессия — ответ как без входа, элемент ждёт владельца (§15).
+  if (request.headers.get(OWNER_HEADER) !== access.data.actor.userId) return reply(err('UNAUTHENTICATED'));
   const form = await request.formData().catch(() => null);
   if (!form) return invalid('payload');
   const payload = parseJson(form.get('payload'));

@@ -1,0 +1,22 @@
+{
+  "queued": "Telefonda saqlandi, yuborilishini kutmoqda ({count})",
+  "queuedHint": "Ilova ochiq va aloqa bor bo'lsa, xarid o'zi yuboriladi. Ilovani yopsangiz, aloqa paydo bo'lganda bosh sahifani oching — xarid yuboriladi.",
+  "sentNow": "Yuborildi: xarid № {number}",
+  "login": "{count} ta xaridni yuborish uchun qayta kiring",
+  "loginAction": "Kirish",
+  "failedTitle": "Yuborilmadi: {count}",
+  "failedItem": "{date} dagi xarid",
+  "fix": "Ochish va tuzatish",
+  "restoredPhoto": "Qoralamadagi rasm",
+  "removePhoto": "Rasmni olib tashlash",
+  "page": {
+    "title": "Aloqa yo'q",
+    "text": "Aloqasiz xarid kiritish mumkin — u telefonda saqlanadi va aloqa paydo bo'lganda o'zi yuboriladi. Qolganlari aloqa bilan ochiladi.",
+    "purchase": "Xarid kiritish",
+    "retry": "Yangilash"
+  },
+  "serverFailed": "Server xaridni qabul qilmadi (kod {code}). Keyinroq «Qayta yuborish»ni bosing yoki adminga yozing.",
+  "retry": "Qayta yuborish",
+  "otherUser": "Bu sahifa boshqa kirish uchun saqlangan. Bosh sahifani aloqa bilan oching.",
+  "home": "Bosh sahifa"
+}

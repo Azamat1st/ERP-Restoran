@@ -10,8 +10,9 @@ import { MoneyInput } from '@/ui/kit/MoneyInput';
 import { SupplierPicker } from '@/ui/kit/SupplierPicker';
 import { INPUT, SECONDARY_BUTTON } from '@/ui/kit/tone';
 import { MAX_PHOTOS, PHOTO_ROLES, type Header, type PhotoRole } from './model';
+import { RestoredPhoto } from './RestoredPhoto';
 
-export type Slot = { id: string; role: PhotoRole; photo: CapturedPhoto | null };
+export type Slot = { id: string; role: PhotoRole; photo: CapturedPhoto | null; restored?: boolean };   // restored — фото из черновика (таск 08)
 const TOTAL_REASONS = ['otherWeight', 'pricePerBag', 'totalTypo'] as const;
 
 export function SupplierSection(props: { suppliers: Supplier[]; recentIds: Id[]; supplierId: Id | null; canRepeat: boolean;
@@ -109,7 +110,8 @@ export function PhotoSection(props: { slots: Slot[]; onChange: (slots: Slot[]) =
               {PHOTO_ROLES.map((r) => <option key={r} value={r}>{t(`roles.${r}`)}</option>)}
             </select>
           </label>
-          <PhotoCapture purpose={slot.role} mode="camera" onCaptured={(photo) => update(slot.id, { photo })} onRemoved={() => update(slot.id, { photo: null })} />
+          {slot.restored && slot.photo && <RestoredPhoto blob={slot.photo.blob} onRemove={() => update(slot.id, { photo: null, restored: false })} />}
+          <PhotoCapture purpose={slot.role} mode="camera" onCaptured={(photo) => update(slot.id, { photo, restored: false })} onRemoved={() => update(slot.id, { photo: null, restored: false })} />
         </div>
       ))}
       {slots.length < MAX_PHOTOS && (
