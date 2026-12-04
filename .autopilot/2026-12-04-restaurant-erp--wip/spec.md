@@ -471,9 +471,9 @@ suggestion:              new ⇄ accepted ⇄ rejected
 **Неизменяемость.** Строки документов, движения, события документов, журнал изменений
 справочников, события тревог, строки расхождений и строки накладных при приёмке — только
 вставка. Триггеры в базе запрещают `UPDATE` и `DELETE` этих таблиц. У `documents` триггер
-разрешает менять только `status`, `current_revision`, `accepted_at`, `cancelled_at`; `DELETE`
-запрещён. Рабочие сущности (заявки, задачи, тревоги, расхождения, предложения, черновик
-инвентаризации) меняют статус, и каждое изменение пишется событием.
+разрешает менять только `status`, `current_revision`, `accepted_at`, `cancelled_at`, `photo_flag` (только из `null` в значение), а поля шапки, которые правит `reviseDocument` (`supplier_id`, `to_location_id`, `invoice_number`, `receipt_total`, `no_receipt`, `total_mismatch_reason`, `delivery_date`, `delivery_note`), — только в том же `UPDATE`, где `current_revision` растёт ровно на 1; прежние значения шапки пишутся в `document_events` (вид `revised`, `data.before`). `DELETE`
+запрещён. *(D01, таск 01: триггер в прежней редакции не пропускал `setPhotoFlag` и `reviseDocument`.)* Рабочие сущности (заявки, задачи, тревоги, расхождения, предложения, черновик
+инвентаризации) меняют статус, и каждое изменение пишется событием — в общую таблицу `entity_events` (только вставка) через `recordEntityEvent` из `platform`; у тревог свои `alert_events`. *(D02, таск 01: в схеме не было таблицы для этих событий.)*
 
 **Исправление = новая версия.** Исправление пишет все строки заново с `revision + 1`; для
 документов, которые двигали остаток, в той же транзакции пишутся обратные движения прошлой
@@ -1088,6 +1088,9 @@ min_stock        (product_id, location_id, min_qty, PRIMARY KEY (product_id, loc
 suppliers        (id, name, name_norm unique, phone null, note null, is_active, needs_review,
                   created_at, created_by)
 import_previews  (id, created_by, created_at, rows jsonb, summary jsonb)        -- живут час
+entity_events ⊘  (id bigserial, entity 'request'|'task'|'discrepancy'|'suggestion'|'inventory_draft',
+                  entity_id, at, actor_user_id null, worker_id null, kind, from_status null,
+                  to_status null, reason null, data jsonb)          -- D02
 change_log ⊘     (id bigserial, at, actor_user_id, entity, entity_id, action, before jsonb,
                   after jsonb)                                                 -- справочники, настройки, люди
 
@@ -1249,6 +1252,7 @@ withTx<T>(fn: (tx: Tx) => Promise<T>): Promise<T>
 clock: { now(): Date; set(d: Date | null): void }   // set — только в тестах
 config: { databaseUrl: string; uploadDir: string; appUrl: string; cookieSecure: boolean; logLevel: string }
 nextNumber(tx: Tx, series: DocType | 'request'): Promise<number>
+recordEntityEvent(tx: Tx, ctx: Ctx | SysCtx, ev: { entity: 'request' | 'task' | 'discrepancy' | 'suggestion' | 'inventory_draft'; entityId: Id; kind: string; fromStatus?: string | null; toStatus?: string | null; reason?: string | null; workerId?: Id | null; data?: object }): Promise<void>   // D02: единственный способ записать событие рабочей сущности
 ok<T>(data: T): Result<T>
 err(code: ErrorCode, messageKey: string, extra?: { fields?: Record<string, string>; meta?: Record<string, unknown> }): Result<never>
 logger: { info(event: string, data?: object): void; warn(...): void; error(...): void }  // без паролей, PIN, токенов

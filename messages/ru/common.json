@@ -1,0 +1,167 @@
+{
+  "app": {
+    "name": "ERP"
+  },
+  "docType": {
+    "purchase": "Закупка",
+    "receipt": "Приёмка",
+    "transfer": "Отгрузка",
+    "supplier_return": "Возврат поставщику",
+    "issue": "Выдача работнику",
+    "output": "Выпуск",
+    "write_off": "Списание",
+    "inventory": "Инвентаризация"
+  },
+  "docKind": {
+    "self": "Купил сам",
+    "supplier_order": "Заказ поставщику",
+    "unplanned": "Приход без заказа",
+    "by_request": "Отгрузка по заявке",
+    "without_request": "Отгрузка без заявки",
+    "return": "Возврат на склад",
+    "opening": "Начальная инвентаризация",
+    "regular": "Инвентаризация"
+  },
+  "docStatus": {
+    "ordered": "Заказано",
+    "in_transit": "В пути",
+    "received": "Принято",
+    "received_with_discrepancy": "Принято с расхождением",
+    "awaiting_invoice": "Ждёт накладную",
+    "done": "Готово",
+    "posted": "Записано",
+    "counting": "Идёт подсчёт",
+    "finished": "Завершено",
+    "cancelled": "Отменено"
+  },
+  "requestStatus": {
+    "submitted": "Отправлена",
+    "in_progress": "В работе",
+    "done": "Выполнена",
+    "closed": "Закрыта",
+    "cancelled": "Отменена"
+  },
+  "taskStatus": {
+    "open": "Открыта",
+    "in_progress": "В работе",
+    "done": "Выполнена",
+    "cancelled": "Отменена"
+  },
+  "alertStatus": {
+    "open": "Открыта",
+    "waiting_explanation": "Ждёт объяснения",
+    "resolved": "Решена",
+    "auto_closed": "Закрыта автоматически"
+  },
+  "discrepancyStatus": {
+    "open": "Открыто",
+    "resolved": "Решено",
+    "superseded": "Заменено новым"
+  },
+  "suggestionStatus": {
+    "new": "Новое",
+    "accepted": "Принято",
+    "rejected": "Отклонено"
+  },
+  "role": {
+    "admin": "Администратор",
+    "purchaser": "Закупщик",
+    "point_manager": "Менеджер точки",
+    "cex_receiver": "Приёмщик цеха",
+    "warehouse_receiver": "Приёмщик склада"
+  },
+  "locationType": {
+    "warehouse": "Склад",
+    "cex": "Цех",
+    "restaurant": "Ресторан",
+    "market": "Маркет"
+  },
+  "unit": {
+    "kg": "кг",
+    "l": "л",
+    "pcs": "шт"
+  },
+  "nav": {
+    "home": "Главная",
+    "history": "История",
+    "profile": "Профиль",
+    "panel": "Панель",
+    "alerts": "Тревоги",
+    "journal": "Журнал",
+    "more": "Ещё",
+    "reports": "Отчёты",
+    "suggestions": "Предложения",
+    "directory": "Справочники",
+    "settings": "Настройки",
+    "actAs": "Работать за точку",
+    "back": "Назад",
+    "menu": "Меню"
+  },
+  "action": {
+    "retry": "Повторить",
+    "save": "Сохранить",
+    "cancel": "Отмена",
+    "confirm": "Подтвердить",
+    "toHome": "На главную",
+    "add": "Добавить",
+    "remove": "Убрать",
+    "createNew": "Создать «{name}»"
+  },
+  "network": {
+    "offline": "Нет связи",
+    "notSent": "Нет связи — не отправлено",
+    "pending": "Ждут отправки: {count}",
+    "dataFrom": "Данные от {date}"
+  },
+  "form": {
+    "checkFields": "Проверьте выделенные поля",
+    "crash": "Что-то пошло не так (код {code}). Попробуйте ещё раз",
+    "sending": "Отправляем…"
+  },
+  "draft": {
+    "prompt": "Продолжить черновик?",
+    "restore": "Продолжить",
+    "discard": "Начать заново"
+  },
+  "empty": {
+    "noTasks": "Сегодня задач нет",
+    "nothingFound": "Ничего не найдено"
+  },
+  "picker": {
+    "searchProduct": "Найти товар",
+    "searchSupplier": "Найти поставщика",
+    "frequent": "Частые",
+    "recent": "Недавние"
+  },
+  "qty": {
+    "unit": "Единица",
+    "pieces": "Штук",
+    "weight": "Вес, кг",
+    "byOne": "По одной",
+    "pieceN": "Штука {n}",
+    "addPiece": "Ещё штука",
+    "total": "Итого"
+  },
+  "pin": {
+    "youReceive": "Вы получаете: {summary}",
+    "worker": "Работник: {name}",
+    "enter": "Введите PIN",
+    "erase": "Стереть",
+    "submit": "Подтвердить",
+    "reject": "Не согласен",
+    "attemptsLeft": "Неверный PIN. Осталось попыток: {count}",
+    "lockedUntil": "PIN закрыт до {time}"
+  },
+  "noAccess": {
+    "title": "Нет доступа",
+    "text": "У вашей учётной записи нет доступа к этой странице."
+  },
+  "errorPage": {
+    "title": "Что-то пошло не так",
+    "code": "Код: {code}",
+    "retry": "Попробовать ещё раз"
+  },
+  "feedback": {
+    "send": "Отправить админу"
+  }
+}

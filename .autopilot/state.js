@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/azamat/.claude/skills/autopilot",
   "startedAt": "2026-12-04T21:00:42+05:00",
-  "updatedAt": "2026-12-04T23:07:57+05:00",
+  "updatedAt": "2026-12-04T23:50:55+05:00",
   "finishedAt": null,
   "stages": [
     {
@@ -40,13 +40,16 @@ window.STATE =
     },
     {
       "id": "plan",
-      "status": "active",
+      "status": "done",
       "startedAt": "2026-12-04T22:29:49+05:00",
-      "note": "11 тасков, ярус T3, 8 волн"
+      "note": "11 тасков, ярус T3, 8 волн",
+      "finishedAt": "2026-12-04T23:08:44+05:00"
     },
     {
       "id": "build",
-      "status": "pending"
+      "status": "active",
+      "startedAt": "2026-12-04T23:08:44+05:00",
+      "note": "1 из 11 тасков готовы"
     },
     {
       "id": "review",
@@ -58,9 +61,9 @@ window.STATE =
     }
   ],
   "requirements": {
-    "total": 43,
-    "done": 0,
-    "inTicket": 35,
+    "total": 45,
+    "done": 3,
+    "inTicket": 34,
     "inSpec": 0,
     "placeholder": 0,
     "deferred": 8,
@@ -103,10 +106,16 @@ window.STATE =
         "public/",
         "e2e/support/"
       ],
-      "status": "pending",
+      "status": "done",
       "retries": 0,
-      "repairs": 0,
-      "handoffs": 0
+      "repairs": 1,
+      "handoffs": 0,
+      "startedAt": "2026-12-04T23:08:44+05:00",
+      "tests": {
+        "unit": 58,
+        "e2e": 10
+      },
+      "finishedAt": "2026-12-04T23:50:55+05:00"
     },
     {
       "id": "02",
@@ -552,10 +561,66 @@ window.STATE =
       "A": 1
     }
   },
-  "concerns": [],
+  "concerns": [
+    {
+      "ticket": "01",
+      "axis": "craft",
+      "where": "e2e/support/db.ts:6, src/db/immutability.test.ts:26, messages/*/errors.json:11-12",
+      "what": "дубли: resetE2eDb повторяет resetDb, помощник rejection в двух тестах, errors.internal/offline дублируют common.* и не читаются",
+      "at": "2026-12-04T23:44:21+05:00"
+    },
+    {
+      "ticket": "01",
+      "axis": "craft",
+      "where": "src/testkit/global-setup.ts:8",
+      "what": "без drizzle/meta/_journal.json миграции молча пропускаются — прогон должен падать с сообщением",
+      "at": "2026-12-04T23:44:21+05:00"
+    },
+    {
+      "ticket": "01",
+      "axis": "process",
+      "where": "ревью таска 01",
+      "what": "дозапрос по не-блокирующим находкам (1–4, 6–9, 11 частично) — осознанное отступление от правила «только BLOCKING»: это зона таска 01 (миграции, кит, общие словари, eslint), которой после него не владеет ни один таск",
+      "at": "2026-12-04T23:44:21+05:00"
+    },
+    {
+      "ticket": "01",
+      "axis": "craft",
+      "where": "eslint.config.mjs:6",
+      "what": "из файлов в корне src (proxy.ts, instrumentation.ts) импорт ./db/client проходит lint — шаблон ловит только @/db и ../db",
+      "at": "2026-12-04T23:50:55+05:00"
+    },
+    {
+      "ticket": "01",
+      "axis": "craft",
+      "where": "src/domain/platform/logger.ts:8",
+      "what": "pin ищется подстрокой: ключи shipping, mapping, opinion скрываются в логе (секрет не утекает, теряется диагностика) — нужна граница слова",
+      "at": "2026-12-04T23:50:55+05:00"
+    }
+  ],
   "reviewers": {
-    "manifestSpec": null,
-    "craft": null
+    "manifestSpec": {
+      "name": "reviewer",
+      "agentId": "aa96b17756d8ed367",
+      "axes": [
+        "manifest",
+        "spec",
+        "craft"
+      ],
+      "note": "один ревьюер на все три оси (правило пользователя «Один ревьюер по умолчанию»), оси в отчёте раздельно",
+      "since": "2026-12-04T23:38:21+05:00"
+    },
+    "craft": {
+      "name": "reviewer",
+      "agentId": "aa96b17756d8ed367",
+      "axes": [
+        "manifest",
+        "spec",
+        "craft"
+      ],
+      "note": "один ревьюер на все три оси (правило пользователя «Один ревьюер по умолчанию»), оси в отчёте раздельно",
+      "since": "2026-12-04T23:38:21+05:00"
+    }
   },
   "blind": null
 }

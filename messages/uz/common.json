@@ -1,0 +1,167 @@
+{
+  "app": {
+    "name": "ERP"
+  },
+  "docType": {
+    "purchase": "Xarid",
+    "receipt": "Qabul",
+    "transfer": "Jo'natma",
+    "supplier_return": "Yetkazib beruvchiga qaytarish",
+    "issue": "Ishchiga berish",
+    "output": "Ishlab chiqarish",
+    "write_off": "Hisobdan chiqarish",
+    "inventory": "Inventarizatsiya"
+  },
+  "docKind": {
+    "self": "O'zi sotib oldi",
+    "supplier_order": "Yetkazib beruvchiga buyurtma",
+    "unplanned": "Buyurtmasiz kirim",
+    "by_request": "Ariza bo'yicha jo'natma",
+    "without_request": "Arizasiz jo'natma",
+    "return": "Omborga qaytarish",
+    "opening": "Boshlang'ich inventarizatsiya",
+    "regular": "Inventarizatsiya"
+  },
+  "docStatus": {
+    "ordered": "Buyurtma qilingan",
+    "in_transit": "Yo'lda",
+    "received": "Qabul qilindi",
+    "received_with_discrepancy": "Farq bilan qabul qilindi",
+    "awaiting_invoice": "Nakladnoy kutilmoqda",
+    "done": "Tayyor",
+    "posted": "Yozildi",
+    "counting": "Sanalmoqda",
+    "finished": "Yakunlandi",
+    "cancelled": "Bekor qilindi"
+  },
+  "requestStatus": {
+    "submitted": "Yuborildi",
+    "in_progress": "Bajarilmoqda",
+    "done": "Bajarildi",
+    "closed": "Yopildi",
+    "cancelled": "Bekor qilindi"
+  },
+  "taskStatus": {
+    "open": "Ochiq",
+    "in_progress": "Bajarilmoqda",
+    "done": "Bajarildi",
+    "cancelled": "Bekor qilindi"
+  },
+  "alertStatus": {
+    "open": "Ochiq",
+    "waiting_explanation": "Izoh kutilmoqda",
+    "resolved": "Hal qilindi",
+    "auto_closed": "Avtomatik yopildi"
+  },
+  "discrepancyStatus": {
+    "open": "Ochiq",
+    "resolved": "Hal qilindi",
+    "superseded": "Yangisi bilan almashtirildi"
+  },
+  "suggestionStatus": {
+    "new": "Yangi",
+    "accepted": "Qabul qilindi",
+    "rejected": "Rad etildi"
+  },
+  "role": {
+    "admin": "Administrator",
+    "purchaser": "Xaridor",
+    "point_manager": "Nuqta menejeri",
+    "cex_receiver": "Sex qabulchisi",
+    "warehouse_receiver": "Ombor qabulchisi"
+  },
+  "locationType": {
+    "warehouse": "Ombor",
+    "cex": "Sex",
+    "restaurant": "Restoran",
+    "market": "Market"
+  },
+  "unit": {
+    "kg": "kg",
+    "l": "l",
+    "pcs": "dona"
+  },
+  "nav": {
+    "home": "Bosh sahifa",
+    "history": "Tarix",
+    "profile": "Profil",
+    "panel": "Panel",
+    "alerts": "Signallar",
+    "journal": "Jurnal",
+    "more": "Yana",
+    "reports": "Hisobotlar",
+    "suggestions": "Takliflar",
+    "directory": "Ma'lumotnomalar",
+    "settings": "Sozlamalar",
+    "actAs": "Nuqta nomidan ishlash",
+    "back": "Orqaga",
+    "menu": "Menyu"
+  },
+  "action": {
+    "retry": "Qayta urinish",
+    "save": "Saqlash",
+    "cancel": "Bekor qilish",
+    "confirm": "Tasdiqlash",
+    "toHome": "Bosh sahifaga",
+    "add": "Qo'shish",
+    "remove": "Olib tashlash",
+    "createNew": "«{name}» yaratish"
+  },
+  "network": {
+    "offline": "Aloqa yo'q",
+    "notSent": "Aloqa yo'q — yuborilmadi",
+    "pending": "Yuborilishini kutmoqda: {count}",
+    "dataFrom": "Ma'lumotlar {date} holatiga"
+  },
+  "form": {
+    "checkFields": "Belgilangan maydonlarni tekshiring",
+    "crash": "Nimadir noto'g'ri ketdi (kod {code}). Yana urinib ko'ring",
+    "sending": "Yuborilmoqda…"
+  },
+  "draft": {
+    "prompt": "Qoralamani davom ettirasizmi?",
+    "restore": "Davom ettirish",
+    "discard": "Qaytadan boshlash"
+  },
+  "empty": {
+    "noTasks": "Bugun vazifalar yo'q",
+    "nothingFound": "Hech narsa topilmadi"
+  },
+  "picker": {
+    "searchProduct": "Mahsulotni qidirish",
+    "searchSupplier": "Yetkazib beruvchini qidirish",
+    "frequent": "Ko'p ishlatiladi",
+    "recent": "Oxirgilar"
+  },
+  "qty": {
+    "unit": "O'lchov birligi",
+    "pieces": "Dona",
+    "weight": "Og'irligi, kg",
+    "byOne": "Bittalab",
+    "pieceN": "{n}-dona",
+    "addPiece": "Yana bitta",
+    "total": "Jami"
+  },
+  "pin": {
+    "youReceive": "Siz olyapsiz: {summary}",
+    "worker": "Ishchi: {name}",
+    "enter": "PIN kiriting",
+    "erase": "O'chirish",
+    "submit": "Tasdiqlash",
+    "reject": "Rozi emasman",
+    "attemptsLeft": "PIN noto'g'ri. Qolgan urinishlar: {count}",
+    "lockedUntil": "PIN {time} gacha yopiq"
+  },
+  "noAccess": {
+    "title": "Ruxsat yo'q",
+    "text": "Hisobingizda bu sahifaga ruxsat yo'q."
+  },
+  "errorPage": {
+    "title": "Nimadir noto'g'ri ketdi",
+    "code": "Kod: {code}",
+    "retry": "Yana urinib ko'rish"
+  },
+  "feedback": {
+    "send": "Adminga jo'natish"
+  }
+}

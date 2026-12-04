@@ -1,0 +1,39 @@
+import { defineConfig, devices } from '@playwright/test';
+
+try {
+  process.loadEnvFile('.env');
+} catch {
+  // .env необязателен: ключи могут прийти из окружения
+}
+
+const PORT = 3100;
+const BASE_URL = `http://localhost:${PORT}`;
+const E2E_DATABASE_URL = process.env.DATABASE_URL_E2E;
+if (!E2E_DATABASE_URL) throw new Error('Не задан ключ окружения DATABASE_URL_E2E (см. .env.example)');
+
+// e2e идут на прод-сборке и базе erp_e2e (§2, §18). Сборка и e2e — строго по одной: не запускать под живым сервером.
+export default defineConfig({
+  testDir: 'e2e',
+  fullyParallel: false,
+  workers: 1,
+  retries: 0,
+  reporter: [['list']],
+  use: { baseURL: BASE_URL, trace: 'retain-on-failure' },
+  projects: [
+    { name: 'phone', use: { ...devices['Pixel 7'] } },
+    { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 900 } } },
+  ],
+  webServer: {
+    command: `npm run db:migrate && npm run build && npm run start -- -p ${PORT}`,
+    url: BASE_URL,
+    timeout: 300_000,
+    reuseExistingServer: false,
+    env: {
+      DATABASE_URL: E2E_DATABASE_URL,
+      APP_URL: BASE_URL,
+      UPLOAD_DIR: '.data/e2e-uploads',
+      COOKIE_SECURE: 'false',
+      LOG_LEVEL: 'warn',
+    },
+  },
+});

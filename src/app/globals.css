@@ -1,0 +1,12 @@
+@import "tailwindcss";
+
+/* Шрифт от 16 px (§13 «Минимализм»). */
+html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: #ffffff;
+  color: #111827;
+}

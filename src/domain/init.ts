@@ -1,0 +1,22 @@
+import { register as platform } from './platform/register';
+import { register as identity } from './identity/register';
+import { register as catalog } from './catalog/register';
+import { register as files } from './files/register';
+import { register as ledger } from './ledger/register';
+import { register as purchasing } from './purchasing/register';
+import { register as receiving } from './receiving/register';
+import { register as movement } from './movement/register';
+import { register as alerts } from './alerts/register';
+import { register as reports } from './reports/register';
+import { register as feedback } from './feedback/register';
+
+const MODULES = [platform, identity, catalog, files, ledger, purchasing, receiving, movement, alerts, reports, feedback];
+
+let initialized = false;
+
+/** Регистрирует виды тревог и фоновые проверки всех модулей. Повторный вызов ничего не делает. */
+export function initDomain(): void {
+  if (initialized) return;
+  initialized = true;
+  for (const register of MODULES) register();
+}

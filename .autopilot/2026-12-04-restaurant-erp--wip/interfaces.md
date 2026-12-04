@@ -25,13 +25,16 @@
 <!-- slot:commands — заполняет таск 01; до него команд нет -->
 | Команда | Что делает |
 |---|---|
-| `npm run dev` | _таск 01_ |
-| `npm test` | _таск 01_ |
-| `npm run test:e2e` | _таск 01_ |
-| `npm run db:migrate` | _таск 01_ |
-| `npm run lint` | _таск 01_ |
-| `npm run typecheck` | _таск 01_ |
-| `npm run build` | _таск 01_ |
+| `npm run dev` | разработка на http://localhost:3000, база `erp_dev` |
+| `npm test` | Vitest на `erp_test`: миграции перед прогоном, `resetDb()` в тестах, файлы по одному; покрытие домена — `npx vitest run --coverage` |
+| `npx vitest run src/domain/<модуль>/<файл>.test.ts` | один файл тестов |
+| `npm run test:e2e` | Playwright: миграции на `erp_e2e` → `npm run build` → `next start` на :3100; проекты `phone` (Pixel 7) и `desktop`; один файл — `npx playwright test e2e/<файл>.spec.ts`. Не запускать под живым сервером |
+| `npm run db:setup` | создаёт отсутствующие `erp_dev`, `erp_test`, `erp_e2e` и применяет миграции; повторный запуск безопасен |
+| `npm run db:migrate` | миграции к `DATABASE_URL` (`erp_dev`) |
+| `npm run lint` | ESLint, держит правила границ 5 и 6 |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run build` / `npm run start` | прод-сборка / запуск собранного |
+| `npm run seed:demo` | демо-данные с пометкой «[демо]» (пока пусто — наполнит таск 02) |
 <!-- /slot:commands -->
 
 ### Зависимости и схема базы
@@ -206,6 +209,7 @@ withTx<T>(fn: (tx: Tx) => Promise<T>): Promise<T>
 clock: { now(): Date; set(d: Date | null): void }   // set — только в тестах
 config: { databaseUrl: string; uploadDir: string; appUrl: string; cookieSecure: boolean; logLevel: string }
 nextNumber(tx: Tx, series: DocType | 'request'): Promise<number>
+recordEntityEvent(tx: Tx, ctx: Ctx | SysCtx, ev: { entity: 'request' | 'task' | 'discrepancy' | 'suggestion' | 'inventory_draft'; entityId: Id; kind: string; fromStatus?: string | null; toStatus?: string | null; reason?: string | null; workerId?: Id | null; data?: object }): Promise<void>   // D02: единственный способ записать событие рабочей сущности
 ok<T>(data: T): Result<T>
 err(code: ErrorCode, messageKey: string, extra?: { fields?: Record<string, string>; meta?: Record<string, unknown> }): Result<never>
 logger: { info(event: string, data?: object): void; warn(...): void; error(...): void }  // без паролей, PIN, токенов
@@ -718,3 +722,19 @@ fakePhoto(ctx: Ctx, opts?: { takenAt?: Date | null; purpose?: PhotoPurpose }): P
 ## Что построили таски
 
 <!-- заполняет оркестратор после каждого таска -->
+
+## Из таска 01 — каркас
+
+- Версии: next 16.5, react 19.3, TypeScript 6.0, zod 4.6, vitest 5.1, eslint 9.39. В Next 16 `middleware.ts` устарел — проверка Origin и `did` живут в `src/proxy.ts`.
+- `@/domain/platform` — всё из «Границ» плюс: `registerJob(name, everyMs, fn(sys))`, `startJobs()`, `pingDb()`, `validationError(zodError)`, `ERROR_MESSAGE_KEYS`, `HTTP_STATUS_BY_CODE`, `DEFAULT_THRESHOLDS` / `Thresholds`, `DEFAULT_CURRENCY`, массивы `ROLES`, `DOC_TYPES`, `DOC_STATUSES`, `REQUEST_STATUSES`, `TASK_STATUSES` и др. — бери оттуда, не объявляй свои. `Tx` — настоящий тип транзакции Drizzle. Браузерный код импортирует только `platform/types` и `platform/result`.
+- Коды `SETUP_REQUIRED` и `SETUP_DONE` → HTTP 409.
+- `@/db/client`: `getDb()`, `closeDb()`; `@/db/schema` — все таблицы §19. У временных колонок нет DEFAULT в базе: домен всегда пишет `ctx.now`. `files.path` — относительно `UPLOAD_DIR`.
+- Миграции: `drizzle/0000_schema.sql`, `0001_number_sequences.sql`, `0002_append_only_guards.sql` (+ поправки D01/D02). Владелец всех миграций — таск 01; новая потребность в схеме → `BLOCKED` с точным DDL.
+- testkit: `resetDb`, `makeWorld`, `fakePhoto`, тип `World`, `WORLD_PASSWORD` (логин каждого = его ключ в ctx).
+- i18n: cookie `locale`, action `setLocaleCookie`, `formatMoney` / `formatQty` / `formatDateTime(…, { timeZone })` — экраны передают `settings.timezone` сами (у next-intl по умолчанию UTC).
+- UI-кит `src/ui/kit/`: Screen, EmptyState, StatusBadge, QtyInput, MoneyInput, ProductPicker, SupplierPicker, SearchPicker, PinPad, NetworkBanner, DraftPrompt, FormStatus, FieldError, NoAccess, nav, tone; `useSubmit(send(key))` + `FormStatus`/`FieldError`; `guardAction(name, fn)` → `ActionResponse = Result | { crash: { requestId } }`; `drafts` / `draftKey(route, docId)`; `ViewerProvider` / `useViewer`.
+- Заглушки для следующих тасков: `SessionGate` (`src/ui/identity/`) — сюда таск 02 вешает проверку сессии, не трогая layout; `ActingBanner`; `Bell` (`src/ui/badges/`); `AdminSendButton` (`src/ui/feedback/`); `src/app/page.tsx`; страница `/no-access`.
+- D01/D02 (миграции `0003_entity_events.sql`, `0004_d01_d02_guards.sql`): `recordEntityEvent(tx, ctx | sys, ev: EntityEventInput)` из `@/domain/platform` — время `ctx.now`, автор `ctx.actor.userId` или `null` у `SysCtx`; `EVENT_ENTITIES` / `EventEntity`; таблица `entity_events` (Drizzle `entityEvents` в `src/db/schema/platform.ts`) — только вставка. У `documents`: `photo_flag` один раз из `null`; 8 полей шапки — только в том `UPDATE`, где `current_revision` +1. **Запись старой шапки в `document_events` (`revised`, `data.before`) триггер не проверяет — это обязанность `reviseDocument` и тест таска журнала.** Писать в `entity_events` мимо `recordEntityEvent` нельзя — соглашение, линтом не закреплено.
+- После ревью: `<PinPad … timeZone />` — **обязательный** проп `timeZone` (передавай `settings.timezone`), время блокировки идёт через `formatDateTime`. `useSubmit(send, { idempotencyKey?, onDone?, timeoutMs? })`; `SUBMIT_TIMEOUT_MS` (20 с) → `offline` с тем же ключом; `withTimeout`, `SubmitTimeoutError`, `isNetworkFailure`. Списки `DOC_KINDS`, `ALERT_STATUSES`, `DISCREPANCY_STATUSES`, `SUGGESTION_STATUSES` в `platform/types`; подписи — `common.docKind`, `common.alertStatus`, `common.discrepancyStatus`, `common.suggestionStatus`. Миграция `0005_revision_step.sql`: `current_revision` только +1.
+- **`StatusBadge` пока принимает статусы только документов, заявок и задач.** Расширить его на статусы тревог, расхождений и предложений (все три сразу, цвет по смыслу из `tone`) разрешено таску 03 — файл `src/ui/kit/StatusBadge.tsx` добавлен в его зону; остальной кит по-прежнему только у таска 01.
+

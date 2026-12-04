@@ -2,7 +2,7 @@
 
 **Требования:** R07, R15, R16.1, R18, R18.1, R18.2, R21, R21.1, R32i.2, G09.5
 **Blocked by:** 02
-**Зона:** `src/domain/ledger/` · `src/domain/files/` · `src/domain/alerts/` · `src/app/doc/` · `src/app/notifications/` · `src/app/a/alerts/` · `src/app/api/photos/`, `src/app/api/files/` · `src/ui/files/`, `src/ui/alerts/` · `messages/*/ledger.json`, `messages/*/files.json`, `messages/*/alerts.json`
+**Зона:** `src/domain/ledger/` · `src/domain/files/` · `src/domain/alerts/` · `src/app/doc/` · `src/app/notifications/` · `src/app/a/alerts/` · `src/app/api/photos/`, `src/app/api/files/` · `src/ui/files/`, `src/ui/alerts/` · `messages/*/ledger.json`, `messages/*/files.json`, `messages/*/alerts.json` · `src/ui/kit/StatusBadge.tsx` (только расширение на статусы тревог, расхождений, предложений — по ревью таска 01)
 **Волна:** 3
 **Status:** ready
 

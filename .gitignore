@@ -6,3 +6,10 @@ __pycache__/
 .DS_Store
 .autopilot/serve.*
 .playwright-mcp/
+.next/
+coverage/
+playwright-report/
+test-results/
+.data/
+*.tsbuildinfo
+next-env.d.ts
