@@ -85,9 +85,13 @@ describe('audience и resolvers (M.3.9)', () => {
   });
 
   it('денежное поле moneyKind finance видят все, кому видна тревога; товарные деньги — только роли с ценами', async () => {
-    const a = await raiseAt({ type: 'cash_discrepancy', dedupeKey: 'cash_discrepancy:6', at: T0, locationId: w.loc.rest1, data: { diff: 30_000, goodsCost: 5 } });
+    // вид manager_cash_held без реального владельца в этом файле: временное объявление с финансовым и товарным полем
+    registerAlertType({ type: 'manager_cash_held', actions: [], audience: ['point_manager', 'chief_accountant', 'admin'],
+      fields: [{ key: 'diff', labelKey: 'test.diff', format: 'money', moneyKind: 'finance' }, { key: 'goodsCost', labelKey: 'test.goods', format: 'money' }] });
+    const a = await raiseAt({ type: 'manager_cash_held', dedupeKey: 'manager_cash_held:6', at: T0, locationId: w.loc.rest1, data: { diff: 30_000, goodsCost: 5 } });
     const asManager = await getAlert(w.ctx.rest1, { alertId: a.alertId });
     expect(asManager.ok && asManager.data.data).toEqual({ diff: 30_000 });
+    expect(asManager.ok && asManager.data.details.map((d) => d.key)).toEqual(['diff']);
     const asChief = await getAlert(w.ctx.chief, { alertId: a.alertId });
     expect(asChief.ok && asChief.data.data).toEqual({ diff: 30_000, goodsCost: 5 });
   });

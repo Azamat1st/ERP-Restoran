@@ -113,6 +113,20 @@
       "when": 1796504607093,
       "tag": "0015_payroll_employer_fk",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796506053737,
+      "tag": "0016_cash_shifts",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796506062458,
+      "tag": "0017_cash_guards",
+      "breakpoints": true
     }
   ]
 }

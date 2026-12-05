@@ -78,7 +78,7 @@ export const NAV_ITEMS: readonly NavRecord[] = [
 
   // Ресторан и Маркет
   item({ id: 'pt_overview', labelKey: 'nav.overview.restaurant', icon: 'layout', href: '/l', match: ['/l?'], ready: true, roles: POINT }),
-  item({ id: 'pt_report', labelKey: 'nav.daily', icon: 'clipboard', href: '/l/report', match: ['/l/report'], ready: false, roles: POINT }),
+  item({ id: 'pt_report', labelKey: 'nav.daily', icon: 'clipboard', href: '/l/report', match: ['/l/report', '/money/report'], ready: true, roles: POINT }),
   item({ id: 'pt_expenses', labelKey: 'nav.expenses', icon: 'receipt', href: '/l/expenses', match: ['/l/expenses'], ready: false, roles: POINT }),
   item({ id: 'pt_cash_book', labelKey: 'nav.moneyFlow', icon: 'wallet', href: '/l/cash-book', match: ['/l/cash-book'], ready: false, roles: POINT }),
   item({ id: 'pt_transfers', labelKey: 'nav.accounts', icon: 'arrow-left-right', href: '/l/transfers', match: ['/l/transfers'], ready: false, roles: POINT }),

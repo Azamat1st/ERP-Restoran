@@ -1,0 +1,59 @@
+// Общее для команд смены: точка, обязательные смены дня, остаток кассы точки, статус отчёта дня.
+import { and, eq, sql } from 'drizzle-orm';
+import { dailyReports, locations, moneyMovements, shifts } from '@/db/schema';
+import { getSettings } from '@/domain/catalog';
+import { can } from '@/domain/identity/permissions';
+import { fail } from '@/domain/ledger/failure';
+import { ensurePlace } from '@/domain/money';
+import { localDateIn, type Tx } from '@/domain/platform';
+import type { Ctx, Id, LocalDate, Money } from '@/domain/platform/types';
+import type { ShiftKind } from './types';
+
+export const POINT_TYPES = ['restaurant', 'market'];
+
+export type Point = { id: Id; name: string; type: string; shiftMode: 'single' | 'day_night'; hasCashRegister: boolean };
+
+/** Права на смену точки: управляющий своей точки и учредитель (в том числе «за точку»). */
+export const canWork = (ctx: Ctx, locationId: Id): boolean => can(ctx.actor, 'cash.shift.work', { locationId });
+/** Читать отчёт: те, кто ведёт смену точки, и гл. бухгалтер (проверка отчётов). */
+export const canRead = (ctx: Ctx, locationId: Id): boolean => canWork(ctx, locationId) || can(ctx.actor, 'cash.report.check');
+
+export async function loadPoint(tx: Tx, locationId: Id): Promise<Point | null> {
+  const [row] = await tx.select({ id: locations.id, name: locations.name, type: locations.type, shiftMode: locations.shiftMode,
+    hasCashRegister: locations.hasCashRegister, isActive: locations.isActive }).from(locations).where(eq(locations.id, locationId));
+  if (!row || !row.isActive || !POINT_TYPES.includes(row.type)) return null;
+  return { id: row.id, name: row.name, type: row.type, shiftMode: row.shiftMode as Point['shiftMode'], hasCashRegister: row.hasCashRegister };
+}
+
+/** Смены дня по режиму точки: одна или «день» + «ночь» (ночь относится к дате начала). */
+export const requiredKinds = (mode: Point['shiftMode']): ShiftKind[] => (mode === 'day_night' ? ['day', 'night'] : ['single']);
+
+export const businessTodayOf = async (now: Date): Promise<LocalDate> => localDateIn(now, (await getSettings()).timezone);
+
+/** Остаток кассы точки по книге: сумма движений места `point_till`. Что смена приняла, сверяется с ним («сдано прошлой сменой»). */
+export async function tillBalance(tx: Tx, locationId: Id, now: Date): Promise<Money> {
+  const placeId = await ensurePlace(tx, { kind: 'point_till', locationId }, now);
+  const [row] = await tx.select({ sum: sql<string>`coalesce(sum(${moneyMovements.amountDelta}), 0)` }).from(moneyMovements).where(eq(moneyMovements.placeId, placeId));
+  return Number(row.sum);
+}
+
+export async function lockShift(tx: Tx, shiftId: Id) {
+  const [row] = await tx.select().from(shifts).where(eq(shifts.id, shiftId)).for('update');
+  return row ?? null;
+}
+
+/** Отчёт дня сдан, когда сданы все обязательные смены (или помечены нерабочими); иначе — черновик, итог «предварительный». */
+export async function refreshReportStatus(tx: Tx, args: { reportId: Id; mode: Point['shiftMode']; now: Date }): Promise<'draft' | 'submitted'> {
+  const [report] = await tx.select().from(dailyReports).where(eq(dailyReports.id, args.reportId)).for('update');
+  if (!report) fail('NOT_FOUND', 'cash.err.reportNotFound');
+  const rows = await tx.select({ kind: shifts.kind, status: shifts.status }).from(shifts).where(eq(shifts.reportId, args.reportId));
+  const done = new Set(rows.filter((r) => r.status !== 'open').map((r) => r.kind));
+  const complete = requiredKinds(args.mode).every((k) => done.has(k));
+  if (report.status === 'draft' && complete) {
+    await tx.update(dailyReports).set({ status: 'submitted', submittedAt: args.now }).where(eq(dailyReports.id, args.reportId));
+    return 'submitted';
+  }
+  return report.status === 'draft' ? 'draft' : 'submitted';
+}
+
+export const reportKey = (locationId: Id, date: LocalDate) => and(eq(dailyReports.locationId, locationId), eq(dailyReports.businessDate, date));

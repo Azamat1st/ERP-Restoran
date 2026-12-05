@@ -54,7 +54,8 @@ describe('«Задачи»: число = строкам', () => {
           const rows = await listMyTasks(ctx, { source: source.id });
           expect(rows.ok && rows.data.items.length, `${key}:${source.id}`).toBe(await countMyTasks(ctx, { source: source.id }));
         }
-        if (!withData) expect(await countMyTasks(ctx), key).toBe(0);
+        // без данных пусто, кроме «Сдать отчёт дня» (вчера и сегодня) у точек: его не засеять, он есть всегда
+        if (!withData) expect(await countMyTasks(ctx), key).toBe(await countMyTasks(ctx, { source: 'cash.report_due' }));
       }
     }
   });
@@ -65,7 +66,7 @@ describe('«Задачи»: число = строкам', () => {
     expect(await at('admin')).toBe(2 + 1); // две открытые тревоги и одно непрочитанное уведомление
     expect(await at('purchaser')).toBe(2 + 1); // две задачи и «спросили» (тревога с ним ответственным)
     expect(await at('warehouse')).toBe(1 + 1 + 1); // приёмка, сборка и уведомление
-    expect(await at('rest2')).toBe(0);
+    expect(await at('rest2')).toBe(2); // только «Сдать отчёт дня» за вчера и сегодня (cash.report_due)
     expect(await at('cex')).toBe(0);
     expect(await at('admin', w.loc.warehouse)).toBe(3 + 1 + 1); // тревоги и уведомление + приёмка и сборка «за склад»
     const ctx = await buildCtx(w.ctx.purchaser.actor, clock.now(), null);

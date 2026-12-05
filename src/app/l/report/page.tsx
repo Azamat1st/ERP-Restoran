@@ -1,0 +1,26 @@
+import { addDays, getShiftForm } from '@/domain/cash';
+import { getSettings } from '@/domain/catalog';
+import { listWorkers } from '@/domain/identity';
+import { localDateIn } from '@/domain/platform';
+import { currentCtx } from '@/ui/identity/server';
+import { NoAccess } from '@/ui/kit/NoAccess';
+import { ReportScreen } from './ReportScreen';
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Смена и ежедневный отчёт точки (M-10 – M-20): `?date=` — день отчёта, по умолчанию сегодня в поясе бизнеса. */
+export default async function ReportPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
+  const ctx = await currentCtx();
+  if (!ctx) return null;
+  const locationId = ctx.actingLocationId;
+  if (!locationId) return <NoAccess />;
+  const { date } = await searchParams;
+  const settings = await getSettings();
+  const today = localDateIn(ctx.now, settings.timezone);
+  const [form, workers] = await Promise.all([
+    getShiftForm(ctx, { locationId, businessDate: date && DATE.test(date) ? date : today }),
+    listWorkers(ctx, { locationId, active: true }),
+  ]);
+  if (!form.ok) return <NoAccess />;
+  return <ReportScreen data={form.data} workers={workers.ok ? workers.data.map((w) => ({ id: w.id, fullName: w.fullName })) : []} links={{ today, yesterday: addDays(today, -1) }} />;
+}

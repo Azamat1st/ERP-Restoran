@@ -10,7 +10,7 @@ import { DEFAULT_CURRENCY, DEFAULT_THRESHOLDS } from '@/domain/platform/defaults
 import type { Actor, Ctx, Id, LocationType, Role } from '@/domain/platform/types';
 import { extendMoneyWorld, MONEY_WORLD_LEGAL_ENTITIES_BY_ACCOUNTANT, REST_WORKER_PIN } from './moneyWorld';
 
-export type PhotoPurpose = 'receipt' | 'invoice' | 'goods' | 'scale' | 'damage' | 'suggestion';
+export type PhotoPurpose = 'receipt' | 'invoice' | 'goods' | 'scale' | 'damage' | 'suggestion' | 'z_report';
 
 export type World = {
   ctx: {

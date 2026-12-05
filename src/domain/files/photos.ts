@@ -17,7 +17,7 @@ import { config, err, logger, ok, validationError, withTx, type Tx } from '@/dom
 import type { Ctx, Id, IsoDateTime, Result, SysCtx } from '@/domain/platform/types';
 import { sniffImage } from './sniff';
 
-export const PHOTO_PURPOSES = ['receipt', 'invoice', 'goods', 'scale', 'damage', 'suggestion'] as const;
+export const PHOTO_PURPOSES = ['receipt', 'invoice', 'goods', 'scale', 'damage', 'suggestion', 'z_report'] as const;
 export type PhotoPurpose = (typeof PHOTO_PURPOSES)[number];
 export type TakenAtSource = 'exif' | 'file' | 'unknown';
 export type StorePhotoInput = { idempotencyKey: string; bytes: Uint8Array; mimeType: string; purpose: PhotoPurpose;

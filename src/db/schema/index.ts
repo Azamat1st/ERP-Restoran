@@ -12,3 +12,4 @@ export * from './platform';
 export * from './purchasing';
 export * from './receiving';
 export * from './payroll';
+export * from './cash';
