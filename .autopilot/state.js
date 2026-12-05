@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/azamat/.claude/skills/autopilot",
   "startedAt": "2026-12-04T21:00:42+05:00",
-  "updatedAt": "2026-12-05T07:06:04+05:00",
+  "updatedAt": "2026-12-05T07:09:54+05:00",
   "finishedAt": null,
   "stages": [
     {
@@ -620,10 +620,12 @@ window.STATE =
         "e2e/",
         "messages/*/dashboard.json"
       ],
-      "status": "pending",
+      "status": "in-progress",
       "retries": 0,
       "repairs": 0,
-      "handoffs": 0
+      "handoffs": 0,
+      "startedAt": "2026-12-05T07:09:54+05:00",
+      "note": "разбит на 11a (отчёты в домене) и 11b (панель, «Показать в журнале», /history) параллельно, затем 11c (сквозные e2e)"
     }
   ],
   "singlePass": null,
