@@ -202,8 +202,11 @@ async function addShipped(tx: Tx, deltas: { requestLineId: Id; qty: number }[]):
 }
 
 type TransferDoc = Awaited<ReturnType<typeof lockDocument>>;
-/** Автор отгрузки по §7 — точка-отправитель: сам автор, сотрудник этой точки с правом отгрузки или админ. */
-const isSenderSide = (ctx: Ctx, doc: TransferDoc) => ctx.actor.role === 'admin' || doc.author.userId === ctx.actor.userId
+/**
+ * Автор отгрузки по §7 — точка-отправитель: сам автор, сотрудник этой точки с правом отгрузки или админ. Единственное правило прав на
+ * исправление и отмену отгрузки: домен и кнопки документа (transferRights) зовут его.
+ */
+export const isSenderSide = (ctx: Ctx, doc: Pick<TransferDoc, 'location' | 'author'>): boolean => ctx.actor.role === 'admin' || doc.author.userId === ctx.actor.userId
   || (ctx.actingLocationId === doc.location.id && can(ctx.actor, 'transfer.create', { locationId: doc.location.id }));
 
 /** Отгрузка, уже под блокировкой: кто может её править (§7) — отправитель или админ до приёмки; после — только админ с причиной. */

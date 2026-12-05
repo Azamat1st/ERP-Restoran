@@ -1,0 +1,20 @@
+{
+  "title": "Panel",
+  "filter": { "period": "Davr", "today": "Bugun", "yesterday": "Kecha", "7d": "7 kun", "30d": "30 kun", "month": "Oy",
+    "from": "Dan", "to": "Gacha", "apply": "Ko'rsatish", "location": "Nuqta", "allLocations": "Barcha nuqtalar", "product": "Mahsulot",
+    "allProducts": "Barcha mahsulotlar", "clearProduct": "Mahsulotni tozalash" },
+  "pending": { "title": "Qaroringizni kutmoqda", "empty": "Qaror kutayotgan narsa yo'q", "all": "Barcha signallar ({count})" },
+  "tile": { "received": "Qabul qilingan mahsulot", "receiptsCount": "qabullar: {count}", "discrepancies": "Farqlar", "minus": "minus {value}",
+    "plus": "plyus {value}", "priceGrowth": "Narx o'sishi", "maxPct": "maks. {pct} %", "openAlerts": "Ochiq signallar",
+    "oldest": "eng eskisi: {minutes} daq", "inTransit": "Hozir yo'lda", "overdue": "shundan muddati o'tgan: {count}", "writtenOff": "Hisobdan chiqarilgan",
+    "withoutTask": "Topshiriqsiz xaridlar", "withoutReceipt": "Cheksiz xaridlar", "photoFlagged": "Foto kameradan emasmi?",
+    "unsigned": "Yuk tashuvchi imzosiz jo'natmalar", "byAdmin": "«Admin bajargan» amallar" },
+  "locations": { "title": "Davr bo'yicha nuqtalar", "location": "Nuqta", "received": "Qabul qilingan", "shipped": "Jo'natilgan", "minus": "Minus",
+    "plus": "Plyus", "writtenOff": "Hisobdan chiqarilgan", "overdue": "O'z vaqtida qabul qilinmagan", "openAlerts": "Ochiq signallar" },
+  "products": { "title": "Davr bo'yicha mahsulotlar", "product": "Mahsulot", "received": "Qabul qilingan", "minus": "Minus", "plus": "Plyus",
+    "priceGrowth": "Narx o'sishi, maks. %", "lastPrice": "Oxirgi narx", "pick": "{name} bo'yicha panelni ko'rsatish" },
+  "chart": { "title": "Kunlar bo'yicha qabul · 30 kun", "received": "qabul ₽", "minus": "minus ₽",
+    "label": "{from} dan {to} gacha grafik: ustunlar — qabul, chiziq — minus" },
+  "empty": "Davr uchun ma'lumot yo'q",
+  "showInJournal": "Jurnalda ko'rsatish"
+}

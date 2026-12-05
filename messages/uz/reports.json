@@ -54,6 +54,7 @@
     "resolvedBy": "Kim hal qildi",
     "resolvedAt": "Qachon hal qilindi",
     "notBlind": "Koʻr-koʻrona emas",
+    "byAdmin": "Admin bajardi",
     "kind": "Turi",
     "purchaser": "Xaridor",
     "supplier": "Yetkazib beruvchi",
@@ -118,7 +119,9 @@
     "current": "Hozirgi qoldiq",
     "progress": "Joʻnatilgan yoki sotib olingan / jami",
     "updatedAt": "Oxirgi oʻzgarish",
-    "surplusValue": "Ortiqcha"
+    "surplusValue": "Ortiqcha",
+    "plus": "Plyus",
+    "minus": "Minus"
   },
   "filter": {
     "period": "Davr",
@@ -131,7 +134,11 @@
     "kind": "Turi",
     "role": "Rol",
     "search": "Qidiruv",
-    "review": "Faqat «Tekshirish»"
+    "review": "Faqat «Tekshirish»",
+    "interval": "Oraliq",
+    "flag": "Belgi",
+    "source": "Manba",
+    "resolution": "Qaror"
   },
   "bool": {
     "true": "ha",
@@ -215,5 +222,20 @@
   "list": {
     "title": "Hisobotlar",
     "empty": "Hozircha hisobotlar yoʻq"
+  },
+  "resolution": {
+    "supplier_claim": "Yetkazib beruvchiga da'vo",
+    "employee_fault": "Xodim aybi",
+    "write_off": "Hisobdan chiqarish",
+    "accept_surplus": "Ortiqchani qabul qilish",
+    "accepted": "Qabul qilindi",
+    "within_tolerance": "Ruxsat doirasida",
+    "matched_after_recount": "Qayta sanashdan keyin mos keldi",
+    "surplus_accepted": "Ortiqcha qabul qilindi",
+    "purchaser_fault": "Xaridorning aybi",
+    "sender_fault": "Jo'natuvchining aybi",
+    "duplicate": "Takror",
+    "not_duplicate": "Takror emas",
+    "auto_closed": "Avtomatik yopildi"
   }
 }

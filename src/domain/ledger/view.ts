@@ -139,7 +139,7 @@ export async function buildView(tx: Tx, doc: DocRow, mode: ViewMode): Promise<Do
       performedByAdmin: doc.performedByAdmin,
       notBlind: doc.type === 'receipt' && doc.isBlind === false,
       cancelled: doc.status === 'cancelled',
-      revised: doc.currentRevision > 1,
+      revised: doc.currentRevision > (doc.type === 'inventory' ? 2 : 1),   // ревизию 2 инвентаризации пишет завершение (как REVISED_SQL)
     },
   };
 }

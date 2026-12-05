@@ -13,6 +13,7 @@ import { StatusBadge } from '@/ui/kit/StatusBadge';
 import { useSubmit } from '@/ui/kit/submit';
 import { INPUT, PRIMARY_BUTTON, SECONDARY_BUTTON } from '@/ui/kit/tone';
 import { useViewer } from '@/ui/kit/viewer';
+import { ShowInJournal } from '@/ui/dashboard/ShowInJournal';
 import { actAlertAction, explainAlertAction } from './actions';
 
 export type AlertEmployee = { id: Id; name: string };
@@ -80,6 +81,7 @@ export function AlertCard({ alert, timeZone, currencySymbol, employees = [], onA
           <p className="text-gray-700">{t('alerts.card.resolvedBy', { by: alert.resolution.by, at: at(alert.resolution.at) })}</p>
         </div>
       )}
+      {isAdmin && alert.location && <ShowInJournal locationId={alert.location.id} at={alert.createdAt} timeZone={timeZone} />}
       {isAdmin && alert.actions.length > 0 && <AdminActions alert={alert} employees={employees} onActed={onActed} />}
       {isAsked && <ExplainForm alert={alert} onActed={onActed} />}
     </article>

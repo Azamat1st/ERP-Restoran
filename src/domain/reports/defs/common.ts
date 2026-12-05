@@ -1,4 +1,5 @@
 // Общие части определений отчётов §12: доступ, область, колонки и фильтры. Подписи — namespace `reports`.
+import { sql } from 'drizzle-orm';
 import type { Actor, Role } from '@/domain/platform/types';
 import type { ColumnDef, ColumnType, FilterDef, FilterType, ReportId, ReportScope } from '../types';
 
@@ -10,6 +11,9 @@ export const noScope = (): ReportScope | null => null;
 export const ownLocationScope = (actor: Actor): ReportScope | null =>
   actor.role === 'admin' || !actor.locationId ? null : { locationId: actor.locationId };
 export const authorScope = (actor: Actor): ReportScope | null => (actor.role === 'admin' ? null : { authorUserId: actor.userId });
+
+/** Метка «исправлен» у документа `d`: ревизии после первой; у инвентаризации ревизию 2 пишет завершение — исправление с 3-й (как marks.revised). */
+export const REVISED_SQL = sql`d.current_revision > CASE WHEN d.type = 'inventory' THEN 2 ELSE 1 END`;
 
 export const title = (id: ReportId) => `reports.title.${id}`;
 export const col = (id: string, type: ColumnType, extra: Partial<ColumnDef> = {}): ColumnDef => ({ id, labelKey: `reports.col.${id}`, type, ...extra });

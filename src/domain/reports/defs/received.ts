@@ -2,6 +2,7 @@ import { type SQL, sql } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { getSettings } from '@/domain/catalog/settings';
 import { seesMoney } from '@/domain/ledger/access';
+import { valuationPriceSql } from '@/domain/purchasing/prices';
 import type { Settings } from '@/domain/catalog/types';
 import { num, sqlReport, str, where } from '../queries/sql';
 import type { QueryArgs, ReportDefinition } from '../types';
@@ -11,19 +12,25 @@ import { localDay } from './purchases';
 const range = (v: unknown) => (v && typeof v === 'object' ? (v as { from: string; to: string }) : null);
 
 /**
- * Получено точкой (факт приёмок текущих версий) по товарам. Сумма — по цене закупки: накладная, иначе цена строки закупки;
- * у отгрузок между точками цены закупки нет — сумма пустая (учёт только в количестве).
+ * Цена единицы принятого (§9, §12) — одно правило для отчёта received и «Принято ₽» панели: цена закупки (накладная приёмки,
+ * иначе цена строки закупки); у отгрузок между точками цены закупки нет — цена оценки на момент приёмки (§9 «для отгрузок»);
+ * нет и её — пусто, учёт только в количестве. Алиасы: r — приёмка, i — входящий документ, rl — строка приёмки.
  */
+export function receivedUnitPriceSql(): SQL {
+  return sql`coalesce(
+      (SELECT ril.invoice_price FROM receipt_invoice_lines ril JOIN receipt_invoices ri ON ri.id = ril.receipt_invoice_id
+        WHERE ri.receipt_id = r.id AND ril.product_id = rl.product_id AND ril.invoice_price IS NOT NULL ORDER BY ri.created_at DESC LIMIT 1),
+      (SELECT sum(il.qty * il.price_per_unit) / nullif(sum(il.qty), 0) FROM document_lines il
+        WHERE il.document_id = i.id AND il.revision = i.current_revision AND il.product_id = rl.product_id AND i.type = 'purchase'),
+      (${valuationPriceSql(sql`rl.product_id`, sql`r.created_at`)}))`;
+}
+
+/** Получено точкой (факт приёмок текущих версий) по товарам; сумма — receivedUnitPriceSql. */
 function receivedBase({ filters: f, scope }: QueryArgs, s: Settings): SQL {
   const period = range(f.period);
   const location = scope?.locationId ?? str(f.location);
   return sql`SELECT (r.location_id::text || ':' || rl.product_id::text) AS row_id, (l.name || ':' || p.name) AS sort_key, l.name AS location,
-      p.name AS product, p.base_unit AS unit, sum(rl.qty)::float8 AS qty,
-      sum(rl.qty * coalesce(
-        (SELECT ril.invoice_price FROM receipt_invoice_lines ril JOIN receipt_invoices ri ON ri.id = ril.receipt_invoice_id
-          WHERE ri.receipt_id = r.id AND ril.product_id = rl.product_id AND ril.invoice_price IS NOT NULL ORDER BY ri.created_at DESC LIMIT 1),
-        (SELECT sum(il.qty * il.price_per_unit) / nullif(sum(il.qty), 0) FROM document_lines il
-          WHERE il.document_id = i.id AND il.revision = i.current_revision AND il.product_id = rl.product_id AND i.type = 'purchase')))::float8 AS value
+      p.name AS product, p.base_unit AS unit, sum(rl.qty)::float8 AS qty, sum(rl.qty * ${receivedUnitPriceSql()})::float8 AS value
     FROM documents r JOIN documents i ON i.id = r.source_document_id
     JOIN document_lines rl ON rl.document_id = r.id AND rl.revision = r.current_revision
     JOIN locations l ON l.id = r.location_id JOIN products p ON p.id = rl.product_id

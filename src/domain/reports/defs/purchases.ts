@@ -6,7 +6,7 @@ import { OFFLINE_DELAY_MINUTES } from '@/domain/ledger/view';
 import { DOC_STATUSES } from '@/domain/platform/types';
 import { iso, num, sqlReport, str, where } from '../queries/sql';
 import type { QueryArgs, ReportDefinition, ReportQuery, Row } from '../types';
-import { adminOnly, col, filter, flagsCol, LOCATION, noScope, PERIOD, PERSON, statusFilter, SUPPLIER, title } from './common';
+import { adminOnly, col, filter, flagsCol, LOCATION, noScope, PERIOD, PERSON, REVISED_SQL, statusFilter, SUPPLIER, title } from './common';
 
 /** Метки закупки (§12, подписи reports.flag.*) и их условия в SQL. */
 const FLAG_SQL: Record<string, SQL> = {
@@ -19,7 +19,7 @@ const FLAG_SQL: Record<string, SQL> = {
     - d.client_created_at > make_interval(mins => ${OFFLINE_DELAY_MINUTES}::int)`,
   byAdmin: sql`d.performed_by_admin`,
   cancelled: sql`d.status = 'cancelled'`,
-  revised: sql`d.current_revision > 1`,
+  revised: REVISED_SQL,
 };
 export const PURCHASE_FLAGS = Object.keys(FLAG_SQL);
 const FLAG = filter('flag', 'status', { labelKey: 'reports.col.flags', options: PURCHASE_FLAGS, enumKey: 'reports.flag' });

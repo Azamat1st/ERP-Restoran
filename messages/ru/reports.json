@@ -54,6 +54,7 @@
     "resolvedBy": "Кто решил",
     "resolvedAt": "Когда решено",
     "notBlind": "Не вслепую",
+    "byAdmin": "Выполнил админ",
     "kind": "Вид",
     "purchaser": "Закупщик",
     "supplier": "Поставщик",
@@ -118,7 +119,9 @@
     "current": "Остаток сейчас",
     "progress": "Отгружено или куплено / всего",
     "updatedAt": "Последнее изменение",
-    "surplusValue": "Плюс"
+    "surplusValue": "Плюс",
+    "plus": "Плюс",
+    "minus": "Минус"
   },
   "filter": {
     "period": "Период",
@@ -131,7 +134,11 @@
     "kind": "Вид",
     "role": "Роль",
     "search": "Поиск",
-    "review": "Только «Проверить»"
+    "review": "Только «Проверить»",
+    "interval": "Интервал",
+    "flag": "Метка",
+    "source": "Источник",
+    "resolution": "Решение"
   },
   "bool": {
     "true": "да",
@@ -215,5 +222,20 @@
   "list": {
     "title": "Отчёты",
     "empty": "Отчётов пока нет"
+  },
+  "resolution": {
+    "supplier_claim": "Претензия поставщику",
+    "employee_fault": "Вина сотрудника",
+    "write_off": "Списать",
+    "accept_surplus": "Принять излишек",
+    "accepted": "Принято",
+    "within_tolerance": "В пределах допуска",
+    "matched_after_recount": "Сошлось после пересчёта",
+    "surplus_accepted": "Излишек принят",
+    "purchaser_fault": "Вина закупщика",
+    "sender_fault": "Вина отправителя",
+    "duplicate": "Дубль",
+    "not_duplicate": "Не дубль",
+    "auto_closed": "Закрыта автоматически"
   }
 }

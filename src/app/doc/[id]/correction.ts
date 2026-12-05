@@ -1,8 +1,7 @@
 // Исправление документа (§7, история 37): сборка, права, ревизия формы, ключ повтора и пересчёт сверки — в домене под блокировкой документа.
 // Здесь — только выбор вида и перевод строк формы в команду домена; права ниже — зеркало домена для кнопок, решает всё равно домен.
-import { can } from '@/domain/identity/permissions';
 import { type DocumentView } from '@/domain/ledger';
-import { correctTransfer, type QtyLine } from '@/domain/movement';
+import { correctTransfer, isSenderSide, type QtyLine } from '@/domain/movement';
 import { err, ok } from '@/domain/platform/result';
 import type { Ctx, DocStatus, Id, Money, Result } from '@/domain/platform/types';
 import { correctPurchaseAfterReceipt } from '@/domain/purchasing/purchases';
@@ -33,8 +32,7 @@ export function transferRights(ctx: Ctx, doc: Pick<DocumentView, 'type' | 'statu
   const isAdmin = ctx.actor.role === 'admin';
   if (ACCEPTED.includes(doc.status)) return { canEdit: isAdmin, canCancel: false, accepted: true };
   if (doc.status !== 'in_transit') return NO_RIGHTS;
-  const sender = isAdmin || doc.author.userId === ctx.actor.userId
-    || (ctx.actingLocationId === doc.location.id && can(ctx.actor, 'transfer.create', { locationId: doc.location.id }));
+  const sender = isSenderSide(ctx, doc);
   return { canEdit: sender, canCancel: sender, accepted: false };
 }
 

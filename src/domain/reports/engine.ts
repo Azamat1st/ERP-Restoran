@@ -1,12 +1,15 @@
 // Движок отчётов: проверка входа, доступ, область сервера, фильтры, страница с курсором, итоги (§12, §17).
 import { z } from 'zod';
+import { getSettings } from '@/domain/catalog/settings';
+import { seesMoney } from '@/domain/ledger/access';
 import { err, ok, validationError } from '@/domain/platform';
-import type { Ctx, Result } from '@/domain/platform/types';
+import type { Actor, Ctx, Result } from '@/domain/platform/types';
 import { REPORTS } from './registry';
 import {
-  type FilterDef, type FilterValues, PAGE_MAX, PAGE_SIZE, type QueryArgs, REPORT_IDS, type ReportDefinition, type ReportId, type ReportMeta,
-  type ReportPage, type ReportQuery,
+  type ColumnDef, type FilterDef, type FilterValues, PAGE_MAX, PAGE_SIZE, type QueryArgs, REPORT_IDS, type ReportDefinition, type ReportId, type ReportMeta,
+  type ReportPage, type ReportQuery, type Row,
 } from './types';
+import { intervalBounds, isZonedDateTime } from './zonedTime';
 
 const LOCAL_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TEXT_MAX = 100;
@@ -27,15 +30,21 @@ const bad = (messageKey = 'errors.field.invalid'): FilterResult => ({ ok: false,
 const good = (value: unknown): FilterResult => ({ ok: true, value });
 const isBlank = (v: unknown) => v === undefined || v === null || v === '' || v === 'all';
 
-function parseRange(raw: unknown, isValid: (s: string) => boolean): FilterResult {
+function parseRange(raw: unknown, isValid: (s: string) => boolean, isOrdered: (from: string, to: string) => boolean): FilterResult {
   if (!raw || typeof raw !== 'object') return bad();
   const { from, to } = raw as { from?: unknown; to?: unknown };
-  if (typeof from !== 'string' || typeof to !== 'string' || !isValid(from) || !isValid(to) || from > to) return bad();
+  if (typeof from !== 'string' || typeof to !== 'string' || !isValid(from) || !isValid(to) || !isOrdered(from, to)) return bad();
   return good({ from, to });
 }
 
+/** «с» не позже «по» — по моментам в поясе бизнеса, какого бы вида ни были концы (со смещением или без, до минуты или секунды). */
+function isOrderedInterval(from: string, to: string, timeZone: string): boolean {
+  const b = intervalBounds({ from, to }, timeZone);
+  return b !== null && (b.toExclusive ? b.from < b.to : b.from <= b.to);
+}
+
 /** Значение одного фильтра по его типу; пустое — null (у «Точки» это «Все точки»). */
-function parseFilter(def: FilterDef, raw: unknown): FilterResult {
+function parseFilter(def: FilterDef, raw: unknown, timeZone: string): FilterResult {
   if (isBlank(raw)) {
     if (def.required) return bad('errors.field.required');
     return good(def.type === 'flag' ? false : (def.default ?? null));
@@ -44,9 +53,9 @@ function parseFilter(def: FilterDef, raw: unknown): FilterResult {
     case 'location': case 'product': case 'supplier': case 'person':
       return uuidSchema.safeParse(raw).success ? good(raw) : bad();
     case 'period':
-      return parseRange(raw, (s) => LOCAL_DATE.test(s) && !Number.isNaN(Date.parse(s)));
+      return parseRange(raw, (s) => LOCAL_DATE.test(s) && !Number.isNaN(Date.parse(s)), (from, to) => from <= to);
     case 'datetimeRange':
-      return parseRange(raw, (s) => !Number.isNaN(Date.parse(s)));
+      return parseRange(raw, isZonedDateTime, (from, to) => isOrderedInterval(from, to, timeZone));
     case 'flag':
       return good(raw === true || raw === '1' || raw === 'true');
     case 'status': case 'docType':
@@ -57,11 +66,11 @@ function parseFilter(def: FilterDef, raw: unknown): FilterResult {
   }
 }
 
-function parseFilters(defs: FilterDef[], raw: Record<string, unknown>): Result<FilterValues> {
+function parseFilters(defs: FilterDef[], raw: Record<string, unknown>, timeZone: string): Result<FilterValues> {
   const values: FilterValues = {};
   const fields: Record<string, string> = {};
   for (const def of defs) {
-    const parsed = parseFilter(def, raw[def.id]);
+    const parsed = parseFilter(def, raw[def.id], timeZone);
     if (parsed.ok) values[def.id] = parsed.value;
     else fields[def.id] = parsed.messageKey;
   }
@@ -69,11 +78,13 @@ function parseFilters(defs: FilterDef[], raw: Record<string, unknown>): Result<F
 }
 
 /** Отчёт, доступ и фильтры; область сервера перекрывает фильтр «Точка» — сотрудник не увидит чужую точку. */
-export function prepare(ctx: Ctx, reportId: ReportId, rawFilters: Record<string, unknown>): Result<Prepared> {
+export async function prepare(ctx: Ctx, reportId: ReportId, rawFilters: Record<string, unknown>): Promise<Result<Prepared>> {
   const def = REPORTS[reportId];
   if (!def.query) return err('NOT_FOUND');
   if (!def.access(ctx.actor)) return err('FORBIDDEN');
-  const filters = parseFilters(def.filters, rawFilters);
+  // Пояс бизнеса нужен только интервалу «с — по» (§3): у остальных отчётов лишнего запроса настроек нет.
+  const timeZone = def.filters.some((f) => f.type === 'datetimeRange') ? (await getSettings()).timezone : 'UTC';
+  const filters = parseFilters(def.filters, rawFilters, timeZone);
   if (!filters.ok) return filters;
   const scope = def.scope(ctx.actor);
   const scoped = scope?.locationId ? { ...filters.data, location: scope.locationId } : filters.data;
@@ -91,14 +102,23 @@ function decodeCursor(cursor: string | null | undefined): [string, string] | nul
   }
 }
 
-export const hasTotals = (def: ReportDefinition) => def.columns.some((c) => c.totals);
+/** D07 (§9, §12): колонки money видят только роли с деньгами — на экране, в метаданных и в выгрузке; значения вырезаются тоже. */
+export const visibleColumns = (def: ReportDefinition, actor: Actor): ColumnDef[] =>
+  (seesMoney(actor) ? def.columns : def.columns.filter((c) => c.type !== 'money'));
+/** Итоги считаются и пишутся, только если среди видимых колонок есть колонка с итогами (у роли без денег их часто нет). */
+export const hasVisibleTotals = (def: ReportDefinition, actor: Actor) => visibleColumns(def, actor).some((c) => c.totals);
+function withoutHidden(row: Row, def: ReportDefinition, actor: Actor): Row {
+  if (seesMoney(actor)) return row;
+  const hidden = new Set(def.columns.filter((c) => c.type === 'money').map((c) => c.id));
+  return Object.fromEntries(Object.entries(row).filter(([id]) => !hidden.has(id)));
+}
 
 /** Страница отчёта: 50 строк (limit ≤ 200), курсор — ключ сортировки последней строки и её id. */
 export async function runReport(ctx: Ctx, input: { reportId: ReportId; filters: Record<string, unknown>; page?: { cursor?: string | null; limit?: number } }):
   Promise<Result<ReportPage>> {
   const parsed = runSchema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
-  const prepared = prepare(ctx, parsed.data.reportId, parsed.data.filters);
+  const prepared = await prepare(ctx, parsed.data.reportId, parsed.data.filters);
   if (!prepared.ok) return prepared;
   const { def, query, args } = prepared.data;
   const after = decodeCursor(parsed.data.page?.cursor);
@@ -106,15 +126,18 @@ export async function runReport(ctx: Ctx, input: { reportId: ReportId; filters: 
   const limit = parsed.data.page?.limit ?? PAGE_SIZE;
   const { rows, keys } = await query.page({ ...args, after, limit: limit + 1 });
   const nextCursor = rows.length > limit ? encodeCursor(keys[limit - 1]) : null;
-  const totals = hasTotals(def) && query.totals ? await query.totals(args) : null;
-  return ok({ columns: def.columns, rows: rows.slice(0, limit), totals, nextCursor });
+  const totals = hasVisibleTotals(def, ctx.actor) && query.totals ? await query.totals(args) : null;
+  const actor = ctx.actor;
+  return ok({ columns: visibleColumns(def, actor), rows: rows.slice(0, limit).map((r) => withoutHidden(r, def, actor)),
+    totals: totals && withoutHidden(totals, def, actor), nextCursor });
 }
 
-const metaOf = (def: ReportDefinition): ReportMeta => ({ id: def.id, titleKey: def.titleKey, columns: def.columns, filters: def.filters });
+const metaOf = (def: ReportDefinition, actor: Actor): ReportMeta =>
+  ({ id: def.id, titleKey: def.titleKey, columns: visibleColumns(def, actor), filters: def.filters });
 
 /** Отчёты, которые видит пользователь: с запросом и с доступом (список /a/reports). */
 export function listReports(ctx: Ctx): ReportMeta[] {
-  return Object.values(REPORTS).filter((def) => def.query && def.access(ctx.actor)).map(metaOf);
+  return Object.values(REPORTS).filter((def) => def.query && def.access(ctx.actor) && (def.listed?.(ctx.actor) ?? true)).map((def) => metaOf(def, ctx.actor));
 }
 
 /** Колонки и фильтры для DataTable; без запроса — NOT_FOUND, без доступа — FORBIDDEN. */
@@ -123,5 +146,5 @@ export function getReportMeta(ctx: Ctx, input: { reportId: ReportId }): Result<R
   if (!id.success) return err('NOT_FOUND');
   const def = REPORTS[id.data];
   if (!def.query) return err('NOT_FOUND');
-  return def.access(ctx.actor) ? ok(metaOf(def)) : err('FORBIDDEN');
+  return def.access(ctx.actor) ? ok(metaOf(def, ctx.actor)) : err('FORBIDDEN');
 }

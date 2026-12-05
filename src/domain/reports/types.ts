@@ -7,7 +7,9 @@ export type ColumnType = 'text' | 'number' | 'qty' | 'money' | 'percent' | 'date
  * emptyKey — подпись пустого значения («пусто — закупщик»). Значение link — `{ text, href }`.
  */
 export type ColumnDef = { id: string; labelKey: string; type: ColumnType; unitColumn?: string; totals?: boolean;
-  enumKey?: string; emptyKey?: string };
+  enumKey?: string; emptyKey?: string;
+  /** datetime с секундами (журнал, §3): `04.12.2026 11:40:27`. */
+  seconds?: boolean };
 export type FilterType = 'period' | 'location' | 'product' | 'supplier' | 'person' | 'status' | 'docType' | 'flag' | 'text' | 'datetimeRange';
 /** options — значения фильтра status / docType (подписи — `${enumKey}.${value}`). */
 export type FilterDef = { id: string; labelKey: string; type: FilterType; required?: boolean; default?: unknown;
@@ -36,8 +38,9 @@ export type ReportQuery = {
   totals?(args: QueryArgs): Promise<Row>;
 };
 
+/** listed — показывать ли отчёт в списке /a/reports (по умолчанию да); доступ решает access, список его не сужает. */
 export type ReportDefinition = { id: ReportId; titleKey: string; columns: ColumnDef[]; filters: FilterDef[];
-  access: (actor: Actor) => boolean; scope: (actor: Actor) => ReportScope | null; query?: ReportQuery };
+  access: (actor: Actor) => boolean; scope: (actor: Actor) => ReportScope | null; query?: ReportQuery; listed?: (actor: Actor) => boolean };
 
 export type ReportPage = { columns: ColumnDef[]; rows: Row[]; totals: Row | null; nextCursor: string | null };
 /** Что видит экран о доступном отчёте: без функций, можно передать в браузер. */

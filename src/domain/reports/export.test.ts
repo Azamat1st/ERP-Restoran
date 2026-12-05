@@ -115,6 +115,8 @@ describe('exportReport — .xlsx по определению отчёта (§12)
 
   it('нет доступа → FORBIDDEN; отчёт без запроса → NOT_FOUND', async () => {
     expect(code(await exportReport(w.ctx.purchaser, { reportId: 'users', filters: {} }))).toBe('FORBIDDEN');
-    expect(code(await exportReport(w.ctx.admin, { reportId: 'journal', filters: {} }))).toBe('NOT_FOUND');
+    // После таска 11 у всех отчётов есть запрос — отчёт без запроса подставляется на время проверки (afterEach возвращает received).
+    (REPORTS as Record<string, ReportDefinition>).received = { ...original, query: undefined };
+    expect(code(await exportReport(w.ctx.admin, { reportId: 'received', filters: {} }))).toBe('NOT_FOUND');
   });
 });

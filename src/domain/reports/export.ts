@@ -8,7 +8,7 @@ import { locations, products, suppliers, users } from '@/db/schema';
 import { getSettings, type Translate, translator } from '@/domain/catalog';
 import { err, logger, ok, validationError } from '@/domain/platform';
 import type { Ctx, Result } from '@/domain/platform/types';
-import { hasTotals, prepare, reportIdSchema } from './engine';
+import { hasVisibleTotals, prepare, reportIdSchema, visibleColumns } from './engine';
 import {
   type ColumnDef, type ColumnType, EXPORT_MAX_ROWS, type FilterDef, type FilterValues, type QueryArgs, type ReportDefinition, type ReportId,
   type ReportQuery, type Row,
@@ -85,7 +85,7 @@ function fileNameOf(title: string, filters: FilterValues, today: string): string
 
 async function writeWorkbook(out: PassThrough, job: Job): Promise<void> {
   const { def, query, args, t, tz } = job;
-  const cols = def.columns;
+  const cols = visibleColumns(def, args.ctx.actor);
   const wb = new ExcelJS.stream.xlsx.WorkbookWriter({ stream: out, useStyles: true, useSharedStrings: false });
   const sheet = wb.addWorksheet(job.title.replace(/[\\/?*[\]:]/g, ' ').slice(0, SHEET_NAME_MAX), { views: [{ state: 'frozen', ySplit: 1 }] });
   const toValues = (row: Row) => cols.map((c) => cellValue(c, row[c.id], t, tz));
@@ -109,7 +109,7 @@ async function writeWorkbook(out: PassThrough, job: Job): Promise<void> {
     page = await query.page({ ...args, after: page.keys[page.keys.length - 1], limit: CHUNK });
     page.rows.forEach((raw) => write(toValues(raw)));
   }
-  if (hasTotals(def) && query.totals) {
+  if (hasVisibleTotals(def, args.ctx.actor) && query.totals) {
     const totals = await query.totals(args); // те же итоги, что на экране (runReport), а не сумма строк
     write(cols.map((c, i) => (i === 0 ? t('reports.table.totals') : c.totals ? cellValue(c, totals[c.id], t, tz) : null)), true);
   }
@@ -130,7 +130,7 @@ export async function exportReport(ctx: Ctx, input: { reportId: ReportId; filter
   Promise<Result<{ fileName: string; stream: ReadableStream<Uint8Array> }>> {
   const parsed = schema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
-  const prepared = prepare(ctx, parsed.data.reportId, parsed.data.filters);
+  const prepared = await prepare(ctx, parsed.data.reportId, parsed.data.filters);
   if (!prepared.ok) return prepared;
   const { def, query, args } = prepared.data;
   if ((await query.count(args)) > EXPORT_MAX_ROWS) return err('VALIDATION', 'reports.export.too_many_rows');

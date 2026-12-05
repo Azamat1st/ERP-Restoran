@@ -4,7 +4,7 @@ import { getSettings } from '@/domain/catalog/settings';
 import type { Settings } from '@/domain/catalog/types';
 import { requestStatuses, type RequestStatusSnapshot } from '@/domain/movement/requests';
 import { withTx } from '@/domain/platform';
-import { REQUEST_STATUSES, type RequestStatus } from '@/domain/platform/types';
+import { REQUEST_STATUSES } from '@/domain/platform/types';
 import { iso, num, str, where } from '../queries/sql';
 import type { QueryArgs, ReportDefinition, ReportQuery, Row } from '../types';
 import { adminOnly, col, LOCATION, noScope, PERIOD, PRODUCT, qtyCol, statusFilter, title, unitCol } from './common';
@@ -12,14 +12,15 @@ import { localDay, newestFirst } from './purchases';
 
 type DbRow = Record<string, unknown>;
 const range = (v: unknown) => (v && typeof v === 'object' ? (v as { from: string; to: string }) : null);
-/** Закрытая и отменённая заявка — из колонки (так и в movement.effectiveStatus); остальные статусы выводятся из строк при чтении. */
-const ENDED: RequestStatus[] = ['closed', 'cancelled'];
-const endedFilter = (v: unknown): v is RequestStatus => ENDED.includes(v as RequestStatus);
 
-/** Предфильтр статуса в SQL: закончившиеся — точно по колонке, выводимые — все незакончившиеся (точный отбор — по строкам). */
+/**
+ * Предфильтр статуса в SQL, точный отбор — по строкам (requestStatuses). «Отменена» — только из колонки; «Закрыта» бывает и выведенной
+ * (строки закрыли источники, последнюю купили позже — колонка не менялась), поэтому её ищем среди всех неотменённых.
+ */
 export function requestStatusSql(status: unknown, column: SQL): SQL | null {
   if (!str(status)) return null;
-  return endedFilter(status) ? sql`${column} = ${status}` : sql`${column} NOT IN ('closed', 'cancelled')`;
+  if (status === 'cancelled') return sql`${column} = 'cancelled'`;
+  return status === 'closed' ? sql`${column} <> 'cancelled'` : sql`${column} NOT IN ('closed', 'cancelled')`;
 }
 export const periodSql = (f: QueryArgs['filters'], column: SQL, s: Settings): SQL | null => {
   const period = range(f.period);
@@ -36,7 +37,7 @@ export function requestStatusReport(spec: { base: (args: QueryArgs, s: Settings)
     async page({ after, limit, ...args }) {
       const s = await getSettings();
       const want = str(args.filters.status);
-      const derived = want !== null && !endedFilter(want);
+      const derived = want !== null && want !== 'cancelled';
       const rows: Row[] = [];
       const keys: [string, string][] = [];
       for (let cursor = after; ;) {

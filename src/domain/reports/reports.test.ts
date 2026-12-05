@@ -7,7 +7,7 @@ import { createProduct } from '@/domain/catalog';
 import { clock } from '@/domain/platform';
 import type { Id } from '@/domain/platform/types';
 import { makeWorld, resetDb, type World } from '@/testkit';
-import { REPORT_IDS, REPORTS, runReport } from './index';
+import { REPORT_IDS, REPORTS, runReport, type ReportDefinition } from './index';
 
 let w: World;
 let seq = 0;
@@ -53,7 +53,14 @@ describe('REPORTS — определения §12', () => {
   });
 
   it('отчёт, чей запрос ещё не написан, отвечает NOT_FOUND', async () => {
-    expect(code(await runReport(w.ctx.admin, { reportId: 'journal', filters: {} }))).toBe('NOT_FOUND');
+    // После таска 11 у всех 25 отчётов есть запрос — отчёт без запроса подставляется на время теста.
+    const original = REPORTS.journal;
+    (REPORTS as Record<string, ReportDefinition>).journal = { ...original, query: undefined };
+    try {
+      expect(code(await runReport(w.ctx.admin, { reportId: 'journal', filters: {} }))).toBe('NOT_FOUND');
+    } finally {
+      (REPORTS as Record<string, ReportDefinition>).journal = original;
+    }
   });
 
   it('нет доступа → FORBIDDEN', async () => {

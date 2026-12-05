@@ -8,7 +8,7 @@ import { type Actor, type DocStatus, type DocType, DOC_TYPES } from '@/domain/pl
 import { recountWindowFor } from '@/domain/receiving/window';
 import { iso, num, sqlReport, str, where } from '../queries/sql';
 import type { QueryArgs, ReportDefinition, ReportScope, Row } from '../types';
-import { col, filter, flagsCol, PERIOD, title } from './common';
+import { col, filter, flagsCol, PERIOD, REVISED_SQL, title } from './common';
 import { newestFirst } from './purchases';
 import { docLink } from './receipts';
 import { periodSql } from './requests';
@@ -22,7 +22,7 @@ const FLAG_SQL: Record<string, SQL> = {
   unsigned: sql`d.carrier_unsigned_reason IS NOT NULL`,
   photoNotCamera: sql`d.photo_flag IN ('far', 'unknown')`,
   cancelled: sql`d.status = 'cancelled'`,
-  revised: sql`d.current_revision > 1`,
+  revised: REVISED_SQL,
 };
 /** Слепой вид (§9, D06): без ревизий и фото — метки, которые их выдают, принимающей стороне не показываются. */
 const HIDDEN_WHEN_BLIND = ['revised', 'photoNotCamera'];

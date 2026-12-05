@@ -28,7 +28,7 @@ export function renderCell(col: ColumnDef, row: Row, env: CellEnv): ReactNode {
     }
     case 'money': return numeric(value, formatMoney(Number(value), { locale: env.locale, symbol: env.symbol }));
     case 'percent': return numeric(value, `${formatQty(Number(value), env.locale)} %`);
-    case 'datetime': return formatDateTime(value as string | Date, { locale: env.locale, timeZone: env.timeZone });
+    case 'datetime': return formatDateTime(value as string | Date, { locale: env.locale, timeZone: env.timeZone, withSeconds: col.seconds });
     case 'date': return localDate(value);
     case 'status': return label(value);
     case 'flags': return (Array.isArray(value) ? value : [value]).map(label).join(', ');
