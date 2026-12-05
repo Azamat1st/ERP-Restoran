@@ -5,6 +5,7 @@ export * from './feedback';
 export * from './files';
 export * from './identity';
 export * from './ledger';
+export * from './money';
 export * from './movement';
 export * from './platform';
 export * from './purchasing';

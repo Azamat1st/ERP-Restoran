@@ -57,6 +57,27 @@
       "when": 1796499126614,
       "tag": "0007_money_number_series",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796500592897,
+      "tag": "0008_money_core",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796500595910,
+      "tag": "0009_money_core_guards",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796502007040,
+      "tag": "0010_money_core_hardening",
+      "breakpoints": true
     }
   ]
 }
