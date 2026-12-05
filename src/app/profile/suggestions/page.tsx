@@ -24,14 +24,14 @@ export default async function MySuggestionsPage() {
       {!list.ok ? <ListError message={t('feedback.listError')} resetHref="/profile/suggestions" resetLabel={t('feedback.listReset')} /> : items.length === 0 ? <EmptyState titleKey="feedback.mine.empty" /> : (
         <ul className="flex flex-col gap-3">
           {items.map((s) => (
-            <li key={s.id} data-testid="my-suggestion" className="flex flex-col gap-2 rounded-xl border border-gray-200 p-4">
+            <li key={s.id} data-testid="my-suggestion" className="flex flex-col gap-2 rounded-card border border-line p-4">
               <div className="flex flex-wrap items-center gap-2">
                 <StatusBadge status={s.status} kind="suggestion" />
-                <span className="text-sm text-gray-500">{at(s.createdAt)}</span>
-                {s.author.kind === 'worker' && <span className="text-base font-medium">{t('feedback.mine.fromWorker', { name: s.author.name })}</span>}
+                <span className="text-small text-ink-muted">{at(s.createdAt)}</span>
+                {s.author.kind === 'worker' && <span className="text-body font-medium">{t('feedback.mine.fromWorker', { name: s.author.name })}</span>}
               </div>
-              <p className="whitespace-pre-wrap break-words text-base">{s.text}</p>
-              {s.reply && <p className="rounded-lg bg-gray-50 p-3 text-base">{t('feedback.mine.reply', { text: s.reply })}</p>}
+              <p className="whitespace-pre-wrap break-words text-body">{s.text}</p>
+              {s.reply && <p className="rounded-control bg-surface p-3 text-body">{t('feedback.mine.reply', { text: s.reply })}</p>}
             </li>
           ))}
         </ul>

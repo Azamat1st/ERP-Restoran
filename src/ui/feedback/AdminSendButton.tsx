@@ -53,7 +53,7 @@ export function AdminSendButton() {
 
   return (
     <>
-      <button type="button" onClick={openPanel} className="min-h-12 whitespace-nowrap rounded-lg border border-gray-300 px-2 text-sm font-medium">
+      <button type="button" onClick={openPanel} className={`${SECONDARY_BUTTON} w-full whitespace-nowrap`}>
         {t('button')}
       </button>
       {open && (
@@ -70,10 +70,10 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
   const t = useTranslations('feedback');
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40">
-      <div role="dialog" aria-modal="true" aria-label={title} className="max-h-[92vh] w-full max-w-screen-md overflow-y-auto rounded-t-2xl bg-white p-4">
+      <div role="dialog" aria-modal="true" aria-label={title} className="max-h-[92vh] w-full max-w-screen-md overflow-y-auto rounded-t-panel bg-white p-4">
         <div className="mb-3 flex items-center gap-2">
-          <h2 className="flex-1 text-xl font-semibold">{title}</h2>
-          <button type="button" onClick={onClose} className="min-h-12 px-3 text-base text-gray-600">{t('close')}</button>
+          <h2 className="flex-1 text-h2 font-semibold">{title}</h2>
+          <button type="button" onClick={onClose} className="min-h-12 px-3 text-body text-ink-muted">{t('close')}</button>
         </div>
         {children}
       </div>
@@ -160,7 +160,7 @@ function SuggestionForm({ screen, onClose }: { screen: string; onClose: () => vo
   if (stage === 'done') {
     return (
       <div className="flex flex-col gap-3">
-        <p role="status" className={`rounded-xl border p-3 text-base ${TONE_CLASSES.ok}`}>{t('sent')}</p>
+        <p role="status" className={`rounded-card border p-3 text-body ${TONE_CLASSES.ok}`}>{t('sent')}</p>
         <Link href="/profile/suggestions" onClick={onClose} className={SECONDARY_BUTTON}>{t('openMine')}</Link>
         <button type="button" onClick={onClose} className={PRIMARY_BUTTON}>{t('close')}</button>
       </div>
@@ -170,7 +170,7 @@ function SuggestionForm({ screen, onClose }: { screen: string; onClose: () => vo
   if (stage === 'pin' && worker && setup) {
     return (
       <div className="flex flex-col gap-3">
-        <p className="whitespace-pre-wrap break-words text-xl text-gray-700">«{text.trim()}»</p>
+        <p className="whitespace-pre-wrap break-words text-h2 text-ink-muted">«{text.trim()}»</p>
         <PinPad prompt={t('pinTitle')} workerName={worker.fullName} timeZone={setup.timeZone} onSubmit={sendFromWorker} onReject={() => setStage('form')} />
       </div>
     );
@@ -180,17 +180,17 @@ function SuggestionForm({ screen, onClose }: { screen: string; onClose: () => vo
   const workers = setup?.workers ?? [];
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-3" noValidate>
-      <p className="text-base text-gray-600">{t('hint')}</p>
+      <p className="text-body text-ink-muted">{t('hint')}</p>
       {workers.length > 0 && (
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-base font-medium">{t('from.label')}</legend>
+          <legend className="mb-1 text-body font-medium">{t('from.label')}</legend>
           <div className="flex gap-2">
             <Choice checked={!fromWorker} onChange={() => setFromWorker(false)} label={t('from.self')} />
             <Choice checked={fromWorker} onChange={() => setFromWorker(true)} label={t('from.worker')} />
           </div>
           {fromWorker && (
             <label className="flex flex-col gap-1">
-              <span className="text-base">{t('from.pickWorker')}</span>
+              <span className="text-body">{t('from.pickWorker')}</span>
               <select value={workerId} onChange={(e) => setWorkerId(e.target.value)} className={INPUT}>
                 <option value="">—</option>
                 {workers.map((w) => <option key={w.id} value={w.id}>{w.fullName}</option>)}
@@ -201,12 +201,12 @@ function SuggestionForm({ screen, onClose }: { screen: string; onClose: () => vo
         </fieldset>
       )}
       <label className="flex flex-col gap-1">
-        <span className="text-base font-medium">{t('text')}</span>
+        <span className="text-body font-medium">{t('text')}</span>
         <textarea value={text} onChange={(e) => setText(e.target.value)} rows={5} className={INPUT} aria-invalid={textFieldError ? true : undefined} />
         <FieldError messageKey={textFieldError} />
       </label>
       <PhotoCapture purpose="suggestion" mode="any" onCaptured={(p) => setPhoto({ photo: p, key: crypto.randomUUID() })} onRemoved={() => setPhoto(null)} />
-      <p className="text-sm text-gray-500">{t('auto', { screen })}</p>
+      <p className="text-small text-ink-muted">{t('auto', { screen })}</p>
       <FormStatus state={submitter.state} onRetry={submitter.retry} />
       <button type="submit" disabled={submitter.state.kind === 'sending'} className={PRIMARY_BUTTON}>{fromWorker ? t('next') : t('send')}</button>
     </form>
@@ -215,7 +215,7 @@ function SuggestionForm({ screen, onClose }: { screen: string; onClose: () => vo
 
 function Choice({ checked, onChange, label }: { checked: boolean; onChange: () => void; label: string }) {
   return (
-    <label className={`flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border px-3 text-base ${checked ? 'border-gray-900 font-semibold' : 'border-gray-300'}`}>
+    <label className={`flex min-h-12 flex-1 items-center justify-center gap-2 rounded-card border px-3 text-body ${checked ? 'border-black font-semibold' : 'border-line'}`}>
       <input type="radio" checked={checked} onChange={onChange} className="size-5" />
       {label}
     </label>

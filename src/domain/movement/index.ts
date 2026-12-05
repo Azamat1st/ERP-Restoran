@@ -7,7 +7,7 @@ export { issueToWorker } from './issue';
 export { recordOutput } from './output';
 export { writeOff } from './writeOff';
 export { returnToSupplier } from './supplierReturn';
-export { cancelRecent } from './cancelRecent';
+export { cancelRecent, cancelRecordRights, type CancelRecordRights } from './cancelRecent';
 export { cancelInventory, finishInventory, getInventory, saveInventoryCounts, startInventory } from './inventory';
 export { getPointStock, type BlindStockRow, type PointStock } from './pointStock';
 export { listSupplierPurchases } from './supplierPurchases';

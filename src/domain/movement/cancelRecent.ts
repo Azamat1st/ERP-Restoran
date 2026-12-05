@@ -13,7 +13,7 @@ const MS_PER_HOUR = 3_600_000;
 const cancelSchema = z.object({ documentId: uuid, reason: z.string().trim().max(500).nullish().transform((s) => s ?? '') });
 
 /** Автор в окне (кроме выдачи — она подписана PIN): отменяет сам, причина необязательна. */
-function isAuthorInWindow(ctx: Ctx, doc: DocumentView, windowHours: number): boolean {
+function isAuthorInWindow(ctx: Ctx, doc: Pick<DocumentView, 'type' | 'author' | 'createdAt'>, windowHours: number): boolean {
   return doc.author.userId === ctx.actor.userId && doc.type !== 'issue'
     && ctx.now.getTime() - Date.parse(doc.createdAt) <= windowHours * MS_PER_HOUR;
 }
@@ -25,6 +25,19 @@ function cancelRefusal(ctx: Ctx, doc: DocumentView, windowHours: number, reason:
   if (doc.author.userId !== ctx.actor.userId) return err('FORBIDDEN');
   if (doc.type === 'issue') return err('FORBIDDEN', 'movement.cancelRecent.err.adminOnly');
   return err('FORBIDDEN', 'movement.cancelRecent.err.window', { meta: { hours: windowHours } });
+}
+
+export type CancelRecordRights = { canCancel: boolean; reasonRequired: boolean };
+const NO_CANCEL: CancelRecordRights = { canCancel: false, reasonRequired: false };
+
+/**
+ * Что экран показывает по «Отменить запись»: автор в окне — кнопка без обязательной причины, админ — всегда, но с причиной,
+ * остальным кнопки нет. Решает всё равно `cancelRecent`: это зеркало для скрытия кнопки, а не вторая проверка.
+ */
+export function cancelRecordRights(ctx: Ctx, doc: Pick<DocumentView, 'type' | 'status' | 'author' | 'createdAt'>, windowHours: number): CancelRecordRights {
+  if (!(RECENT_CANCEL_TYPES as readonly string[]).includes(doc.type) || doc.status !== 'posted') return NO_CANCEL;
+  if (isAuthorInWindow(ctx, doc, windowHours)) return { canCancel: true, reasonRequired: false };
+  return ctx.actor.role === 'admin' ? { canCancel: true, reasonRequired: true } : NO_CANCEL;
 }
 
 /** Отмена пишет обратные движения текущей версии и ставит cancelled; отмена выпуска уменьшает остаток цеха → проверка минимума. */

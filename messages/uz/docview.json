@@ -1,0 +1,21 @@
+{
+  "cancel": {
+    "record": "Yozuvni bekor qilish",
+    "transfer": "Jo'natmani bekor qilish",
+    "inventory": "Inventarizatsiyani bekor qilish",
+    "titleRecord": "Yozuvni bekor qilasizmi: {type} № {number}?",
+    "titleInventory": "Inventarizatsiya № {number} bekor qilinsinmi?",
+    "consequence": "Qoldiqlar avvalgi holatga qaytadi. Yozuv jurnalda «bekor qilingan» belgisi bilan qoladi.",
+    "reason": "Bekor qilish sababi",
+    "reasonRequired": "Sababni yozing — u jurnalda qoladi",
+    "back": "Bekor qilmaslik"
+  },
+  "back": "Orqaga",
+  "notFound": {
+    "title": "Sahifa topilmadi",
+    "text": "Manzil eskirgan yoki hujjat o'chirilgan. Bosh sahifaga qayting."
+  },
+  "login": {
+    "subtitle": "Hisobingizga kiring"
+  }
+}

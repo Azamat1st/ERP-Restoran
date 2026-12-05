@@ -37,15 +37,15 @@ export function CorrectionForm({ documentId, revision, kind, rows, currencySymbo
   return (
     <form noValidate className="space-y-4" onSubmit={onSubmit}>
       {rows.map((r, i) => (
-        <fieldset key={r.lineId} className="space-y-2 rounded-xl border border-gray-200 bg-white p-3">
-          <legend className="px-1 text-lg font-semibold">{r.productName}</legend>
-          <label className="block space-y-1 text-base">
+        <fieldset key={r.lineId} className="space-y-2 rounded-card border border-line bg-white p-3">
+          <legend className="px-1 text-h2 font-semibold">{r.productName}</legend>
+          <label className="block space-y-1 text-body">
             <span>{t('qty')}, {tc(`unit.${r.unit}`)}</span>
             <input name={`qty-${i}`} inputMode="decimal" className={INPUT} value={values[i].qty} onChange={(e) => set(i, { qty: e.target.value })} />
             <FieldError messageKey={fieldError(`lines.${i}.qty`)} />
           </label>
           {r.pieces !== null && (
-            <label className="block space-y-1 text-base">
+            <label className="block space-y-1 text-body">
               <span>{t('pieces')}</span>
               <input name={`pieces-${i}`} inputMode="numeric" className={INPUT} value={values[i].pieces} onChange={(e) => set(i, { pieces: e.target.value })} />
             </label>
@@ -56,7 +56,7 @@ export function CorrectionForm({ documentId, revision, kind, rows, currencySymbo
           )}
         </fieldset>
       ))}
-      <label className="block space-y-1 text-base">
+      <label className="block space-y-1 text-body">
         <span className="font-medium">{t('reason')}</span>
         <textarea name="reason" className={INPUT} rows={3} required={reasonRequired} value={reason} placeholder={reasonRequired ? t('reasonHint') : undefined}
           onChange={(e) => setReason(e.target.value)} />

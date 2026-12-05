@@ -131,7 +131,7 @@ const cachedPages = (page: Page) => page.evaluate(async () => {
 
 async function logOut(page: Page) {
   await page.goto('/profile');
-  await page.getByRole('button', { name: ru('identity').profile.logout }).click();
+  await page.getByRole('button', { name: ru('identity').profile.logout, exact: true }).click();
   await page.waitForURL((url) => url.pathname.startsWith('/login'));
 }
 

@@ -6,5 +6,26 @@
   "served": {
     "roleMismatch": "Nuqtalar faqat kassa menejeriga beriladi",
     "locationType": "Kassa menejeri faqat restoran va Marketga xizmat qiladi"
+  },
+  "devices": {
+    "title": "Kirishlar va qurilmalar",
+    "empty": "Boshqa kirishlar yo'q",
+    "current": "Shu qurilma",
+    "lastSeen": "Oxirgi faollik: {time}",
+    "signedIn": "Kirish: {time}",
+    "unknownDevice": "Noma'lum qurilma",
+    "logoutAll": "Barcha qurilmalardan chiqish",
+    "logoutAllTitle": "Barcha qurilmalardan chiqasizmi?",
+    "logoutAllConsequence": "Boshqa telefon va kompyuterlarda qayta kirish kerak bo'ladi. Shu qurilma tizimda qoladi.",
+    "logoutAllConfirm": "Hammasidan chiqish",
+    "back": "Chiqmaslik",
+    "done": "Qurilmalardan chiqildi: {count}",
+    "hintOther": "Siz boshqa hisobning kirishlarini ko'ryapsiz",
+    "ownerOf": "Hisob: {name}"
+  },
+  "profile": {
+    "suggestions": "Mening takliflarim",
+    "writeAdmin": "Adminga yozish",
+    "account": "Hisob"
   }
 }

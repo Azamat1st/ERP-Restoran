@@ -13,6 +13,7 @@ test.describe.configure({ mode: 'serial', timeout: 120_000 });
 
 const ru = (ns: string) => JSON.parse(readFileSync(`messages/ru/${ns}.json`, 'utf8'));
 const MV = ru('movement');
+const DV = ru('docview');
 const RCV = ru('receiving').ui;
 const COMMON = ru('common');
 const PIN = COMMON.pin;
@@ -153,17 +154,17 @@ test('§7: склад отменяет свою отгрузку до приём
   await expect(item).toBeVisible();
   await page.goto(`/doc/${shipped.documentId}`);
   await expect(page.getByRole('heading', { name: title })).toBeVisible();
-  await expect(page.getByRole('button', { name: MV.doc.cancel, exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: DV.cancel.transfer, exact: true })).toHaveCount(0);
   await expect(page.getByRole('link', { name: MV.doc.correct, exact: true })).toHaveCount(0);
 
   await signIn(page, 'warehouse');
   await page.goto(`/doc/${shipped.documentId}`);
   await expect(page.getByRole('link', { name: MV.doc.correct, exact: true })).toBeVisible();
-  await page.getByRole('button', { name: MV.doc.cancel, exact: true }).click();
   await page.locator('input[name="cancelReason"]').fill('ошиблись точкой');
-  await page.getByRole('button', { name: MV.doc.cancelConfirm }).click();
+  await page.getByRole('button', { name: DV.cancel.transfer, exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: DV.cancel.transfer, exact: true }).click();
   await expect(page.getByText(COMMON.docStatus.cancelled, { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: MV.doc.cancel, exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: DV.cancel.transfer, exact: true })).toHaveCount(0);
 
   await signIn(page, 'rest1');
   await page.goto('/l');
@@ -178,7 +179,7 @@ test('§7: админ исправляет принятую отгрузку с 
   await page.goto(`/doc/${shipped.documentId}`);
   const comparison = page.getByRole('region', { name: RCV.doc.comparison });
   await expect(comparison.getByText(RCV.result.match, { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: MV.doc.cancel, exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: DV.cancel.transfer, exact: true })).toHaveCount(0);
   await page.getByRole('link', { name: MV.doc.correct, exact: true }).click();
   await expect(page.getByRole('heading', { name: MV.doc.correctTitle.replace('{number}', String(shipped.number)) })).toBeVisible();
   await page.locator('input[name="qty-0"]').fill('12');

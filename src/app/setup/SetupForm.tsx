@@ -31,7 +31,7 @@ export function SetupForm({ defaults }: { defaults: { name: string; type: Locati
 
   const field = (name: keyof typeof admin, labelKey: string, type = 'text') => (
     <div>
-      <label htmlFor={`setup-${name}`} className="mb-1 block text-base font-medium">{t(labelKey)}</label>
+      <label htmlFor={`setup-${name}`} className="mb-1 block text-body font-medium">{t(labelKey)}</label>
       <input id={`setup-${name}`} type={type} className={INPUT} autoComplete="off" aria-invalid={Boolean(fieldError(`admin.${name}`))}
         value={admin[name]} onChange={(e) => setAdmin((a) => ({ ...a, [name]: e.target.value }))} />
       <FieldError messageKey={fieldError(`admin.${name}`)} />
@@ -42,22 +42,22 @@ export function SetupForm({ defaults }: { defaults: { name: string; type: Locati
     <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
       <FormStatus state={state} onRetry={retry} />
       <LocaleSwitch signedIn={false} />
-      <h2 className="text-lg font-semibold">{t('identity.setup.admin')}</h2>
+      <h2 className="text-h2 font-semibold">{t('identity.setup.admin')}</h2>
       {field('fullName', 'identity.setup.fullName')}
       {field('login', 'identity.setup.login')}
       {field('password', 'identity.setup.password', 'password')}
       <div>
-        <label htmlFor="setup-timezone" className="mb-1 block text-base font-medium">{t('identity.setup.timezone')}</label>
+        <label htmlFor="setup-timezone" className="mb-1 block text-body font-medium">{t('identity.setup.timezone')}</label>
         <input id="setup-timezone" className={INPUT} value={timezone} onChange={(e) => setTimezone(e.target.value)} />
         <FieldError messageKey={fieldError('timezone')} />
       </div>
       <div>
-        <label htmlFor="setup-currency" className="mb-1 block text-base font-medium">{t('identity.setup.currency')}</label>
+        <label htmlFor="setup-currency" className="mb-1 block text-body font-medium">{t('identity.setup.currency')}</label>
         <input id="setup-currency" className={INPUT} value={currency} onChange={(e) => setCurrency(e.target.value)} />
         <FieldError messageKey={fieldError('currency')} />
       </div>
-      <h2 className="text-lg font-semibold">{t('identity.setup.locations')}</h2>
-      <p className="text-base text-gray-700">{t('identity.setup.locationsHint')}</p>
+      <h2 className="text-h2 font-semibold">{t('identity.setup.locations')}</h2>
+      <p className="text-body text-ink-muted">{t('identity.setup.locationsHint')}</p>
       <FieldError messageKey={fieldError('locations')} />
       <ul className="space-y-2">
         {rows.map((row, index) => (
@@ -65,7 +65,7 @@ export function SetupForm({ defaults }: { defaults: { name: string; type: Locati
             <div className="flex-1">
               <input aria-label={`${t(`common.locationType.${row.type}`)} ${index + 1}`} className={INPUT} value={row.name}
                 onChange={(e) => setRows((rs) => rs.map((r) => (r.key === row.key ? { ...r, name: e.target.value } : r)))} />
-              <span className="text-base text-gray-600">{t(`common.locationType.${row.type}`)}{row.name.trim() === row.original ? ` · ${t('catalog.location.placeholder')}` : ''}</span>
+              <span className="text-body text-ink-muted">{t(`common.locationType.${row.type}`)}{row.name.trim() === row.original ? ` · ${t('catalog.location.placeholder')}` : ''}</span>
               <FieldError messageKey={fieldError(`locations.${index}.name`)} />
             </div>
             <button type="button" className={SECONDARY_BUTTON} onClick={() => setRows((rs) => rs.filter((r) => r.key !== row.key))}>{t('common.action.remove')}</button>

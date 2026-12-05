@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { getDocument } from '@/domain/ledger';
-import { cancelTransfer } from '@/domain/movement';
+import { cancelInventory, cancelRecent, cancelTransfer } from '@/domain/movement';
 import { err } from '@/domain/platform/result';
 import type { Id } from '@/domain/platform/types';
 import { currentCtx } from '@/ui/identity/server';
@@ -25,6 +25,28 @@ export async function cancelTransferAction(input: { documentId: Id; reason: stri
     const ctx = await currentCtx();
     if (!ctx) return err('UNAUTHENTICATED');
     const result = await cancelTransfer(ctx, input);
+    if (result.ok) revalidatePath(`/doc/${input.documentId}`);
+    return result;
+  });
+}
+
+/** «Отменить запись» (выдача, выпуск, списание, возврат поставщику): автора в окне и учредителя различает домен. */
+export async function cancelRecordAction(input: { documentId: Id; reason: string }) {
+  return guardAction('movement.cancelRecent', async () => {
+    const ctx = await currentCtx();
+    if (!ctx) return err('UNAUTHENTICATED');
+    const result = await cancelRecent(ctx, input);
+    if (result.ok) revalidatePath(`/doc/${input.documentId}`);
+    return result;
+  });
+}
+
+/** Отмена инвентаризации из карточки документа: завершённую — только учредитель, с причиной (домен). */
+export async function cancelInventoryAction(input: { documentId: Id; reason: string }) {
+  return guardAction('movement.cancelInventory', async () => {
+    const ctx = await currentCtx();
+    if (!ctx) return err('UNAUTHENTICATED');
+    const result = await cancelInventory(ctx, { inventoryId: input.documentId, reason: input.reason });
     if (result.ok) revalidatePath(`/doc/${input.documentId}`);
     return result;
   });

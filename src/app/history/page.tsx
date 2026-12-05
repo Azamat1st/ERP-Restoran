@@ -1,4 +1,4 @@
-import { currentCtx, homeFor } from '@/ui/identity/server';
+import { currentCtx } from '@/ui/identity/server';
 import { Screen } from '@/ui/kit/Screen';
 import { DataTable } from '@/ui/table/DataTable';
 import { queryToFilters } from '@/ui/table/query';
@@ -12,7 +12,7 @@ export default async function HistoryPage({ searchParams }: { searchParams: Sear
   const sp = await searchParams;
   const params = new URLSearchParams(Object.entries(sp).flatMap(([k, v]) => (typeof v === 'string' ? [[k, v]] : [])));
   return (
-    <Screen titleKey="movement.history.title" backHref={homeFor(ctx.actor.role)}>
+    <Screen titleKey="movement.history.title">
       <DataTable reportId="my_history" initialFilters={queryToFilters(params)} />
     </Screen>
   );

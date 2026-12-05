@@ -1,16 +1,17 @@
-import Link from 'next/link';
+import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { getSettings } from '@/domain/catalog';
 import { type DocumentLineView, type DocumentView, getDocument } from '@/domain/ledger';
-import type { Actor, Locale } from '@/domain/platform/types';
+import { cancelRecordRights } from '@/domain/movement';
+import type { Actor, Ctx, Locale } from '@/domain/platform/types';
 import { formatDateTime, formatMoney, formatQty } from '@/i18n/format';
 import { currentCtx } from '@/ui/identity/server';
 import { NoAccess } from '@/ui/kit/NoAccess';
 import { Screen } from '@/ui/kit/Screen';
 import { StatusBadge } from '@/ui/kit/StatusBadge';
-import { TONE_CLASSES } from '@/ui/kit/tone';
+import { Tag } from '@/ui/kit/Tag';
 import { showsAct } from '@/app/p/_doc/act';
 import { PurchaseAct } from '@/app/p/_doc/PurchaseAct';
 import { seesMoney } from '@/domain/ledger/access';
@@ -18,11 +19,14 @@ import { PurchaseControls } from '@/app/p/_doc/PurchaseControls';
 import { type TransferRights, transferRights } from './correction';
 import { ReceivingBlock } from './ReceivingBlock';
 import { ShowInJournal } from '@/ui/dashboard/ShowInJournal';
+import { backTargetFrom } from './backTarget';
+import { CancelControl, type CancelKind } from './CancelControl';
 import { TransferControls } from './TransferControls';
 
 type Translator = Awaited<ReturnType<typeof getTranslations>>;
 type Fmt = { at: (iso: string, withSeconds?: boolean) => string; money: (kopecks: number) => string; qty: (line: DocumentLineView) => string };
 const HISTORY_TAB = 'history';
+const DEFAULT_BACK = '/tasks';
 
 /** Экран документа (истории 18, 81): шапка, откуда → куда, строки, фото, метки; вкладка «История» — версии и события. */
 export default async function DocumentPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
@@ -42,26 +46,42 @@ export default async function DocumentPage({ params, searchParams }: { params: P
     qty: (line) => (line.qty === null ? '' : `${formatQty(line.qty, locale)} ${t(`common.unit.${line.unit}`)}`),
   };
   const isHistory = tab === HISTORY_TAB;
+  const backHref = await backTarget(doc.id);
+  const tabs = [
+    { id: 'main', href: `/doc/${doc.id}`, label: t('ledger.document.tabMain') },
+    { id: HISTORY_TAB, href: `/doc/${doc.id}?tab=${HISTORY_TAB}`, label: t('ledger.document.tabHistory') },
+  ];
+  const cancel = cancelRights(ctx, doc, settings.thresholds.ownCancelWindowHours);
 
   return (
-    <Screen titleKey="ledger.document.title" titleValues={{ type: t(`common.docType.${doc.type}`), number: doc.number }}>
-      <nav className="mb-4 flex gap-2 border-b border-gray-200">
-        <TabLink href={`/doc/${doc.id}`} active={!isHistory}>{t('ledger.document.tabMain')}</TabLink>
-        <TabLink href={`/doc/${doc.id}?tab=${HISTORY_TAB}`} active={isHistory}>{t('ledger.document.tabHistory')}</TabLink>
-      </nav>
+    <Screen titleKey="ledger.document.title" titleValues={{ type: t(`common.docType.${doc.type}`), number: doc.number }} backHref={backHref}
+      tabs={{ items: tabs, activeId: isHistory ? HISTORY_TAB : 'main' }}>
       {ctx.actor.role === 'admin' && <div className="mb-4"><ShowInJournal locationId={doc.location.id} at={doc.createdAt} timeZone={settings.timezone} /></div>}
-      {isHistory ? <History doc={doc} t={t} fmt={fmt} /> : <><Main doc={doc} t={t} fmt={fmt} viewer={ctx.actor} transfer={transferRights(ctx, doc)} /><ReceivingBlock ctx={ctx} doc={doc} /></>}
+      {isHistory ? <History doc={doc} t={t} fmt={fmt} /> : (
+        <>
+          <Main doc={doc} t={t} fmt={fmt} viewer={ctx.actor} transfer={transferRights(ctx, doc)} />
+          <ReceivingBlock ctx={ctx} doc={doc} />
+          {cancel && <div className="mt-6"><CancelControl documentId={doc.id} kind={cancel.kind} number={doc.number} typeLabel={t(`common.docType.${doc.type}`)}
+            reasonRequired={cancel.reasonRequired} /></div>}
+        </>
+      )}
     </Screen>
   );
 }
 
-function TabLink({ href, active, children }: { href: string; active: boolean; children: ReactNode }) {
-  return (
-    <Link href={href} aria-current={active ? 'page' : undefined}
-      className={`flex min-h-12 items-center px-3 text-base ${active ? 'border-b-2 border-gray-900 font-semibold' : 'text-gray-600'}`}>
-      {children}
-    </Link>
-  );
+/** «←» ведёт назад, откуда пришли (тот же сайт, не сам документ); без адреса — в «Задачи» (U.3.7 №21). */
+async function backTarget(documentId: string): Promise<string> {
+  const h = await headers();
+  return backTargetFrom(h.get('referer'), h.get('host'), documentId, DEFAULT_BACK);
+}
+
+type CancelButton = { kind: CancelKind; reasonRequired: boolean };
+
+/** Какую отмену показать на карточке: инвентаризацию — учредителю, «Отменить запись» — автору в окне и учредителю. Решает домен, здесь — только кнопка. */
+function cancelRights(ctx: Ctx, doc: DocumentView, windowHours: number): CancelButton | null {
+  if (doc.type === 'inventory') return doc.status === 'finished' && ctx.actor.role === 'admin' ? { kind: 'inventory', reasonRequired: true } : null;
+  const rights = cancelRecordRights(ctx, doc, windowHours);
+  return rights.canCancel ? { kind: 'record', reasonRequired: rights.reasonRequired } : null;
 }
 
 /** «−7» / «+10»: знак минуса — типографский, как в §3 («часы телефона: −7 мин»). */
@@ -83,7 +103,7 @@ function markLabels(doc: DocumentView, t: Translator, fmt: Fmt): string[] {
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <>
-      <dt className="text-gray-600">{label}</dt>
+      <dt className="text-ink-muted">{label}</dt>
       <dd className="min-w-0">{children}</dd>
     </>
   );
@@ -108,17 +128,17 @@ function Main({ doc, t, fmt, viewer, transfer }: { doc: DocumentView; t: Transla
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-2">
         <StatusBadge status={doc.status} />
-        {doc.kind && <span className="text-base text-gray-700">{t(`common.docKind.${doc.kind}`)}</span>}
+        {doc.kind && <span className="text-body text-ink-muted">{t(`common.docKind.${doc.kind}`)}</span>}
       </div>
       {editable && (mine || viewer.role === 'admin') && <PurchaseControls documentId={doc.id} canEdit={mine} canCancel />}
-      {(transfer.canEdit || transfer.canCancel) && <TransferControls documentId={doc.id} canEdit={transfer.canEdit} canCancel={transfer.canCancel} />}
+      {(transfer.canEdit || transfer.canCancel) && <TransferControls documentId={doc.id} number={doc.number} typeLabel={t(`common.docType.${doc.type}`)} canEdit={transfer.canEdit} canCancel={transfer.canCancel} />}
       {showsAct(doc, { seesMoney: seesMoney(viewer) }) && <PurchaseAct doc={doc} />}
       {marks.length > 0 && (
         <ul className="flex flex-wrap gap-2">
-          {marks.map((m) => <li key={m} className={`rounded-full border px-3 py-1 text-base ${TONE_CLASSES.warn}`}>{m}</li>)}
+          {marks.map((m) => <li key={m}><Tag tone="warn">{m}</Tag></li>)}
         </ul>
       )}
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-base">
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-body">
         {doc.from && <Row label={t('ledger.document.from')}>{doc.from.name}</Row>}
         {doc.to && <Row label={t('ledger.document.to')}>{doc.to.name}</Row>}
         <Row label={t('ledger.document.author')}>{doc.author.name}</Row>
@@ -132,18 +152,18 @@ function Main({ doc, t, fmt, viewer, transfer }: { doc: DocumentView; t: Transla
         <Row label={t('ledger.document.createdAt')}>{fmt.at(doc.createdAt, true)}</Row>
       </dl>
       <section className="space-y-2">
-        <h2 className="text-lg font-semibold">{t('ledger.document.lines')}</h2>
-        {doc.blind && <p className={`rounded-xl border p-3 text-base ${TONE_CLASSES.transit}`}>{t('ledger.document.blindNote')}</p>}
+        <h2 className="text-h2">{t('ledger.document.lines')}</h2>
+        {doc.blind && <p className="rounded-control bg-grey-tag p-3 text-body text-grey-tag-text">{t('ledger.document.blindNote')}</p>}
         <Lines lines={doc.lines} t={t} fmt={fmt} />
       </section>
       {doc.photos.length > 0 && (
         <section className="space-y-2">
-          <h2 className="text-lg font-semibold">{t('ledger.document.photos')}</h2>
+          <h2 className="text-h2">{t('ledger.document.photos')}</h2>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {doc.photos.map((p) => (
               <a key={p.fileId} href={`/api/files/${p.fileId}`} target="_blank" rel="noreferrer">
                 {/* eslint-disable-next-line @next/next/no-img-element -- фото отдаёт маршрут с проверкой прав, оптимизатор Next его не проксирует */}
-                <img src={`/api/files/${p.fileId}`} alt={t('ledger.document.photos')} loading="lazy" className="aspect-square w-full rounded-lg border border-gray-200 object-cover" />
+                <img src={`/api/files/${p.fileId}`} alt={t('ledger.document.photos')} loading="lazy" className="aspect-square w-full rounded-control border border-line object-cover" />
               </a>
             ))}
           </div>
@@ -155,9 +175,9 @@ function Main({ doc, t, fmt, viewer, transfer }: { doc: DocumentView; t: Transla
 
 function Lines({ lines, t, fmt }: { lines: DocumentLineView[]; t: Translator; fmt: Fmt }) {
   return (
-    <ul className="divide-y divide-gray-200 rounded-xl border border-gray-200 bg-white">
+    <ul className="divide-y divide-line-divider rounded-card border border-line bg-white">
       {lines.map((line) => (
-        <li key={line.id} className="flex flex-wrap items-baseline justify-between gap-x-3 px-4 py-3 text-base">
+        <li key={line.id} className="flex flex-wrap items-baseline justify-between gap-x-3 px-4 py-3 text-body">
           <span className="font-medium">{line.productName}</span>
           <span className="tabular-nums">
             {line.notReceived ? t('ledger.document.notReceived') : fmt.qty(line)}
@@ -165,7 +185,7 @@ function Lines({ lines, t, fmt }: { lines: DocumentLineView[]; t: Translator; fm
             {line.pricePerUnit !== null && line.pricePerUnit !== undefined ? ` · ${t('ledger.document.price')} ${fmt.money(line.pricePerUnit)}` : ''}
             {line.orderedQty !== null && line.orderedQty !== undefined ? ` · ${t('ledger.document.ordered')} ${fmt.qty({ ...line, qty: line.orderedQty })}` : ''}
           </span>
-          {line.overTaskReason && <span className='w-full text-amber-800'>{t('purchasing.doc.overTaskReason', { reason: line.overTaskReason })}</span>}
+          {line.overTaskReason && <span className="w-full text-peach-text">{t('purchasing.doc.overTaskReason', { reason: line.overTaskReason })}</span>}
         </li>
       ))}
     </ul>
@@ -192,7 +212,7 @@ function HeaderChanges({ doc, revision, t, fmt }: { doc: DocumentView; revision:
   const changed = HEADER_FIELDS.filter((f) => before[f] !== after[f]);
   if (changed.length === 0) return null;
   return (
-    <ul className="space-y-1 text-base">
+    <ul className="space-y-1 text-body">
       {changed.map((f) => (
         <li key={f}>{t('ledger.history.changed', { field: t(`ledger.history.field.${f}`), before: headerValue(doc, f, before[f], t, fmt),
           after: headerValue(doc, f, after[f], t, fmt) })}</li>
@@ -211,11 +231,11 @@ function History({ doc, t, fmt }: { doc: DocumentView; t: Translator; fmt: Fmt }
     <div className="space-y-6">
       {doc.revisions.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-lg font-semibold">{t('ledger.history.revisions')}</h2>
+          <h2 className="text-h2">{t('ledger.history.revisions')}</h2>
           {doc.revisions.map((r) => (
             <article key={r.revision} aria-label={t('ledger.history.revision', { revision: r.revision })} className="space-y-2">
-              <h3 className="text-base font-semibold">{t('ledger.history.revision', { revision: r.revision })}</h3>
-              <p className="text-base text-gray-700">{t('ledger.history.by', { by: r.by, at: fmt.at(r.at, true) })}
+              <h3 className="text-body font-semibold">{t('ledger.history.revision', { revision: r.revision })}</h3>
+              <p className="text-body text-ink-muted">{t('ledger.history.by', { by: r.by, at: fmt.at(r.at, true) })}
                 {r.revision > 1 ? ` · ${r.reason ?? t('ledger.history.noReason')}` : ''}</p>
               <HeaderChanges doc={doc} revision={r.revision} t={t} fmt={fmt} />
               <Lines lines={r.lines} t={t} fmt={fmt} />
@@ -224,13 +244,13 @@ function History({ doc, t, fmt }: { doc: DocumentView; t: Translator; fmt: Fmt }
         </section>
       )}
       <section className="space-y-2">
-        <h2 className="text-lg font-semibold">{t('ledger.history.events')}</h2>
-        <ol className="divide-y divide-gray-200 rounded-xl border border-gray-200 bg-white">
+        <h2 className="text-h2">{t('ledger.history.events')}</h2>
+        <ol className="divide-y divide-line-divider rounded-card border border-line bg-white">
           {doc.events.map((e, i) => (
-            <li key={i} className="px-4 py-3 text-base">
+            <li key={i} className="px-4 py-3 text-body">
               <span className="font-medium">{eventLabel(e.kind, t)}</span>
               {e.toStatus && ` · ${t(`common.docStatus.${e.toStatus}`)}`}
-              <span className="block text-gray-700">
+              <span className="block text-ink-muted">
                 {[e.actorName, e.workerName, fmt.at(e.at, true)].filter(Boolean).join(' · ')}
               </span>
               {e.reason && <span className="block">{e.reason}</span>}

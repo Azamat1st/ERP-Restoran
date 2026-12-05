@@ -24,13 +24,13 @@ export function LoginForm({ next, timeZone }: { next: string | null; timeZone: s
     // иначе обновление /login с новой сессией уводит на главную мимо next.
     <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void forgetOfflineUser().then(submit); }}>
       <FormStatus state={state} onRetry={retry} />
-      {retryAt && <p role="alert" className={`rounded-xl border p-3 text-base ${TONE_CLASSES.bad}`}>{t('lockedUntil', { time: formatDateTime(retryAt, { locale, timeZone }) })}</p>}
+      {retryAt && <p role="alert" className={`rounded-card border p-3 text-body ${TONE_CLASSES.bad}`}>{t('lockedUntil', { time: formatDateTime(retryAt, { locale, timeZone }) })}</p>}
       <div>
-        <label htmlFor="login" className="mb-1 block text-base font-medium">{t('login')}</label>
+        <label htmlFor="login" className="mb-1 block text-body font-medium">{t('login')}</label>
         <input id="login" className={INPUT} autoComplete="username" autoCapitalize="none" value={login} onChange={(e) => setLogin(e.target.value)} />
       </div>
       <div>
-        <label htmlFor="password" className="mb-1 block text-base font-medium">{t('password')}</label>
+        <label htmlFor="password" className="mb-1 block text-body font-medium">{t('password')}</label>
         <input id="password" type="password" className={INPUT} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
       </div>
       <button type="submit" className={PRIMARY_BUTTON} disabled={state.kind === 'sending'}>{t('submit')}</button>

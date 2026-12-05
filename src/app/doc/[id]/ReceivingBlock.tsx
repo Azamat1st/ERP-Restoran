@@ -35,10 +35,10 @@ export async function ReceivingBlock({ ctx, doc }: { ctx: Ctx; doc: DocumentView
   const [t, settings] = await Promise.all([getTranslations('receiving.ui'), getSettings()]);
   return (
     <section className="mt-5 space-y-3" aria-label={t('doc.comparison')}>
-      <h2 className="text-lg font-semibold">{t('doc.comparison')}</h2>
+      <h2 className="text-h2 font-semibold">{t('doc.comparison')}</h2>
       {comparison && (
         <>
-          <p className={`rounded-xl border p-3 text-base font-semibold ${TONE_CLASSES[STATUS_TONE[comparison.status]]}`}>{t(`result.${comparison.status}`)}</p>
+          <p className={`rounded-card border p-3 text-body font-semibold ${TONE_CLASSES[STATUS_TONE[comparison.status]]}`}>{t(`result.${comparison.status}`)}</p>
           <ComparisonTable comparison={comparison} currencySymbol={settings.currencySymbol} />
         </>
       )}
