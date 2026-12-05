@@ -1,3 +1,4 @@
+import { localDateIn } from '@/domain/platform/businessDay';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { getSettings, listLocations, listProducts, listSuppliers } from '@/domain/catalog';
 import { listUsers } from '@/domain/identity';
@@ -27,7 +28,7 @@ async function optionsFor(ctx: Ctx, filters: FilterDef[]): Promise<FilterOptions
 
 /** Обязательный период по умолчанию — текущий месяц в часовом поясе бизнеса. */
 function withDefaults(filters: FilterDef[], given: Record<string, unknown>, now: Date, timeZone: string): Record<string, unknown> {
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone }).format(now);
+  const today = localDateIn(now, timeZone);
   const values = { ...given };
   for (const f of filters) {
     if (f.type === 'period' && f.required && !values[f.id]) values[f.id] = { from: `${today.slice(0, 8)}01`, to: today };

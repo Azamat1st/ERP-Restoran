@@ -1,10 +1,12 @@
 // SQL панели админов (§12 «Панель»). Только чтение; reports читает любые таблицы (правило границ 1).
+import { dayEndSql, inLocalDaysSql, localDayTextSql } from '@/domain/platform/businessDaySql';
 import { SQL, sql } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import type { Id, LocalDate } from '@/domain/platform/types';
-import { valuationPriceSql } from '@/domain/purchasing/prices';
+import { lastPurchasePriceSql, valuationPriceSql } from '@/domain/purchasing/prices';
 import { AWAITING_RECEIPT_STATUSES, AWAITING_RECEIPT_TYPES } from './awaiting';
 import { receivedUnitPriceSql } from './defs/received';
+import { toLocationSql } from '@/domain/ledger/access';
 
 /** Срез панели: дни в поясе бизнеса, точка и товар — необязательные. */
 export type Slice = { from: LocalDate; to: LocalDate; tz: string; locationId: Id | null; productId: Id | null; now: Date };
@@ -17,30 +19,21 @@ const AWAITING_TYPES = sql.join(AWAITING_RECEIPT_TYPES.map((s) => sql`${s}`), sq
 const n = (v: unknown) => Number(v ?? 0);
 const rows = async (q: SQL): Promise<Rows> => (await getDb().execute(q)).rows as Rows;
 const and = (parts: readonly unknown[]) => sql.join(parts.filter((p): p is SQL => p instanceof SQL), sql` AND `);
-const inDays = (col: SQL, s: { from: LocalDate; to: LocalDate; tz: string }) =>
-  sql`(${col} AT TIME ZONE ${s.tz})::date BETWEEN ${s.from}::date AND ${s.to}::date`;
+const inDays = (col: SQL, s: { from: LocalDate; to: LocalDate; tz: string }) => inLocalDaysSql(col, s, s.tz);
 /** В документе есть строка товара (текущая версия). */
 const hasProduct = (doc: SQL, productId: Id | null) => productId && sql`EXISTS (SELECT 1 FROM documents hd JOIN document_lines hl
   ON hl.document_id = hd.id AND hl.revision = hd.current_revision WHERE hd.id = ${doc} AND hl.product_id = ${productId}::uuid)`;
 /** Конец последнего дня периода — момент в поясе бизнеса. */
-const periodEnd = (s: Slice) => sql`((${s.to}::date + 1)::timestamp AT TIME ZONE ${s.tz})`;
+const periodEnd = (s: Slice) => dayEndSql(s.to, s.tz);
 
-/** Цены закупок товара до момента at для «Последней цены»: накладная заказа, иначе цена строки. */
-const purchasePrices = (product: SQL, at: SQL) => sql`SELECT pl.qty, coalesce(inv.price, pl.price_per_unit) AS price, pd.created_at
-  FROM documents pd JOIN document_lines pl ON pl.document_id = pd.id AND pl.revision = pd.current_revision
-  LEFT JOIN LATERAL (SELECT ril.invoice_price AS price FROM receipt_invoice_lines ril JOIN receipt_invoices ri ON ri.id = ril.receipt_invoice_id
-    JOIN documents rd ON rd.id = ri.receipt_id WHERE rd.source_document_id = pd.id AND ril.product_id = pl.product_id AND ril.invoice_price IS NOT NULL
-    ORDER BY ri.created_at DESC LIMIT 1) inv ON pd.kind = 'supplier_order'
-  WHERE pd.type = 'purchase' AND pd.status <> 'cancelled' AND pl.product_id = ${product} AND pd.created_at <= ${at}`;
-
-const lastPrice = (product: SQL, at: SQL) =>
-  sql`(SELECT pp.price FROM (${purchasePrices(product, at)}) pp WHERE pp.price IS NOT NULL ORDER BY pp.created_at DESC LIMIT 1)`;
+/** «Последняя цена» на момент at — правило purchasing (D11), скалярным подзапросом. */
+const lastPrice = (product: SQL, at: SQL) => sql`(${lastPurchasePriceSql(product, at)})`;
 /** Цена оценки строки без своей цены (отгрузка между точками) — правило §9 из purchasing, скалярным подзапросом. */
 const valuation = (product: SQL, at: SQL) => sql`(${valuationPriceSql(product, at)})`;
 
 /** Строки приёмок за дни; сумма — по правилу отчёта received (receivedUnitPriceSql): закупка, у отгрузок между точками — цена оценки. */
 function receivedLines(s: Slice): SQL {
-  return sql`SELECT r.id AS receipt_id, r.location_id, rl.product_id, (r.created_at AT TIME ZONE ${s.tz})::date::text AS day, rl.qty::float8 AS qty,
+  return sql`SELECT r.id AS receipt_id, r.location_id, rl.product_id, ${localDayTextSql(sql`r.created_at`, s.tz)} AS day, rl.qty::float8 AS qty,
       rl.qty * ${receivedUnitPriceSql()} AS value
     FROM documents r JOIN documents i ON i.id = r.source_document_id
     JOIN document_lines rl ON rl.document_id = r.id AND rl.revision = r.current_revision
@@ -68,7 +61,7 @@ export async function pendingAlertIds(s: Slice, limit: number): Promise<Id[]> {
 
 /** Плитки, кроме минуса и плюса (их считает pluses_minuses) и «выполнил админ» (её считает журнал — countJournalRows). */
 export async function tileCounts(s: Slice) {
-  const purchaseLoc = sql`coalesce(d.to_location_id, d.location_id)`;
+  const purchaseLoc = toLocationSql('d');
   const [r] = await rows(sql`SELECT
     (SELECT coalesce(sum(q.value), 0)::float8 FROM (${receivedLines(s)}) q) AS received_value,
     (SELECT count(DISTINCT q.receipt_id)::int FROM (${receivedLines(s)}) q) AS receipts_count,
@@ -100,7 +93,7 @@ export async function tileCounts(s: Slice) {
 /** Закупки без задачи / без чека / «фото не с камеры?» — те же условия, что метки отчёта purchases (ссылка плитки ведёт туда). */
 function purchaseFlags(s: Slice): SQL {
   const base = and([sql`d.type = 'purchase'`, inDays(sql`d.created_at`, s),
-    s.locationId && sql`coalesce(d.to_location_id, d.location_id) = ${s.locationId}::uuid`, hasProduct(sql`d.id`, s.productId)]);
+    s.locationId && sql`${toLocationSql('d')} = ${s.locationId}::uuid`, hasProduct(sql`d.id`, s.productId)]);
   return sql`(SELECT count(*) FILTER (WHERE d.without_task)::int FROM documents d WHERE ${base}) AS without_task,
     (SELECT count(*) FILTER (WHERE d.no_receipt)::int FROM documents d WHERE ${base}) AS without_receipt,
     (SELECT count(*) FILTER (WHERE d.photo_flag IN ('far', 'unknown'))::int FROM documents d WHERE ${base}) AS photo_flagged`;
@@ -111,7 +104,7 @@ export type LocationFigures = { locationId: Id; name: string; receivedValue: num
 
 /** «Точки за период» без минуса, плюса и списаний (их считает pluses_minuses). «Не принято вовремя» — входящие со сроком в периоде, принятые позже срока или до сих пор ждущие. */
 export async function locationFigures(s: Slice): Promise<LocationFigures[]> {
-  const dest = sql`coalesce(d.to_location_id, d.location_id)`;
+  const dest = toLocationSql('d');
   const firstReceipt = sql`(SELECT min(r.created_at) FROM documents r WHERE r.type = 'receipt' AND r.status <> 'cancelled' AND r.source_document_id = d.id)`;
   const r = await rows(sql`WITH
       rec AS (SELECT location_id, sum(value) AS v FROM (${receivedLines(s)}) q GROUP BY 1),

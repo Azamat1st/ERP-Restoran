@@ -1,3 +1,4 @@
+import { inLocalDaysSql } from '@/domain/platform/businessDaySql';
 import { type SQL, sql } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { getSettings } from '@/domain/catalog/settings';
@@ -5,7 +6,6 @@ import type { Settings } from '@/domain/catalog/types';
 import { num, sqlReport, str, where } from '../queries/sql';
 import type { QueryArgs, ReportDefinition } from '../types';
 import { adminOnly, col, noScope, PERIOD, PERSON, title } from './common';
-import { localDay } from './purchases';
 
 const range = (v: unknown) => (v && typeof v === 'object' ? (v as { from: string; to: string }) : null);
 
@@ -28,7 +28,7 @@ function purchasersBase({ filters: f }: QueryArgs, s: Settings): SQL {
     ${where([
       sql`d.type = 'purchase'`,
       sql`d.status <> 'cancelled'`,
-      period && sql`${localDay(sql`d.created_at`, s.timezone)} BETWEEN ${period.from}::date AND ${period.to}::date`,
+      period && inLocalDaysSql(sql`d.created_at`, period, s.timezone),
       str(f.person) && sql`d.author_user_id = ${f.person}::uuid`,
     ])}
     GROUP BY u.id, u.full_name`;

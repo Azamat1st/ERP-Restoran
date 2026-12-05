@@ -1,4 +1,5 @@
 // Ссылки панели на отфильтрованные отчёты и экраны (§12: «числа со ссылкой на отфильтрованный отчёт»).
+import { localDateTimeIn, localDaysInterval } from '@/domain/platform/businessDay';
 import type { Id, LocalDate } from '@/domain/platform/types';
 import type { ReportId } from '@/domain/reports/types';
 import { filtersToQuery } from '@/ui/table/query';
@@ -14,10 +15,7 @@ const MS_PER_MINUTE = 60_000;
 
 /** Момент как настенное время пояса бизнеса до минуты — `YYYY-MM-DDTHH:mm`, вид поля datetime-local журнала (§3). */
 export function localMinute(at: number, timeZone: string): string {
-  const parts = new Intl.DateTimeFormat('en-US', { timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(at));
-  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '00';
-  return `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:${get('minute')}`;
+  return localDateTimeIn(new Date(at), timeZone).slice(0, 16);
 }
 
 /** Контракт с экраном журнала: /a/journal?location=<uuid>&interval_from=<местное время>&interval_to=<местное время>. */
@@ -35,7 +33,7 @@ export function journalPeriodHref(f: PanelFilters, _timeZone: string, extra: Rec
 }
 
 /** Интервал журнала для дней панели (тот же, что считает плитка «выполнил админ»). */
-export const journalPeriod = (f: { from: LocalDate; to: LocalDate }) => ({ from: `${f.from}T00:00`, to: `${f.to}T23:59` });
+export const journalPeriod = localDaysInterval;
 
 /** Адрес панели с теми же фильтрами и заменой части из них. */
 export function panelHref(current: Record<string, string | undefined>, patch: Record<string, string | null>): string {

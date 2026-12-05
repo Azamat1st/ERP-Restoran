@@ -5,7 +5,8 @@ import { autoClose, notify, raise } from '@/domain/alerts';
 import { getSettings } from '@/domain/catalog/settings';
 import type { Tx } from '@/domain/platform';
 import type { Id, SysCtx } from '@/domain/platform/types';
-import { AWAITING_RECEIPT_STATUSES, AWAITING_RECEIPT_TYPES, destinationSql } from '@/domain/reports/awaiting';
+import { toLocationSql } from '@/domain/ledger/access';
+import { AWAITING_RECEIPT_STATUSES, AWAITING_RECEIPT_TYPES } from '@/domain/reports/awaiting';
 import { dueSql } from './awaiting';
 
 const MS_PER_HOUR = 3_600_000;
@@ -27,7 +28,7 @@ export async function runOverdueCheck(tx: Tx, sys: SysCtx): Promise<{ raised: nu
   const s = await getSettings();
   const hours = s.thresholds.receiveDeadlineHours;
   const due = dueSql(s.timezone, hours);
-  const late = await tx.select({ id: documents.id, number: documents.number, author: documents.authorUserId, dest: sql<string | null>`${destinationSql}`, due })
+  const late = await tx.select({ id: documents.id, number: documents.number, author: documents.authorUserId, dest: sql<string | null>`${toLocationSql()}`, due })
     .from(documents).where(and(inArray(documents.status, [...AWAITING_RECEIPT_STATUSES]), inArray(documents.type, [...AWAITING_RECEIPT_TYPES]),
       sql`${due} < ${sys.now.toISOString()}::timestamptz`));
   let raised = 0;

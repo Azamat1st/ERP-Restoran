@@ -1,10 +1,11 @@
+import { inLocalDaysSql } from '@/domain/platform/businessDaySql';
 import { type SQL, sql } from 'drizzle-orm';
 import type { Settings } from '@/domain/catalog/types';
 import { ALERT_STATUSES } from '@/domain/platform/types';
 import { iso, num, str, where } from '../queries/sql';
 import type { QueryArgs, ReportDefinition } from '../types';
 import { adminOnly, col, LOCATION, noScope, PERIOD, PRODUCT, statusFilter, title } from './common';
-import { localDay, newestFirst, settingsReport } from './purchases';
+import { newestFirst, settingsReport } from './purchases';
 import { docLink } from './receipts';
 
 const range = (v: unknown) => (v && typeof v === 'object' ? (v as { from: string; to: string }) : null);
@@ -21,7 +22,7 @@ function alertsBase({ ctx, filters: f }: QueryArgs, s: Settings): SQL {
     FROM alerts a LEFT JOIN locations l ON l.id = a.location_id LEFT JOIN documents doc ON doc.id = a.document_id
     LEFT JOIN users ru ON ru.id = a.responsible_user_id LEFT JOIN users rb ON rb.id = a.resolved_by
     ${where([
-      period && sql`${localDay(sql`a.created_at`, s.timezone)} BETWEEN ${period.from}::date AND ${period.to}::date`,
+      period && inLocalDaysSql(sql`a.created_at`, period, s.timezone),
       str(f.location) && sql`a.location_id = ${f.location}::uuid`,
       str(f.product) && sql`a.product_id = ${f.product}::uuid`,
       str(f.status) && sql`a.status = ${f.status}`,

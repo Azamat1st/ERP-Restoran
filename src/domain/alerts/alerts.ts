@@ -60,11 +60,15 @@ async function toViews(tx: Tx, ctx: Ctx, rows: ViewRow[]): Promise<AlertView[]> 
   });
 }
 
-/** §9: денежные поля вида (format 'money') — только тем, кто видит деньги; details — объявленные поля data, что есть в тревоге. */
+/**
+ * §9: тем, кто видит деньги, — весь data; остальным — только объявленные видом поля без денег (format 'money') и их единицы
+ * (unitKey). Список разрешённых, а не запретных: ключ, который вид забыл объявить, не уходит ролям без денег.
+ * details — объявленные поля data, что есть в тревоге.
+ */
 function visibleData(def: AlertTypeDef | null, data: Record<string, unknown>, money: boolean): { data: Record<string, unknown>; details: AlertDetail[] } {
   const fields = def?.fields ?? [];
-  const hidden = new Set(money ? [] : fields.filter((f) => f.format === 'money').map((f) => f.key));
-  const visible = Object.fromEntries(Object.entries(data ?? {}).filter(([key]) => !hidden.has(key)));
+  const allowed = new Set(fields.filter((f) => f.format !== 'money').flatMap((f) => (f.unitKey ? [f.key, f.unitKey] : [f.key])));
+  const visible = Object.fromEntries(Object.entries(data ?? {}).filter(([key]) => money || allowed.has(key)));
   const details = fields.flatMap((f): AlertDetail[] => {
     const value = visible[f.key];
     if (typeof value !== 'string' && typeof value !== 'number' && typeof value !== 'boolean') return [];

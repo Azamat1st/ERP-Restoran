@@ -8,7 +8,9 @@ import { files, suggestions } from '@/db/schema';
 import { createDocument, transition } from '@/domain/ledger';
 import { config, registerJob, withTx } from '@/domain/platform';
 import type { Ctx, Id } from '@/domain/platform/types';
-import { makeWorld, resetDb, type World } from '@/testkit';
+import { submitPurchase } from '@/domain/purchasing';
+import { confirmReceipt, getBlindSheet, recount } from '@/domain/receiving';
+import { fakePhoto, makeWorld, resetDb, type World } from '@/testkit';
 import { deleteOrphanPhotos, photoTimeFlag, readPhoto, storePhoto, type StorePhotoInput } from './index';
 import { ORPHAN_JOB } from './register';
 
@@ -92,6 +94,24 @@ describe('readPhoto (§14)', () => {
     for (const ctx of [w.ctx.admin, w.ctx.purchaser]) expect((await readPhoto(ctx, { fileId })).ok).toBe(true);
     await withTx((tx) => transition(tx, w.ctx.warehouse, { documentId: doc.id, from: ['in_transit'], to: 'received', event: 'accepted' }));
     for (const ctx of [w.ctx.warehouse, w.ctx.admin, w.ctx.purchaser]) expect((await readPhoto(ctx, { fileId })).ok).toBe(true);
+  });
+
+  it('окно пересчёта (D06): принимающему фото входящего — FORBIDDEN после приёмки с расхождением, до пересчёта; админу — всегда', async () => {
+    const data = <T>(r: { ok: true; data: T } | { ok: false }) => { if (!r.ok) throw new Error(JSON.stringify(r)); return r.data; };
+    const fileId = await fakePhoto(w.ctx.purchaser, { purpose: 'receipt' });
+    const documentId = data(await submitPurchase(w.ctx.purchaser, { idempotencyKey: randomUUID(), kind: 'self', supplierId: w.suppliers.marketSeller,
+      toLocationId: w.loc.rest1, invoiceNumber: null, noReceipt: false, receiptTotal: 200000, totalMismatchReason: null, deliveryDate: null,
+      deliveryNote: null, lines: [{ productId: w.products.rice, qty: 50, unit: null, pricePerUnit: 4000, priceConfirmed: true }],
+      photos: [{ fileId, role: 'receipt' }], clientCreatedAt: T0.toISOString() })).documentId;
+    const sheet = data(await getBlindSheet(w.ctx.rest1, { documentId }));
+    // 45 кг вместо 50 — вне допуска 1%: расхождение, пересчёт доступен, окно открыто.
+    const r = data(await confirmReceipt(w.ctx.rest1, { idempotencyKey: randomUUID(), documentId, photoIds: [], clientCreatedAt: T0.toISOString(),
+      lines: sheet.lines.map((l) => ({ lineId: l.lineId, productId: l.productId, qty: 45 })) }));
+    expect(r.comparison?.canRecount).toBe(true);
+    expect(await readPhoto(w.ctx.rest1, { fileId })).toMatchObject({ ok: false, error: { code: 'FORBIDDEN' } });
+    expect((await readPhoto(w.ctx.admin, { fileId })).ok).toBe(true);
+    data(await recount(w.ctx.rest1, { idempotencyKey: randomUUID(), receiptId: r.receiptId, lines: [{ productId: w.products.rice, qty: 46 }] }));
+    for (const ctx of [w.ctx.rest1, w.ctx.admin]) expect((await readPhoto(ctx, { fileId })).ok).toBe(true);
   });
 
   it('фото предложения — админ и автор', async () => {

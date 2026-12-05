@@ -3,6 +3,7 @@
 // Ресторан и Маркет: расхождения при приёмке (±) · списания (−) · возвраты на склад и поставщику (−).
 // «Начальные остатки» не входят; расхождения `superseded` не входят (D10). Сумма (§9): у расхождений — по цене, зафиксированной в строке;
 // у списаний и возвратов цены в строке нет — количество × цена оценки на момент документа (valuationPriceSql — то же правило, что у сверки).
+import { inLocalDaysSql, localDayTextSql } from '@/domain/platform/businessDaySql';
 import { type SQL, sql } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { getSettings } from '@/domain/catalog/settings';
@@ -30,14 +31,6 @@ export type PlusesMinusesSummary = {
   byDay: { date: string; minus: number }[];
 };
 
-/** Границы периода моментами: условие идёт по индексу времени, а не по выражению от него. */
-function periodBounds(column: SQL, f: PmFilter, tz: string): SQL[] {
-  const out: SQL[] = [];
-  if (f.from) out.push(sql`${column} >= (${f.from}::date::timestamp AT TIME ZONE ${tz})`);
-  if (f.to) out.push(sql`${column} < ((${f.to}::date + 1)::timestamp AT TIME ZONE ${tz})`);
-  return out;
-}
-
 /** Строки-источники без подписей: discrepancy_lines (приёмка, обычная инвентаризация склада и цеха) и строки списаний и возвратов. */
 function sourceLines(f: PmFilter, tz: string): SQL {
   const discrepancyLines = sql`SELECT dl.id::text AS row_id, d.created_at AS at, d.location_id, d.source,
@@ -50,7 +43,7 @@ function sourceLines(f: PmFilter, tz: string): SQL {
       sql`d.status <> 'superseded'`,
       sql`(dl.diff_qty <> 0 OR coalesce(dl.diff_pieces, 0) <> 0)`,
       sql`(d.source = 'receipt' OR (d.source = 'inventory' AND inv.kind = 'regular' AND l.type IN ('warehouse', 'cex')))`,
-      ...periodBounds(sql`d.created_at`, f, tz),
+      inLocalDaysSql(sql`d.created_at`, f, tz),
       f.locationId && sql`d.location_id = ${f.locationId}::uuid`,
       f.productId && sql`dl.product_id = ${f.productId}::uuid`,
     ])}`;
@@ -64,7 +57,7 @@ function sourceLines(f: PmFilter, tz: string): SQL {
     ${where([
       sql`d.status <> 'cancelled'`,
       sql`(d.type = 'write_off' OR (l.type IN ('restaurant', 'market') AND (d.type = 'supplier_return' OR (d.type = 'transfer' AND d.kind = 'return'))))`,
-      ...periodBounds(sql`d.created_at`, f, tz),
+      inLocalDaysSql(sql`d.created_at`, f, tz),
       f.locationId && sql`d.location_id = ${f.locationId}::uuid`,
       f.productId && sql`dl.product_id = ${f.productId}::uuid`,
     ])}`;
@@ -102,7 +95,7 @@ export async function summarizePlusesMinuses(ctx: Ctx, f: { from: string; to: st
   if (ctx.actor.role !== 'admin') throw new Error('summarizePlusesMinuses: admin only');
   const { timezone } = await getSettings();
   const res = await getDb().execute<GroupRow>(sql`SELECT q.location_id, q.product_id, q.product AS product_name, q.unit,
-      (q.at AT TIME ZONE ${timezone})::date::text AS day, ${OUT_OF_TOLERANCE} AS out_of_tolerance,
+      ${localDayTextSql(sql`q.at`, timezone)} AS day, ${OUT_OF_TOLERANCE} AS out_of_tolerance,
       sum(CASE WHEN q.value > 0 THEN q.value ELSE 0 END)::float8 AS plus, sum(CASE WHEN q.value < 0 THEN -q.value ELSE 0 END)::float8 AS minus,
       sum(CASE WHEN q.diff < 0 THEN -q.diff ELSE 0 END)::float8 AS minus_qty,
       sum(CASE WHEN q.source = 'write_off' AND q.value < 0 THEN -q.value ELSE 0 END)::float8 AS written_off

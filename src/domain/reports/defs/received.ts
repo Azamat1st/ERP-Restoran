@@ -1,3 +1,4 @@
+import { inLocalDaysSql } from '@/domain/platform/businessDaySql';
 import { type SQL, sql } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { getSettings } from '@/domain/catalog/settings';
@@ -7,7 +8,6 @@ import type { Settings } from '@/domain/catalog/types';
 import { num, sqlReport, str, where } from '../queries/sql';
 import type { QueryArgs, ReportDefinition } from '../types';
 import { adminOr, col, LOCATION, ownLocationScope, PERIOD, PRODUCT, qtyCol, title, unitCol } from './common';
-import { localDay } from './purchases';
 
 const range = (v: unknown) => (v && typeof v === 'object' ? (v as { from: string; to: string }) : null);
 
@@ -36,7 +36,7 @@ function receivedBase({ filters: f, scope }: QueryArgs, s: Settings): SQL {
     JOIN locations l ON l.id = r.location_id JOIN products p ON p.id = rl.product_id
     ${where([
       sql`r.type = 'receipt' AND r.status <> 'cancelled'`,
-      period && sql`${localDay(sql`r.created_at`, s.timezone)} BETWEEN ${period.from}::date AND ${period.to}::date`,
+      period && inLocalDaysSql(sql`r.created_at`, period, s.timezone),
       location && sql`r.location_id = ${location}::uuid`,
       str(f.product) && sql`rl.product_id = ${f.product}::uuid`,
     ])}

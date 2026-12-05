@@ -1,8 +1,9 @@
+import { inLocalDaysSql, localDayTextSql } from '@/domain/platform/businessDaySql';
 import { sql } from 'drizzle-orm';
 import { iso, num, str, where } from '../queries/sql';
 import type { ReportDefinition } from '../types';
 import { adminOr, col, noScope, PERIOD, PRODUCT, SUPPLIER, title } from './common';
-import { localDay, newestFirst, settingsReport } from './purchases';
+import { newestFirst, settingsReport } from './purchases';
 
 const range = (v: unknown) => (v && typeof v === 'object' ? (v as { from: string; to: string }) : null);
 const pct = (ratio: ReturnType<typeof sql>) => sql`round(((${ratio}) - 1)::numeric * 100, 1)::float8`;
@@ -33,10 +34,10 @@ export const price_history: ReportDefinition = {
           FROM l
         )
         SELECT x.id::text || ':' || x.line_no AS row_id, ${newestFirst(sql`x.created_at`)} AS sort_key, x.id::text AS document_id, x.number,
-          x.product, x.supplier, x.price, to_char(x.created_at AT TIME ZONE ${s.timezone}, 'YYYY-MM-DD') AS day, x.created_at,
+          x.product, x.supplier, x.price, ${localDayTextSql(sql`x.created_at`, s.timezone)} AS day, x.created_at,
           CASE WHEN x.prev_price > 0 THEN ${pct(sql`x.price / x.prev_price`)} END AS vs_prev, CASE WHEN x.avg_price > 0 THEN ${pct(sql`x.price / x.avg_price`)} END AS vs_avg
         FROM x ${where([
-          period && sql`${localDay(sql`x.created_at`, s.timezone)} BETWEEN ${period.from}::date AND ${period.to}::date`,
+          period && inLocalDaysSql(sql`x.created_at`, period, s.timezone),
           str(f.supplier) && sql`x.supplier_id = ${f.supplier}::uuid`,
         ])}`;
     },

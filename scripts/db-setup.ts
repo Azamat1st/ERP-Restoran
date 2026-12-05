@@ -1,6 +1,7 @@
 // npm run db:setup — создаёт отсутствующие erp_dev, erp_test, erp_e2e и применяет к каждой миграции. Повторный запуск безопасен.
 import pg from 'pg';
-import { runMigrations } from '../src/db/migrate';
+import { MIGRATIONS_DIR, runMigrations } from '../src/db/migrate';
+import { assertMigrationsJournal } from '../src/db/migrations-journal';
 
 const KEYS = ['DATABASE_URL', 'DATABASE_URL_TEST', 'DATABASE_URL_E2E'] as const;
 const SAFE_DB_NAME = /^[a-z0-9_]+$/;
@@ -22,6 +23,14 @@ async function ensureDatabase(url: string): Promise<string> {
     await client.end();
   }
   return name;
+}
+
+// Журнал сверяется до создания баз: при пропуске миграций не должно остаться пустых баз «как будто готовых».
+try {
+  assertMigrationsJournal(MIGRATIONS_DIR);
+} catch (error) {
+  console.error(`db:setup остановлен: ${error instanceof Error ? error.message : String(error)}`);
+  process.exit(1);
 }
 
 for (const key of KEYS) {

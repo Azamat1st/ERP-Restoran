@@ -88,7 +88,7 @@
       "toleranceMeatSupplierPct": "Yetkazuvchidan goʻsht farqi, %",
       "toleranceMeatInternalPct": "Nuqtalar orasida goʻsht farqi, %",
       "toleranceWeightedPct": "Tortiladigan tovar farqi, %",
-      "receiptTotalTolerancePerLine": "Chek «jami» farqi har qatorga, ₽",
+      "receiptTotalTolerancePerLine": "Chek «jami» farqi har qatorga, {currency}",
       "photoTimeWindowMinutes": "Foto vaqti oynasi, daqiqa",
       "ownCancelWindowHours": "Oʻz yozuvini bekor qilish, soat",
       "clockSkewFlagMinutes": "Telefon soati farqi, daqiqa"

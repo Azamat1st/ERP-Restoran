@@ -1,4 +1,5 @@
 // Чтение для экранов закупщика: главная, данные формы (офлайн-кэш), история цен, текст заказа поставщику (§8, §13, §15).
+import { localDaySql, localDayTextSql } from '@/domain/platform/businessDaySql';
 import { sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { getDb } from '@/db/client';
@@ -78,8 +79,8 @@ export async function getPriceHistory(ctx: Ctx, input: { productId: Id; supplier
   if (!parsed.success) return validationError(parsed.error);
   const { productId, supplierId, from, to } = parsed.data;
   const tz = (await getSettings()).timezone;
-  const day = sql`(d.created_at AT TIME ZONE ${tz})::date`;
-  const rows = await run(sql`SELECT to_char(d.created_at AT TIME ZONE ${tz}, 'YYYY-MM-DD') AS date, s.name AS supplier, dl.price_per_unit::float8 AS price,
+  const day = localDaySql(sql`d.created_at`, tz);
+  const rows = await run(sql`SELECT ${localDayTextSql(sql`d.created_at`, tz)} AS date, s.name AS supplier, dl.price_per_unit::float8 AS price,
       d.id::text AS id, d.number
     FROM documents d JOIN document_lines dl ON dl.document_id = d.id AND dl.revision = d.current_revision LEFT JOIN suppliers s ON s.id = d.supplier_id
     WHERE d.type = 'purchase' AND d.status <> 'cancelled' AND dl.price_per_unit IS NOT NULL AND dl.product_id = ${productId}::uuid

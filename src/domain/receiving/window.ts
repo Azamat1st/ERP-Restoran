@@ -1,5 +1,6 @@
 // Окно пересчёта (§9, D06) — одно правило приёмки: по нему слепнут и таблица сверки, и вид входящего документа (ledger.isBlindFor).
 // Файл не импортирует ledger: его берёт ledger/access.ts, и цикл модулей здесь недопустим.
+import { localDateIn } from '@/domain/platform/businessDay';
 import { and, desc, eq, ne, sql } from 'drizzle-orm';
 import { documentEvents, documents } from '@/db/schema';
 import { getSettings } from '@/domain/catalog/settings';
@@ -18,7 +19,7 @@ export type RecountWindowState = {
 };
 
 /** День по часовому поясу бизнеса: «2026-12-04». */
-export const localDate = (d: Date, timeZone: string) => new Intl.DateTimeFormat('en-CA', { timeZone }).format(d);
+export const localDate = localDateIn;
 
 /**
  * Пересчёт доступен: сверка готова и разошлась, пересчёта не было, тот же день бизнеса — пока так, принимающая сторона не видит,

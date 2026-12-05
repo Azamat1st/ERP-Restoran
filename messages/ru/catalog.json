@@ -88,7 +88,7 @@
       "toleranceMeatSupplierPct": "Допуск мяса от поставщика, %",
       "toleranceMeatInternalPct": "Допуск мяса между точками, %",
       "toleranceWeightedPct": "Допуск весового товара, %",
-      "receiptTotalTolerancePerLine": "Допуск «итого по чеку» на строку, ₽",
+      "receiptTotalTolerancePerLine": "Допуск «итого по чеку» на строку, {currency}",
       "photoTimeWindowMinutes": "Окно времени фото, минут",
       "ownCancelWindowHours": "Отмена своей записи, часов",
       "clockSkewFlagMinutes": "Расхождение часов телефона, минут"

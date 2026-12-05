@@ -80,7 +80,7 @@ const query: ReportQuery = {
           WHEN 'supplier_return' THEN coalesce(fl.name, l.name) ELSE fl.name END,
           CASE d.type WHEN 'supplier_return' THEN sp.name ELSE tl.name END), '') AS route,
         p.name AS product, p.base_unit AS unit, dl.qty::float8 AS qty, dl.pieces, u.full_name AS author,
-        coalesce(lw.full_name, dw.full_name) AS worker, coalesce(cw.full_name, d.carrier_text) AS carrier, d.device_id,
+        coalesce(lw.full_name, dw.full_name) AS worker, coalesce(cw.full_name, d.carrier_text, d.carrier_unsigned_reason) AS carrier, d.device_id,
         array_remove(ARRAY[${flagList}]::text[], NULL) AS flags
       ${FROM} JOIN locations l ON l.id = d.location_id JOIN products p ON p.id = dl.product_id JOIN users u ON u.id = d.author_user_id
       LEFT JOIN locations fl ON fl.id = d.from_location_id LEFT JOIN locations tl ON tl.id = d.to_location_id

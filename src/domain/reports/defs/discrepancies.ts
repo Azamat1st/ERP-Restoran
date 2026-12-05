@@ -1,3 +1,4 @@
+import { inLocalDaysSql } from '@/domain/platform/businessDaySql';
 import { type SQL, sql } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { getSettings } from '@/domain/catalog/settings';
@@ -6,7 +7,7 @@ import { DISCREPANCY_STATUSES } from '@/domain/platform/types';
 import { iso, num, sqlReport, str, where } from '../queries/sql';
 import type { QueryArgs, ReportDefinition } from '../types';
 import { adminOnly, bool, col, LOCATION, noScope, PERIOD, statusFilter, title } from './common';
-import { localDay, newestFirst } from './purchases';
+import { newestFirst } from './purchases';
 import { docLink, yesNo } from './receipts';
 
 const range = (v: unknown) => (v && typeof v === 'object' ? (v as { from: string; to: string }) : null);
@@ -21,7 +22,7 @@ function discrepanciesBase({ filters: f }: QueryArgs, s: Settings): SQL {
     LEFT JOIN documents r ON r.id = d.receipt_id LEFT JOIN users u ON u.id = r.author_user_id LEFT JOIN suppliers sp ON sp.id = i.supplier_id AND i.type = 'purchase'
     LEFT JOIN locations fl ON fl.id = i.from_location_id LEFT JOIN users rb ON rb.id = d.resolved_by LEFT JOIN documents iv ON iv.id = d.inventory_id
     ${where([
-      period && sql`${localDay(sql`d.created_at`, s.timezone)} BETWEEN ${period.from}::date AND ${period.to}::date`,
+      period && inLocalDaysSql(sql`d.created_at`, period, s.timezone),
       str(f.location) && sql`d.location_id = ${f.location}::uuid`,
       str(f.status) && sql`d.status = ${f.status}`,
     ])}`;

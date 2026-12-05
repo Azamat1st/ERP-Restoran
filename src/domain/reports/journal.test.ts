@@ -56,7 +56,7 @@ describe('journal', () => {
     const rows = await journal();
     const transfer = rows.find((r) => r.documentId === shipped.documentId)!;
     expect(transfer).toMatchObject({ at: T0.toISOString(), docType: 'transfer', number: shipped.number, product: expect.any(String), qty: 4,
-      carrier: null, route: expect.stringContaining('→') });
+      carrier: 'грузчик ушёл', route: expect.stringContaining('→') }); // без подписи грузчика — что записал отправитель (таск 12)
     expect(transfer.location).toBe(rows.find((r) => r.documentId === own.documentId)!.location);
     expect(flagsOf(rows, shipped.documentId).sort()).toEqual(['revised', 'unsigned']);
     expect(flagsOf(rows, own.documentId)).toEqual(['cancelled']);

@@ -1,4 +1,5 @@
 // «Ждут приёмки» и слепой лист (§9, §13): без количеств и цен входящего.
+import { dayEndSql } from '@/domain/platform/businessDaySql';
 import { and, asc, eq, inArray, type SQL, sql } from 'drizzle-orm';
 import { documents, locations, suppliers } from '@/db/schema';
 import { getSettings } from '@/domain/catalog/settings';
@@ -18,7 +19,7 @@ const toDate = (v: unknown) => (v instanceof Date ? v : new Date(String(v)));
 export function dueSql(timezone: string, hours: number): SQL<Date> {
   return sql<Date>`CASE WHEN ${documents.dueAt} IS NOT NULL THEN ${documents.dueAt}
     WHEN ${documents.kind} = 'supplier_order' AND ${documents.deliveryDate} IS NOT NULL
-      THEN ((${documents.deliveryDate}::date + 1)::timestamp AT TIME ZONE ${timezone})
+      THEN ${dayEndSql(sql`${documents.deliveryDate}`, timezone)}
     ELSE ${documents.createdAt} + make_interval(hours => ${hours}::int) END`;
 }
 

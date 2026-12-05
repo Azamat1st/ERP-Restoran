@@ -1,3 +1,4 @@
+import { inLocalDaysSql } from '@/domain/platform/businessDaySql';
 import { type SQL, sql } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { getSettings } from '@/domain/catalog/settings';
@@ -5,7 +6,7 @@ import type { Settings } from '@/domain/catalog/types';
 import { iso, num, sqlReport, str, where } from '../queries/sql';
 import type { QueryArgs, ReportDefinition } from '../types';
 import { adminOnly, col, LOCATION, noScope, PERIOD, title } from './common';
-import { localDay, newestFirst } from './purchases';
+import { newestFirst } from './purchases';
 
 const range = (v: unknown) => (v && typeof v === 'object' ? (v as { from: string; to: string }) : null);
 
@@ -20,7 +21,7 @@ function inventoriesBase({ filters: f }: QueryArgs, s: Settings): SQL {
     FROM documents d LEFT JOIN locations l ON l.id = d.location_id LEFT JOIN users u ON u.id = d.author_user_id
     ${where([
       sql`d.type = 'inventory'`,
-      period && sql`${localDay(sql`d.created_at`, s.timezone)} BETWEEN ${period.from}::date AND ${period.to}::date`,
+      period && inLocalDaysSql(sql`d.created_at`, period, s.timezone),
       str(f.location) && sql`d.location_id = ${f.location}::uuid`,
     ])}`;
 }

@@ -1,4 +1,5 @@
 // Справочные данные проверок закупки: прошлая и средняя цена (§8), поиск дубля. Только чтение.
+import { localDaySql, localDayTextSql } from '@/domain/platform/businessDaySql';
 import { sql } from 'drizzle-orm';
 import type { Tx } from '@/domain/platform';
 import type { Thresholds } from '@/domain/platform/defaults';
@@ -26,7 +27,7 @@ export async function priceRefs(tx: Tx, args: { productIds: Id[]; now: Date; thr
       WHERE d.type = 'purchase' AND d.status <> 'cancelled' AND dl.price_per_unit IS NOT NULL AND dl.product_id IN (${ids(args.productIds)}) ${exclude}
     )
     SELECT product_id::text AS product_id, (array_agg(price ORDER BY created_at DESC))[1] AS last_price,
-      to_char(max(created_at) AT TIME ZONE ${args.timezone}, 'YYYY-MM-DD') AS last_date,
+      ${localDayTextSql(sql`max(created_at)`, args.timezone)} AS last_date,
       sum(qty * price) FILTER (WHERE created_at >= ${windowStart}) / NULLIF(sum(qty) FILTER (WHERE created_at >= ${windowStart}), 0) AS avg_price
     FROM l GROUP BY product_id`)) as unknown as Rows;
   return Object.fromEntries(res.rows.map((r) => {
@@ -44,7 +45,7 @@ export async function findDuplicate(tx: Tx, args: { purchase: ParsedPurchase; ba
   Promise<{ documentId: Id; number: number; date: LocalDate } | null> {
   const { purchase: p, thresholds: t, timezone: tz } = args;
   const now = args.now.toISOString();
-  const head = sql`SELECT d.id::text AS id, d.number, to_char(d.created_at AT TIME ZONE ${tz}, 'YYYY-MM-DD') AS date FROM documents d`;
+  const head = sql`SELECT d.id::text AS id, d.number, ${localDayTextSql(sql`d.created_at`, tz)} AS date FROM documents d`;
   const base = sql`d.type = 'purchase' AND d.status <> 'cancelled' AND d.supplier_id = ${p.supplierId}::uuid`;
   if (p.invoiceNumber) {
     const res = (await tx.execute(sql`${head} WHERE ${base}
@@ -55,7 +56,7 @@ export async function findDuplicate(tx: Tx, args: { purchase: ParsedPurchase; ba
     return r ? { documentId: String(r.id), number: Number(r.number), date: String(r.date) } : null;
   }
   const res = (await tx.execute(sql`${head.append(sql` JOIN document_lines dl ON dl.document_id = d.id AND dl.revision = d.current_revision`)}
-    WHERE ${base} AND abs((d.created_at AT TIME ZONE ${tz})::date - (${now}::timestamptz AT TIME ZONE ${tz})::date) <= ${t.duplicateNoNumberDays}::int
+    WHERE ${base} AND abs(${localDaySql(sql`d.created_at`, tz)} - ${localDaySql(sql`${now}::timestamptz`, tz)}) <= ${t.duplicateNoNumberDays}::int
     GROUP BY d.id ORDER BY d.created_at DESC`)) as unknown as Rows;
   if (res.rows.length === 0) return null;
   const mine = signature(p.lines.map((l, i) => ({ productId: l.productId, qty: args.baseQtys[i], price: l.pricePerUnit })));

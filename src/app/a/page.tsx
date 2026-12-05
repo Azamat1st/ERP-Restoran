@@ -75,7 +75,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
             <ProductsTable rows={dash.data.byProduct} currencySymbol={settings.currencySymbol}
               hrefFor={(id) => panelHref(current, { product: id })} /></section>
           <section className="space-y-2"><h2 className="text-lg font-semibold">{t('dashboard.chart.title')}</h2>
-            <DailyChart days={dash.data.daily} /></section>
+            <DailyChart days={dash.data.daily} currencySymbol={settings.currencySymbol} /></section>
         </div>
       )}
     </Screen>

@@ -16,7 +16,8 @@ export default async function SettingsPage() {
     { name: 'timezone', labelKey: 'catalog.settings.timezone', kind: 'text' },
     { name: 'currency', labelKey: 'catalog.settings.currency', kind: 'text' },
     { name: 'currencySymbol', labelKey: 'catalog.settings.currencySymbol', kind: 'text' },
-    ...keys.map((key): FormField => ({ name: `thresholds.${key}`, labelKey: `catalog.settings.threshold.${key}`, kind: 'decimal' })),
+    ...keys.map((key): FormField => ({ name: `thresholds.${key}`, labelKey: `catalog.settings.threshold.${key}`,
+      labelValues: { currency: settings.currencySymbol }, kind: 'decimal' })),
   ];
   const initial = {
     timezone: settings.timezone, currency: settings.currency, currencySymbol: settings.currencySymbol,

@@ -1,10 +1,11 @@
+import { inLocalDaysSql } from '@/domain/platform/businessDaySql';
 import { type SQL, sql } from 'drizzle-orm';
 import type { Settings } from '@/domain/catalog/types';
 import { DOC_STATUSES } from '@/domain/platform/types';
 import { iso, num, str, where } from '../queries/sql';
 import type { QueryArgs, ReportDefinition, Row } from '../types';
 import { adminOnly, bool, col, filter, LOCATION, noScope, PERIOD, statusFilter, title } from './common';
-import { localDay, newestFirst, settingsReport } from './purchases';
+import { newestFirst, settingsReport } from './purchases';
 import { docLink, yesNo } from './receipts';
 
 const range = (v: unknown) => (v && typeof v === 'object' ? (v as { from: string; to: string }) : null);
@@ -23,7 +24,7 @@ function transfersBase({ filters: f }: QueryArgs, s: Settings): SQL {
     LEFT JOIN workers cw ON cw.id = d.carrier_worker_id
     ${where([
       sql`d.type = 'transfer'`,
-      period && sql`${localDay(sql`d.created_at`, s.timezone)} BETWEEN ${period.from}::date AND ${period.to}::date`,
+      period && inLocalDaysSql(sql`d.created_at`, period, s.timezone),
       loc && sql`(coalesce(d.from_location_id, d.location_id) = ${loc}::uuid OR d.to_location_id = ${loc}::uuid)`,
       str(f.status) && sql`d.status = ${f.status}`,
       f.unsigned === true && sql`d.carrier_unsigned_reason IS NOT NULL`,

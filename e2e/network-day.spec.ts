@@ -146,7 +146,7 @@ test('админ: весь день в журнале и в выгрузке ж�
   expect(receipts.map((r) => [r[col.location], r[col.qty]]).sort()).toEqual([['Ресторан 1', String(REQUESTED_KG)], ['Склад', String(COUNTED_KG)]]);
 });
 
-test('админ: «Плюсы и минусы» — минус склада по сверке −2 кг на 80 ₽ с решением; то же в .xlsx', async ({ page }) => {
+test('админ: «Плюсы и минусы» — минус склада по сверке −2 кг на 80 (в валюте настроек) с решением; то же в .xlsx', async ({ page }) => {
   await signIn(page, 'admin', password);
   await page.goto(`/a/reports/pluses_minuses?period_from=${today}&period_to=${today}`);
   const table = page.getByTestId('table-pluses_minuses');

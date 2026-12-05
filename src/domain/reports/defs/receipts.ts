@@ -1,9 +1,10 @@
+import { inLocalDaysSql } from '@/domain/platform/businessDaySql';
 import { type SQL, sql } from 'drizzle-orm';
 import type { Settings } from '@/domain/catalog/types';
 import { iso, str, where } from '../queries/sql';
 import type { QueryArgs, ReportDefinition, Row } from '../types';
 import { adminOnly, bool, col, LOCATION, noScope, PERIOD, statusFilter, title } from './common';
-import { localDay, newestFirst, settingsReport } from './purchases';
+import { newestFirst, settingsReport } from './purchases';
 
 const range = (v: unknown) => (v && typeof v === 'object' ? (v as { from: string; to: string }) : null);
 export const yesNo = (v: unknown) => String(Boolean(v));   // подписи reports.bool.true|false
@@ -23,7 +24,7 @@ function receiptsBase({ filters: f }: QueryArgs, s: Settings): SQL {
     LEFT JOIN LATERAL (SELECT d.id, d.resolution FROM discrepancies d WHERE d.receipt_id = r.id AND d.status <> 'superseded'
       ORDER BY d.created_at DESC LIMIT 1) ds ON true
     WHERE r.type = 'receipt' AND r.status <> 'cancelled'
-      ${period ? sql`AND ${localDay(sql`r.created_at`, s.timezone)} BETWEEN ${period.from}::date AND ${period.to}::date` : sql``}) q
+      ${period ? sql`AND ${inLocalDaysSql(sql`r.created_at`, period, s.timezone)}` : sql``}) q
     ${where([str(f.location) && sql`q.location_id = ${f.location}::uuid`, str(f.status) && sql`q.result = ${f.status}`])}`;
 }
 

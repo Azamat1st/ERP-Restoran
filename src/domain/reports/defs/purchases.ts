@@ -1,3 +1,4 @@
+import { inLocalDaysSql, localDayTextSql } from '@/domain/platform/businessDaySql';
 import { type SQL, sql } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { getSettings } from '@/domain/catalog/settings';
@@ -7,6 +8,7 @@ import { DOC_STATUSES } from '@/domain/platform/types';
 import { iso, num, sqlReport, str, where } from '../queries/sql';
 import type { QueryArgs, ReportDefinition, ReportQuery, Row } from '../types';
 import { adminOnly, col, filter, flagsCol, LOCATION, noScope, PERIOD, PERSON, REVISED_SQL, statusFilter, SUPPLIER, title } from './common';
+import { toLocationSql } from '@/domain/ledger/access';
 
 /** Метки закупки (§12, подписи reports.flag.*) и их условия в SQL. */
 const FLAG_SQL: Record<string, SQL> = {
@@ -27,7 +29,6 @@ const FLAG = filter('flag', 'status', { labelKey: 'reports.col.flags', options: 
 /** Новые сверху: движок сортирует sort_key по возрастанию. */
 export const newestFirst = (column: SQL) => sql`lpad((9999999999999 - floor(extract(epoch FROM ${column}) * 1000))::bigint::text, 13, '0')`;
 const range = (v: unknown) => (v && typeof v === 'object' ? (v as { from: string; to: string }) : null);
-export const localDay = (column: SQL, tz: string) => sql`(${column} AT TIME ZONE ${tz})::date`;
 
 /** Запрос, которому нужны настройки (часовой пояс бизнеса, пороги). */
 export function settingsReport(spec: { base: (args: QueryArgs, s: Settings) => SQL; toRow: (r: Record<string, unknown>) => Row; withTotals?: boolean }): ReportQuery {
@@ -51,17 +52,17 @@ export function purchasesBase({ filters: f, scope }: QueryArgs, s: Settings): SQ
   const lines = sql`FROM document_lines dl WHERE dl.document_id = d.id AND dl.revision = d.current_revision`;
   const flags = sql.join(Object.entries(FLAG_SQL).map(([id, cond]) => sql`CASE WHEN ${cond} THEN ${id} END`), sql`, `);
   return sql`
-    SELECT d.id::text AS row_id, ${newestFirst(sql`d.created_at`)} AS sort_key, to_char(d.created_at AT TIME ZONE ${s.timezone}, 'YYYY-MM-DD') AS day,
+    SELECT d.id::text AS row_id, ${newestFirst(sql`d.created_at`)} AS sort_key, ${localDayTextSql(sql`d.created_at`, s.timezone)} AS day,
       d.created_at, d.number, d.kind, u.full_name AS purchaser, sp.name AS supplier, l.name AS to_name, d.status, d.receipt_total::float8 AS receipt_total,
       (SELECT count(*) ${lines})::int AS line_count, (SELECT coalesce(sum(round(dl.qty * coalesce(dl.price_per_unit, 0))), 0) ${lines})::float8 AS sum,
       array_remove(ARRAY[${flags}]::text[], NULL) AS flags
     FROM documents d LEFT JOIN users u ON u.id = d.author_user_id LEFT JOIN suppliers sp ON sp.id = d.supplier_id
-    LEFT JOIN locations l ON l.id = coalesce(d.to_location_id, d.location_id)
+    LEFT JOIN locations l ON l.id = ${toLocationSql('d')}
     ${where([
       sql`d.type = 'purchase'`,
       scope?.authorUserId && sql`d.author_user_id = ${scope.authorUserId}::uuid`,
-      period && sql`${localDay(sql`d.created_at`, s.timezone)} BETWEEN ${period.from}::date AND ${period.to}::date`,
-      str(f.location) && sql`coalesce(d.to_location_id, d.location_id) = ${f.location}::uuid`,
+      period && inLocalDaysSql(sql`d.created_at`, period, s.timezone),
+      str(f.location) && sql`${toLocationSql('d')} = ${f.location}::uuid`,
       str(f.supplier) && sql`d.supplier_id = ${f.supplier}::uuid`,
       str(f.person) && sql`d.author_user_id = ${f.person}::uuid`,
       str(f.status) && sql`d.status = ${f.status}`,

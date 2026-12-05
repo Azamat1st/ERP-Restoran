@@ -38,7 +38,7 @@ export const DASHBOARD_DAYS = 30;
 export const DASHBOARD_TOP_PRODUCTS = 10;
 
 /** Календарная дата момента в поясе бизнеса. */
-export const localDateIn = (d: Date, timeZone: string): LocalDate => new Intl.DateTimeFormat('en-CA', { timeZone }).format(d);
+export { localDateIn } from '@/domain/platform/businessDay';
 
 /** Сдвиг календарной даты на n дней (арифметика по UTC — без перехода часов). */
 export function addDays(date: LocalDate, n: number): LocalDate {

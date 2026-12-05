@@ -12,6 +12,7 @@ import { getSettings } from '@/domain/catalog/settings';
 import { can } from '@/domain/identity/permissions';
 import { isBlindFor } from '@/domain/ledger/access';
 import { catchFailure, DomainFailure, fail } from '@/domain/ledger/failure';
+import { recountWindowFor } from '@/domain/receiving/window';
 import { config, err, logger, ok, validationError, withTx, type Tx } from '@/domain/platform';
 import type { Ctx, Id, IsoDateTime, Result, SysCtx } from '@/domain/platform/types';
 import { sniffImage } from './sniff';
@@ -99,13 +100,18 @@ async function mayRead(ctx: Ctx, file: typeof files.$inferSelect): Promise<boole
       .where(and(eq(documentPhotos.fileId, file.id), eq(documents.authorUserId, actor.userId))).limit(1);
     return Boolean(byAuthor);
   }
-  const docs = await db.select({ type: documents.type, status: documents.status, authorUserId: documents.authorUserId,
-    locationId: documents.locationId, toLocationId: documents.toLocationId })
-    .from(documentPhotos).innerJoin(documents, eq(documents.id, documentPhotos.documentId))
-    .where(and(eq(documentPhotos.fileId, file.id), or(eq(documents.authorUserId, actor.userId), eq(documents.locationId, actor.locationId),
-      eq(documents.fromLocationId, actor.locationId), eq(documents.toLocationId, actor.locationId))));
-  // D04: принимающая сторона непринятого входящего не получает файлы до приёмки — как и списка фото в слепом виде.
-  return docs.some((doc) => !isBlindFor(actor, doc));
+  const locationId = actor.locationId;
+  // D04, D06: принимающая сторона входящего не получает его файлы, пока документ для неё слеп — до приёмки и в окне пересчёта,
+  // как и списка фото в слепом виде.
+  return withTx(async (tx) => {
+    const docs = await tx.select({ id: documents.id, type: documents.type, status: documents.status, authorUserId: documents.authorUserId,
+      locationId: documents.locationId, toLocationId: documents.toLocationId })
+      .from(documentPhotos).innerJoin(documents, eq(documents.id, documentPhotos.documentId))
+      .where(and(eq(documentPhotos.fileId, file.id), or(eq(documents.authorUserId, actor.userId), eq(documents.locationId, locationId),
+        eq(documents.fromLocationId, locationId), eq(documents.toLocationId, locationId))));
+    for (const doc of docs) if (!isBlindFor(actor, doc, await recountWindowFor(tx, doc, ctx.now))) return true;
+    return false;
+  });
 }
 
 export async function readPhoto(ctx: Ctx, input: { fileId: Id }): Promise<Result<{ stream: ReadableStream; mimeType: string; size: number }>> {

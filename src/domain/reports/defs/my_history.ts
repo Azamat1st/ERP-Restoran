@@ -2,7 +2,7 @@ import { type SQL, sql } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { getSettings } from '@/domain/catalog/settings';
 import type { Settings } from '@/domain/catalog/types';
-import { isBlindFor } from '@/domain/ledger/access';
+import { isBlindFor, toLocationSql } from '@/domain/ledger/access';
 import { withTx } from '@/domain/platform';
 import { type Actor, type DocStatus, type DocType, DOC_TYPES } from '@/domain/platform/types';
 import { recountWindowFor } from '@/domain/receiving/window';
@@ -43,7 +43,7 @@ function historyBase({ filters: f, scope }: QueryArgs, s: Settings): SQL {
       array_remove(ARRAY[${flags}]::text[], NULL) AS flags
     FROM documents d LEFT JOIN users u ON u.id = d.author_user_id LEFT JOIN suppliers sp ON sp.id = d.supplier_id
     LEFT JOIN locations fl ON fl.id = coalesce(d.from_location_id, CASE WHEN d.type IN ('transfer', 'supplier_return', 'issue', 'write_off') THEN d.location_id END)
-    LEFT JOIN locations tl ON tl.id = coalesce(d.to_location_id, CASE WHEN d.type IN ('purchase', 'receipt', 'output') THEN d.location_id END)
+    LEFT JOIN locations tl ON tl.id = ${toLocationSql('d')}
     ${where([scopeSql(scope), periodSql(f, sql`d.created_at`, s), str(f.docType) && sql`d.type = ${f.docType}`])}`;
 }
 

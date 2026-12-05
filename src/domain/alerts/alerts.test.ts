@@ -170,4 +170,13 @@ describe('деньги в тревогах (§9) и данные вида на �
     const { alertId: purchasers } = await raiseOne({ type: T_MONEY, data });
     expect(await getAlert(w.ctx.purchaser, { alertId: purchasers })).toMatchObject({ ok: true, data: { data: { amount: 450_000 } } });
   });
+
+  it('необъявленный ключ data (денежный по смыслу) — приёмщику не уходит, админу уходит: список разрешённых, а не запретных', async () => {
+    const data = { qty: 2, unit: 'kg', amount: 90_000, supplierPricePerKg: 45_000 };
+    const { alertId } = await raiseOne({ type: T_MONEY, responsibleUserId: w.ctx.warehouse.actor.userId, locationId: w.loc.warehouse, data });
+    const receiver = await getAlert(w.ctx.warehouse, { alertId });
+    expect(receiver.ok && receiver.data.data).toEqual({ qty: 2, unit: 'kg' });
+    const admin = await getAlert(w.ctx.admin, { alertId });
+    expect(admin.ok && admin.data.data).toEqual(data);
+  });
 });

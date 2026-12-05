@@ -1,3 +1,4 @@
+import { inLocalDaysSql } from '@/domain/platform/businessDaySql';
 import { type SQL, sql } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { getSettings } from '@/domain/catalog/settings';
@@ -8,7 +9,7 @@ import { REQUEST_STATUSES } from '@/domain/platform/types';
 import { iso, num, str, where } from '../queries/sql';
 import type { QueryArgs, ReportDefinition, ReportQuery, Row } from '../types';
 import { adminOnly, col, LOCATION, noScope, PERIOD, PRODUCT, qtyCol, statusFilter, title, unitCol } from './common';
-import { localDay, newestFirst } from './purchases';
+import { newestFirst } from './purchases';
 
 type DbRow = Record<string, unknown>;
 const range = (v: unknown) => (v && typeof v === 'object' ? (v as { from: string; to: string }) : null);
@@ -24,7 +25,7 @@ export function requestStatusSql(status: unknown, column: SQL): SQL | null {
 }
 export const periodSql = (f: QueryArgs['filters'], column: SQL, s: Settings): SQL | null => {
   const period = range(f.period);
-  return period && sql`${localDay(column, s.timezone)} BETWEEN ${period.from}::date AND ${period.to}::date`;
+  return period && inLocalDaysSql(column, period, s.timezone);
 };
 
 /**

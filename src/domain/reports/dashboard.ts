@@ -1,5 +1,6 @@
 // Панель админов (§12 «Панель», история 86): плитки, «Ждут вашего решения», «Точки за период», «Товары за период», график.
 // Минус и плюс берутся из «Плюсов и минусов» (summarizePlusesMinuses) — одно правило для отчёта и панели.
+import { localDaysInterval } from '@/domain/platform/businessDay';
 import { z } from 'zod';
 import { getAlert } from '@/domain/alerts';
 import type { AlertView } from '@/domain/alerts/types';
@@ -64,7 +65,7 @@ export async function getAdminDashboard(ctx: Ctx, input: DashboardFilters): Prom
  * Фильтры журнала, на который ведёт плитка «выполнил админ» (ui/dashboard/links journalPeriodHref пишет те же): с 00:00 первого дня
  * по 23:59 последнего в поясе бизнеса, точка и товар панели, метка byAdmin. Плитка — число строк этого журнала.
  */
-const byAdminJournalFilters = (s: Slice) => ({ interval: { from: `${s.from}T00:00`, to: `${s.to}T23:59` }, location: s.locationId,
+const byAdminJournalFilters = (s: Slice) => ({ interval: localDaysInterval(s), location: s.locationId,
   product: s.productId, flag: 'byAdmin' });
 
 /** Строки точек, где за период что-то было; красная — минус вне допуска или просрочка приёмки. */

@@ -10,14 +10,15 @@ type MoneyInputProps = {
   /** Копейки. Начальное значение; чтобы сбросить поле снаружи, смените key. */
   value: Money | null;
   onChange: (kopecks: Money | null) => void;
-  currencySymbol?: string;
+  /** Символ валюты из настроек (settings.currencySymbol) — своего по умолчанию нет. */
+  currencySymbol: string;
   label?: string;
   errorKey?: string | null;
   name?: string;
 };
 
 /** Ввод денег в рублях (запятая или точка), наружу — копейки. */
-export function MoneyInput({ value, onChange, currencySymbol = '₽', label, errorKey, name }: MoneyInputProps) {
+export function MoneyInput({ value, onChange, currencySymbol, label, errorKey, name }: MoneyInputProps) {
   const [text, setText] = useState(() => (value === null ? '' : moneyToInput(value)));
   return (
     <div className="space-y-1">

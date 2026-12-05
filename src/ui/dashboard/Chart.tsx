@@ -5,8 +5,8 @@ const W = 600;
 const H = 180;
 const PAD = 4;
 
-/** «Принято по дням · 30 дней»: столбцы «принято ₽», линия «минус ₽» — свой SVG, без библиотек. */
-export function DailyChart({ days }: { days: DashboardDay[] }) {
+/** «Принято по дням · 30 дней»: столбцы «принято», линия «минус» (валюта — символ из настроек) — свой SVG, без библиотек. */
+export function DailyChart({ days, currencySymbol }: { days: DashboardDay[]; currencySymbol: string }) {
   const t = useTranslations();
   const max = Math.max(1, ...days.flatMap((d) => [d.receivedValue, d.shortageValue]));
   const step = (W - PAD * 2) / Math.max(days.length, 1);
@@ -26,8 +26,8 @@ export function DailyChart({ days }: { days: DashboardDay[] }) {
       </svg>
       <figcaption className="flex flex-wrap justify-between gap-2 text-base text-gray-700">
         <span>{first}</span>
-        <span><span className="mr-1 inline-block size-3 bg-gray-400" />{t('dashboard.chart.received')}
-          <span className="ml-3 mr-1 inline-block h-0.5 w-4 bg-red-600 align-middle" />{t('dashboard.chart.minus')}</span>
+        <span><span className="mr-1 inline-block size-3 bg-gray-400" />{t('dashboard.chart.received', { currency: currencySymbol })}
+          <span className="ml-3 mr-1 inline-block h-0.5 w-4 bg-red-600 align-middle" />{t('dashboard.chart.minus', { currency: currencySymbol })}</span>
         <span>{last}</span>
       </figcaption>
     </figure>

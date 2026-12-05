@@ -1,5 +1,6 @@
 // Кто что видит в документе (§4, §9, §14 D04): чистые функции без базы — их берут вид документа и files.
-import type { documents } from '@/db/schema';
+import { type SQL, sql } from 'drizzle-orm';
+import { documents } from '@/db/schema';
 import type { Actor, DocStatus, DocType, Id } from '@/domain/platform/types';
 import { isRecountWindowOpen, type RecountWindowState } from '@/domain/receiving/window';
 
@@ -17,15 +18,33 @@ export const fromLocationOf = (doc: Pick<DocRow, 'type' | 'fromLocationId' | 'lo
 export const toLocationOf = (doc: Pick<DocRow, 'type' | 'toLocationId' | 'locationId'>): Id | null =>
   doc.toLocationId ?? (TO_IS_LOCATION.includes(doc.type) ? doc.locationId : null);
 
+const SQL_ALIAS = /^[a-z_][a-z0-9_]*$/;
+
+/**
+ * «Куда»-точка в SQL — то же правило, что toLocationOf (D11: запросы на чтение берут его отсюда, своей копии не пишут).
+ * alias — алиас таблицы documents в запросе (`FROM documents d` → 'd'); без алиаса — колонки documents.
+ */
+export function toLocationSql(alias?: string): SQL {
+  const toIsLocation = sql.join(TO_IS_LOCATION.map((t) => sql`${t}`), sql`, `);
+  if (alias === undefined) {
+    return sql`coalesce(${documents.toLocationId}, CASE WHEN ${documents.type} IN (${toIsLocation}) THEN ${documents.locationId} END)`;
+  }
+  if (!SQL_ALIAS.test(alias)) throw new Error(`toLocationSql: недопустимый алиас таблицы «${alias}»`);
+  const d = sql.identifier(alias);
+  return sql`coalesce(${d}.to_location_id, CASE WHEN ${d}.type IN (${toIsLocation}) THEN ${d}.location_id END)`;
+}
+
 /** Цены и суммы видят только админ и закупщик (§9). */
 export const seesMoney = (actor: Actor) => actor.role === 'admin' || actor.role === 'purchaser';
 
 /**
  * Слепой вид: принимающая сторона входящего, кроме админа и автора, — до приёмки (§4) и после неё, пока открыто окно пересчёта
  * (§9, D06; правило — receiving.isRecountWindowOpen, состояние окна готовит вызывающий через receiving.recountWindowFor).
+ * Окно обязательно и без значения по умолчанию: `null` значит «окна нет», и принятый документ уже не слеп — вызов, забывший окно,
+ * открыл бы принимающему числа до пересчёта.
  */
 export function isBlindFor(actor: Actor, doc: Pick<DocRow, 'type' | 'status' | 'toLocationId' | 'locationId' | 'authorUserId'>,
-  recountWindow: RecountWindowState | null = null): boolean {
+  recountWindow: RecountWindowState | null): boolean {
   if (actor.role === 'admin' || actor.userId === doc.authorUserId) return false;
   if (!INCOMING_TYPES.includes(doc.type) || !actor.locationId || actor.locationId !== toLocationOf(doc)) return false;
   return NOT_ACCEPTED.includes(doc.status) || isRecountWindowOpen(recountWindow);

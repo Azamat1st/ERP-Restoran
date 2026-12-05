@@ -1,3 +1,4 @@
+import { inLocalDaysSql } from '@/domain/platform/businessDaySql';
 import { sql } from 'drizzle-orm';
 import { SUGGESTION_STATUSES } from '@/domain/platform/types';
 import { iso, sqlReport, str, where } from '../queries/sql';
@@ -14,7 +15,7 @@ const PHOTO_LABEL_LENGTH = 8;
 function period(f: FilterValues) {
   const p = f.period as { from?: string; to?: string } | null | undefined;
   return p?.from && p?.to
-    ? sql`(s.created_at AT TIME ZONE (SELECT timezone FROM settings LIMIT 1))::date BETWEEN ${p.from}::date AND ${p.to}::date` : null;
+    ? inLocalDaysSql(sql`s.created_at`, p, sql`(SELECT timezone FROM settings LIMIT 1)`) : null;
 }
 
 /** Предложения (§12). Запрос — таск 06. Отчёт только для админов, области автора нет. */
