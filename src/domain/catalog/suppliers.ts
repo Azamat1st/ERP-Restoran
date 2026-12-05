@@ -1,7 +1,7 @@
 import { and, asc, eq, ne } from 'drizzle-orm';
 import { z } from 'zod';
 import { getDb } from '@/db/client';
-import { suppliers } from '@/db/schema';
+import { legalEntities, suppliers } from '@/db/schema';
 import { can } from '@/domain/identity/permissions';
 import { idempotentId, uniqueViolation } from '@/domain/identity/idempotency';
 import { err, ok, validationError, withTx, type Tx } from '@/domain/platform';
@@ -17,6 +17,8 @@ const fieldsSchema = z.object({ name: nameSchema(SUPPLIER_NAME_MAX), phone: opti
 
 const toSupplier = (row: typeof suppliers.$inferSelect): Supplier => ({
   id: row.id, name: row.name, phone: row.phone, note: row.note, isActive: row.isActive, needsReview: row.needsReview,
+  inn: row.inn, kind: row.kind as Supplier['kind'], debtLimit: row.debtLimit, paymentDelayDays: row.paymentDelayDays,
+  defaultLegalEntityId: row.defaultLegalEntityId,
 });
 
 async function nameIsTaken(tx: Tx, name: string, exceptId?: Id): Promise<boolean> {
@@ -90,6 +92,33 @@ export async function setSupplierActive(ctx: Ctx, input: { id: Id; active: boole
     await tx.update(suppliers).set({ isActive: parsed.data.active }).where(eq(suppliers.id, row.id));
     await recordChange(tx, { at: ctx.now, actorUserId: ctx.actor.userId, entity: 'supplier', entityId: row.id,
       action: parsed.data.active ? 'activate' : 'deactivate', before: { isActive: row.isActive }, after: { isActive: parsed.data.active } });
+    return ok(undefined);
+  });
+}
+
+const moneyFieldsSchema = z.object({
+  id: uuid, inn: optionalText(12), kind: z.enum(['regular', 'market', 'service']),
+  debtLimit: z.number().int('errors.field.invalid').min(0, 'errors.field.invalid').max(Number.MAX_SAFE_INTEGER).nullish().transform((v) => v ?? null),
+  paymentDelayDays: z.number().int('errors.field.invalid').min(0, 'errors.field.invalid').max(365, 'errors.field.invalid').nullish().transform((v) => v ?? null),
+  defaultLegalEntityId: z.uuid('errors.field.invalid').nullish().transform((v) => v ?? null),
+});
+
+/** Денежные поля поставщика (M-7): ИНН, тип, лимит долга (копейки), отсрочка (дни), ИП по умолчанию. Гл. бухгалтер и учредитель. */
+export async function setSupplierMoneyFields(ctx: Ctx, input: z.input<typeof moneyFieldsSchema>): Promise<Result<void>> {
+  if (!can(ctx.actor, 'money.articles.manage')) return forbidden();
+  const parsed = moneyFieldsSchema.safeParse(input);
+  if (!parsed.success) return validationError(parsed.error);
+  const v = parsed.data;
+  return withTx(async (tx) => {
+    const [row] = await tx.select().from(suppliers).where(eq(suppliers.id, v.id));
+    if (!row) return err('NOT_FOUND');
+    if (v.defaultLegalEntityId && (await tx.select({ id: legalEntities.id }).from(legalEntities).where(eq(legalEntities.id, v.defaultLegalEntityId))).length === 0) {
+      return fieldError('defaultLegalEntityId', 'money.refs.err.refMissing');
+    }
+    const after = { inn: v.inn, kind: v.kind, debtLimit: v.debtLimit, paymentDelayDays: v.paymentDelayDays, defaultLegalEntityId: v.defaultLegalEntityId };
+    await tx.update(suppliers).set(after).where(eq(suppliers.id, row.id));
+    await recordChange(tx, { at: ctx.now, actorUserId: ctx.actor.userId, entity: 'supplier', entityId: row.id, action: 'update',
+      before: { inn: row.inn, kind: row.kind, debtLimit: row.debtLimit, paymentDelayDays: row.paymentDelayDays, defaultLegalEntityId: row.defaultLegalEntityId }, after });
     return ok(undefined);
   });
 }

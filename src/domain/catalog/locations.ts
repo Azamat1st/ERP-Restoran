@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, ne, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { getDb } from '@/db/client';
-import { documents, locations } from '@/db/schema';
+import { documents, locations, users } from '@/db/schema';
 import { can } from '@/domain/identity/permissions';
 import { idempotentId, uniqueViolation } from '@/domain/identity/idempotency';
 import { hasMovements } from '@/domain/ledger/documents';
@@ -18,6 +18,7 @@ const nameTaken = () => fieldError('name', 'catalog.location.nameTaken');
 export const toLocation = (row: typeof locations.$inferSelect): Location => ({
   id: row.id, name: row.name, type: row.type, isActive: row.isActive, isPlaceholderName: row.isPlaceholderName,
   tracksStock: STOCK_LOCATION_TYPES.includes(row.type), canBeSource: SOURCE_LOCATION_TYPES.includes(row.type),
+  shiftMode: row.shiftMode as Location['shiftMode'], hasCashRegister: row.hasCashRegister, managerUserId: row.managerUserId,
 });
 
 async function nameIsTaken(tx: Tx, name: string, exceptId?: Id): Promise<boolean> {
@@ -108,6 +109,31 @@ export async function setLocationActive(ctx: Ctx, input: { id: Id; active: boole
     await tx.update(locations).set({ isActive: parsed.data.active }).where(eq(locations.id, row.id));
     await recordChange(tx, { at: ctx.now, actorUserId: ctx.actor.userId, entity: 'location', entityId: row.id,
       action: parsed.data.active ? 'activate' : 'deactivate', before: { isActive: row.isActive }, after: { isActive: parsed.data.active } });
+    return ok(undefined);
+  });
+}
+
+const moneyFieldsSchema = z.object({
+  id: uuid, shiftMode: z.enum(['single', 'day_night']), hasCashRegister: z.boolean(), managerUserId: z.uuid('errors.field.invalid').nullish().transform((v) => v ?? null),
+});
+
+/** Денежные поля точки (M-7, учредитель): режим смен, «есть ККТ», управляющий — активный управляющий именно этой точки. */
+export async function setLocationMoneyFields(ctx: Ctx, input: z.input<typeof moneyFieldsSchema>): Promise<Result<void>> {
+  if (!can(ctx.actor, 'money.refs.manage')) return forbidden();
+  const parsed = moneyFieldsSchema.safeParse(input);
+  if (!parsed.success) return validationError(parsed.error);
+  const v = parsed.data;
+  return withTx(async (tx) => {
+    const [row] = await tx.select().from(locations).where(eq(locations.id, v.id));
+    if (!row) return err('NOT_FOUND');
+    if (v.managerUserId) {
+      const [u] = await tx.select({ role: users.role, a: users.isActive, loc: users.locationId }).from(users).where(eq(users.id, v.managerUserId));
+      if (!u || !u.a || u.role !== 'point_manager' || u.loc !== row.id) return fieldError('managerUserId', 'money.refs.err.notPointManager');
+    }
+    await tx.update(locations).set({ shiftMode: v.shiftMode, hasCashRegister: v.hasCashRegister, managerUserId: v.managerUserId }).where(eq(locations.id, row.id));
+    await recordChange(tx, { at: ctx.now, actorUserId: ctx.actor.userId, entity: 'location', entityId: row.id, action: 'update',
+      before: { shiftMode: row.shiftMode, hasCashRegister: row.hasCashRegister, managerUserId: row.managerUserId },
+      after: { shiftMode: v.shiftMode, hasCashRegister: v.hasCashRegister, managerUserId: v.managerUserId } });
     return ok(undefined);
   });
 }

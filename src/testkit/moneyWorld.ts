@@ -31,6 +31,34 @@ export async function deactivateRestWorker(w: { workers: { rest1Worker: { id: Id
 
 export type MoneyWorldUsers = { rest1Worker: { id: Id; pin: string } };
 
-/** Крючок M03: справочники денег мира. Сейчас справочников нет — ничего не создаёт. */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export async function extendMoneyWorld(_tx: Tx, _world: { loc: Record<string, Id> }): Promise<void> {}
+/** Крючок M03: ИП (id из `MONEY_WORLD_LEGAL_ENTITY_IDS`, бухгалтеры — `ipacc`, `ipacc2`), счета, ККТ и терминалы ресторанов, агрегатор, системные статьи. */
+export async function extendMoneyWorld(tx: Tx, world: { loc: Record<string, Id> }): Promise<void> {
+  const { inArray } = await import('drizzle-orm');
+  const { bankAccounts, cardTerminals, cashRegisters, deliveryAggregators, legalEntities, users } = await import('@/db/schema');
+  const { ensureSystemArticles } = await import('@/domain/money/refs/systemArticles');
+  const now = new Date();
+  const accountants = await tx.select({ id: users.id, login: users.login }).from(users).where(inArray(users.login, ['ipacc', 'ipacc2']));
+  const accountantOf = (login: string): Id | null => accountants.find((u) => u.login === login)?.id ?? null;
+  const ids = MONEY_WORLD_LEGAL_ENTITY_IDS;
+  await tx.insert(legalEntities).values([
+    { id: ids.ip1, name: '[демо] ИП-1', inn: '000000000001', taxRegime: 'usn', accountantUserId: accountantOf('ipacc'), createdAt: now },
+    { id: ids.ip2, name: '[демо] ИП-2', inn: '000000000002', taxRegime: 'usn', accountantUserId: accountantOf('ipacc'), createdAt: now },
+    { id: ids.ip3, name: '[демо] ИП-3', inn: '000000000003', taxRegime: 'usn', accountantUserId: accountantOf('ipacc2'), createdAt: now },
+  ]);
+  const accounts = await tx.insert(bankAccounts).values([
+    { legalEntityId: ids.ip1, bank: '[демо] Банк', accountNumber: '40802810000000000001', createdAt: now },
+    { legalEntityId: ids.ip2, bank: '[демо] Банк', accountNumber: '40802810000000000002', createdAt: now },
+    { legalEntityId: ids.ip3, bank: '[демо] Банк', accountNumber: '40802810000000000003', createdAt: now },
+  ]).returning({ id: bankAccounts.id, legalEntityId: bankAccounts.legalEntityId });
+  const accountOf = (le: string): Id => (accounts.find((a) => a.legalEntityId === le) as { id: Id }).id;
+  const placed = [
+    { locationId: world.loc.rest1, legalEntityId: ids.ip1 },
+    { locationId: world.loc.rest2, legalEntityId: ids.ip2 },
+  ].filter((p) => p.locationId);
+  if (placed.length > 0) {
+    await tx.insert(cashRegisters).values(placed.map((p, i) => ({ ...p, name: `[демо] ККТ ${i + 1}`, createdAt: now })));
+    await tx.insert(cardTerminals).values(placed.map((p, i) => ({ ...p, bankAccountId: accountOf(p.legalEntityId), reconCode: `DEMO-T${i + 1}`, createdAt: now })));
+  }
+  await tx.insert(deliveryAggregators).values({ name: '[демо] Агрегатор', payeeMatch: 'DEMO', createdAt: now });
+  await ensureSystemArticles(tx, now);
+}

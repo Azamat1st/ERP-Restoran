@@ -22,7 +22,7 @@ function cellText(value: ExcelJS.CellValue): string {
   return String(value);
 }
 
-async function readXlsx(bytes: Uint8Array): Promise<string[][] | null> {
+async function readXlsx(bytes: Uint8Array, width: number): Promise<string[][] | null> {
   const wb = new ExcelJS.Workbook();
   try {
     await wb.xlsx.load(Buffer.from(bytes) as unknown as ArrayBuffer);
@@ -34,13 +34,13 @@ async function readXlsx(bytes: Uint8Array): Promise<string[][] | null> {
   const rows: string[][] = [];
   for (let n = FIRST_DATA_ROW; n <= sheet.rowCount; n += 1) {
     const row = sheet.getRow(n);
-    rows.push(IMPORT_COLUMNS.map((_, i) => cellText(row.getCell(i + 1).value).trim()));
+    rows.push(Array.from({ length: width }, (_, i) => cellText(row.getCell(i + 1).value).trim()));
   }
   return rows;
 }
 
 /** CSV по RFC 4180: кавычки, удвоенные кавычки, переводы строк внутри кавычек; разделитель — ; или , по шапке. */
-function readCsv(bytes: Uint8Array): string[][] {
+function readCsv(bytes: Uint8Array, width: number): string[][] {
   const text = new TextDecoder('utf-8').decode(bytes).replace(/^﻿/, '');
   const headerLine = text.split(/\r?\n/, 1)[0] ?? '';
   const sep = (headerLine.match(/;/g)?.length ?? 0) >= (headerLine.match(/,/g)?.length ?? 0) ? ';' : ',';
@@ -59,15 +59,15 @@ function readCsv(bytes: Uint8Array): string[][] {
     } else cell += ch;
   }
   if (cell || row.length > 0) { row.push(cell); rows.push(row); }
-  return rows.slice(FIRST_DATA_ROW - 1).map((r) => IMPORT_COLUMNS.map((_, i) => (r[i] ?? '').trim()));
+  return rows.slice(FIRST_DATA_ROW - 1).map((r) => Array.from({ length: width }, (_, i) => (r[i] ?? '').trim()));
 }
 
-/** Ячейки данных по 8 колонкам; пустые строки в конце отброшены. */
-export async function readImportFile(fileName: string, bytes: Uint8Array): Promise<Result<string[][]>> {
+/** Ячейки данных по `width` колонок (по умолчанию 8 колонок товаров); пустые строки в конце отброшены. */
+export async function readImportFile(fileName: string, bytes: Uint8Array, width: number = IMPORT_COLUMNS.length): Promise<Result<string[][]>> {
   if (bytes.byteLength > IMPORT_MAX_BYTES) return fileError('import.error.tooLarge');
   const ext = fileName.toLowerCase().split('.').pop();
   if (ext !== 'xlsx' && ext !== 'csv') return fileError('import.error.badFormat');
-  const rows = ext === 'xlsx' ? await readXlsx(bytes) : readCsv(bytes);
+  const rows = ext === 'xlsx' ? await readXlsx(bytes, width) : readCsv(bytes, width);
   if (!rows) return fileError('import.error.badFile');
   while (rows.length > 0 && rows[rows.length - 1].every((c) => c === '')) rows.pop();
   return rows.length > IMPORT_MAX_ROWS ? fileError('import.error.tooManyRows') : ok(rows);

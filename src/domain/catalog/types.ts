@@ -5,11 +5,16 @@ import type { BaseUnit, Id, LocationType, Qty } from '@/domain/platform/types';
 export type { Thresholds };
 export type PackUnit = { name: string; factor: Qty };
 export type Location = { id: Id; name: string; type: LocationType; isActive: boolean; isPlaceholderName: boolean;
-  tracksStock: boolean; canBeSource: boolean };
+  tracksStock: boolean; canBeSource: boolean;
+  /** Денежные поля (M-7): режим смен single | day_night, есть ли ККТ, управляющий. */
+  shiftMode?: 'single' | 'day_night'; hasCashRegister?: boolean; managerUserId?: Id | null };
 export type Product = { id: Id; name: string; group: string | null; baseUnit: BaseUnit; packUnits: PackUnit[];
   isMeat: boolean; hasPieces: boolean; supplyLocationId: Id | null; isActive: boolean; needsReview: boolean };
 export type ProductInput = Omit<Product, 'id' | 'isActive' | 'needsReview'>;
-export type Supplier = { id: Id; name: string; phone: string | null; note: string | null; isActive: boolean; needsReview: boolean };
+export type Supplier = { id: Id; name: string; phone: string | null; note: string | null; isActive: boolean; needsReview: boolean;
+  /** Денежные поля (M-7): ИНН, тип, лимит долга в копейках, отсрочка в днях, ИП по умолчанию. */
+  inn?: string | null; kind?: 'regular' | 'market' | 'service'; debtLimit?: number | null; paymentDelayDays?: number | null;
+  defaultLegalEntityId?: Id | null };
 export type Settings = { timezone: string; currency: string; currencySymbol: string; thresholds: Thresholds };
 export type MinStockRow = { productId: Id; locationId: Id; minQty: Qty };
 

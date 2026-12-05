@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { bigserial, boolean, check, integer, jsonb, pgTable, primaryKey, text, uuid } from 'drizzle-orm/pg-core';
 import type { BaseUnit, LocationType } from '../../domain/platform/types';
-import { pk, qty, ts } from './columns';
+import { money, pk, qty, ts } from './columns';
 
 export const settings = pgTable(
   'settings',
@@ -23,6 +23,10 @@ export const locations = pgTable('locations', {
   type: text('type').$type<LocationType>().notNull(),
   isActive: boolean('is_active').notNull().default(true),
   isPlaceholderName: boolean('is_placeholder_name').notNull().default(false),
+  /** Денежные поля точки (M-7): режим смен single | day_night, есть ли ККТ, управляющий (ссылка проверяется доменом). */
+  shiftMode: text('shift_mode').notNull().default('single'),
+  hasCashRegister: boolean('has_cash_register').notNull().default(false),
+  managerUserId: uuid('manager_user_id'),
   createdAt: ts('created_at').notNull(),
 });
 
@@ -58,6 +62,12 @@ export const suppliers = pgTable('suppliers', {
   nameNorm: text('name_norm').notNull().unique(),
   phone: text('phone'),
   note: text('note'),
+  /** Денежные поля поставщика (M-7); ИП по умолчанию проверяет домен (ссылка без внешнего ключа: справочник ИП в модуле money). */
+  inn: text('inn'),
+  kind: text('kind').notNull().default('regular'),
+  debtLimit: money('debt_limit'),
+  paymentDelayDays: integer('payment_delay_days'),
+  defaultLegalEntityId: uuid('default_legal_entity_id'),
   isActive: boolean('is_active').notNull().default(true),
   needsReview: boolean('needs_review').notNull().default(false),
   createdAt: ts('created_at').notNull(),

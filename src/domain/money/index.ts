@@ -1,5 +1,5 @@
 // money: денежное ядро — места денег, денежные документы, движения только на вставку, `MONEY_FLOW_RULE`, утверждения,
-// закрытые периоды, начальные остатки, «Где деньги». Справочники денег (ИП, счета, терминалы…) добавляет таск справочников.
+// закрытые периоды, начальные остатки, «Где деньги», справочники денег (ИП, счета, терминалы, статьи, план — `./refs`).
 // Браузерный код импортирует только './types'.
 export * from './types';
 export { moneyScope, scopeCoversLegalEntity, scopeCoversLocation, type MoneyScope } from './scope';
@@ -16,3 +16,5 @@ export { assertPeriodOpen, closePeriod, findClosedPeriod } from './periods';
 export { decideClosedEdit, requestClosedEdit, type ClosedEditRequest, type ClosedEditResult } from './closedEdit';
 export { postOpeningBalance, type OpeningBalanceInput, type OpeningBalanceResult } from './opening';
 export { getWhereMoney, type WhereGroup, type WhereMoney, type WherePlace } from './where';
+export * from './refs';
+export { getMoneyDocCard, type MoneyDocCard } from './card';

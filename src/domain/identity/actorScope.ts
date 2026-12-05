@@ -17,6 +17,8 @@ export type AccountantResolver = {
   accountantsOf(db: Db, legalEntityId: Id): Promise<Id[]>;
   /** «Отключить и передать»: ИП прежнего бухгалтера переходят выбранному. */
   reassign(tx: Tx, args: { fromUserId: Id; toUserId: Id }): Promise<void>;
+  /** Смена роли с «бухгалтер по ИП»: привязка ИП снимается (ИП остаётся без бухгалтера). */
+  release?(tx: Tx, args: { userId: Id }): Promise<void>;
 };
 
 const GLOBAL_KEY = '__erpAccountantResolver';

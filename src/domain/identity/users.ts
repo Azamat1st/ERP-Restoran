@@ -7,6 +7,7 @@ import { err, ok, validationError, withTx } from '@/domain/platform';
 import { ROLES, type Ctx, type Id, type Locale, type Result, type Role } from '@/domain/platform/types';
 import { activeAdminCount, checkRoleLocation, lockAdmins } from './guards';
 import { idempotentId, uniqueViolation } from './idempotency';
+import { accountantResolver } from './actorScope';
 import { can } from './permissions';
 import { fullNameSchema, localeSchema, loginSchema, passwordEqualsLogin, passwordSchema } from './rules';
 import { hashSecret } from './secrets';
@@ -95,6 +96,7 @@ export async function updateUser(ctx: Ctx, input: { userId: Id; fullName?: strin
     const after = { fullName: data.fullName ?? user.fullName, role, locationId: nextLocation, locale: data.locale ?? user.locale };
     await tx.update(users).set(after).where(eq(users.id, user.id));
     if (roleChanged && user.role === 'cash_manager') await tx.delete(userLocations).where(eq(userLocations.userId, user.id));
+    if (roleChanged && user.role === 'ip_accountant') await accountantResolver().release?.(tx, { userId: user.id });
     if (roleChanged || locationChanged) await revokeUserSessions(tx, { userId: user.id, now: ctx.now });
     await recordChange(tx, { at: ctx.now, actorUserId: ctx.actor.userId, entity: 'user', entityId: user.id, action: 'update',
       before: { fullName: user.fullName, role: user.role, locationId: user.locationId, locale: user.locale }, after });
