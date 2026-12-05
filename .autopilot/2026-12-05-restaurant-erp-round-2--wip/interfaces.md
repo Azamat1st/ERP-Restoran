@@ -572,3 +572,63 @@ id». E2E: смена на `phone`, зарплата на `desktop` и `phone`, 
 - `defaultLegalEntityId` поставщика — только активный ИП.
 - `setRevenuePlan` пишет `change_log` с сущностью `revenue_plan`.
 - Внутренняя `releaseLocationManager(tx, { userId, now, actorUserId })` в `catalog/internal.ts` снимает `managerUserId` точек. Её зовут отключение, смена роли или точки управляющего и `disableAndTransfer`.
+
+## Из таска 11, передача 1 (домен касс, ещё не закоммичен)
+
+- Таблицы: `cash_transfers`, `cash_audits` (миграция 0019); триггер «только вставка» у `cash_audits` (0020). **Следующая свободная миграция — 0021.**
+- Команды `@/domain/cash`:
+  - `createCashPickup`, `createCashHandover`, `recordCashAudit`;
+  - `confirmCashTransfer`, `rejectCashTransfer`;
+  - `issueFromMainCash`, `decideMainCashIssue`;
+  - `recordManagerExpense`;
+  - `decideTransferShortage`, внутренняя `decideTransferShortageInternal`.
+- Чтение: `getPickupForm`, `listTransfers`, `getCashSummary`, `listManagerCash`, `getMainCash`, `getCashBook`, `handoverStateOf`.
+- Статусы:
+  - передача: `awaiting_counterparty` («в пути», видна обеим сторонам) → `done` | `rejected`;
+  - выдача: `awaiting_approval` → `approved` → `done`.
+  - Двойное подтверждение отсекает статус в `transitionMoneyDoc`.
+- Тревоги: `manager_cash_held` (задача `cash.managerCashCheck`, раз в час); расхождения идут как `cash_discrepancy` с `data.transferId`.
+- Источники задач: `money.confirm`, `money.approvals`, `cash.pickup_due`, `cash.handover_due`.
+- Отчёт `point_cash`: денежные колонки `finance`, область — `moneyReportScope`.
+- Выдача из главной кассы сейчас умеет инкассацию, расход и выплату учредителю. Аванс, подотчёт и поставщик — за тасками 14 и 17.
+- Расход менеджера выше порога идёт утверждением `subject: main_cash_issue`: список утверждений закрыт.
+
+## Из таска 11, передача 2 (экраны и каркас печати)
+
+- Каркас печати A4 — `src/ui/print/`:
+  - `PrintSheet` (серверный): `{ title, numberLabel, dateLabel, meta?: {label,value}[], table?: { columns: {key,label,align?}[], rows, footer? }, children?, signatures: {label,name?}[], qrUrl, backHref? }`. Тексты приходят уже переведёнными; свои подписи («Печать», «Назад», «подпись», alt QR) — словарь `print` (ru/uz).
+  - `PrintButton` (клиентский, скрыт при печати), `qrDataUrl(url)` (пакет `qrcode`, PNG data-адрес). `@page` A4, поля 12 мм, шапка/меню на печати скрыты.
+  - Страница печати пишется как `<карточка>/print` без `Screen`: `currentCtx` → чтение с проверкой доступа → `<PrintSheet>`; `qrUrl` = `config.appUrl` + путь карточки. Образец — `src/app/money/doc/[id]/print/page.tsx` (акты приёма, снятия, пересчёта, выдачи).
+- Домен: `getTransferAct(ctx, { docId })` (сеть — любой; автор — свой; управляющий — снятие у своей точки; книга и разница скрыты от подтверждающего), `listServedDailyReports(ctx)`.
+- Экраны и адреса: `/cash` (чёрная карточка «У меня наличных» → `/cash/book`, «В пути», «Сдать в главную кассу»), `/cash/transfers?location=` (слепое снятие, сдача, список), `/cash/daily`, `/cash/book`, `/l/transfers`, `/l/cash-book`, `/a/money/accounts?tab=main|transfers` (остаток главной кассы, деньги у менеджеров, пересчёт, выдача, утверждения, недостачи).
+- Общие части: `src/app/cash/{TransferList,BookList}.tsx`, `src/app/cash/actions.ts` (server actions на команды домена), формы — `src/app/cash/_forms/`, `src/app/a/money/accounts/MainCashForms.tsx`.
+- Реестр: `ready: true` и `taskSource` у `cash_transfers` (cash.pickup_due), `cash_daily` (cash.report_due), `cash_book`, `pt_transfers`, `pt_cash_book` (money.confirm), `net_accounts` (money.approvals).
+- Не сделано в таске 11: форма «Расход менеджера» и ссылка «Печать» на карточке `/money/doc/[id]` (см. handoff-11-2).
+
+## Из таска 18 (документ и общие экраны, коммит 8481fd9)
+
+- «Отменить запись»:
+  - правило — `movement/cancelRecent.ts` (`cancelRecent`, `RECENT_CANCEL_TYPES`, `isAuthorInWindow`): автор в окне `ownCancelWindowHours` (по умолчанию 2 ч); учредитель — всегда, с причиной не короче `REASON_MIN`;
+  - выдачу отменяет только учредитель;
+  - окно считается от `ctx.now − doc.createdAt` под `lockDocument`;
+  - обратные движения — через `cancelDocument`; повтор — CONFLICT.
+  - Экран прячет кнопку через `cancelRecordRights(ctx, doc, windowHours)` → `{ canCancel, reasonRequired }`; решает домен.
+- Отмена инвентаризации — прежний `cancelInventory`. Кнопка учредителя на карточке документа при статусе `finished`.
+- Карточка документа:
+  - «←» — `backTargetFrom(referer, host, documentId, fallback)` (`src/app/doc/[id]/backTarget.ts`): только свой хост, один ведущий `/`, запасной путь `/tasks`;
+  - вкладки — через `Screen tabs`;
+  - отмена — один `CancelControl` с `ConfirmSheet`.
+- Профиль:
+  - «Входы и устройства» (`DevicesSection`, `data-tour="devices"`);
+  - «Выйти со всех устройств» отзывает все сессии, кроме текущей (cookie не меняется, `currentCtx`);
+  - `/profile/devices?user=<id>` — для `users.manage`;
+  - место под «Пройти знакомство заново» — комментарий `TOUR-RESTART` в `src/app/profile/page.tsx`, заполняет таск 21;
+  - «Написать админу» у не-админов — в Профиле.
+- Выход — `LogoutForm` с `forgetOfflineUser()`.
+- `error.tsx` выводит только `error.digest` (код обращения) и две кнопки; есть `not-found.tsx`.
+- Тексты:
+  - namespace `docview` (кнопки отмены `docview.cancel.<вид>`);
+  - в `sessions` добавлены `devices.*`, `profile.*`.
+- Не сделано, в отчёт:
+  - при отмене уже отгруженного выпуска нет предупреждения о перерасходе;
+  - отзыв чужих сессий учредителем не пишется в `change_log`.

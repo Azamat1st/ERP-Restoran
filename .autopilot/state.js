@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/azamat/.codex/skills/autopilot",
   "startedAt": "2026-12-05T21:19:45+05:00",
-  "updatedAt": "2026-12-06T03:19:45+05:00",
+  "updatedAt": "2026-12-06T04:34:18+05:00",
   "finishedAt": null,
   "stages": [
     {
@@ -49,13 +49,13 @@ window.STATE =
       "id": "build",
       "status": "active",
       "startedAt": "2026-12-06T00:21:57+05:00",
-      "note": "10 из 33 тасков готовы"
+      "note": "11 из 33 тасков готовы"
     },
     {
       "id": "review",
       "status": "active",
       "startedAt": "2026-12-06T00:39:20+05:00",
-      "note": "проверено 11 из 33"
+      "note": "проверено 12 из 33"
     },
     {
       "id": "final",
@@ -897,10 +897,12 @@ window.STATE =
         "src/app/a/money/accounts/ (вкладки «Главная касса», «Передачи»)",
         "src/ui/print/ (каркас печати)"
       ],
-      "status": "pending",
+      "status": "in-progress",
       "retries": 0,
       "repairs": 0,
-      "handoffs": 0
+      "handoffs": 2,
+      "agent": "t11c-cash-final",
+      "startedAt": "2026-12-06T04:08:40+05:00"
     },
     {
       "id": "12",
@@ -955,8 +957,8 @@ window.STATE =
       "status": "in-progress",
       "retries": 0,
       "repairs": 0,
-      "handoffs": 1,
-      "agent": "t13b-point-homes",
+      "handoffs": 2,
+      "agent": "t13c-point-homes",
       "startedAt": "2026-12-06T03:07:28+05:00"
     },
     {
@@ -1077,12 +1079,60 @@ window.STATE =
         "экраны ошибок",
         "src/ui/feedback/"
       ],
-      "status": "in-progress",
+      "status": "done",
       "retries": 0,
-      "repairs": 0,
+      "repairs": 1,
       "handoffs": 0,
       "agent": "t18-doc-common",
-      "startedAt": "2026-12-06T03:10:16+05:00"
+      "startedAt": "2026-12-06T03:10:16+05:00",
+      "finishedAt": "2026-12-06T04:34:18+05:00",
+      "commit": "8481fd9",
+      "tests": {
+        "passed": 1077,
+        "failed": 0
+      },
+      "files": [
+        "src/domain/movement/cancelRecord.test.ts",
+        "src/domain/movement/cancelRecent.ts",
+        "src/domain/movement/index.ts",
+        "src/app/doc/[id]/CancelControl.tsx",
+        "src/app/doc/[id]/page.tsx",
+        "src/app/doc/[id]/actions.ts",
+        "src/app/doc/[id]/TransferControls.tsx",
+        "src/app/doc/[id]/ReceivingBlock.tsx",
+        "src/app/doc/[id]/correct/CorrectionForm.tsx",
+        "src/app/not-found.tsx",
+        "src/app/error.tsx",
+        "src/app/history/page.tsx",
+        "src/app/login/page.tsx",
+        "src/app/login/LoginForm.tsx",
+        "src/app/setup/page.tsx",
+        "src/app/setup/SetupForm.tsx",
+        "src/app/profile/page.tsx",
+        "src/app/profile/suggestions/page.tsx",
+        "src/app/profile/device.ts",
+        "src/app/profile/actions.ts",
+        "src/app/profile/LogoutEverywhere.tsx",
+        "src/app/profile/DevicesSection.tsx",
+        "src/app/profile/devices/page.tsx",
+        "src/ui/feedback/AdminSendButton.tsx",
+        "src/ui/feedback/SuggestionAdminCard.tsx",
+        "src/ui/feedback/ListError.tsx",
+        "messages/ru/docview.json",
+        "messages/uz/docview.json",
+        "messages/ru/sessions.json",
+        "messages/uz/sessions.json",
+        "e2e/doc-common.spec.ts",
+        "e2e/movement.spec.ts",
+        "e2e/offline-purchase.spec.ts",
+        "src/app/doc/[id]/backTarget.ts",
+        "src/app/doc/[id]/backTarget.test.ts",
+        "src/ui/kit/forbidden-classes.exceptions.ts"
+      ],
+      "review": {
+        "main": "blocking full e2e → repaired (181 passed, 6 red in zone 13)",
+        "risk": "findings, no blocking"
+      }
     },
     {
       "id": "19",
@@ -2076,6 +2126,76 @@ window.STATE =
       "where": "src/domain/cash/register.ts",
       "what": "payroll_advance_over_limit в cash, а не payroll; shift_gap:<смена>:lines и linesChangedAfterCount — сверх spec (записано в interfaces)",
       "at": "2026-12-06T03:19:45+05:00"
+    },
+    {
+      "ticket": "13",
+      "axis": "plan",
+      "where": "tickets/13",
+      "what": "две передачи: дефекты 05 + главные четырёх видов точек + миграция 8 e2e-спеков — нарезка Phase 4 слишком крупная (заметка о плане в отчёт)",
+      "at": "2026-12-06T03:47:51+05:00"
+    },
+    {
+      "ticket": "18",
+      "axis": "risk",
+      "where": "src/domain/movement/cancelRecent.ts:53",
+      "what": "отмена уже отгруженного выпуска уводит остаток в минус без предупреждения overdraft",
+      "at": "2026-12-06T04:08:40+05:00"
+    },
+    {
+      "ticket": "18",
+      "axis": "risk",
+      "where": "src/domain/identity/deviceSessions.ts:43",
+      "what": "отзыв чужих входов учредителем не оставляет следа в change_log; revoked считает и истёкшие",
+      "at": "2026-12-06T04:08:40+05:00"
+    },
+    {
+      "ticket": "18",
+      "axis": "risk",
+      "where": "offline",
+      "what": "после удалённого отзыва офлайн-данные закупщика остаются на телефоне до входа/whoami (прежний дизайн)",
+      "at": "2026-12-06T04:08:40+05:00"
+    },
+    {
+      "ticket": "18",
+      "axis": "manifest",
+      "where": "src/app/profile/page.tsx:34",
+      "what": "«Пройти знакомство заново» — только место (TOUR-RESTART), заполняет таск 21",
+      "at": "2026-12-06T04:08:40+05:00"
+    },
+    {
+      "ticket": "18",
+      "axis": "craft",
+      "where": "e2e/doc-common.spec.ts",
+      "what": "отмена учредителем и кнопка отмены инвентаризации без e2e",
+      "at": "2026-12-06T04:08:40+05:00"
+    },
+    {
+      "ticket": "11",
+      "axis": "spec",
+      "where": "src/domain/cash/transfers",
+      "what": "«Удержать» по недостаче акта требует карточку сотрудника у менеджера, иначе NOT_FOUND",
+      "at": "2026-12-06T04:20:03+05:00"
+    },
+    {
+      "ticket": "11",
+      "axis": "spec",
+      "where": "src/domain/cash/register.ts",
+      "what": "кнопки списать/удержать у cash_discrepancy работают только для недостачи акта приёма, у снятия и пересчёта — пустые",
+      "at": "2026-12-06T04:20:03+05:00"
+    },
+    {
+      "ticket": "11",
+      "axis": "spec",
+      "where": "src/domain/cash/transfers",
+      "what": "расход менеджера выше порога идёт утверждением main_cash_issue — список утверждений закрыт таском 02",
+      "at": "2026-12-06T04:20:03+05:00"
+    },
+    {
+      "ticket": "11",
+      "axis": "plan",
+      "where": "tickets/11",
+      "what": "две передачи: домен касс + печать A4 + 7 экранов + e2e в одном таске — нарезка слишком крупная (заметка о плане)",
+      "at": "2026-12-06T04:32:35+05:00"
     }
   ],
   "reviewers": {
