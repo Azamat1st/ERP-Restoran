@@ -106,7 +106,8 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <>
       <dt className="text-gray-600">{label}</dt>
-      <dd className="min-w-0">{children}</dd>
+      {/* break-words: ссылка «Инвентаризация № 2» и значения без пробелов переносятся, а не раздвигают карточку шире телефона. */}
+      <dd className="min-w-0 break-words">{children}</dd>
     </>
   );
 }

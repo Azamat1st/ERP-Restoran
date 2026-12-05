@@ -44,4 +44,39 @@ export type ShipInput = { idempotencyKey: string; kind: ShipKind; requestId: Id 
   lines: (QtyLine & { requestLineId?: Id | null })[]; reasonCode: ReturnReason | null; reasonText: string | null; photoIds: Id[];
   carrier: CarrierInput; overdraftConfirmed: boolean; clientCreatedAt: IsoDateTime };
 export type ShipResult = { documentId: Id; number: number; tasksCreated: number };
-export type OverdraftLine = { productId: Id; productName: string; unit: BaseUnit; book: Qty; shipping: Qty };
+/** Строка перерасхода. book и shipping = null — идёт подсчёт инвентаризации (D10): учёт скрыт, в ответе ни одного числа. */
+export type OverdraftLine = { productId: Id; productName: string; unit: BaseUnit } & ({ book: Qty; shipping: Qty } | { book: null; shipping: null });
+
+// Таск 10 (исполнитель A): выдача под PIN, выпуск, списание, возврат поставщику, отмена в окне (§10, §7).
+export const WRITE_OFF_REASONS = ['spoiled', 'broken', 'expired', 'waste', 'other'] as const;
+export type WriteOffReason = (typeof WRITE_OFF_REASONS)[number];
+export const SUPPLIER_RETURN_REASONS = ['defect', 'spoiled', 'wrong_item', 'other'] as const;
+export type SupplierReturnReason = (typeof SUPPLIER_RETURN_REASONS)[number];
+/** Документы, которые отменяет cancelRecent: автор — в окне ownCancelWindowHours, кроме выдачи; админ — всегда с причиной. */
+export const RECENT_CANCEL_TYPES = ['issue', 'output', 'write_off', 'supplier_return'] as const;
+export type PostedResult = { documentId: Id; number: number };
+export type IssueInput = { idempotencyKey: string; workerId: Id; pin: string; lines: QtyLine[]; overdraftConfirmed: boolean; clientCreatedAt: IsoDateTime };
+export type OutputInput = { idempotencyKey: string; lines: (QtyLine & { workerId?: Id | null })[]; clientCreatedAt: IsoDateTime };
+export type WriteOffInput = { idempotencyKey: string; lines: QtyLine[]; reasonCode: WriteOffReason; reasonText: string | null; photoIds: Id[];
+  overdraftConfirmed: boolean; clientCreatedAt: IsoDateTime };
+export type SupplierReturnInput = { idempotencyKey: string; supplierId: Id; purchaseDocumentId: Id | null; lines: QtyLine[];
+  reasonCode: SupplierReturnReason; reasonText: string | null; photoIds: Id[]; overdraftConfirmed: boolean; clientCreatedAt: IsoDateTime };
+
+import type { Money } from '@/domain/platform/types';
+
+// Инвентаризация (§10, исполнитель 10b). Лист — без цифр учёта; черновик (inventory_counts) — на сервере.
+export const INVENTORY_BLANKS = ['block', 'keep_book'] as const;
+export type InventoryBlanks = (typeof INVENTORY_BLANKS)[number];
+export type InventoryKind = 'opening' | 'regular';
+export type InventorySheetLine = { productId: Id; productName: string; unit: BaseUnit; hasPieces: boolean; packUnits: { name: string; factor: number }[];
+  qty: Qty | null; pieces: number | null };
+export type InventorySheet = { inventoryId: Id; number: number; kind: InventoryKind; status: 'counting' | 'finished' | 'cancelled'; startedAt: IsoDateTime;
+  /** Записи движения по точке с начала подсчёта — предупреждение перед «Завершить». */
+  movementsDuringCount: number; lines: InventorySheetLine[] };
+export type InventoryCountInput = { productId: Id; qty: number | null; unit?: string | null; pieces?: number | null };
+export type InventoryResult = { inventoryId: Id; number: number; kind: InventoryKind; movementsDuringCount: number; blanksKept: number;
+  lines: { productId: Id; productName: string; unit: BaseUnit; expected: Qty; counted: Qty; diff: Qty; diffPieces: number | null; value: Money | null }[];
+  shortageValue: Money | null; surplusValue: Money | null };
+
+// Таск 10 (исполнитель A): закупки поставщика на точку — ссылка в возврате поставщику.
+export type SupplierPurchaseRef = { documentId: Id; number: number; createdAt: IsoDateTime };

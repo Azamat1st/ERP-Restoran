@@ -37,7 +37,7 @@ export const discrepancies = pgTable(
     locationId: uuid('location_id').notNull().references(() => locations.id),
     status: text('status').$type<'open' | 'resolved' | 'superseded'>().notNull(),
     resolution: text('resolution').$type<
-      'supplier_claim' | 'employee_fault' | 'write_off' | 'accept_surplus' | 'accepted' | 'within_tolerance' | 'matched_after_recount'
+      'supplier_claim' | 'employee_fault' | 'write_off' | 'accept_surplus' | 'accepted' | 'within_tolerance' | 'matched_after_recount' | 'surplus_accepted'
     >(),
     employeeUserId: uuid('employee_user_id').references(() => users.id),
     comment: text('comment'),

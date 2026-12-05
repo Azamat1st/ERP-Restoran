@@ -1,6 +1,6 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 import { listLocations } from '@/domain/catalog';
-import { getBalances } from '@/domain/ledger';
+import { getPointStock, type PointStock } from '@/domain/movement';
 import type { Locale } from '@/domain/platform/types';
 import { formatQty } from '@/i18n/format';
 import { currentCtx } from '@/ui/identity/server';
@@ -13,7 +13,10 @@ import { queryToFilters } from '@/ui/table/query';
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-/** `/l/stock` (§13): склад и цех — остатки с поиском и красными минусами; ресторан и Маркет — «Получено за период» (отчёт received). */
+/**
+ * `/l/stock` (§13): склад и цех — остатки с поиском и красными минусами; ресторан и Маркет — «Получено за период» (отчёт received).
+ * Пока на точке идёт инвентаризация, её работники видят товары без количеств (D10): сервер их и не отдаёт.
+ */
 export default async function PointStockPage({ searchParams }: { searchParams: SearchParams }) {
   const ctx = await currentCtx();
   if (!ctx?.actingLocationId) return null;
@@ -30,7 +33,7 @@ export default async function PointStockPage({ searchParams }: { searchParams: S
     );
   }
   const q = typeof sp.q === 'string' ? sp.q.trim().slice(0, 100) : '';
-  const rows = await getBalances(ctx, { locationId: here.id, ...(q ? { search: q } : {}) });
+  const rows = await getPointStock(ctx, { locationId: here.id, ...(q ? { search: q } : {}) });
   if (!rows.ok) return <NoAccess />;
   return (
     <Screen titleKey="movement.stock.title" backHref="/l">
@@ -39,25 +42,44 @@ export default async function PointStockPage({ searchParams }: { searchParams: S
           <input name="q" type="search" defaultValue={q} aria-label={t('movement.stock.search')} placeholder={t('movement.stock.search')} className={INPUT} />
           <button type="submit" className={SECONDARY_BUTTON}>{t('movement.stock.find')}</button>
         </form>
-        {rows.data.length === 0 ? <EmptyState titleKey="movement.stock.empty" /> : (
-          <ul className="space-y-2">
-            {rows.data.map((r) => (
-              <li key={r.productId} className={`flex items-center justify-between gap-2 rounded-xl border p-3 ${r.negative ? TONE_CLASSES.bad : r.belowMin ? TONE_CLASSES.warn : TONE_CLASSES.neutral}`}>
-                <span className="text-base font-medium text-gray-900">{r.productName}</span>
-                <span className="text-right">
-                  <span className={`block text-lg font-semibold ${r.negative ? 'text-red-700' : 'text-gray-900'}`}>
-                    {formatQty(r.qty, locale)} {t(`common.unit.${r.unit}`)}
-                  </span>
-                  {r.negative && <span className="block text-sm font-semibold text-red-700">{t('movement.stock.negative')}</span>}
-                  {!r.negative && r.belowMin && r.minQty !== null && (
-                    <span className="block text-sm">{t('movement.stock.belowMin')} · {t('movement.stock.min', { qty: formatQty(r.minQty, locale) })}</span>
-                  )}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
+        {rows.data.blind && <p role="status" className={`rounded-xl border p-3 text-base font-medium ${TONE_CLASSES.warn}`}>{t('movement.stock.counting')}</p>}
+        {rows.data.rows.length === 0 ? <EmptyState titleKey="movement.stock.empty" /> : <StockList stock={rows.data} locale={locale} t={t} />}
       </div>
     </Screen>
+  );
+}
+
+type T = Awaited<ReturnType<typeof getTranslations>>;
+
+function StockList({ stock, locale, t }: { stock: PointStock; locale: Locale; t: T }) {
+  if (stock.blind) {
+    return (
+      <ul className="space-y-2">
+        {stock.rows.map((r) => (
+          <li key={r.productId} className={`flex items-center justify-between gap-2 rounded-xl border p-3 ${TONE_CLASSES.neutral}`}>
+            <span className="text-base font-medium text-gray-900">{r.productName}</span>
+            <span className="text-sm text-gray-600">{t(`common.unit.${r.unit}`)}</span>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+  return (
+    <ul className="space-y-2">
+      {stock.rows.map((r) => (
+        <li key={r.productId} className={`flex items-center justify-between gap-2 rounded-xl border p-3 ${r.negative ? TONE_CLASSES.bad : r.belowMin ? TONE_CLASSES.warn : TONE_CLASSES.neutral}`}>
+          <span className="text-base font-medium text-gray-900">{r.productName}</span>
+          <span className="text-right">
+            <span className={`block text-lg font-semibold ${r.negative ? 'text-red-700' : 'text-gray-900'}`}>
+              {formatQty(r.qty, locale)} {t(`common.unit.${r.unit}`)}
+            </span>
+            {r.negative && <span className="block text-sm font-semibold text-red-700">{t('movement.stock.negative')}</span>}
+            {!r.negative && r.belowMin && r.minQty !== null && (
+              <span className="block text-sm">{t('movement.stock.belowMin')} · {t('movement.stock.min', { qty: formatQty(r.minQty, locale) })}</span>
+            )}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }

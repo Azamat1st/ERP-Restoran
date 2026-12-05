@@ -17,7 +17,10 @@ export function OverdraftConfirm({ lines, confirmed, onChange }: { lines: Overdr
       {lines.map((l) => (
         <p key={l.productId} className="text-base">
           <span className="font-medium">{l.productName}: </span>
-          {t('ship.overdraftLine', { book: formatQty(l.book, locale), shipping: formatQty(l.shipping, locale), unit: tu(l.unit) })}
+          {/* book = null — идёт подсчёт инвентаризации (D10): учёт скрыт, чисел нет */}
+          {l.book === null
+            ? t('ship.overdraftHidden')
+            : t('ship.overdraftLine', { book: formatQty(l.book, locale), shipping: formatQty(l.shipping, locale), unit: tu(l.unit) })}
         </p>
       ))}
       <label className="flex min-h-12 items-center gap-3 text-base font-medium">

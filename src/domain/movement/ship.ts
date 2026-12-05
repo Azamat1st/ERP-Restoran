@@ -17,8 +17,10 @@ import { err, ok, validationError, withTx, type Tx } from '@/domain/platform';
 import type { Ctx, DocStatus, Id, Result } from '@/domain/platform/types';
 import { activeWorkers, baseQty, EPS, invalid, isoTime, loadLocations, loadProducts, optionalText, photosOwned, qtyLineSchema, reasonSchema,
   round3, uuid } from './common';
+import { isBookHidden } from './pointStock';
 import { readRequest, syncRequestStatus } from './requests';
-import { PHOTO_REQUIRED_REASONS, REQUEST_LINES_MAX, RETURN_REASONS, SHIP_KINDS, type OverdraftLine, type PickList, type ShipInput,
+import { overdraftRefusal } from './stockOps';
+import { PHOTO_REQUIRED_REASONS, REQUEST_LINES_MAX, RETURN_REASONS, SHIP_KINDS, type PickList, type ShipInput,
   type ShipResult } from './types';
 
 const MS_PER_HOUR = 3_600_000;
@@ -41,7 +43,9 @@ export async function getPickList(ctx: Ctx, input: { requestId: Id }): Promise<R
       return err('CONFLICT', 'movement.err.requestEnded', { meta: { status: mine.length === 0 ? 'closed' : f.row.status } });
     }
     const locs = await loadLocations(tx, [from]);
-    const book = locs.get(from)?.tracksStock ? await getBalancesTx(tx, { locationId: from, productIds: mine.map((l) => l.productId) }) : null;
+    // Учёт не показывается, если точка его не ведёт или на ней идёт подсчёт инвентаризации (D10, кроме админа).
+    const showBook = locs.get(from)?.tracksStock && !(await isBookHidden(tx, ctx, from));
+    const book = showBook ? await getBalancesTx(tx, { locationId: from, productIds: mine.map((l) => l.productId) }) : null;
     const prods = await loadProducts(tx, mine.map((l) => l.productId));
     return ok({ requestId: f.row.id, number: f.row.number, toLocation: { id: f.row.locationId, name: f.locationName }, urgent: f.row.urgent,
       urgentReason: f.row.urgentReason, workers: await activeWorkers(tx, from),
@@ -136,10 +140,8 @@ export async function ship(ctx: Ctx, input: ShipInput): Promise<Result<ShipResul
     const docLines = lines.filter((l) => l.qty > EPS);
     if (docLines.length === 0) return invalid({ lines: 'movement.err.noLines' });
     if (!(await photosOwned(tx, ctx, s.photoIds))) return invalid({ photoIds: 'movement.err.photoNotYours' });
-    if (src.tracksStock && !s.overdraftConfirmed) {
-      const over = await overdraft(tx, from, docLines, prods);
-      if (over.length > 0) return err('VALIDATION', 'movement.ship.overdraft', { meta: { overdraft: over } });
-    }
+    const refused = await overdraftRefusal(tx, ctx, src, docLines, prods, s.overdraftConfirmed);
+    if (refused) return refused;
     const workersAt = await activeWorkers(tx, from);
     if (workersAt.length > 0 && 'text' in s.carrier) return invalid({ carrier: 'movement.err.carrierWorker' });
     if (workersAt.length === 0 && !('text' in s.carrier)) return invalid({ carrier: 'movement.err.carrierText' });
@@ -173,16 +175,6 @@ export async function ship(ctx: Ctx, input: ShipInput): Promise<Result<ShipResul
     await notify(tx, { to: { locationId: dst.id }, kind: 'incoming', payload: { documentId: doc.id, type: 'transfer', number: doc.number }, at: ctx.now });
     return ok({ documentId: doc.id, number: doc.number, tasksCreated });
   }));
-}
-
-async function overdraft(tx: Tx, from: Id, lines: DocLine[], prods: Awaited<ReturnType<typeof loadProducts>>): Promise<OverdraftLine[]> {
-  const book = await getBalancesTx(tx, { locationId: from, productIds: lines.map((l) => l.productId) });
-  const shipping = new Map<Id, number>();
-  for (const l of lines) shipping.set(l.productId, round3((shipping.get(l.productId) ?? 0) + l.qty));
-  return [...shipping.entries()].filter(([id, q]) => q > (book.get(id)?.qty ?? 0) + EPS).map(([id, q]) => {
-    const p = prods.get(id)!;
-    return { productId: id, productName: p.name, unit: p.baseUnit, book: book.get(id)?.qty ?? 0, shipping: q };
-  });
 }
 
 type Part = { facts: NonNullable<Awaited<ReturnType<typeof readRequest>>>; shortage: { line: { id: Id; productId: Id }; qty: number }[] };

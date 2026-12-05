@@ -1,0 +1,45 @@
+// Отмена выдачи, выпуска, списания, возврата поставщику (§7): автор — в окне ownCancelWindowHours (2 ч), кроме выдачи, причина по желанию; админ — всегда, с причиной.
+import { z } from 'zod';
+import { getSettings } from '@/domain/catalog';
+import { cancelDocument, lockDocument, type DocumentView } from '@/domain/ledger';
+import { catchFailure } from '@/domain/ledger/failure';
+import { err, ok, validationError, withTx } from '@/domain/platform';
+import type { Ctx, Id, Result } from '@/domain/platform/types';
+import { invalid, uuid } from './common';
+import { afterDecrease } from './stockOps';
+import { REASON_MIN, RECENT_CANCEL_TYPES } from './types';
+
+const MS_PER_HOUR = 3_600_000;
+const cancelSchema = z.object({ documentId: uuid, reason: z.string().trim().max(500).nullish().transform((s) => s ?? '') });
+
+/** Автор в окне (кроме выдачи — она подписана PIN): отменяет сам, причина необязательна. */
+function isAuthorInWindow(ctx: Ctx, doc: DocumentView, windowHours: number): boolean {
+  return doc.author.userId === ctx.actor.userId && doc.type !== 'issue'
+    && ctx.now.getTime() - Date.parse(doc.createdAt) <= windowHours * MS_PER_HOUR;
+}
+
+/** Кто может отменить: автор в окне — без обязательной причины; админ — всегда, но с причиной; остальные — отказ. */
+function cancelRefusal(ctx: Ctx, doc: DocumentView, windowHours: number, reason: string): Result<never> | null {
+  if (isAuthorInWindow(ctx, doc, windowHours)) return null;
+  if (ctx.actor.role === 'admin') return reason.length < REASON_MIN ? invalid({ reason: 'movement.err.reasonShort' }) : null;
+  if (doc.author.userId !== ctx.actor.userId) return err('FORBIDDEN');
+  if (doc.type === 'issue') return err('FORBIDDEN', 'movement.cancelRecent.err.adminOnly');
+  return err('FORBIDDEN', 'movement.cancelRecent.err.window', { meta: { hours: windowHours } });
+}
+
+/** Отмена пишет обратные движения текущей версии и ставит cancelled; отмена выпуска уменьшает остаток цеха → проверка минимума. */
+export async function cancelRecent(ctx: Ctx, input: { documentId: Id; reason?: string | null }): Promise<Result<void>> {
+  const parsed = cancelSchema.safeParse(input);
+  if (!parsed.success) return validationError(parsed.error);
+  const { thresholds } = await getSettings();
+  return catchFailure(() => withTx(async (tx) => {
+    const doc = await lockDocument(tx, parsed.data.documentId);
+    if (!(RECENT_CANCEL_TYPES as readonly string[]).includes(doc.type)) return err('NOT_FOUND');
+    if (doc.status !== 'posted') return err('CONFLICT', 'ledger.statusChanged', { meta: { status: doc.status } });
+    const refused = cancelRefusal(ctx, doc, thresholds.ownCancelWindowHours, parsed.data.reason);
+    if (refused) return refused;
+    await cancelDocument(tx, ctx, { documentId: doc.id, reason: parsed.data.reason });
+    await afterDecrease(tx, ctx, doc.location.id, doc.lines.map((l) => l.productId));
+    return ok(undefined);
+  }));
+}

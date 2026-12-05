@@ -17,6 +17,7 @@
   "ship": {
     "overdraft": "Hisobda joʻnatilayotgandan kam — tasdiqlang",
     "overdraftLine": "Hisobda {book} {unit}, joʻnatilmoqda {shipping} — davom etilsinmi?",
+    "overdraftHidden": "Inventarizatsiya ketmoqda — hisob yashirilgan. Davom etilsinmi?",
     "titleWithout": "Soʻrovsiz joʻnatish",
     "titleReturn": "Omborga qaytarish",
     "to": "Qayerga",
@@ -134,7 +135,8 @@
     "empty": "Hech narsa topilmadi",
     "min": "min. {qty}",
     "negative": "minus",
-    "belowMin": "minimumdan past"
+    "belowMin": "minimumdan past",
+    "counting": "Inventarizatsiya ketmoqda: miqdorlar u tugagach ko'rinadi"
   },
   "history": {
     "title": "Tarix"
@@ -147,5 +149,149 @@
     "cancelBack": "Bekor qilmaslik",
     "reasonRequired": "Sababini kiriting",
     "correctTitle": "Joʻnatmani tuzatish № {number}"
+  },
+  "issue": {
+    "title": "Ishchiga berish",
+    "worker": "Ishchi",
+    "hand": "Topshirish",
+    "done": "Berildi",
+    "noWorkers": "Nuqtada faol ishchilar yo'q",
+    "doneNumber": "Hujjat № {number}",
+    "home": "Bosh sahifaga"
+  },
+  "output": {
+    "title": "Chiqarish",
+    "whoMade": "Kim qildi (ixtiyoriy)",
+    "done": "Yozildi",
+    "err": {
+      "worker": "Ishchi bu sexdan emas"
+    },
+    "submit": "Yozish"
+  },
+  "writeOff": {
+    "title": "Hisobdan chiqarish",
+    "reasonCode": "Sabab",
+    "reasonCodes": {
+      "spoiled": "Buzilgan",
+      "broken": "Singan",
+      "expired": "Muddati o'tgan",
+      "waste": "Chiqindi",
+      "other": "Boshqa"
+    },
+    "reasonText": "Sababni yozing",
+    "photo": "Rasm (majburiy)",
+    "done": "Yozildi",
+    "err": {
+      "photoRequired": "Rasm kerak"
+    },
+    "submit": "Yozish"
+  },
+  "supplierReturn": {
+    "title": "Yetkazib beruvchiga qaytarish",
+    "supplier": "Yetkazib beruvchi",
+    "purchase": "Xarid (ixtiyoriy)",
+    "reasonCode": "Sabab",
+    "reasonCodes": {
+      "defect": "Brak",
+      "spoiled": "Buzilgan",
+      "wrong_item": "Boshqa tovar",
+      "other": "Boshqa"
+    },
+    "reasonText": "Sababni yozing",
+    "photo": "Rasm (majburiy)",
+    "done": "Yozildi",
+    "err": {
+      "photoRequired": "Rasm kerak",
+      "purchaseMismatch": "Xarid boshqa yetkazib beruvchi yoki boshqa nuqtaga tegishli"
+    },
+    "submit": "Yozish",
+    "noPurchase": "Havolasiz",
+    "purchaseOption": "№ {number}, {date}"
+  },
+  "cancelRecent": {
+    "action": "Bekor qilish",
+    "reason": "Bekor qilish sababi",
+    "err": {
+      "window": "Muallif {hours} soat ichida bekor qiladi — keyin faqat admin sabab bilan",
+      "adminOnly": "PIN bilan tasdiqlangan berishni faqat admin bekor qiladi"
+    }
+  },
+  "inventory": {
+    "button": "Inventarizatsiya",
+    "err": {
+      "alreadyOpen": "Nuqtada inventarizatsiya allaqachon ketmoqda — uni davom ettiring",
+      "notCounting": "Inventarizatsiya allaqachon yakunlangan yoki bekor qilingan",
+      "cancelled": "Inventarizatsiya allaqachon bekor qilingan",
+      "blanks": "Bo'sh qatorlar bor — ularni sanang yoki hisobni o'zgarishsiz qoldiring",
+      "adminCancels": "Yakunlangan inventarizatsiyani faqat admin sabab bilan bekor qiladi"
+    },
+    "alert": {
+      "field": {
+        "shortageLines": "Kamomadli qatorlar",
+        "surplusLines": "Ortiqcha qatorlar",
+        "shortageValue": "Kamomad summasi",
+        "surplusValue": "Ortiqcha summasi",
+        "movementsDuringCount": "Sanash paytidagi hujjatlar",
+        "notBlind": "Admin o'tkazgan"
+      },
+      "cancelled": "Inventarizatsiya bekor qilindi"
+    },
+    "ui": {
+      "title": "Inventarizatsiya",
+      "start": "Boshlash",
+      "continue": "Davom ettirish",
+      "startHint": "Ro'yxatda nuqtadagi tovarlar hisob raqamlarisiz. Har bir son darhol saqlanadi: yopib, boshqa qurilmada davom ettirish mumkin.",
+      "sheetTitle": "Inventarizatsiya № {number}",
+      "resultTitle": "Inventarizatsiya № {number} yakunlandi",
+      "openingHint": "Nuqtaning birinchi inventarizatsiyasi — «Boshlang'ich qoldiqlar»: sanalgani qoldiq bo'ladi va plyus-minuslarga kirmaydi.",
+      "hint": "Hisob raqamlari yo'q — bor narsani sanang. Har bir son darhol saqlanadi.",
+      "emptySheet": "Ro'yxatda hali tovar yo'q — «+ Tovar» tugmasi bilan qo'shing.",
+      "counted": "Sanaldi",
+      "addProduct": "+ Tovar",
+      "finish": "Yakunlash",
+      "author": "Boshlagan: {name}",
+      "save": {
+        "saving": "Saqlanmoqda…",
+        "saved": "Saqlandi",
+        "failed": "Saqlanmadi",
+        "retry": "Qayta urinish"
+      },
+      "confirm": {
+        "title": "Inventarizatsiyani yakunlaysizmi?",
+        "movements": "Sanash paytida nuqtada {count} ta hujjat yozildi. Farq yakunlash paytidagi qoldiqdan hisoblanadi.",
+        "blanks": "Bo'sh qatorlar: {count}",
+        "block": "Yakunlamaslik — bo'shlarini sanash",
+        "keepBook": "Bo'shlari sanalmadi — hisobni o'zgarishsiz qoldirish",
+        "allCounted": "Barcha qatorlar sanaldi. Farq hisobga o'tkaziladi.",
+        "back": "Ro'yxatga qaytish",
+        "finish": "Yakunlash"
+      },
+      "result": {
+        "opening": "Boshlang'ich qoldiqlar yozildi",
+        "match": "Sanalgani hisob bilan mos keldi",
+        "diff": "Farq bor, qatorlar: {count}",
+        "alertRaised": "Kamomad bor — adminlarga ogohlantirish yuborildi",
+        "blanksKept": "Bo'sh qatorlar sanalmadi ({count}) — ular bo'yicha hisob o'zgarishsiz",
+        "movements": "Sanash paytida nuqtada {count} ta hujjat yozildi",
+        "counted": "Sanaldi: {qty}",
+        "difference": "Farq: {qty}",
+        "pieces": "Dona farqi: {count}",
+        "value": "Summasi: {value}",
+        "shortageTotal": "Kamomad summasi: {value}",
+        "surplusTotal": "Ortiqcha summasi: {value}"
+      },
+      "cancel": {
+        "open": "Inventarizatsiyani bekor qilish",
+        "title": "Inventarizatsiyani bekor qilish",
+        "reason": "Sabab (ixtiyoriy)",
+        "reasonRequired": "Bekor qilish sababi",
+        "back": "Orqaga",
+        "confirm": "Bekor qilish"
+      }
+    }
+  },
+  "draftPhoto": {
+    "restored": "Qoralamadagi rasm",
+    "remove": "Rasmni olib tashlash"
   }
 }

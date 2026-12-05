@@ -2,7 +2,7 @@
 
 **Требования:** R02, R04, R10, R10.1, R12.1, R13.3, R15, R15.2, G09, G09.8, G09.10, G09.11, G09.12, G09.13
 **Blocked by:** 09
-**Зона:** `src/domain/movement/` · `src/app/l/issue/`, `src/app/l/output/`, `src/app/l/write-off/`, `src/app/l/supplier-return/`, `src/app/l/inventory/` · `src/domain/reports/defs/write_offs_returns.ts`, `issues_output.ts`, `inventories.ts` · `messages/*/movement.json` · `src/domain/receiving/` (только новый `recordInventoryDifferences` и его экспорт из `index.ts` — передано ревью таска 07)
+**Зона:** `src/domain/movement/` · `src/app/l/issue/`, `src/app/l/output/`, `src/app/l/write-off/`, `src/app/l/supplier-return/`, `src/app/l/inventory/` · `src/domain/reports/defs/write_offs_returns.ts`, `issues_output.ts`, `inventories.ts` · `messages/*/movement.json` · `src/domain/receiving/` (только новый `recordInventoryDifferences` и его экспорт из `index.ts` — передано ревью таска 07) · *(дозапрос 1)* `src/app/l/page.tsx` и `src/ui/kit/Screen.tsx` (только причина, по которой кнопка «Инвентаризация» не нажимается на телефоне) · `src/app/l/stock/page.tsx` (без количеств во время подсчёта, D10) · *(дозапрос 2)* `src/app/l/pick/[requestId]/PickFlow.tsx` и `src/app/l/_ship/OverdraftConfirm.tsx` (только скрытая ветка учёта во время подсчёта) · `src/domain/reports/defs/balances.ts` (без количеств во время подсчёта)
 **Волна:** 7
 **Status:** ready
 

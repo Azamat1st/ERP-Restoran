@@ -10,12 +10,17 @@ const SHIP_WITHOUT: PointOperation = { href: '/l/ship?kind=without_request', lab
 const RETURN: PointOperation = { href: '/l/ship?kind=return', labelKey: 'movement.home.op.returnToWarehouse' };
 const STOCK: PointOperation = { href: '/l/stock', labelKey: 'movement.home.op.stock' };
 const MY_REQUESTS: PointOperation = { href: '/l/requests', labelKey: 'movement.home.op.myRequests' };
+const ISSUE: PointOperation = { href: '/l/issue', labelKey: 'movement.issue.title' };
+const OUTPUT: PointOperation = { href: '/l/output', labelKey: 'movement.output.title' };
+const WRITE_OFF: PointOperation = { href: '/l/write-off', labelKey: 'movement.writeOff.title' };
+const SUPPLIER_RETURN: PointOperation = { href: '/l/supplier-return', labelKey: 'movement.supplierReturn.title' };
+const INVENTORY: PointOperation = { href: '/l/inventory', labelKey: 'movement.inventory.button' };
 
 export const POINT_OPERATIONS: Record<LocationType, PointOperation[]> = {
-  warehouse: [SHIP_WITHOUT, UNPLANNED, REQUEST, STOCK, MY_REQUESTS],
-  cex: [SHIP_WITHOUT, UNPLANNED, REQUEST, RETURN, STOCK, MY_REQUESTS],
-  restaurant: [REQUEST, UNPLANNED, RETURN, { ...SHIP_WITHOUT, labelKey: 'movement.home.op.shipToPoint' },
+  warehouse: [SHIP_WITHOUT, ISSUE, UNPLANNED, REQUEST, SUPPLIER_RETURN, WRITE_OFF, INVENTORY, STOCK, MY_REQUESTS],
+  cex: [ISSUE, OUTPUT, SHIP_WITHOUT, UNPLANNED, REQUEST, RETURN, SUPPLIER_RETURN, WRITE_OFF, INVENTORY, STOCK, MY_REQUESTS],
+  restaurant: [REQUEST, UNPLANNED, RETURN, { ...SHIP_WITHOUT, labelKey: 'movement.home.op.shipToPoint' }, WRITE_OFF,
     { href: '/l/stock', labelKey: 'movement.home.op.received' }, MY_REQUESTS],
-  market: [REQUEST, UNPLANNED, RETURN, { ...SHIP_WITHOUT, labelKey: 'movement.home.op.shipToPoint' },
+  market: [REQUEST, UNPLANNED, RETURN, { ...SHIP_WITHOUT, labelKey: 'movement.home.op.shipToPoint' }, WRITE_OFF,
     { href: '/l/stock', labelKey: 'movement.home.op.received' }, MY_REQUESTS],
 };
