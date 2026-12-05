@@ -1,7 +1,7 @@
 window.STATE =
 {
   "slug": "restaurant-erp",
-  "dir": "2026-12-04-restaurant-erp--wip",
+  "dir": "2026-12-04-restaurant-erp",
   "title": "ERP для сети ресторанов: приёмка, движение товаров, отчёты",
   "mode": "semi",
   "depth": "normal",
@@ -11,8 +11,8 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/azamat/.claude/skills/autopilot",
   "startedAt": "2026-12-04T21:00:42+05:00",
-  "updatedAt": "2026-12-05T08:41:13+05:00",
-  "finishedAt": null,
+  "updatedAt": "2026-12-05T08:41:41+05:00",
+  "finishedAt": "2026-12-05T08:41:41+05:00",
   "stages": [
     {
       "id": "preflight",
@@ -59,9 +59,10 @@ window.STATE =
     },
     {
       "id": "final",
-      "status": "active",
+      "status": "done",
       "startedAt": "2026-12-05T08:07:03+05:00",
-      "note": "слепая приёмка: 15 реализовано / 1 частично (цена оценки на панели); память и 12 ADR готовы; таск 12 — доводка долгов и находок приёмки"
+      "note": "слепая приёмка 15/1 → расхождение исправлено таском 12; память, 12 ADR; финальные прогоны: юнит 596, e2e 146/12/0",
+      "finishedAt": "2026-12-05T08:41:41+05:00"
     }
   ],
   "requirements": {
@@ -1272,5 +1273,11 @@ window.STATE =
       ],
       "verdict": "report одной строкой: мелкая техническая уборка, на работу не влияет"
     }
+  },
+  "finalRuns": {
+    "unit": "595 passed (64 files) + 1 test added after → 596",
+    "e2e": "146 passed, 12 skipped, 0 failed",
+    "lint": "0 errors",
+    "typecheck": "clean"
   }
 }
