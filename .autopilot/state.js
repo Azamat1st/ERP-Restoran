@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/azamat/.claude/skills/autopilot",
   "startedAt": "2026-12-04T21:00:42+05:00",
-  "updatedAt": "2026-12-05T05:30:59+05:00",
+  "updatedAt": "2026-12-05T05:32:22+05:00",
   "finishedAt": null,
   "stages": [
     {
@@ -570,10 +570,15 @@ window.STATE =
         "src/domain/reports/defs/inventories.ts",
         "messages/*/movement.json"
       ],
-      "status": "pending",
+      "status": "in-progress",
       "retries": 0,
       "repairs": 0,
-      "handoffs": 0
+      "handoffs": 0,
+      "startedAt": "2026-12-05T05:32:22+05:00",
+      "testDb": "erp_w1_test, erp_w2_test",
+      "agent": "exec-10a + exec-10b",
+      "agentId": "a4ea6c076bb635224, a142622137b22938a",
+      "note": "разделён на две половины параллельно: операции (выдача, выпуск, списания, возврат) и инвентаризация"
     },
     {
       "id": "11",
