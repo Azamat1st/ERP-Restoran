@@ -22,7 +22,7 @@ function registerPurchaseTasks(): void {
         const rows = await getDb().select({ id: purchaseTasks.id, name: products.name, createdAt: purchaseTasks.createdAt, urgent: purchaseTasks.urgent })
           .from(purchaseTasks).innerJoin(products, eq(products.id, purchaseTasks.productId))
           .where(myPurchaseTasks(ctx, origin)).orderBy(desc(purchaseTasks.createdAt));
-        return rows.map((r) => ({ id: `task:${r.id}`, titleKey: 'nav.task.purchase', titleValues: { product: r.name }, href: '/p', at: isoAt(r.createdAt), overdue: r.urgent }));
+        return rows.map((r) => ({ id: `task:${r.id}`, titleKey: 'nav.task.purchase', titleValues: { product: r.name }, href: '/p/tasks', at: isoAt(r.createdAt), overdue: r.urgent }));
       },
       count: async (ctx) => {
         const [row] = await getDb().select({ n: sql<number>`count(*)::int` }).from(purchaseTasks).where(myPurchaseTasks(ctx, origin));

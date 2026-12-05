@@ -30,16 +30,16 @@ export default async function PricesPage({ searchParams }: { searchParams: Searc
         </select>
         <button type="submit" className={SECONDARY_BUTTON}>{t('show')}</button>
       </form>
-      {history?.ok && (history.data.length === 0 ? <p className="mb-4 text-base text-gray-700">{t('empty')}</p> : (
-        <ul className="mb-6 divide-y divide-gray-200 rounded-xl border border-gray-200 bg-white">
+      {history?.ok && (history.data.length === 0 ? <p className="mb-4 text-body text-ink-muted">{t('empty')}</p> : (
+        <ul className="mb-6 divide-y divide-line-divider rounded-card bg-white">
           {history.data.map((h) => (
-            <li key={`${h.documentId}:${h.price}`} className="px-4 py-3 text-base">
+            <li key={`${h.documentId}:${h.price}`} className="px-4 py-3 text-body">
               {h.date} · {h.supplierName} · <span className="font-semibold">{formatMoney(h.price, { locale, symbol: settings.currencySymbol })}</span>
             </li>
           ))}
         </ul>
       ))}
-      <h2 className="mb-2 text-lg font-semibold">{t('report')}</h2>
+      <h2 className="mb-2 text-h2">{t('report')}</h2>
       <DataTable reportId="price_history" initialFilters={queryToFilters(params)} />
     </Screen>
   );

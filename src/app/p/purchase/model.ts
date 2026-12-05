@@ -91,6 +91,12 @@ export function formErrors(args: { kind: Kind; header: Header; lines: Line[]; pr
   return [...e, ...args.blocking];
 }
 
+/** Заголовок и «←» экрана закупки: заказ, закупка или исправление своей закупки до приёмки. */
+export function screenFor(kind: Kind, edit: { documentId: Id; number: number } | null) {
+  return { titleKey: edit ? 'purchasing.ui.edit.title' : kind === 'self' ? 'purchasing.ui.purchase.title' : 'purchasing.ui.order.title',
+    titleValues: edit ? { number: edit.number } : undefined, backHref: edit ? `/doc/${edit.documentId}` : '/p' };
+}
+
 export type EditSeed = { documentId: Id; number: number; kind: Kind; header: Header; lines: Line[]; photos: { fileId: Id; role: PhotoRole }[] };
 
 /** «Исправить»: та же форма с данными текущей версии документа (фото остаются прежние). */

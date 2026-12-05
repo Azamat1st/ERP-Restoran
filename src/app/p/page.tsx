@@ -1,44 +1,58 @@
-import Link from 'next/link';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { getSettings } from '@/domain/catalog';
+import type { Locale } from '@/domain/platform/types';
 import { getPurchaserHome } from '@/domain/purchasing';
+import { countMyTasks, listMyTasks } from '@/domain/reports';
+import { formatDateTime } from '@/i18n/format';
 import { PurchaserOffline } from '@/offline/PurchaserOffline';
-import { AlertCard } from '@/ui/alerts/AlertCard';
+import { currentCtx } from '@/ui/identity/server';
+import { ActionRow } from '@/ui/kit/ActionRow';
+import { KpiCard } from '@/ui/kit/KpiCard';
 import { Screen } from '@/ui/kit/Screen';
-import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '@/ui/kit/tone';
+import { Tile } from '@/ui/kit/Tile';
+import { TodayList } from '@/ui/kit/TodayList';
+import { navFor } from '@/ui/nav/navFor';
+import { navForCtx } from '@/ui/nav/server';
+import { WorkspaceSwitcher } from '@/ui/nav/WorkspaceSwitcher';
 import { purchaserAccess } from './access';
-import { TaskBoard } from './TaskBoard';
 
-/** Главная закупщика (§13): «Спросили: …» первой, «Мои задачи», «В пути: N», две кнопки закупки, ниже — закупки, остатки, цены. */
+const MAX_TILES = 8;
+/** Не `TODAY_LIMIT` из кита: константа из `'use client'`-файла в серверном компоненте приходит ссылкой, а не числом, и `slice` отдаёт пусто. */
+const TODAY_COUNT = 3;
+
+/**
+ * Главная закупщика «как Яндекс Go» (U.3.5): состояние сети и очереди → одна чёрная карточка «Закупить: N» → «Новая закупка»
+ * → «Сегодня» (≤ 3) → плитки. Число на карточке равно строкам списка `/p/tasks`. Карточку «В подотчёте» добавит таск 14.
+ */
 export default async function PurchaserHomePage() {
   const access = await purchaserAccess();
   if (!access.ok) return null;
-  const [home, settings, t] = await Promise.all([getPurchaserHome(access.data), getSettings(), getTranslations('purchasing.ui.home')]);
+  const ctx = await currentCtx();
+  if (!ctx) return null;
+  const { kind, allowed } = navForCtx(ctx, null);
+  const nav = navFor(kind, new Set(allowed));
+  const [home, settings, locale, t, tr, today, total] = await Promise.all([
+    getPurchaserHome(access.data), getSettings(), getLocale(), getTranslations('purchasing.ui.home'), getTranslations(),
+    listMyTasks(ctx, { limit: TODAY_COUNT }), countMyTasks(ctx),
+  ]);
   if (!home.ok) throw new Error(`purchaser home: ${home.error.code}`);
-  const { explanationsRequested: asked, tasks, inTransitCount } = home.data;
+  const at = (iso: string | null) => (iso ? formatDateTime(iso, { locale: locale as Locale, timeZone: settings.timezone }) : undefined);
+  const cards = (today.ok ? today.data.items : []).map((row) => ({
+    id: row.id, title: tr(row.titleKey, row.titleValues), source: tr(`nav.tasksPage.group.${row.group}`), due: at(row.at), overdue: row.overdue, href: row.href,
+  }));
   return (
     <Screen titleKey="purchasing.ui.home.title">
-      <div className="space-y-6">
+      <div className="flex flex-col gap-4">
+        <div className="lg:hidden"><WorkspaceSwitcher /></div>
         <PurchaserOffline userId={access.data.actor.userId} timeZone={settings.timezone} />
-        {asked.length > 0 && (
-          <section aria-labelledby="asked" className="space-y-3 rounded-xl border-2 border-amber-400 bg-amber-50 p-3">
-            <h2 id="asked" className="text-lg font-semibold">{t('asked', { count: asked.length })}</h2>
-            {asked.map((alert) => <AlertCard key={alert.id} alert={alert} timeZone={settings.timezone} currencySymbol={settings.currencySymbol} />)}
-          </section>
+        <KpiCard variant="dark" label={t('cardTasks')} value={String(home.data.tasks.length)} href="/p/tasks" testId="home-card" />
+        {nav.actionRow && <ActionRow label={tr(nav.actionRow.labelKey)} icon={nav.actionRow.icon} href={nav.actionRow.href} tourId="action-row" />}
+        <TodayList tasks={cards} total={total} allHref="/tasks" />
+        {nav.tiles.length > 0 && (
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {nav.tiles.slice(0, MAX_TILES).map((tile) => <Tile key={tile.id} id={tile.id} href={tile.href} icon={tile.icon} label={tr(tile.labelKey)} />)}
+          </div>
         )}
-        <TaskBoard tasks={tasks} meId={access.data.actor.userId} />
-        <Link href="/p/purchases" className="block rounded-xl border border-gray-200 bg-white p-4 text-base font-semibold">
-          {t('inTransit', { count: inTransitCount })}
-        </Link>
-        <div className="grid gap-3">
-          <Link href="/p/purchase?kind=self" className={PRIMARY_BUTTON}>{t('newPurchase')}</Link>
-          <Link href="/p/purchase?kind=supplier_order" className={PRIMARY_BUTTON}>{t('newOrder')}</Link>
-        </div>
-        <nav aria-label={t('more')} className="grid gap-2">
-          <Link href="/p/purchases" className={SECONDARY_BUTTON}>{t('myPurchases')}</Link>
-          <Link href="/p/stock" className={SECONDARY_BUTTON}>{t('stock')}</Link>
-          <Link href="/p/prices" className={SECONDARY_BUTTON}>{t('prices')}</Link>
-        </nav>
       </div>
     </Screen>
   );

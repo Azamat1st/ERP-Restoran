@@ -2,17 +2,18 @@
 
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import type { Product, Supplier } from '@/domain/catalog/types';
 import type { BaseUnit, DomainError, Id } from '@/domain/platform/types';
 import type { PurchaseBootstrap, PurchaseWarnings, SubmitPurchaseResult } from '@/domain/purchasing/types';
 import { computePurchaseWarnings } from '@/domain/purchasing/warnings';
 import { ProductPicker } from '@/ui/kit/ProductPicker';
-import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '@/ui/kit/tone';
+import { Screen } from '@/ui/kit/Screen';
+import { SECONDARY_BUTTON } from '@/ui/kit/tone';
 import { checkPurchaseAction, correctPurchaseAction, quickAddProductAction, quickAddSupplierAction } from '../actions';
 import { PhotoSection, ReceiptSection, SupplierSection, WhereSection, type Slot } from './FormParts';
 import { LineRow } from './LineRow';
-import { buildInput, type EditSeed, formErrors, fromTasks, MAX_LINES, newLine, priceFor, type Header, type Kind, type Line } from './model';
+import { buildInput, type EditSeed, formErrors, fromTasks, MAX_LINES, newLine, priceFor, screenFor, type Header, type Kind, type Line } from './model';
 import { Queued } from './Queued';
 import { Review } from './Review';
 import { Saved } from './Saved';
@@ -21,14 +22,15 @@ import type { FormSnapshot, OfflineHooks } from './snapshot';
 
 type Step = { name: 'form' } | { name: 'review'; duplicate: PurchaseWarnings['duplicate'] } | { name: 'saved'; result: SubmitPurchaseResult } | { name: 'queued' };
 type Props = { bootstrap: PurchaseBootstrap; kind: Kind; taskIds: Id[]; supplierId: Id | null; edit: EditSeed | null; timeZone: string;
-  offline?: OfflineHooks };   // новая закупка: очередь, черновик с фото, «Открыть и исправить» (таск 08)
+  offline?: OfflineHooks;
+  /** Сеть и очередь над формой (OfflinePurchase). */ banner?: ReactNode };   // новая закупка: очередь, черновик с фото, «Открыть и исправить» (таск 08)
 const UNITS: BaseUnit[] = ['kg', 'l', 'pcs'];
 const errorKeys = (e: DomainError) => (e.fields && Object.keys(e.fields).length > 0 ? [...new Set(Object.values(e.fields))] : [e.messageKey]);
 const EMPTY_HEADER: Header = { supplierId: null, toLocationId: '', invoiceNumber: '', noReceipt: false, receiptTotal: null, totalMismatchReason: '',
   deliveryDate: '', deliveryNote: '' };
 
 /** «+ Закупка», «+ Заказ поставщику» и «Исправить» (§8): один маршрут с шагами форма → проверка → «Сохранено»; введённое не стирается. */
-export function PurchaseFlow({ bootstrap, kind, taskIds, supplierId, edit, timeZone, offline }: Props) {
+export function PurchaseFlow({ bootstrap, kind, taskIds, supplierId, edit, timeZone, offline, banner }: Props) {
   const t = useTranslations('purchasing.ui');
   const tr = useTranslations();
   const router = useRouter();
@@ -161,22 +163,34 @@ export function PurchaseFlow({ bootstrap, kind, taskIds, supplierId, edit, timeZ
     }
   }
 
-  if (step.name === 'saved') return <Saved kind={kind} result={step.result} />;
-  if (step.name === 'queued') return <Queued kind={kind} userId={offline?.userId ?? ''} idempotencyKey={idempotencyKey} />;
+  const screen = screenFor(kind, edit);
+  if (step.name === 'saved') {
+    return <Screen {...screen} primaryAction={{ labelKey: 'purchasing.ui.saved.home', href: '/p' }}>{banner}<Saved kind={kind} result={step.result} /></Screen>;
+  }
+  if (step.name === 'queued') {
+    return <Screen {...screen} primaryAction={{ labelKey: 'purchasing.ui.saved.home', href: '/p' }}>{banner}<Queued kind={kind} userId={offline?.userId ?? ''} idempotencyKey={idempotencyKey} /></Screen>;
+  }
   if (step.name === 'review') {
-    return <Review kind={kind} header={header} lines={lines} products={byId} photos={captured} warnings={warnings} duplicate={step.duplicate}
-      supplierName={suppliers.find((s) => s.id === header.supplierId)?.name ?? ''} toName={bootstrap.locations.find((l) => l.id === header.toLocationId)?.name ?? ''}
-      currencySymbol={bootstrap.currencySymbol} timeZone={timeZone} busy={busy} errors={errors} editing={edit !== null} reason={reason}
-      onReason={setReason} onBack={() => setStep({ name: 'form' })} onSave={() => void save()} />;
+    return (
+      <Screen {...screen} primaryAction={{ labelKey: 'purchasing.ui.review.save', onClick: () => void save(), disabled: busy }}>
+        {banner}
+        <Review kind={kind} header={header} lines={lines} products={byId} photos={captured} warnings={warnings} duplicate={step.duplicate}
+          supplierName={suppliers.find((s) => s.id === header.supplierId)?.name ?? ''} toName={bootstrap.locations.find((l) => l.id === header.toLocationId)?.name ?? ''}
+          currencySymbol={bootstrap.currencySymbol} timeZone={timeZone} busy={busy} errors={errors} editing={edit !== null} reason={reason}
+          onReason={setReason} onBack={() => setStep({ name: 'form' })} />
+      </Screen>
+    );
   }
   return (
-    <div className="space-y-6">
+    <Screen {...screen} primaryAction={{ labelKey: 'purchasing.ui.form.next', onClick: () => void next(), disabled: busy }}>
+      {banner}
+      <div className="space-y-6">
       <SupplierSection suppliers={suppliers} recentIds={Object.keys(bootstrap.lastBySupplier)} supplierId={header.supplierId}
         canRepeat={!edit && !!header.supplierId && (bootstrap.lastBySupplier[header.supplierId]?.length ?? 0) > 0}
         onPick={pickSupplier} onCreate={(name) => void createSupplier(name)} onRepeat={repeatLast} />
       <WhereSection order={kind === 'supplier_order'} header={header} locations={bootstrap.locations} onChange={setHeader} />
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">{t('form.lines', { count: lines.length })}</h2>
+        <h2 className="text-h2">{t('form.lines', { count: lines.length })}</h2>
         <ul className="space-y-3">
           {lines.map((l, i) => (
             <LineRow key={l.key} index={i} line={l} product={byId[l.productId]} warning={warnings.lines.find((w) => w.index === i)}
@@ -185,13 +199,13 @@ export function PurchaseFlow({ bootstrap, kind, taskIds, supplierId, edit, timeZ
         </ul>
         {lines.length < MAX_LINES && (
           <div className="space-y-2">
-            <h3 className="text-base font-semibold">{t('form.addProduct')}</h3>
+            <h3 className="text-body font-semibold">{t('form.addProduct')}</h3>
             <ProductPicker products={products.filter((p) => p.isActive)} frequentIds={bootstrap.frequentProductIds} onPick={addProduct} onCreateNew={setPendingProduct} />
           </div>
         )}
         {pendingProduct && (
-          <div className="space-y-2 rounded-xl border border-gray-200 bg-white p-3">
-            <p className="text-base">{t('form.newProductUnit', { name: pendingProduct })}</p>
+          <div className="space-y-2 rounded-card bg-white p-4">
+            <p className="text-body">{t('form.newProductUnit', { name: pendingProduct })}</p>
             <div className="flex flex-wrap gap-2">
               {UNITS.map((u) => <button key={u} type="button" className={SECONDARY_BUTTON} onClick={() => void createProduct(u)}>{tr(`common.unit.${u}`)}</button>)}
               <button type="button" className={SECONDARY_BUTTON} onClick={() => setPendingProduct(null)}>{t('form.cancel')}</button>
@@ -201,9 +215,9 @@ export function PurchaseFlow({ bootstrap, kind, taskIds, supplierId, edit, timeZ
       </section>
       {kind === 'self' && <ReceiptSection header={header} total={warnings.total} currencySymbol={bootstrap.currencySymbol} onChange={setHeader} />}
       {kind === 'self' && !edit && <PhotoSection slots={slots} onChange={setSlots} />}
-      {edit && edit.photos.length > 0 && <p className="text-base text-gray-700">{t('edit.photosKept', { count: edit.photos.length })}</p>}
-      {errors.length > 0 && <ul role="alert" className="space-y-1 text-base text-red-700">{errors.map((e) => <li key={e}>{e}</li>)}</ul>}
-      <button type="button" className={`${PRIMARY_BUTTON} w-full`} disabled={busy} onClick={() => void next()}>{t('form.next')}</button>
-    </div>
+      {edit && edit.photos.length > 0 && <p className="text-body text-ink-muted">{t('edit.photosKept', { count: edit.photos.length })}</p>}
+      {errors.length > 0 && <ul role="alert" className="space-y-1 text-body text-red-text">{errors.map((e) => <li key={e}>{e}</li>)}</ul>}
+      </div>
+    </Screen>
   );
 }

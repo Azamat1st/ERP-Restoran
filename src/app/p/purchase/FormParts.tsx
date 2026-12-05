@@ -21,10 +21,10 @@ export function SupplierSection(props: { suppliers: Supplier[]; recentIds: Id[];
   const chosen = props.suppliers.find((s) => s.id === props.supplierId);
   return (
     <section className="space-y-2">
-      <h2 className="text-lg font-semibold">{t('supplier')}</h2>
+      <h2 className="text-h2">{t('supplier')}</h2>
       {chosen ? (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-base font-semibold" data-testid="supplier">{chosen.name}</span>
+          <span className="text-body font-semibold" data-testid="supplier">{chosen.name}</span>
           <button type="button" className={SECONDARY_BUTTON} onClick={() => props.onPick(null)}>{t('change')}</button>
           {props.canRepeat && <button type="button" className={SECONDARY_BUTTON} onClick={props.onRepeat}>{t('repeatLast')}</button>}
         </div>
@@ -40,7 +40,7 @@ export function WhereSection(props: { order: boolean; header: Header; locations:
   const { header: h, onChange } = props;
   return (
     <section className="space-y-3">
-      <label className="block text-base font-medium">{t('to')}
+      <label className="block text-body font-medium">{t('to')}
         <select className={INPUT} value={h.toLocationId} onChange={(e) => onChange({ ...h, toLocationId: e.target.value })}>
           <option value="">{t('chooseTo')}</option>
           {props.locations.filter((l) => l.isActive).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
@@ -48,10 +48,10 @@ export function WhereSection(props: { order: boolean; header: Header; locations:
       </label>
       {props.order && (
         <>
-          <label className="block text-base font-medium">{t('deliveryDate')}
+          <label className="block text-body font-medium">{t('deliveryDate')}
             <input type="date" className={INPUT} value={h.deliveryDate} onChange={(e) => onChange({ ...h, deliveryDate: e.target.value })} />
           </label>
-          <label className="block text-base font-medium">{t('deliveryNote')}
+          <label className="block text-body font-medium">{t('deliveryNote')}
             <input className={INPUT} value={h.deliveryNote} placeholder={t('deliveryNoteHint')} onChange={(e) => onChange({ ...h, deliveryNote: e.target.value })} />
           </label>
         </>
@@ -68,20 +68,20 @@ export function ReceiptSection(props: { header: Header; total: PurchaseWarnings[
   const money = (k: number) => formatMoney(k, { locale, symbol: props.currencySymbol });
   return (
     <section className="space-y-3">
-      <label className="block text-base font-medium">{t('ui.form.invoiceNumber')}
+      <label className="block text-body font-medium">{t('ui.form.invoiceNumber')}
         <input className={INPUT} name="invoiceNumber" value={h.invoiceNumber} onChange={(e) => onChange({ ...h, invoiceNumber: e.target.value })} />
       </label>
-      <label className="flex min-h-12 items-center gap-2 text-base">
+      <label className="flex min-h-12 items-center gap-2 text-body">
         <input type="checkbox" className="h-6 w-6" checked={h.noReceipt} onChange={(e) => onChange({ ...h, noReceipt: e.target.checked })} />
         {t('ui.form.noReceipt')}
       </label>
-      {h.noReceipt ? <p className="text-base text-gray-700">{t('ui.form.noReceiptHint')}</p> : (
+      {h.noReceipt ? <p className="text-body text-ink-muted">{t('ui.form.noReceiptHint')}</p> : (
         <MoneyInput value={h.receiptTotal} name="receiptTotal" label={t('ui.form.receiptTotal')} currencySymbol={props.currencySymbol}
           onChange={(receiptTotal) => onChange({ ...h, receiptTotal })} />
       )}
-      {total && total.matches && <p className="text-base font-semibold text-green-700">{t('warn.totalMatches')}</p>}
+      {total && total.matches && <p className="text-body font-semibold text-green-text">{t('warn.totalMatches')}</p>}
       {total && !total.matches && (
-        <div className="space-y-2 rounded-lg bg-red-50 p-2 text-base text-red-800">
+        <div className="space-y-2 rounded-control border border-line bg-white p-3 text-body text-red-text">
           <p className="font-semibold">{t('warn.totalDiff', { diff: money(Math.abs(total.diff)) })}</p>
           <div className="flex flex-wrap gap-2">
             {TOTAL_REASONS.map((r) => (
@@ -102,10 +102,10 @@ export function PhotoSection(props: { slots: Slot[]; onChange: (slots: Slot[]) =
   const update = (id: string, patch: Partial<Slot>) => onChange(slots.map((s) => (s.id === id ? { ...s, ...patch } : s)));
   return (
     <section className="space-y-3">
-      <h2 className="text-lg font-semibold">{t('title')}</h2>
+      <h2 className="text-h2">{t('title')}</h2>
       {slots.map((slot) => (
-        <div key={slot.id} className="space-y-2 rounded-xl border border-gray-200 bg-white p-3">
-          <label className="block text-base font-medium">{t('role')}
+        <div key={slot.id} className="space-y-2 rounded-card bg-white p-4">
+          <label className="block text-body font-medium">{t('role')}
             <select className={INPUT} value={slot.role} onChange={(e) => update(slot.id, { role: e.target.value as PhotoRole })}>
               {PHOTO_ROLES.map((r) => <option key={r} value={r}>{t(`roles.${r}`)}</option>)}
             </select>

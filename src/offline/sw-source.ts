@@ -1,5 +1,5 @@
 // Текст service worker (§15). Кэш назван по id сборки; старые удаляются при активации.
-// Оболочка: /p/purchase и /offline (+ их /_next/static), значки. /_next/static — «сначала кэш»; переходы — «сначала сеть»,
+// Оболочка: /p/purchase и /offline (+ их /_next/static и шрифты D·Nur, на которые ссылаются CSS), значки. /_next/static — «сначала кэш»; переходы — «сначала сеть»,
 // без сети — из кэша, иначе /offline. Остальное (API, RSC, POST) идёт мимо: очередь сама разбирается с отказами сети.
 export const SHELL_MARKER = 'data-offline-shell';
 export const CACHE_PREFIX = 'erp-shell-';
@@ -32,7 +32,20 @@ async function keepPage(cache, path, response) {
   const html = await response.clone().text();
   if (path === '/p/purchase' && !html.includes(MARKER)) return;
   await cache.put(path, response.clone());
-  await Promise.all(assetsOf(html).map((a) => cache.match(a).then((hit) => hit || cache.add(a)).catch(() => undefined)));
+  await Promise.all(assetsOf(html).map((a) => keepAsset(cache, a).catch(() => undefined)));
+}
+
+// Файл сборки кладём один раз. У CSS читаем @font-face: файлы шрифтов лежат только в нём, а не в HTML страницы,
+// и без них первый вход без сети шёл бы системным шрифтом.
+async function keepAsset(cache, asset) {
+  let hit = await cache.match(asset);
+  if (!hit) {
+    await cache.add(asset);
+    hit = await cache.match(asset);
+  }
+  if (!hit || !/\.css(\?|$)/.test(asset)) return;
+  const fonts = assetsOf(await hit.clone().text()).filter((a) => a.includes('/static/media/'));
+  await Promise.all(fonts.map((f) => keepAsset(cache, f).catch(() => undefined)));
 }
 
 async function precache() {

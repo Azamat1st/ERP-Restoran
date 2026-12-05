@@ -12,7 +12,7 @@ export function RestoredPhoto({ blob, onRemove }: { blob: Blob; onRemove: () => 
   return (
     <div className="space-y-2" data-testid="restored-photo">
       {/* eslint-disable-next-line @next/next/no-img-element -- локальный Blob, оптимизатору Next нечего делать */}
-      {<img src={url} alt={t('restoredPhoto')} className="h-32 w-auto rounded-lg border border-gray-200" />}
+      {<img src={url} alt={t('restoredPhoto')} className="h-32 w-auto rounded-control border border-line" />}
       <button type="button" className={SECONDARY_BUTTON} onClick={onRemove}>{t('removePhoto')}</button>
     </div>
   );

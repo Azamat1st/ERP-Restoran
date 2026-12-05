@@ -14,14 +14,13 @@ export function Queued({ kind, userId, idempotencyKey }: { kind: Kind; userId: I
   const done = sent.find((s) => s.idempotencyKey === idempotencyKey);
   return (
     <div className="space-y-4">
-      {done ? <p role="status" className="text-2xl font-bold">{t('sentNow', { number: done.number })}</p> : (
+      {done ? <p role="status" className="text-h1">{t('sentNow', { number: done.number })}</p> : (
         <>
-          <p role="status" className="text-2xl font-bold">{t('queued', { count: Math.max(1, waitingCount(items)) })}</p>
-          <p className="text-base">{t('queuedHint')}</p>
+          <p role="status" className="text-h1">{t('queued', { count: Math.max(1, waitingCount(items)) })}</p>
+          <p className="text-body">{t('queuedHint')}</p>
         </>
       )}
       <div className="grid gap-2">
-        <a href="/p" className={SECONDARY_BUTTON}>{tp('saved.home')}</a>
         <a href={`/p/purchase?kind=${kind}`} className={SECONDARY_BUTTON}>{tp(kind === 'self' ? 'saved.another' : 'saved.anotherOrder')}</a>
       </div>
     </div>

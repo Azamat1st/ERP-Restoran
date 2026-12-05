@@ -12,10 +12,11 @@ import { outbox } from '@/offline/outbox';
 import { OutboxStatus } from '@/offline/OutboxStatus';
 import { confirmDeviceUser } from '@/offline/reset';
 import { useOutboxRunner, useOutboxView, waitingCount } from '@/offline/useOutbox';
+import { Screen } from '@/ui/kit/Screen';
 import { NetworkBanner } from '@/ui/kit/NetworkBanner';
 import { useOnline } from '@/ui/kit/online';
 import { PRIMARY_BUTTON, SECONDARY_BUTTON, TONE_CLASSES } from '@/ui/kit/tone';
-import type { Kind } from './model';
+import { type Kind, screenFor } from './model';
 import { PurchaseFlow } from './PurchaseFlow';
 import { type FormSnapshot, purchaseDraftKey } from './snapshot';
 
@@ -73,25 +74,33 @@ export function OfflinePurchase(props: Props) {
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- готовим один раз на открытие страницы
   }, []);
+  const screen = screenFor(props.kind, null);
   if (owner === 'other') {
     return (
-      <div role="alert" className={`space-y-3 rounded-xl border p-4 ${TONE_CLASSES.warn}`}>
-        <p className="text-lg font-medium">{to('otherUser')}</p>
-        <a href="/p" className={SECONDARY_BUTTON}>{to('home')}</a>
-      </div>
+      <Screen {...screen}>
+        <div role="alert" className={`space-y-3 rounded-card border p-4 ${TONE_CLASSES.warn}`}>
+          <p className="text-body font-semibold">{to('otherUser')}</p>
+          <a href="/p" className={SECONDARY_BUTTON}>{to('home')}</a>
+        </div>
+      </Screen>
     );
   }
-  if (!ready) return null;
+  if (!ready) return <Screen {...screen}>{null}</Screen>;
   const draftKey = purchaseDraftKey(ready.kind, userId);
   const dataFrom = !online || ready.boot !== bootstrap ? formatDateTime(ready.boot.generatedAt, { locale, timeZone }) : null;
   const offline = { userId, draftKey, seed: ready.seed, firstSavedAt: ready.firstSavedAt, onSnapshot: (s: FormSnapshot) => { formDrafts.save(draftKey, s).catch((error: unknown) => warnOffline('draft save', error)); } };
-  return (
-    <div className="space-y-4">
+  const banner = (
+    <div className="mb-4 space-y-3 empty:hidden">
       <NetworkBanner pendingCount={waitingCount(items)} dataFrom={dataFrom} />
       <OutboxStatus items={items} sent={[]} showFailed={false} timeZone={timeZone} />
-      {ready.ask ? (
-        <div role="dialog" aria-label={t('prompt')} className={`space-y-3 rounded-xl border p-4 ${TONE_CLASSES.warn}`}>
-          <p className="text-lg font-medium">{t('prompt')}</p>
+    </div>
+  );
+  if (ready.ask) {
+    return (
+      <Screen {...screenFor(ready.kind, null)}>
+        {banner}
+        <div role="dialog" aria-label={t('prompt')} className={`space-y-3 rounded-card border p-4 ${TONE_CLASSES.warn}`}>
+          <p className="text-body font-semibold">{t('prompt')}</p>
           <div className="flex gap-2">
             <button type="button" className={PRIMARY_BUTTON} onClick={() => setReady({ ...ready, seed: ready.ask, ask: null })}>{t('restore')}</button>
             <button type="button" className={`${SECONDARY_BUTTON} w-full`} onClick={() => {
@@ -100,10 +109,11 @@ export function OfflinePurchase(props: Props) {
             }}>{t('discard')}</button>
           </div>
         </div>
-      ) : (
-        <PurchaseFlow bootstrap={ready.boot} kind={ready.seed?.kind ?? ready.kind} taskIds={ready.taskIds} supplierId={ready.supplierId} edit={null}
-          timeZone={timeZone} offline={offline} />
-      )}
-    </div>
+      </Screen>
+    );
+  }
+  return (
+    <PurchaseFlow bootstrap={ready.boot} kind={ready.seed?.kind ?? ready.kind} taskIds={ready.taskIds} supplierId={ready.supplierId} edit={null}
+      timeZone={timeZone} offline={offline} banner={banner} />
   );
 }

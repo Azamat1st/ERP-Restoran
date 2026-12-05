@@ -31,12 +31,12 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
           const rows = balances[i].ok ? balances[i].data : [];
           return (
             <section key={place.id} className="space-y-2">
-              <h2 className="text-lg font-semibold">{place.name}</h2>
-              {rows.length === 0 ? <p className="text-base text-gray-700">{t('empty')}</p> : (
-                <ul className="divide-y divide-gray-200 rounded-xl border border-gray-200 bg-white">
+              <h2 className="text-h2">{place.name}</h2>
+              {rows.length === 0 ? <p className="text-body text-ink-muted">{t('empty')}</p> : (
+                <ul className="divide-y divide-line-divider rounded-card bg-white">
                   {rows.map((row) => (
-                    <li key={row.productId} className={`space-y-1 px-4 py-3 ${row.belowMin || row.negative ? 'bg-red-50' : ''}`}>
-                      <p className="text-base"><span className="font-semibold">{row.productName}</span>: {formatQty(row.qty, locale)} {tc(`unit.${row.unit}`)}</p>
+                    <li key={row.productId} className="space-y-1 px-4 py-3">
+                      <p className="text-body"><span className={`font-semibold ${row.belowMin || row.negative ? 'text-red-text' : ''}`}>{row.productName}</span>: {formatQty(row.qty, locale)} {tc(`unit.${row.unit}`)}</p>
                       <MinStockForm productId={row.productId} locationId={place.id} minQty={row.minQty} label={t('min', { name: row.productName })} />
                     </li>
                   ))}

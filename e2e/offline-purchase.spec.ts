@@ -310,6 +310,15 @@ test('§15 владелец: A поставил закупку в очередь
   expect(denied).toEqual({ status: 401, code: 'UNAUTHENTICATED' });
 });
 
+test('шрифты D·Nur лежат в кэше оболочки: первый вход без сети идёт своим шрифтом, а не системным', async ({ page }) => {
+  await signIn(page);
+  await waitForShell(page);
+  await expect.poll(() => page.evaluate(async () => {
+    const names = await Promise.all((await caches.keys()).filter((k) => k.startsWith('erp-shell-')).map(async (k) => (await (await caches.open(k)).keys()).map((r) => new URL(r.url).pathname)));
+    return names.flat().some((p) => /^\/_next\/static\/media\/.+\.woff2$/.test(p));
+  }), { timeout: 30_000 }).toBe(true);
+});
+
 test('деньги: после выхода без сети цен не достать — справочные данные и страницы с данными пользователя стёрты', async ({ page, context }) => {
   await signIn(page);
   await waitForShell(page);

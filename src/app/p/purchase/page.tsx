@@ -2,7 +2,6 @@ import { getSettings } from '@/domain/catalog';
 import { getDocument } from '@/domain/ledger';
 import { getPurchaseBootstrap } from '@/domain/purchasing';
 import { NoAccess } from '@/ui/kit/NoAccess';
-import { Screen } from '@/ui/kit/Screen';
 import { purchaserAccess } from '../access';
 import { editSeed, type EditSeed, type Kind } from './model';
 import { OfflinePurchase } from './OfflinePurchase';
@@ -29,15 +28,10 @@ export default async function PurchasePage({ searchParams }: { searchParams: Pro
   const [boot, settings] = await Promise.all([getPurchaseBootstrap(ctx), getSettings()]);
   if (!boot.ok) throw new Error(`purchase bootstrap: ${boot.error.code}`);
   const taskIds = (sp.tasks ?? '').split(',').filter(Boolean).slice(0, MAX_TASKS);
-  const titleKey = edit ? 'purchasing.ui.edit.title' : kind === 'self' ? 'purchasing.ui.purchase.title' : 'purchasing.ui.order.title';
-  return (
-    <Screen titleKey={titleKey} titleValues={edit ? { number: edit.number } : undefined} backHref={edit ? `/doc/${edit.documentId}` : '/p'}>
-      {edit ? <PurchaseFlow bootstrap={boot.data} kind={kind} taskIds={[]} supplierId={null} edit={edit} timeZone={settings.timezone} /> : (
-        // Оболочка без сети (§15): service worker кэширует эту страницу, только если в ней есть эта метка.
-        <div {...{ [SHELL_MARKER]: '' }}>
-          <OfflinePurchase bootstrap={boot.data} kind={kind} taskIds={taskIds} supplierId={sp.supplier ?? null} timeZone={settings.timezone} userId={ctx.actor.userId} />
-        </div>
-      )}
-    </Screen>
+  return edit ? <PurchaseFlow bootstrap={boot.data} kind={kind} taskIds={[]} supplierId={null} edit={edit} timeZone={settings.timezone} /> : (
+    // Оболочка без сети (§15): service worker кэширует эту страницу, только если в ней есть эта метка. Экран (Screen) рисует форма.
+    <div {...{ [SHELL_MARKER]: '' }}>
+      <OfflinePurchase bootstrap={boot.data} kind={kind} taskIds={taskIds} supplierId={sp.supplier ?? null} timeZone={settings.timezone} userId={ctx.actor.userId} />
+    </div>
   );
 }

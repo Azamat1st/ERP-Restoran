@@ -58,14 +58,8 @@
   "ui": {
     "home": {
       "title": "Xaridlar",
-      "asked": "So'rashdi: izohingiz kerak ({count})",
-      "inTransit": "Yo'lda: {count} ta qabulni kutmoqda",
-      "newPurchase": "+ Xarid",
-      "newOrder": "+ Yetkazib beruvchiga buyurtma",
-      "more": "Yana",
-      "myPurchases": "Mening xaridlarim",
-      "stock": "Qoldiqlar",
-      "prices": "Narxlar"
+      "cardTasks": "Xarid qilish",
+      "orderTile": "Yetkazib beruvchiga buyurtma"
     },
     "tasks": {
       "title": "Mening vazifalarim",

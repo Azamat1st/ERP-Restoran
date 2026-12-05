@@ -22,19 +22,19 @@ export async function PurchaseAct({ doc }: { doc: DocumentView }) {
   const { rows, total } = actRows(doc.lines);
   const qty = (r: (typeof rows)[number]) => (r.qty === null ? '—' : `${formatQty(r.qty, locale)} ${tc(`unit.${r.unit}`)}`);
   return (
-    <section id="purchase-act" aria-labelledby="purchase-act-title" className="space-y-3 rounded-xl border border-gray-300 bg-white p-4 text-base">
+    <section id="purchase-act" aria-labelledby="purchase-act-title" className="space-y-3 rounded-card border border-line bg-white p-4 text-body">
       <style>{PRINT_CSS}</style>
-      <h2 id="purchase-act-title" className="text-xl font-bold">{t('title', { number: doc.number })}</h2>
+      <h2 id="purchase-act-title" className="text-h2 font-semibold">{t('title', { number: doc.number })}</h2>
       <p>{t('seller')}: <span className="font-semibold">{doc.from?.name ?? '—'}</span></p>
       <table className="w-full border-collapse">
         <thead>
-          <tr className="border-b border-gray-300 text-left">
+          <tr className="border-b border-line text-left">
             <th className="py-1 pr-2">{t('product')}</th><th className="py-1 pr-2">{t('qty')}</th><th className="py-1 pr-2">{t('price')}</th><th className="py-1">{t('sum')}</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.id} className="border-b border-gray-200">
+            <tr key={r.id} className="border-b border-line">
               <td className="py-1 pr-2">{r.name}</td><td className="py-1 pr-2 tabular-nums">{qty(r)}</td>
               <td className="py-1 pr-2 tabular-nums">{r.price === null ? '—' : money(r.price)}</td><td className="py-1 tabular-nums">{r.sum === null ? '—' : money(r.sum)}</td>
             </tr>

@@ -48,7 +48,7 @@ test.afterAll(async () => {
 test('закупщик: закупка 20 кг риса на склад с фото чека → «Сохранено»', async ({ page }) => {
   await signIn(page, 'purchaser', password);
   await page.goto('/p');
-  await page.getByRole('link', { name: '+ Закупка' }).click();
+  await page.getByRole('link', { name: 'Новая закупка' }).click();
   await page.waitForURL((url) => url.pathname === '/p/purchase');
   await page.getByPlaceholder(COMMON.picker.searchSupplier).fill('Продавец');
   await page.getByRole('button', { name: SUPPLIER, exact: true }).click();

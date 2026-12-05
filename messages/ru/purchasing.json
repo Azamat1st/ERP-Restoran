@@ -58,14 +58,8 @@
   "ui": {
     "home": {
       "title": "Закупки",
-      "asked": "Спросили: нужно ваше объяснение ({count})",
-      "inTransit": "В пути: {count} ждут приёмки",
-      "newPurchase": "+ Закупка",
-      "newOrder": "+ Заказ поставщику",
-      "more": "Ещё",
-      "myPurchases": "Мои закупки",
-      "stock": "Остатки",
-      "prices": "Цены"
+      "cardTasks": "Закупить",
+      "orderTile": "Заказ поставщику"
     },
     "tasks": {
       "title": "Мои задачи",

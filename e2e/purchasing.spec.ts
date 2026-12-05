@@ -130,7 +130,7 @@ test('история 39: закупка из 5 позиций с известн�
   const step = async (fn: () => Promise<unknown>) => { actions += 1; await fn(); };
   const screens = new Set<string>();
 
-  await step(() => page.getByRole('link', { name: '+ Закупка' }).click());
+  await step(() => page.getByRole('link', { name: 'Новая закупка' }).click());
   await page.waitForURL((url) => url.pathname === '/p/purchase');
   screens.add('form');
   await step(() => pick(page, seed.market).click());
@@ -185,13 +185,24 @@ test('заказ поставщику → экран «Отправить пос
   await expect(page.getByRole('button', { name: 'Скопировать текст' })).toBeVisible();
 });
 
-test('главная /p: «Спросили» с карточкой объяснения первой, задачи, кнопки и «Adminga jo\'natish»', async ({ page, baseURL }) => {
+test('главная /p: одна чёрная карточка, «Новая закупка», «Сегодня» ≤ 3, ≤ 8 плиток; «Спросили» и фильтры — на «Задачах»', async ({ page, baseURL }) => {
   await signIn(page, 'purchaser');
   await page.goto('/p');
-  const asked = page.locator('section[aria-labelledby="asked"]');
-  await expect(asked).toContainText('Спросили:');
+  await expect(page.locator('[data-kpi="dark"]')).toHaveCount(1);
+  await expect(page.getByRole('link', { name: 'Новая закупка' })).toBeVisible();
+  await expect(page.locator('[data-tour="today"] li')).not.toHaveCount(0);
+  expect(await page.locator('[data-tour="today"] li').count()).toBeLessThanOrEqual(3);
+  expect(await page.locator('[data-testid^="section-"]').count()).toBeLessThanOrEqual(8);
+  await expect(page.getByTestId('section-pur_order')).toBeVisible();
+  await page.getByTestId('home-card').click();
   await expect(page.getByRole('heading', { name: 'Мои задачи' })).toBeVisible();
-  await expect(page.getByRole('link', { name: '+ Заказ поставщику' })).toBeVisible();
+
+  await page.goto('/tasks');
+  await expect(page.locator('section[aria-labelledby="asked"]')).toBeVisible();
+  const group = page.locator('a[href^="/tasks?group="]').first();
+  await group.click();
+  await expect(page.locator('a[aria-current="page"][href^="/tasks?group="]')).toHaveCount(1);
+
   await page.context().addCookies([{ name: 'locale', value: 'uz', url: baseURL! }]);
   await page.goto('/p');
   await expect((await openHelp(page)).getByRole('button', { name: ADMIN_SEND_UZ })).toBeVisible();
@@ -215,9 +226,10 @@ test('/p и /api/purchases: менеджеру — «Нет доступа» и 
   expect(refused.status()).toBe(403);
   expect((await refused.json()).error.messageKey).toBe('purchasing.err.actAsPurchaser');
   await page.context().addCookies([{ name: 'act_as', value: 'purchaser', url: baseURL! }]);
-  await page.goto('/p');
-  await expect(page.getByRole('heading', { name: 'Мои задачи' })).toBeVisible();
   expect((await page.request.get('/api/purchaser/bootstrap')).status()).toBe(200);
+  // Строки «Сегодня» админа ведут в `/a/alerts`: сеть снимает act_as, поэтому API проверен до открытия главной.
+  await page.goto('/p');
+  await expect(page.getByRole('link', { name: 'Новая закупка' })).toBeVisible();
 });
 
 test('тревоги закупки на /a/alerts: свои кнопки у каждого вида; «Дубль» отменяет закупку в пути', async ({ page }) => {

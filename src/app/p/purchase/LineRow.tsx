@@ -23,22 +23,22 @@ export function LineRow({ index, line, product, warning, currencySymbol, onChang
   const sum = sumOf(product, line);
   if (!product) return null;
   return (
-    <li className="space-y-2 rounded-xl border border-gray-200 bg-white p-3" data-testid={`line-${index}`}>
+    <li className="space-y-2 rounded-card bg-white p-4" data-testid={`line-${index}`}>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-base font-semibold">{product.name}{product.needsReview ? ` · ${t('ui.form.needsReview')}` : ''}</span>
+        <span className="text-body font-semibold">{product.name}{product.needsReview ? ` · ${t('ui.form.needsReview')}` : ''}</span>
         <button type="button" className={SECONDARY_BUTTON} onClick={onRemove}>{t('ui.form.removeLine')}</button>
       </div>
       <QtyInput product={product} value={line.qty} name={`qty-${index}`} label={t('ui.form.qty')} onChange={(qty) => onChange({ ...line, qty })} />
       <MoneyInput value={line.price} name={`price-${index}`} currencySymbol={currencySymbol} label={t('ui.form.pricePer', { unit })}
         onChange={(price) => onChange({ ...line, price, priceConfirmed: false })} />
-      {sum !== null && <p className="text-base">{t('ui.form.lineSum', { sum: money(sum) })}</p>}
+      {sum !== null && <p className="text-body">{t('ui.form.lineSum', { sum: money(sum) })}</p>}
       {warning?.priceGrowth && (
-        <p className="rounded-lg bg-amber-100 p-2 text-base text-amber-900">
+        <p className="rounded-control bg-peach p-3 text-body text-peach-text">
           {t('warn.priceGrowth', { pct: warning.priceGrowth.pct, price: money(warning.priceGrowth.lastPrice ?? warning.priceGrowth.avgPrice ?? 0) })}
         </p>
       )}
       {warning?.priceSanity && (
-        <div className="rounded-lg bg-amber-100 p-2 text-base text-amber-900">
+        <div className="rounded-control bg-peach p-3 text-body text-peach-text">
           <p>{t('warn.priceSanity', { price: money(warning.priceSanity.usualPrice), unit })}</p>
           <label className="flex min-h-12 items-center gap-2">
             <input type="checkbox" className="h-6 w-6" checked={line.priceConfirmed} onChange={(e) => onChange({ ...line, priceConfirmed: e.target.checked })} />
@@ -47,7 +47,7 @@ export function LineRow({ index, line, product, warning, currencySymbol, onChang
         </div>
       )}
       {warning?.overTask && (
-        <label className="block rounded-lg bg-amber-100 p-2 text-base text-amber-900">
+        <label className="block rounded-control bg-peach p-3 text-body text-peach-text">
           {t('warn.overTask', { pct: warning.overTask.pct })}
           <input className={INPUT} value={line.overTaskReason} onChange={(e) => onChange({ ...line, overTaskReason: e.target.value })} />
         </label>

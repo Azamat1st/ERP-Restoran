@@ -21,8 +21,8 @@ export function MinStockForm({ productId, locationId, minQty, label }: { product
     <div className="flex items-center gap-2">
       <input inputMode="decimal" aria-label={label} className={`${INPUT} w-28`} value={text} onChange={(e) => { setText(e.target.value); setState('idle'); }} />
       <button type="button" className={SECONDARY_BUTTON} onClick={() => void save()}>{t('save')}</button>
-      {state === 'saved' && <span role="status" className="text-base text-green-700">{t('saved')}</span>}
-      {state === 'error' && <span role="alert" className="text-base text-red-700">{t('error')}</span>}
+      {state === 'saved' && <span role="status" className="text-body text-green-text">{t('saved')}</span>}
+      {state === 'error' && <span role="alert" className="text-body text-red-text">{t('error')}</span>}
     </div>
   );
 }

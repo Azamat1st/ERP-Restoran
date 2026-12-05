@@ -36,8 +36,8 @@ export function PurchaseControls({ documentId, canEdit, canCancel }: { documentI
         {canCancel && !cancelling && <button type="button" className={SECONDARY_BUTTON} onClick={() => setCancelling(true)}>{t('cancel')}</button>}
       </div>
       {cancelling && (
-        <div className="space-y-2 rounded-xl border border-gray-200 bg-white p-3">
-          <label className="block text-base font-medium">{t('cancelReason')}
+        <div className="space-y-2 rounded-card bg-white p-4">
+          <label className="block text-body font-medium">{t('cancelReason')}
             <input className={INPUT} value={reason} onChange={(e) => { setReason(e.target.value); setError(null); }} />
           </label>
           <div className="flex flex-wrap gap-2">
@@ -46,7 +46,7 @@ export function PurchaseControls({ documentId, canEdit, canCancel }: { documentI
           </div>
         </div>
       )}
-      {error && <p role="alert" className="text-base text-red-700">{error}</p>}
+      {error && <p role="alert" className="text-body text-red-text">{error}</p>}
     </div>
   );
 }

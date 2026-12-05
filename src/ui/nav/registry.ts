@@ -91,7 +91,8 @@ export const NAV_ITEMS: readonly NavRecord[] = [
   item({ id: 'pt_requests_cex', labelKey: 'nav.requestsCex', icon: 'scissors', href: '/l/requests?to=cex', match: ['/l/requests?to=cex'], ready: true, roles: POINT, perm: 'request.create' }),
 
   // Закупки
-  item({ id: 'pur_home', labelKey: 'nav.overview.purchasing', icon: 'shopping-cart', href: '/p', match: ['/p?', '/p/purchase'], ready: true, roles: ['admin', 'purchaser'] }),
+  item({ id: 'pur_home', labelKey: 'nav.overview.purchasing', icon: 'shopping-cart', href: '/p', match: ['/p?', '/p/purchase', '/p/tasks'], ready: true, roles: ['admin', 'purchaser'] }),
+  item({ id: 'pur_order', labelKey: 'purchasing.ui.home.orderTile', icon: 'package', href: '/p/purchase?kind=supplier_order', match: ['/p/purchase?kind=supplier_order'], ready: true, roles: ['admin', 'purchaser'] }),
   item({ id: 'pur_advance', labelKey: 'nav.daily', icon: 'clipboard', href: '/p/advance', match: ['/p/advance'], ready: false, roles: ['admin', 'purchaser'] }),
   item({ id: 'pur_min_stock', labelKey: 'nav.minStockAlerts', icon: 'bell', href: '/tasks?source=min_stock', match: ['/tasks?source=min_stock'], ready: true, roles: ['admin', 'purchaser'], taskSource: 'min_stock' }),
   item({ id: 'pur_suppliers', labelKey: 'nav.supplierReport', icon: 'file', href: '/p/prices', match: ['/p/prices', '/p/debts', '/p/requests'], ready: true, roles: ['admin', 'purchaser'] }),
@@ -175,7 +176,7 @@ export const WORKSPACE_LAYOUT: Readonly<Record<WorkspaceKind, WorkspaceLayout>> 
   purchasing: {
     switcherKey: 'nav.switcher.purchasing',
     groups: [{ ids: ['pur_home', 'pur_advance', 'pur_min_stock', 'pur_suppliers', 'pur_stock', 'pur_requests'] }],
-    home: 'pur_home', tiles: ['pur_stock', 'pur_min_stock', 'pur_requests', 'pur_suppliers', 'pur_advance'],
+    home: 'pur_home', tiles: ['pur_order', 'pur_stock', 'pur_min_stock', 'pur_requests', 'pur_suppliers', 'pur_advance'],
     action: { labelKey: 'nav.action.newPurchase', href: '/p/purchase?kind=self', icon: 'plus' }, historyHref: '/p/purchases',
   },
 };

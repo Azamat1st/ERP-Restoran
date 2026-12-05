@@ -30,22 +30,21 @@ export function TaskBoard({ tasks, meId }: { tasks: TaskRow[]; meId: Id }) {
   }
 
   return (
-    <section aria-labelledby="my-tasks" className="space-y-3">
-      <h2 id="my-tasks" className="text-lg font-semibold">{t('title')}</h2>
-      {tasks.length === 0 ? <p className="text-base text-gray-700">{t('none')}</p> : (
+    <section aria-label={t('title')} className="space-y-3">
+      {tasks.length === 0 ? <p className="rounded-card bg-white p-4 text-body text-ink-muted">{t('none')}</p> : (
         <ul className="space-y-3">
           {tasks.map((task) => (
-            <li key={task.id} className={`rounded-xl border bg-white p-3 ${task.urgent ? 'border-red-400' : 'border-gray-200'}`}>
-              <label className="flex min-h-12 items-center gap-3 text-base">
-                <input type="checkbox" className="h-6 w-6" checked={selected.includes(task.id)}
+            <li key={task.id} className={`rounded-card border bg-white p-4 ${task.urgent ? 'border-red' : 'border-transparent'}`}>
+              <label className="flex min-h-row flex-wrap items-center gap-3 text-body">
+                <input type="checkbox" className="size-6 accent-black" checked={selected.includes(task.id)}
                   disabled={selectedTo !== null && selectedTo !== task.toLocationId} onChange={() => toggle(task.id)} />
                 <span className="font-semibold">{task.productName}</span>
                 <span>{formatQty(Math.max(0, task.qty - task.purchasedQty), locale)}</span>
-                <span className="text-gray-700">→ {task.toLocationName}</span>
+                <span className="text-ink-muted">→ {task.toLocationName}</span>
               </label>
-              {task.urgent && <p className="text-base font-semibold text-red-700">{t('urgent')}{task.urgentReason ? `: ${task.urgentReason}` : ''}</p>}
-              {task.requestNumber !== null && <p className="text-base text-gray-700">{t('fromRequest', { number: task.requestNumber })}</p>}
-              {task.takenBy && <p className="text-base text-gray-700">{t('takenBy', { name: task.takenBy.name })}</p>}
+              {task.urgent && <p className="text-body font-semibold text-red-text">{t('urgent')}{task.urgentReason ? `: ${task.urgentReason}` : ''}</p>}
+              {task.requestNumber !== null && <p className="text-small text-ink-muted">{t('fromRequest', { number: task.requestNumber })}</p>}
+              {task.takenBy && <p className="text-small text-ink-muted">{t('takenBy', { name: task.takenBy.name })}</p>}
               <div className="mt-2 flex gap-2">
                 {task.status === 'open' && <button type="button" disabled={busy} className={SECONDARY_BUTTON} onClick={() => run(takeTaskAction, task.id)}>{t('take')}</button>}
                 {task.status === 'in_progress' && task.takenBy?.userId === meId && (
@@ -56,7 +55,7 @@ export function TaskBoard({ tasks, meId }: { tasks: TaskRow[]; meId: Id }) {
           ))}
         </ul>
       )}
-      {error && <p role="alert" className="text-base text-red-700">{error}</p>}
+      {error && <p role="alert" className="text-body text-red-text">{error}</p>}
       {selected.length > 0 && (
         <Link href={`/p/purchase?tasks=${selected.join(',')}`} className={`${PRIMARY_BUTTON} w-full`}>{t('buySelected', { count: selected.length })}</Link>
       )}
