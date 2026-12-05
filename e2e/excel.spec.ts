@@ -118,9 +118,10 @@ test('импорт с ошибкой → исправление → запись
   expect(headerOf(ru.workbook)[0]).toBe('Название');
   expect(ru.workbook.worksheets[0].getColumn(1).values).toEqual(expect.arrayContaining([PRODUCT, REVIEW_B, PLAIN_C]));
 
-  await page.goto('/a/reports');
-  await page.getByRole('link', { name: 'Товары', exact: true }).click();
-  await expect(page).toHaveURL(/\/a\/reports\/products$/);
+  // «Руководителям» справочников больше не копирует: таблица товаров — вкладка «Склады и товары».
+  await page.goto('/a/reports/balances');
+  await page.getByRole('link', { name: 'Товары', exact: true }).filter({ visible: true }).first().click();
+  await expect(page).toHaveURL(/\/a\/directory\/products$/);
   await expect(page.getByTestId('table-products')).toContainText(PRODUCT);
 
   await page.goto('/profile');

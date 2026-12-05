@@ -6,6 +6,7 @@ import { discrepancies } from './defs/discrepancies';
 import { inventories } from './defs/inventories';
 import { issues_output } from './defs/issues_output';
 import { journal } from './defs/journal';
+import { locations_compare } from './defs/locations_compare';
 import { locations } from './defs/locations';
 import { min_stock } from './defs/min_stock';
 import { my_history } from './defs/my_history';
@@ -36,6 +37,7 @@ export const REPORTS: Record<ReportId, ReportDefinition> = {
   issues_output,
   journal,
   locations,
+  locations_compare,
   min_stock,
   my_history,
   my_purchases,

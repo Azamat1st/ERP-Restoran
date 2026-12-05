@@ -126,7 +126,7 @@ test('телефон: панель с данными не шире экрана'
 
 test('пустой период: плитки «0», таблицы «Данных за период нет» (история 87)', async ({ page }) => {
   await signIn(page, 'admin');
-  await page.goto('/a?from=2020-01-01&to=2020-01-01');
+  await page.goto('/a/indicators?from=2020-01-01&to=2020-01-01');
   await expect(page.getByTestId('tile-received')).toContainText('приёмок: 0');
   for (const id of ['priceGrowth', 'withoutTask', 'withoutReceipt', 'photoFlagged', 'unsigned', 'byAdmin']) {
     await expect(page.getByTestId(`tile-${id}`).locator('span').nth(1), id).toHaveText('0');

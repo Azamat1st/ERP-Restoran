@@ -19,7 +19,7 @@ const RCV = msg('ru', 'receiving').ui;
 const MV = msg('ru', 'movement');
 const CAPTURE = msg('ru', 'files').capture;
 const NO_ACCESS = COMMON.noAccess.title as string;
-const ADMIN_PATHS = ['/a', '/a/alerts', '/a/journal', '/a/reports', '/a/reports/journal', '/a/suggestions', '/a/act-as', '/a/directory/users',
+const ADMIN_PATHS = ['/a', '/a/indicators', '/a/map', '/a/compare', '/a/alerts', '/a/journal', '/a/reports', '/a/reports/journal', '/a/suggestions', '/a/act-as', '/a/directory/users',
   '/a/settings'];
 
 let password = '';
@@ -89,7 +89,7 @@ test('менеджер открывает адреса админа → «Нет
 
 test('заказ поставщику: форма → проверка → «Отправить поставщику»', async ({ page }) => {
   const screens = await atHome(page, 'purchaser', '/p');
-  await page.getByRole('link', { name: '+ Заказ поставщику' }).click();
+  await page.getByTestId('section-pur_order').click();
   await screens.step('форма', page.getByLabel('Куда'));
   await page.getByPlaceholder(COMMON.picker.searchSupplier).fill('Молочная');
   await page.getByRole('button', { name: 'Молочная ферма', exact: true }).click();

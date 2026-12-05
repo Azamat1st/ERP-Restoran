@@ -26,12 +26,15 @@ describe('заготовки денежных отчётов (M.3.11)', () => {
     const firstRound = 25;
     const newIds = REPORT_IDS.slice(firstRound);
     expect(newIds).toHaveLength(24);
+    // Определения, которые таски-владельцы уже построили (с query), из заготовок выходят: locations_compare — таск 09.
+    const BUILT: readonly string[] = ['locations_compare'];
     for (const id of newIds) {
       expect(REPORT_GROUPS, id).toContain(REPORTS[id].group);
+      if (BUILT.includes(id)) continue;
       expect(REPORTS[id].query, id).toBeUndefined();
     }
     expect(code(await runReport(w.ctx.chief, { reportId: 'pnl', filters: {} }))).toBe('NOT_FOUND');
-    expect(listReports(w.ctx.chief).some((r) => newIds.includes(r.id as never))).toBe(false);
+    expect(listReports(w.ctx.chief).some((r) => newIds.includes(r.id as never) && !BUILT.includes(r.id))).toBe(false);
   });
 
   it('доступ по таблице: ОПиУ — учредитель и гл. бухгалтер, а бух. по ИП и менеджер кассы — нет; банк — бух. по ИП', async () => {

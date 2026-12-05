@@ -1,0 +1,32 @@
+{
+  "cardTasks": "Qaror kutmoqda",
+  "periodDay": "{date} uchun",
+  "periodRange": "{from} dan {to} gacha",
+  "allIndicators": "Barcha koʻrsatkichlar",
+  "indicators": "Barcha koʻrsatkichlar",
+  "groups": {
+    "money": "Pul",
+    "debts": "Qarzlar",
+    "payroll": "Ish haqi",
+    "goods": "Tovar va ombor",
+    "purchasing": "Xaridlar",
+    "control": "Nazorat"
+  },
+  "map": {
+    "yesterday": "{date} uchun raqamlar",
+    "received": "Qabul qilingan: {count}",
+    "shipped": "Joʻnatilgan: {count}",
+    "receivedCount": "qabul qilingan: {count}",
+    "awaiting": "qabulni kutmoqda: {count}",
+    "shortage": "minus {value}",
+    "attention": "Oʻz vaqtida qabul qilinmagan: {overdue}",
+    "alerts": "Signallar: {count}",
+    "empty": "Hozircha nuqtalar yoʻq. Ularni «Restoranlar va sozlamalar»da qoʻshing.",
+    "type": {
+      "restaurant": "Restoran",
+      "market": "Market",
+      "warehouse": "Ombor",
+      "cex": "Sex"
+    }
+  }
+}

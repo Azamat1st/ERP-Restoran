@@ -134,7 +134,7 @@ export async function runReport(ctx: Ctx, input: { reportId: ReportId; filters: 
     totals: totals && withoutHidden(totals, def, actor), nextCursor });
 }
 
-const metaOf = (def: ReportDefinition, actor: Actor): ReportMeta =>
+export const metaOf = (def: ReportDefinition, actor: Actor): ReportMeta =>
   ({ id: def.id, titleKey: def.titleKey, columns: visibleColumns(def, actor), filters: def.filters });
 
 /** Отчёты, которые видит пользователь: с запросом и с доступом (список /a/reports). */

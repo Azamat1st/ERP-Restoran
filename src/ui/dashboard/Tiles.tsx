@@ -7,8 +7,12 @@ import { journalPeriodHref, type PanelFilters, periodOf, reportHref } from './li
 
 type Tile = { id: string; label: string; value: string; sub?: string; href: string };
 
-/** Плитки ровно по §12; у каждой — ссылка на отфильтрованный отчёт или экран. */
-export function Tiles({ tiles: x, f, timeZone, currencySymbol }: { tiles: DashboardTiles; f: PanelFilters; timeZone: string; currencySymbol: string }) {
+/**
+ * Плитки панели по §12; у каждой — ссылка на отфильтрованный отчёт или экран, число считается тем же условием, что строки отчёта.
+ * `only` — подмножество (на «Обзоре сети» их не больше четырёх), без него — все, как на «Все показатели».
+ */
+export function Tiles({ tiles: x, f, timeZone, currencySymbol, only }: { tiles: DashboardTiles; f: PanelFilters; timeZone: string; currencySymbol: string;
+  only?: readonly string[] }) {
   const t = useTranslations('dashboard.tile');
   const locale = useLocale() as Locale;
   const money = (v: number) => formatMoney(v, { locale, symbol: currencySymbol });
@@ -31,14 +35,15 @@ export function Tiles({ tiles: x, f, timeZone, currencySymbol }: { tiles: Dashbo
     { id: 'unsigned', label: t('unsigned'), value: String(x.unsignedShipments), href: reportHref('transfers', { ...p, ...loc, unsigned: true }) },
     { id: 'byAdmin', label: t('byAdmin'), value: String(x.byAdmin), href: journalPeriodHref(f, timeZone, { flag: 'byAdmin' }) },
   ];
+  const shown = only ? only.flatMap((id) => items.filter((i) => i.id === id)) : items;
   return (
-    <ul className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-4">
-      {items.map((i) => (
+    <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {shown.map((i) => (
         <li key={i.id}>
-          <Link href={i.href} data-testid={`tile-${i.id}`} className="block h-full min-h-12 rounded-xl border border-gray-200 bg-white p-3">
-            <span className="block text-base text-gray-600">{i.label}</span>
-            <span className="block break-words text-xl font-semibold">{i.value}</span>
-            {i.sub && <span className="block text-base text-gray-700">{i.sub}</span>}
+          <Link href={i.href} data-testid={`tile-${i.id}`} className="flex h-full min-h-24 flex-col gap-1 rounded-card bg-white p-4 text-ink">
+            <span className="text-small text-ink-muted">{i.label}</span>
+            <span className="break-words text-h2 font-semibold tabular-nums">{i.value}</span>
+            {i.sub && <span className="text-small text-ink-muted">{i.sub}</span>}
           </Link>
         </li>
       ))}

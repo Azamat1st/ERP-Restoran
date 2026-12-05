@@ -36,8 +36,8 @@ export function journalPeriodHref(f: PanelFilters, _timeZone: string, extra: Rec
 export const journalPeriod = localDaysInterval;
 
 /** Адрес панели с теми же фильтрами и заменой части из них. */
-export function panelHref(current: Record<string, string | undefined>, patch: Record<string, string | null>): string {
+export function panelHref(current: Record<string, string | undefined>, patch: Record<string, string | null>, base = '/a'): string {
   const q = new URLSearchParams(Object.entries({ ...current, ...patch }).filter((e): e is [string, string] => typeof e[1] === 'string' && e[1] !== ''));
   const s = q.toString();
-  return s ? `/a?${s}` : '/a';
+  return s ? `${base}?${s}` : base;
 }

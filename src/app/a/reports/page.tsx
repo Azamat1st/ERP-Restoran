@@ -1,30 +1,42 @@
 import Link from 'next/link';
-import { getTranslations } from 'next-intl/server';
-import { listReports } from '@/domain/reports';
+import { getLocale, getTranslations } from 'next-intl/server';
+import { listReportGroups, REPORT_GROUPS, type ReportGroup } from '@/domain/reports';
 import { adminCtx } from '@/ui/identity/server';
 import { EmptyState } from '@/ui/kit/EmptyState';
 import { Screen } from '@/ui/kit/Screen';
+import { SectionTabs } from '@/ui/nav/SectionTabs';
 
-/** Список отчётов, доступных админу: только те, у которых уже есть запрос (§12). */
-export default async function ReportsPage() {
+const isGroup = (v: string | undefined): v is ReportGroup => (REPORT_GROUPS as readonly string[]).includes(v ?? '');
+
+/**
+ * «Руководителям» (U-20, M-92): отчёты по группам `REPORT_GROUPS`, внутри — по алфавиту языка. `?group=` оставляет одну группу
+ * («Склады и товары → Отчёты»). Журнал, тревоги, предложения, справочники и «Мои …» сюда не входят — у них свои разделы.
+ */
+export default async function ReportsPage({ searchParams }: { searchParams: Promise<{ group?: string }> }) {
   const ctx = await adminCtx();
   if (!ctx) return null;
-  const t = await getTranslations();
-  const reports = listReports(ctx);
+  const { group } = await searchParams;
+  const [t, locale] = await Promise.all([getTranslations(), getLocale()]);
+  const collator = new Intl.Collator(locale);
+  const groups = listReportGroups(ctx).filter((g) => !isGroup(group) || g.group === group);
   return (
-    <Screen titleKey="reports.list.title">
-      {reports.length === 0 ? (
-        <EmptyState titleKey="reports.list.empty" />
-      ) : (
-        <ul className="space-y-2">
-          {reports.map((r) => (
-            <li key={r.id}>
-              <Link href={`/a/reports/${r.id}`} className="flex min-h-12 items-center rounded-xl border border-gray-200 bg-white px-4 text-base font-medium">
-                {t(r.titleKey)}
-              </Link>
-            </li>
+    <Screen>
+      <SectionTabs />
+      {groups.length === 0 ? <EmptyState titleKey="reports.list.empty" /> : (
+        <div className="flex flex-col gap-6">
+          {groups.map((g) => (
+            <section key={g.group} aria-labelledby={`group-${g.group}`} data-testid={`report-group-${g.group}`} className="flex flex-col gap-2">
+              <h2 id={`group-${g.group}`} className="text-label uppercase text-ink-muted">{t(`overview.groups.${g.group}`)}</h2>
+              <ul className="flex flex-col gap-2">
+                {[...g.reports].sort((a, b) => collator.compare(t(a.titleKey), t(b.titleKey))).map((r) => (
+                  <li key={r.id}>
+                    <Link href={`/a/reports/${r.id}`} className="flex min-h-row items-center rounded-card bg-white px-4 text-body font-semibold text-ink">{t(r.titleKey)}</Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       )}
     </Screen>
   );

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { matchesSearch } from '@/i18n/search';
 import { Icon, type IconName } from './Icon';
 import { Sheet } from './Sheet';
 
@@ -28,7 +29,7 @@ export function Switcher({ place, detail, icon = 'store', places = [], activeId 
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const interactive = places.length > 1;
-  const shown = places.filter((p) => `${p.label} ${p.detail ?? ''}`.toLowerCase().includes(query.trim().toLowerCase()));
+  const shown = places.filter((p) => matchesSearch(query, `${p.label} ${p.detail ?? ''}`));
   const face = (
     <>
       <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-pill bg-green text-night">

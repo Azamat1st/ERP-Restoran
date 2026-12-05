@@ -3,6 +3,7 @@ import { getReportMeta, REPORT_IDS, type ReportId } from '@/domain/reports';
 import { adminCtx } from '@/ui/identity/server';
 import { NoAccess } from '@/ui/kit/NoAccess';
 import { Screen } from '@/ui/kit/Screen';
+import { SectionTabs } from '@/ui/nav/SectionTabs';
 import { DataTable } from '@/ui/table/DataTable';
 import { queryToFilters } from '@/ui/table/query';
 
@@ -24,6 +25,7 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
   }
   return (
     <Screen titleKey={meta.data.titleKey} backHref="/a/reports">
+      <SectionTabs />
       <DataTable reportId={reportId} initialFilters={initialFilters} />
     </Screen>
   );

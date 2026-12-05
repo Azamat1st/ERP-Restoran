@@ -1,0 +1,32 @@
+{
+  "cardTasks": "Ждут решения",
+  "periodDay": "За {date}",
+  "periodRange": "С {from} по {to}",
+  "allIndicators": "Все показатели",
+  "indicators": "Все показатели",
+  "groups": {
+    "money": "Деньги",
+    "debts": "Долги",
+    "payroll": "Зарплата",
+    "goods": "Товар и склад",
+    "purchasing": "Закупки",
+    "control": "Контроль"
+  },
+  "map": {
+    "yesterday": "Цифры за {date}",
+    "received": "Принято: {count}",
+    "shipped": "Отгружено: {count}",
+    "receivedCount": "принято: {count}",
+    "awaiting": "ждут приёмки: {count}",
+    "shortage": "минус {value}",
+    "attention": "Не принято вовремя: {overdue}",
+    "alerts": "Тревог: {count}",
+    "empty": "Точек пока нет. Добавьте их в «Рестораны и настройки».",
+    "type": {
+      "restaurant": "Ресторан",
+      "market": "Маркет",
+      "warehouse": "Склад",
+      "cex": "Цех"
+    }
+  }
+}

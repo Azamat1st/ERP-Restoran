@@ -13,7 +13,7 @@
     "plus": "Плюс", "writtenOff": "Списано", "overdue": "Не принято вовремя", "openAlerts": "Открытые тревоги" },
   "products": { "title": "Товары за период", "product": "Товар", "received": "Принято", "minus": "Минус", "plus": "Плюс",
     "priceGrowth": "Рост цены, макс. %", "lastPrice": "Последняя цена", "pick": "Показать панель по товару {name}" },
-  "chart": { "title": "Принято по дням · 30 дней", "received": "принято, {currency}", "minus": "минус, {currency}",
+  "chart": { "minusShort": "минус", "title": "Принято по дням · 30 дней", "received": "принято, {currency}", "minus": "минус, {currency}",
     "label": "График с {from} по {to}: столбцы — принято, линия — минус" },
   "empty": "Данных за период нет",
   "showInJournal": "Показать в журнале"

@@ -13,7 +13,7 @@
     "plus": "Plyus", "writtenOff": "Hisobdan chiqarilgan", "overdue": "O'z vaqtida qabul qilinmagan", "openAlerts": "Ochiq signallar" },
   "products": { "title": "Davr bo'yicha mahsulotlar", "product": "Mahsulot", "received": "Qabul qilingan", "minus": "Minus", "plus": "Plyus",
     "priceGrowth": "Narx o'sishi, maks. %", "lastPrice": "Oxirgi narx", "pick": "{name} bo'yicha panelni ko'rsatish" },
-  "chart": { "title": "Kunlar bo'yicha qabul · 30 kun", "received": "qabul, {currency}", "minus": "minus, {currency}",
+  "chart": { "minusShort": "minus", "title": "Kunlar bo'yicha qabul · 30 kun", "received": "qabul, {currency}", "minus": "minus, {currency}",
     "label": "{from} dan {to} gacha grafik: ustunlar — qabul, chiziq — minus" },
   "empty": "Davr uchun ma'lumot yo'q",
   "showInJournal": "Jurnalda ko'rsatish"

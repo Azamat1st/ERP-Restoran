@@ -4,8 +4,8 @@ import { queryToFilters } from '@/ui/table/query';
 /** Свёрнутая форма или карточка справочника — без своего состояния. */
 export function Fold({ summary, children, id, open }: { summary: string; children: ReactNode; id?: string; open?: boolean }) {
   return (
-    <details id={id} open={open} className="rounded-xl border border-gray-200 bg-white p-3">
-      <summary className="flex min-h-12 cursor-pointer items-center text-base font-semibold">{summary}</summary>
+    <details id={id} open={open} className="rounded-card bg-white p-4 text-ink">
+      <summary className="flex min-h-row cursor-pointer items-center text-body font-semibold">{summary}</summary>
       <div className="pt-3">{children}</div>
     </details>
   );
@@ -25,8 +25,8 @@ export function filtersFrom(sp: SearchParams): Record<string, unknown> {
 /** Панель правки записи, выбранной в строке таблицы: те же формы таска 02. */
 export function EditPanel({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section id="edit" aria-label={title} className="space-y-3 rounded-xl border-2 border-gray-900 bg-white p-3">
-      <h2 className="text-lg font-semibold">{title}</h2>
+    <section id="edit" aria-label={title} className="space-y-3 rounded-card border-2 border-black bg-white p-4 text-ink">
+      <h2 className="text-h2 font-semibold">{title}</h2>
       {children}
     </section>
   );
