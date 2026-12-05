@@ -115,7 +115,11 @@
       "movement_pick": "Сборка",
       "request": "Заявки склада",
       "min_stock": "Запасы",
-      "shortage": "Нехватка"
+      "shortage": "Нехватка",
+      "money_confirm": "Подтвердить передачу",
+      "money_approvals": "Утвердить выдачу",
+      "cash_pickup_due": "Снять кассу",
+      "cash_handover_due": "Сдать деньги"
     },
     "markAllRead": "Прочитать все",
     "overdue": "просрочено",

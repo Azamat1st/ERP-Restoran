@@ -1,0 +1,99 @@
+// Создание передач: снятие кассы точки (слепой пересчёт), акт приёма менеджера, пересчёт главной кассы учредителем.
+import { and, desc, eq, gte, sql } from 'drizzle-orm';
+import { z } from 'zod';
+import { cashTransfers, locations, moneyDocs } from '@/db/schema';
+import { can } from '@/domain/identity/permissions';
+import { catchFailure, fail } from '@/domain/ledger/failure';
+import { createMoneyDoc, ensurePlace } from '@/domain/money';
+import { err, ok, validationError, withTx } from '@/domain/platform';
+import type { Ctx, Id, Money, Result } from '@/domain/platform/types';
+import { loadPoint, tillBalance } from '../shared';
+import { key, kopecks, mainPlace, managerPlace, placeBalance, transferByDocKey, uuid } from './shared';
+
+export type CreatedTransfer = { docId: Id; number: number; replayed: boolean };
+/** Сторона, считавшая слепо, узнаёт книгу и разницу только после записи своего пересчёта. */
+export type BlindResult = CreatedTransfer & { counted: Money; expected: Money; diff: Money };
+
+const pickupSchema = z.object({ idempotencyKey: key, locationId: uuid, counted: kopecks, leftForChange: z.number().int().min(0).max(100_000_000_000).nullish() });
+
+/** Снятие кассы: менеджер кассы насчитал наличные в кассе точки (книги не видел), управляющий точки подтвердит. Деньги — при подтверждении. */
+export async function createCashPickup(ctx: Ctx, input: z.input<typeof pickupSchema>): Promise<Result<BlindResult>> {
+  const parsed = pickupSchema.safeParse(input);
+  if (!parsed.success) return validationError(parsed.error);
+  const a = parsed.data;
+  return catchFailure(() => withTx(async (tx) => {
+    if (!can(ctx.actor, 'cash.pickup.create', { locationId: a.locationId })) return err('FORBIDDEN');
+    const again = await transferByDocKey(tx, ctx, a.idempotencyKey);
+    if (again) return ok<BlindResult>({ docId: again.docId, number: again.number, replayed: true, counted: again.row.countedBySender ?? 0, expected: again.row.expectedBook ?? 0, diff: again.row.diff ?? 0 });
+    const point = await loadPoint(tx, a.locationId);
+    if (!point) return err('NOT_FOUND', 'cash.err.pointNotFound');
+    const expected = await tillBalance(tx, a.locationId, ctx.now);
+    const diff = a.counted - expected;
+    const created = await createMoneyDoc(tx, ctx, { type: 'cash_pickup', status: 'awaiting_counterparty', locationId: a.locationId,
+      fromPlaceId: await ensurePlace(tx, { kind: 'point_till', locationId: a.locationId }, ctx.now), toPlaceId: await managerPlace(tx, ctx.actor.userId, ctx.now),
+      amount: a.counted, idempotencyKey: a.idempotencyKey });
+    if (created.replayed) fail('CONFLICT', 'ledger.idempotencyKeyTaken');
+    await tx.insert(cashTransfers).values({ moneyDocId: created.id, kind: 'pickup', countedBySender: a.counted, expectedBook: expected, diff,
+      leftForChange: a.leftForChange ?? null, createdAt: ctx.now });
+    // Тревогу о расхождении снятия не поднимаем здесь: сумма раскрыла бы слепому управляющему точки книгу. Её поднимает подтверждение или отказ (confirm.ts).
+    return ok<BlindResult>({ docId: created.id, number: created.number, replayed: false, counted: a.counted, expected, diff });
+  }));
+}
+
+const handoverSchema = z.object({ idempotencyKey: key, amount: kopecks });
+
+/** Акт приёма: менеджер сдаёт деньги в главную кассу; период и «снято по точкам» собираются из его снятий с прошлой сдачи. */
+export async function createCashHandover(ctx: Ctx, input: z.input<typeof handoverSchema>): Promise<Result<CreatedTransfer>> {
+  const parsed = handoverSchema.safeParse(input);
+  if (!parsed.success) return validationError(parsed.error);
+  const a = parsed.data;
+  return catchFailure(() => withTx(async (tx) => {
+    if (!can(ctx.actor, 'cash.handover.create')) return err('FORBIDDEN');
+    const again = await transferByDocKey(tx, ctx, a.idempotencyKey);
+    if (again) return ok<CreatedTransfer>({ docId: again.docId, number: again.number, replayed: true });
+    const from = await managerPlace(tx, ctx.actor.userId, ctx.now);
+    if (a.amount > (await placeBalance(tx, from))) return err('VALIDATION', 'transfers.err.overHand');
+    const [last] = await tx.select({ at: moneyDocs.confirmedAt }).from(moneyDocs).where(and(eq(moneyDocs.type, 'cash_handover'), eq(moneyDocs.authorUserId, ctx.actor.userId),
+      eq(moneyDocs.status, 'done'))).orderBy(desc(moneyDocs.confirmedAt)).limit(1);
+    const since = last?.at ?? new Date(0);
+    const picks = await tx.select({ locationId: moneyDocs.locationId, name: locations.name, amount: sql<string>`sum(${moneyDocs.amount})` }).from(moneyDocs)
+      .innerJoin(locations, eq(locations.id, moneyDocs.locationId)).where(and(eq(moneyDocs.type, 'cash_pickup'), eq(moneyDocs.status, 'done'),
+        eq(moneyDocs.toPlaceId, from), gte(moneyDocs.confirmedAt, since))).groupBy(moneyDocs.locationId, locations.name);
+    const created = await createMoneyDoc(tx, ctx, { type: 'cash_handover', status: 'awaiting_counterparty', fromPlaceId: from, toPlaceId: await mainPlace(tx, ctx.now),
+      amount: a.amount, idempotencyKey: a.idempotencyKey });
+    if (created.replayed) fail('CONFLICT', 'ledger.idempotencyKeyTaken');
+    await tx.insert(cashTransfers).values({ moneyDocId: created.id, kind: 'handover', countedBySender: a.amount, perLocation: { from: last?.at?.toISOString() ?? null, to: ctx.now.toISOString(),
+      locations: picks.map((p) => ({ locationId: p.locationId, name: p.name, amount: Number(p.amount) })) }, createdAt: ctx.now });
+    return ok<CreatedTransfer>({ docId: created.id, number: created.number, replayed: false });
+  }));
+}
+
+const recountSchema = z.object({ idempotencyKey: key, counted: kopecks });
+
+/** Пересчёт главной кассы: учредитель считает слепо; гл. бухгалтер подтверждает, разница сохраняется в `cash_audits`. */
+export async function recordCashAudit(ctx: Ctx, input: z.input<typeof recountSchema>): Promise<Result<BlindResult>> {
+  const parsed = recountSchema.safeParse(input);
+  if (!parsed.success) return validationError(parsed.error);
+  const a = parsed.data;
+  return catchFailure(() => withTx(async (tx) => {
+    if (!can(ctx.actor, 'cash.audit.run')) return err('FORBIDDEN');
+    const again = await transferByDocKey(tx, ctx, a.idempotencyKey);
+    if (again) return ok<BlindResult>({ docId: again.docId, number: again.number, replayed: true, counted: again.row.countedBySender ?? 0, expected: again.row.expectedBook ?? 0, diff: again.row.diff ?? 0 });
+    const place = await mainPlace(tx, ctx.now);
+    const book = await placeBalance(tx, place);
+    const created = await createMoneyDoc(tx, ctx, { type: 'main_cash_recount', status: 'awaiting_counterparty', toPlaceId: place, amount: a.counted, idempotencyKey: a.idempotencyKey });
+    if (created.replayed) fail('CONFLICT', 'ledger.idempotencyKeyTaken');
+    await tx.insert(cashTransfers).values({ moneyDocId: created.id, kind: 'recount', countedBySender: a.counted, expectedBook: book, diff: a.counted - book, createdAt: ctx.now });
+    return ok<BlindResult>({ docId: created.id, number: created.number, replayed: false, counted: a.counted, expected: book, diff: a.counted - book });
+  }));
+}
+
+/** Настоящее число для проверки «слепоты» в UI: экран снятия не получает книгу до записи пересчёта. */
+export type PickupForm = { locationId: Id; name: string };
+export async function getPickupForm(ctx: Ctx, input: { locationId: string }): Promise<Result<PickupForm>> {
+  return withTx(async (tx) => {
+    if (!can(ctx.actor, 'cash.pickup.create', { locationId: input.locationId })) return err('FORBIDDEN');
+    const point = await loadPoint(tx, input.locationId);
+    return point ? ok({ locationId: point.id, name: point.name }) : err('NOT_FOUND', 'cash.err.pointNotFound');
+  });
+}

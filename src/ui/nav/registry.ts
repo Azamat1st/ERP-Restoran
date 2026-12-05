@@ -45,7 +45,7 @@ export const NAV_ITEMS: readonly NavRecord[] = [
   item({ id: 'net_income', labelKey: 'nav.income', icon: 'arrow-down-right', href: '/a/money/income', match: ['/a/money/income'], ready: true, roles: NETWORK_MONEY }),
   item({ id: 'net_expenses', labelKey: 'nav.expenses', icon: 'receipt', href: '/a/money/expenses', match: ['/a/money/expenses'], ready: true, roles: NETWORK_MONEY }),
   item({ id: 'net_money_flow', labelKey: 'nav.moneyFlow', icon: 'wallet', href: '/a/money/flow', match: ['/a/money/flow'], ready: true, roles: NETWORK_MONEY }),
-  item({ id: 'net_accounts', labelKey: 'nav.accounts', icon: 'arrow-left-right', href: '/a/money/accounts', match: ['/a/money/accounts'], ready: false, roles: NETWORK_MONEY }),
+  item({ id: 'net_accounts', labelKey: 'nav.accounts', icon: 'arrow-left-right', href: '/a/money/accounts', match: ['/a/money/accounts'], taskSource: 'money.approvals', ready: true, roles: NETWORK_MONEY }),
   item({ id: 'net_acquiring', labelKey: 'nav.acquiring', icon: 'card', href: '/a/money/acquiring', match: ['/a/money/acquiring'], ready: true, roles: NETWORK_MONEY }),
   item({ id: 'net_payroll', labelKey: 'nav.payroll', icon: 'users', href: '/a/payroll', match: ['/a/payroll'], ready: true, roles: NETWORK_MONEY }),
   item({ id: 'net_stock', labelKey: 'nav.stock', icon: 'warehouse', href: '/a/reports/balances', match: ['/a/reports/balances', '/a/directory/products', '/a/directory/min-stock', '/a/reports?group=goods'], ready: true, roles: NETWORK_MONEY,
@@ -72,16 +72,16 @@ export const NAV_ITEMS: readonly NavRecord[] = [
 
   // Касса менеджера
   item({ id: 'cash_overview', labelKey: 'nav.overview.cash', icon: 'layout', href: '/cash', match: ['/cash?'], ready: true, roles: ['cash_manager'] }),
-  item({ id: 'cash_transfers', labelKey: 'nav.accounts', icon: 'arrow-left-right', href: '/cash/transfers', match: ['/cash/transfers'], ready: false, roles: ['cash_manager'] }),
-  item({ id: 'cash_daily', labelKey: 'nav.daily', icon: 'clipboard', href: '/cash/daily', match: ['/cash/daily'], ready: false, roles: ['cash_manager'] }),
-  item({ id: 'cash_book', labelKey: 'nav.moneyFlow', icon: 'wallet', href: '/cash/book', match: ['/cash/book'], ready: false, roles: ['cash_manager'] }),
+  item({ id: 'cash_transfers', labelKey: 'nav.accounts', icon: 'arrow-left-right', href: '/cash/transfers', match: ['/cash/transfers'], taskSource: 'cash.pickup_due', ready: true, roles: ['cash_manager'] }),
+  item({ id: 'cash_daily', labelKey: 'nav.daily', icon: 'clipboard', href: '/cash/daily', match: ['/cash/daily'], taskSource: 'cash.report_due', ready: true, roles: ['cash_manager'] }),
+  item({ id: 'cash_book', labelKey: 'nav.moneyFlow', icon: 'wallet', href: '/cash/book', match: ['/cash/book'], taskSource: 'cash.handover_due', ready: true, roles: ['cash_manager'] }),
 
   // Ресторан и Маркет
   item({ id: 'pt_overview', labelKey: 'nav.overview.restaurant', icon: 'layout', href: '/l', match: ['/l?'], ready: true, roles: POINT }),
   item({ id: 'pt_report', labelKey: 'nav.daily', icon: 'clipboard', href: '/l/report', match: ['/l/report', '/money/report'], ready: true, roles: POINT }),
   item({ id: 'pt_expenses', labelKey: 'nav.expenses', icon: 'receipt', href: '/l/expenses', match: ['/l/expenses'], ready: false, roles: POINT }),
-  item({ id: 'pt_cash_book', labelKey: 'nav.moneyFlow', icon: 'wallet', href: '/l/cash-book', match: ['/l/cash-book'], ready: false, roles: POINT }),
-  item({ id: 'pt_transfers', labelKey: 'nav.accounts', icon: 'arrow-left-right', href: '/l/transfers', match: ['/l/transfers'], ready: false, roles: POINT }),
+  item({ id: 'pt_cash_book', labelKey: 'nav.moneyFlow', icon: 'wallet', href: '/l/cash-book', match: ['/l/cash-book'], taskSource: 'money.confirm', ready: true, roles: POINT }),
+  item({ id: 'pt_transfers', labelKey: 'nav.accounts', icon: 'arrow-left-right', href: '/l/transfers', match: ['/l/transfers'], taskSource: 'money.confirm', ready: true, roles: POINT }),
   item({ id: 'pt_report_log', labelKey: 'nav.reportLog', icon: 'file', href: '/l/report-log', match: ['/l/report-log'], ready: false, roles: POINT }),
   item({ id: 'pt_staff', labelKey: 'nav.staff', icon: 'users', href: '/l/staff', match: ['/l/staff', '/l/timesheet'], ready: true, roles: POINT }),
   item({ id: 'pt_stock', labelKey: 'nav.myStock', icon: 'warehouse', href: '/l/stock', match: ['/l/stock', '/history'], ready: true, roles: POINT, perm: 'balances.view',

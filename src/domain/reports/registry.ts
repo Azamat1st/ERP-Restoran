@@ -26,6 +26,7 @@ import { transfers } from './defs/transfers';
 import { users } from './defs/users';
 import { workers } from './defs/workers';
 import { MONEY_PENDING_REPORTS } from './defs/moneyPending';
+import { point_cash } from './defs/point_cash';
 import { write_offs_returns } from './defs/write_offs_returns';
 
 export const REPORTS: Record<ReportId, ReportDefinition> = {
@@ -36,6 +37,7 @@ export const REPORTS: Record<ReportId, ReportDefinition> = {
   inventories,
   issues_output,
   journal,
+  point_cash,
   locations,
   locations_compare,
   min_stock,

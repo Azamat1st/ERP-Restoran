@@ -3,6 +3,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 import { dailyReports } from '@/db/schema';
 import { alertActionLabelKey, registerAlertType, type AlertFieldDef } from '@/domain/alerts';
 import { getSettings } from '@/domain/catalog';
+import { fail } from '@/domain/ledger/failure';
 import { addEmployeeDebtInternal } from '@/domain/payroll';
 import { localDateIn, withTx } from '@/domain/platform';
 import type { Ctx } from '@/domain/platform/types';
@@ -10,7 +11,10 @@ import { isoAt, registerTaskSource, type TaskRow } from '@/domain/reports/tasks'
 import { addDays, reportDeadline } from './dates';
 import { decideShortageInternal } from './shortage';
 import { loadPoint } from './shared';
+import { decideTransferShortageInternal } from './transfers/mainCash';
+import { registerTransfers } from './transfers/register';
 
+const transferShortageOrShift = (alert: { data: Record<string, unknown> }): boolean => !alert.data.transferId || alert.data.shortage === true;
 const field = (key: string, format: AlertFieldDef['format'], moneyKind?: AlertFieldDef['moneyKind']): AlertFieldDef => ({ key, labelKey: `cash.alert.field.${key}`, format, ...(moneyKind ? { moneyKind } : {}) });
 const money = (key: string) => field(key, 'money', 'finance');
 
@@ -34,15 +38,23 @@ export async function reportDueRows(ctx: Ctx): Promise<TaskRow[]> {
 }
 
 export function register(): void {
+  registerTransfers();
   registerAlertType({ type: 'shift_gap', actions: [{ id: 'explanation_accepted', labelKey: alertActionLabelKey('explanation_accepted') },
     { id: 'ask_manager', labelKey: alertActionLabelKey('ask_manager'), isAsk: true }],
   fields: [field('location', 'text'), field('date', 'text'), { ...field('kind', 'text'), valueKeyPrefix: 'cash.shiftKind' }, money('expected'), money('counted'), money('diff'), field('linesChangedAfterCount', 'text')] });
   registerAlertType({ type: 'cash_refund', actions: [{ id: 'accepted', labelKey: alertActionLabelKey('accepted') }, { id: 'ask_manager', labelKey: alertActionLabelKey('ask_manager'), isAsk: true }],
     fields: [field('location', 'text'), field('date', 'text'), money('amount'), field('reason', 'text')] });
   registerAlertType({ type: 'cash_discrepancy',
-    actions: [{ id: 'write_off', labelKey: alertActionLabelKey('write_off') }, { id: 'deduct', labelKey: alertActionLabelKey('deduct') }],
+    // у расхождений снятия и пересчёта нечего списывать или удерживать: решение — только у недостачи по акту приёма (`shortage`) и у смен
+    actions: [{ id: 'write_off', labelKey: alertActionLabelKey('write_off'), availableWhen: transferShortageOrShift }, { id: 'deduct', labelKey: alertActionLabelKey('deduct'), availableWhen: transferShortageOrShift }],
     fields: [field('location', 'text'), field('date', 'text'), { ...field('kind', 'text'), valueKeyPrefix: 'cash.shiftKind' }, money('amount'), field('comment', 'text'), field('linesChangedAfterCount', 'text')],
     onAction: async (tx, ctx, alert, actionId) => {
+      const transferId = alert.data.transferId as string | undefined;
+      if (transferId && (actionId === 'deduct' || actionId === 'write_off')) {
+        // отказ вместо тихого закрытия: тревога остаётся открытой, если решать нечего или уже решено
+        if (!(await decideTransferShortageInternal(tx, ctx, { transferId, decision: actionId }))) fail('CONFLICT', 'transfers.err.shortageDecided');
+        return;
+      }
       const shiftId = alert.data.shiftId as string | undefined;
       if (!shiftId || (actionId !== 'deduct' && actionId !== 'write_off')) return;
       await decideShortageInternal(tx, ctx, { shiftId, decision: actionId });

@@ -22,7 +22,6 @@ const PENDING: { id: ReportId; group: ReportGroup; roles: Role[] }[] = [
   { id: 'daily_reports', group: 'money', roles: [CH, PM] },
   { id: 'cash_book', group: 'money', roles: [CH, PM, CM] },
   { id: 'cash_transfers', group: 'money', roles: [CH, PM, CM] },
-  { id: 'point_cash', group: 'money', roles: [CH, CM] },
   { id: 'money_flow', group: 'money', roles: [CH, IP] },
   { id: 'pnl', group: 'money', roles: [CH] },
   { id: 'incomes', group: 'money', roles: [CH, PM, IP] },

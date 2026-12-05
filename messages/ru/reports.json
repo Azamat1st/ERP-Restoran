@@ -148,7 +148,14 @@
     "updatedAt": "Последнее изменение",
     "surplusValue": "Плюс",
     "plus": "Плюс",
-    "minus": "Минус"
+    "minus": "Минус",
+    "submittedAt": "Смена сдана",
+    "closing": "Наличные на закрытии",
+    "left": "Оставлено на размен",
+    "picked": "Снято",
+    "pickedBy": "Кто снял",
+    "pickedAt": "Когда снято",
+    "toPick": "К снятию"
   },
   "filter": {
     "period": "Период",

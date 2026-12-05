@@ -5,6 +5,8 @@ import { ListCard } from '@/ui/kit/ListCard';
 import { NoAccess } from '@/ui/kit/NoAccess';
 import { Screen } from '@/ui/kit/Screen';
 
+const PRINTABLE = new Set(['cash_pickup', 'cash_handover', 'main_cash_recount', 'main_cash_issue', 'manager_expense']);
+
 /** Каркас карточки денежного документа (таск 06): шапка. Строки, события и печать — таски видов документов. */
 export default async function MoneyDocPage({ params }: { params: Promise<{ id: string }> }) {
   const ctx = await currentCtx();
@@ -19,6 +21,7 @@ export default async function MoneyDocPage({ params }: { params: Promise<{ id: s
           <ListCard title={`№ ${card.data.number}`} meta={t('money.refs.doc.type')} value={card.data.type} />
           <ListCard title={card.data.status} meta={t('money.refs.doc.status')} />
           <ListCard title={card.data.businessDate ?? '—'} meta={t('money.refs.doc.date')} />
+          {PRINTABLE.has(card.data.type) && <ListCard title={t('print.button')} meta={`№ ${card.data.number}`} href={`/money/doc/${id}/print`} />}
         </div>
       ) : <p className="text-small text-ink-muted">{t('money.refs.doc.notFound')}</p>}
     </Screen>

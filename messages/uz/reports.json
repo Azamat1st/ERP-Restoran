@@ -148,7 +148,14 @@
     "updatedAt": "Oxirgi oʻzgarish",
     "surplusValue": "Ortiqcha",
     "plus": "Plyus",
-    "minus": "Minus"
+    "minus": "Minus",
+    "submittedAt": "Smena topshirildi",
+    "closing": "Yopilishdagi naqd pul",
+    "left": "Maydalash uchun qoldirildi",
+    "picked": "Olingan",
+    "pickedBy": "Kim oldi",
+    "pickedAt": "Qachon olindi",
+    "toPick": "Olinishi kerak"
   },
   "filter": {
     "period": "Davr",

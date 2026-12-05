@@ -1,0 +1,196 @@
+{
+  "err": {
+    "reasonShort": "Укажите причину (не короче трёх символов)",
+    "shortageDecided": "По этой недостаче уже принято решение",
+    "notTransfer": "Это не передача наличных",
+    "bankAccountRequired": "Для инкассации выберите счёт",
+    "articleReceiptRequired": "Для расхода нужны статья и фото чека",
+    "payeeRequired": "Выберите получателя",
+    "countRequired": "Введите, сколько насчитали",
+    "overHand": "У вас на руках меньше этой суммы",
+    "expenseDisabled": "Расход из этой кассы сейчас недоступен"
+  },
+  "task": {
+    "confirm": {
+      "cash_pickup": "Подтвердить снятие кассы № {number} на {amount}",
+      "cash_handover": "Принять деньги по акту № {number} на {amount}",
+      "main_cash_recount": "Подтвердить пересчёт главной кассы № {number}"
+    },
+    "approve": {
+      "main_cash_issue": "Утвердить выдачу из главной кассы № {number} на {amount}",
+      "manager_expense": "Утвердить расход менеджера № {number} на {amount}",
+      "shortage": "Решить недостачу по акту № {number}: {amount}"
+    },
+    "pickupDue": "Снять кассу: {location}",
+    "handoverDue": "Сдать деньги в главную кассу: на руках {amount}"
+  },
+  "alert": {
+    "handedOver": "Деньги сданы в главную кассу",
+    "field": {
+      "transferId": "Передача",
+      "location": "Точка",
+      "date": "Дата",
+      "amount": "Сумма",
+      "comment": "Комментарий",
+      "manager": "Менеджер кассы",
+      "userId": "Код менеджера",
+      "days": "Дней на руках"
+    }
+  },
+  "status": {
+    "awaiting_counterparty": "В пути",
+    "done": "Подтверждено",
+    "rejected": "Отказано",
+    "awaiting_approval": "На утверждении",
+    "approved": "Утверждено",
+    "cancelled": "Отменено",
+    "draft": "Черновик"
+  },
+  "kind": {
+    "pickup": "Снятие кассы",
+    "handover": "Сдача в главную кассу",
+    "recount": "Пересчёт главной кассы"
+  },
+  "docType": {
+    "cash_pickup": "Акт снятия кассы",
+    "cash_handover": "Акт приёма наличных",
+    "main_cash_recount": "Акт пересчёта главной кассы",
+    "main_cash_issue": "Акт выдачи из главной кассы",
+    "manager_expense": "Расход менеджера кассы"
+  },
+  "home": {
+    "onHand": "У меня наличных",
+    "inTransit": "В пути в главную кассу",
+    "limit": "Лимит на руках: {amount}",
+    "heldDays": "Без сдачи: {days} дн.",
+    "overLimit": "Выше лимита — пора сдать",
+    "handover": "Сдать в главную кассу"
+  },
+  "ui": {
+    "pickupTitle": "Снять кассу",
+    "pickupHint": "Пересчитайте наличные в кассе точки. Книги вы не видите: сверка появится после записи.",
+    "location": "Точка",
+    "counted": "Насчитано",
+    "leftForChange": "Оставлено на размен",
+    "record": "Записать пересчёт",
+    "recorded": "Записано. Ждёт подтверждения управляющего точки",
+    "book": "По книге",
+    "diff": "Разница",
+    "handoverTitle": "Сдать в главную кассу",
+    "handoverHint": "На руках: {amount}",
+    "amount": "Сумма",
+    "send": "Отправить",
+    "sent": "Отправлено. Деньги в пути, ждут подтверждения",
+    "inTransit": "В пути",
+    "history": "История",
+    "empty": "Передач пока нет",
+    "confirm": "Подтвердить",
+    "reject": "Отказать",
+    "rejectTitle": "Отказать в подтверждении?",
+    "rejectConsequence": "Деньги не сдвинутся, документ закроется.",
+    "reason": "Причина отказа",
+    "receiverCount": "Пересчитано вами",
+    "receiverCountHint": "Посчитайте деньги сами: сумму отправителя вы не видите.",
+    "act": "Акт",
+    "by": "{name}",
+    "confirmed": "Подтверждено",
+    "shortage": "Недостача по акту: {amount}",
+    "pickupsTitle": "Снятия у вашей точки",
+    "noPickups": "Снятий пока нет",
+    "expenseTitle": "Расход менеджера",
+    "expenseHint": "Расход из собранных наличных: статья и фото чека обязательны.",
+    "article": "Статья",
+    "choose": "Выберите",
+    "receipt": "Фото чека",
+    "expenseSend": "Записать расход",
+    "expenseDone": "Расход записан",
+    "expenseAwaiting": "Сумма выше {max}: расход ушёл на проверку гл. бухгалтеру, деньги спишутся после его решения"
+  },
+  "daily": {
+    "title": "Отчёты дня",
+    "empty": "Отчётов пока нет",
+    "status": {
+      "draft": "Не сдан",
+      "submitted": "Сдан",
+      "checked": "Проверен",
+      "closed": "Закрыт"
+    }
+  },
+  "book": {
+    "title": "Движение денег",
+    "balance": "Остаток",
+    "empty": "Движений пока нет",
+    "doc": "№ {number}",
+    "flow": {
+      "revenue_cash": "Наличная выручка",
+      "expense": "Расход",
+      "transfer": "Передача",
+      "shortage_pending": "Недостача, ждёт решения",
+      "shortage_write_off": "Недостача списана",
+      "founder_payout": "Выплата учредителю",
+      "opening": "Начальный остаток",
+      "correction": "Корректировка",
+      "cash_surplus": "Излишек кассы",
+      "refund": "Возврат"
+    }
+  },
+  "main": {
+    "tabMain": "Главная касса",
+    "tabTransfers": "Передачи",
+    "balance": "В главной кассе",
+    "lastAudit": "Последний пересчёт: {at}, разница {diff}",
+    "noAudit": "Пересчётов ещё не было",
+    "managers": "Деньги у менеджеров кассы",
+    "managerLine": "На руках {amount} · без сдачи {days} дн.",
+    "audit": "Пересчитать главную кассу",
+    "auditHint": "Считайте слепо: книгу вы увидите после записи.",
+    "issue": "Выдать из главной кассы",
+    "purpose": "Зачем",
+    "purposes": {
+      "encashment": "Инкассация на счёт",
+      "founder": "Учредителю"
+    },
+    "bankAccount": "Счёт",
+    "payee": "Получатель",
+    "comment": "Комментарий",
+    "issued": "Выдача оформлена",
+    "pending": "Ждут утверждения",
+    "noPending": "Выдач на утверждении нет",
+    "next": "Следующий шаг: {step}",
+    "step": {
+      "check": "проверка",
+      "approve": "утверждение",
+      "second_approve": "второе утверждение"
+    },
+    "approve": "Утвердить",
+    "refuse": "Отклонить",
+    "writeOff": "Списать недостачу",
+    "deduct": "Удержать с менеджера",
+    "decided": "Решение принято",
+    "shortagesTitle": "Недостачи по актам"
+  },
+  "act": {
+    "number": "№ {number}",
+    "from": "Отправитель",
+    "to": "Получатель",
+    "point": "Точка",
+    "status": "Статус",
+    "purpose": "Основание",
+    "countedBySender": "Насчитал отправитель",
+    "countedByReceiver": "Насчитал получатель",
+    "book": "По книге",
+    "diff": "Разница",
+    "shortage": "Недостача",
+    "period": "Период: с {from} по {to}",
+    "periodStart": "начала учёта",
+    "locations": "Снято по точкам",
+    "colPoint": "Точка",
+    "colAmount": "Сумма",
+    "total": "Итого",
+    "sender": "Отправил",
+    "receiver": "Принял",
+    "counter": "Пересчитал",
+    "witness": "Свидетель",
+    "approver": "Утвердил"
+  }
+}
