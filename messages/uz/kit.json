@@ -1,7 +1,8 @@
 {
   "close": "Yopish",
   "nav": {
-    "main": "Asosiy menyu"
+    "main": "Asosiy menyu",
+    "tabs": "Bo'lim ichki yorliqlari"
   },
   "help": {
     "label": "Yordam: {title}",

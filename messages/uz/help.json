@@ -1,0 +1,158 @@
+{
+  "net_map": {
+    "hint": "Tarmoqdagi barcha joylar: ishlash uchun kartani bosing"
+  },
+  "net_overview": {
+    "hint": "Tarmoqning asosiy ko'rsatkichlari va hal qilinishi kutilayotgan ishlar"
+  },
+  "net_daily": {
+    "hint": "Nuqtalarning kunlik hisobotlari va tekshiruv"
+  },
+  "net_reports": {
+    "hint": "Rahbarlar uchun guruhlangan hisobotlar"
+  },
+  "net_report_log": {
+    "hint": "Filtrli kun hisobotlari arxivi"
+  },
+  "net_compare": {
+    "hint": "Restoranlar yonma-yon: tushum va tovar"
+  },
+  "net_income": {
+    "hint": "Tushum, boshqa daromadlar va ijara"
+  },
+  "net_expenses": {
+    "hint": "Tarmoq va nuqtalar xarajatlari moddalar bo'yicha"
+  },
+  "net_money_flow": {
+    "hint": "Pul qayerda, to'lov kalendari va ta'sischilarga to'lovlar"
+  },
+  "net_accounts": {
+    "hint": "Hisoblar, ko'chirmalar, bosh kassa va topshirishlar"
+  },
+  "net_acquiring": {
+    "hint": "Bank bilan solishtirish, YaTT, terminallar va agregatorlar"
+  },
+  "net_payroll": {
+    "hint": "Qaydnoma, tabel, to'lovlar va xodimlar so'rovlari"
+  },
+  "net_stock": {
+    "hint": "Qoldiqlar, tovarlar, minimumlar va ombor hisobotlari"
+  },
+  "net_purchasing": {
+    "hint": "Xaridlar, buyurtmalar, yetkazib beruvchilar va narxlar"
+  },
+  "net_control": {
+    "hint": "Ogohlantirishlar, jurnal va xodimlar takliflari"
+  },
+  "net_locations": {
+    "hint": "Nuqtalar, tushum rejasi va sozlamalar"
+  },
+  "net_access": {
+    "hint": "Xodimlar loginlari va PIN-kodlar"
+  },
+  "ip_overview": {
+    "hint": "To'lovga, ko'chirmalar va saralash"
+  },
+  "ip_accounts": {
+    "hint": "Hisoblar, ko'chirmalar va saralanadigan qatorlar"
+  },
+  "ip_requests": {
+    "hint": "YaTTlaringizning tasdiqlangan to'lov so'rovlari"
+  },
+  "ip_income": {
+    "hint": "YaTTlaringiz hisoblariga tushumlar"
+  },
+  "ip_expenses": {
+    "hint": "YaTTlaringiz xarajatlari"
+  },
+  "ip_acquiring": {
+    "hint": "Ekvayring solishtirishlari va bank haftasi"
+  },
+  "ip_payroll": {
+    "hint": "Ish haqining rasmiy qismi"
+  },
+  "cash_overview": {
+    "hint": "Qo'lingizda qancha va nimani olish kerak"
+  },
+  "cash_transfers": {
+    "hint": "Nuqtalardan olish va bosh kassaga topshirish"
+  },
+  "cash_daily": {
+    "hint": "Nuqtalaringizning kunlik naqd pullari"
+  },
+  "cash_book": {
+    "hint": "Kassangiz: kirim va chiqim"
+  },
+  "pt_overview": {
+    "hint": "Qabulni kutayotganlar va birinchi navbatdagi ish"
+  },
+  "pt_report": {
+    "hint": "Kun hisoboti: tushum, naqd pul, Z-chek"
+  },
+  "pt_expenses": {
+    "hint": "Nuqtaning kunlik xarajatlari"
+  },
+  "pt_cash_book": {
+    "hint": "Nuqta kassasi: kirim va chiqim"
+  },
+  "pt_transfers": {
+    "hint": "Naqd pulni olish va inkassatsiya"
+  },
+  "pt_report_log": {
+    "hint": "Kun hisobotlaringiz va ularning holati"
+  },
+  "pt_staff": {
+    "hint": "Nuqta xodimlari, avans va tabel"
+  },
+  "pt_stock": {
+    "hint": "Qabul qilinganlar, qoldiqlar va hujjatlar"
+  },
+  "pt_debts": {
+    "hint": "Yetkazib beruvchilarga qarzlar va to'lov so'rovlari"
+  },
+  "pt_requests_wh": {
+    "hint": "Asosiy omborga buyurtmalar"
+  },
+  "pt_requests_cex": {
+    "hint": "Sexga buyurtmalar"
+  },
+  "pur_home": {
+    "hint": "Xaridlar: yangi xarid va sotib olinishi kerak bo'lganlar"
+  },
+  "pur_advance": {
+    "hint": "Hisobdagi pul: qo'lda bor va hisobot"
+  },
+  "pur_min_stock": {
+    "hint": "Tugayotgan tovarlar"
+  },
+  "pur_suppliers": {
+    "hint": "Narxlar, yetkazib beruvchilarga qarzlar va to'lov so'rovlari"
+  },
+  "pur_stock": {
+    "hint": "Omborlar qoldiqlari"
+  },
+  "pur_requests": {
+    "hint": "Sotib olinishi kerak bo'lgan ombor buyurtmalari"
+  },
+  "wh_home": {
+    "hint": "Yig'ilishi va jo'natilishi kerak bo'lgan buyurtmalar"
+  },
+  "wh_output": {
+    "hint": "Tayyor mahsulot ishlab chiqarish"
+  },
+  "wh_day": {
+    "hint": "Kunlik tovar: kirdi, chiqdi, qoldiq"
+  },
+  "wh_suppliers": {
+    "hint": "Yetkazib beruvchilar bo'yicha qabullar"
+  },
+  "wh_stock": {
+    "hint": "Nuqta qoldiqlari va hujjatlari"
+  },
+  "wh_requests": {
+    "hint": "Xarid buyurtmalari"
+  },
+  "wh_timesheet": {
+    "hint": "Nuqtangiz smenalari va soatlari"
+  }
+}

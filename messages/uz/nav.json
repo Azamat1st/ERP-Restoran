@@ -1,0 +1,139 @@
+{
+  "map": "Loyihalar xaritasi",
+  "overview": {
+    "network": "Tarmoq sharhi",
+    "ip": "Sharh",
+    "cash": "Kassa sharhi",
+    "restaurant": "Restoran sharhi",
+    "market": "Do'kon sharhi",
+    "purchasing": "Tovar xaridlari"
+  },
+  "daily": "Kunlik hisobot",
+  "reports": "Rahbarlarga",
+  "reportLog": "Hisobotlar jurnali",
+  "compare": "Restoranlarni solishtirish",
+  "income": "Daromadlar",
+  "expenses": "Xarajatlar",
+  "moneyFlow": "Pul harakati",
+  "accounts": "Hisoblar va o'tkazmalar",
+  "acquiring": "Ekvayring va YaTT",
+  "payroll": "Ish haqi loyihasi",
+  "stock": "Omborlar va tovarlar",
+  "purchasing": "Xaridlar va buyurtmalar",
+  "control": "Operatsiyalar nazorati",
+  "locations": "Restoranlar va sozlamalar",
+  "access": "Ruxsatlar",
+  "paymentRequests": "To'lov so'rovlari",
+  "payrollOfficial": "Ish haqi loyihasi",
+  "staff": "Xodimlar va avanslar",
+  "myStock": "Mening omborim",
+  "marketStock": "Do'kon tovarlari",
+  "debts": "Yetkazib beruvchilarga qarzlar",
+  "requestsWarehouse": "Asosiy omborga buyurtmalar",
+  "requestsCex": "Sexga buyurtmalar",
+  "minStockAlerts": "Zaxira xabarlari",
+  "supplierReport": "Yetkazib beruvchilar hisoboti",
+  "stockProducts": "Omborlar va tovarlar",
+  "warehouseRequests": "Ombor buyurtmalari",
+  "shipRequests": "Jo'natish buyurtmalari",
+  "output": "Ishlab chiqarish",
+  "stockDocs": "Qoldiq va hujjatlar",
+  "purchaseRequests": "Xarid buyurtmalari",
+  "timesheet": "Tabel",
+  "tasks": "Vazifalar",
+  "sections": "Bo'limlar",
+  "tab": {
+    "balances": "Qoldiqlar",
+    "products": "Tovarlar",
+    "minStock": "Minimumlar",
+    "reports": "Hisobotlar",
+    "purchases": "Xaridlar",
+    "requests": "Buyurtmalar",
+    "suppliers": "Yetkazib beruvchilar",
+    "prices": "Narxlar",
+    "purchasers": "Xaridchilar",
+    "alerts": "Ogohlantirishlar",
+    "journal": "Jurnal",
+    "suggestions": "Takliflar",
+    "users": "Loginlar",
+    "workers": "PIN-kodlar",
+    "received": "Qabul qilingan",
+    "documents": "Hujjatlar"
+  },
+  "group": {
+    "home": "Bosh sahifa",
+    "reports": "Hisobotlar",
+    "finance": "Moliya",
+    "projects": "Loyihalar va operatsiyalar"
+  },
+  "switcher": {
+    "network": "Restoran tarmog'i",
+    "accounting": "Buxgalteriya",
+    "ipBank": "YaTT banki",
+    "cash": "Kassa menejeri",
+    "restaurant": "Restoran",
+    "market": "Oziq-ovqat do'koni",
+    "warehouse": "Tovar taqsimoti",
+    "cex": "Sex",
+    "purchasing": "Xaridlar",
+    "networkDetail": "{count} ta restoran",
+    "accountingDetail": "butun tarmoq",
+    "ipBankDetail": "{count} ta YaTT",
+    "cashDetail": "{count} ta nuqta",
+    "purchasingDetail": "Market va restoranlar",
+    "workingFor": "Siz ishlayapsiz: {place}",
+    "backToNetwork": "Tarmoqqa qaytish"
+  },
+  "action": {
+    "newRequest": "Yangi buyurtma",
+    "find": "Nuqta yoki bo'lim…",
+    "checkDaily": "Kun hisobotlarini tekshirish",
+    "uploadStatement": "Ko'chirmani yuklash",
+    "pickupCash": "Kassani olish",
+    "pick": "Buyurtmani yig'ish",
+    "output": "Ishlab chiqarish",
+    "newPurchase": "Yangi xarid"
+  },
+  "task": {
+    "await": "{number}-qabulni qabul qilish",
+    "pick": "{number}-buyurtmani yig'ish",
+    "purchase": "Xarid qilish: {product}"
+  },
+  "tasksPage": {
+    "title": "Vazifalar",
+    "empty": "Vazifalar yo'q",
+    "all": "Hammasi",
+    "group": {
+      "decide": "Hal qilish",
+      "do": "Bajarish",
+      "info": "Bilib qo'yish"
+    },
+    "source": {
+      "alerts_open": "Ogohlantirishlar",
+      "notifications_unread": "Xabarlar",
+      "receiving_await": "Qabullar",
+      "movement_pick": "Yig'ish",
+      "request": "Ombor buyurtmalari",
+      "min_stock": "Zaxira",
+      "shortage": "Yetishmovchilik"
+    },
+    "markAllRead": "Hammasini o'qish",
+    "overdue": "muddati o'tgan",
+    "filters": "Vazifalar filtri"
+  },
+  "sectionsPage": {
+    "title": "Bo'limlar",
+    "history": "Hujjatlar tarixi",
+    "profile": "Profil"
+  },
+  "badge": {
+    "tasks": "Vazifalar: {count}"
+  },
+  "home": {
+    "cardTasks": "Sizni kutmoqda",
+    "cardCash": "Qo'lda",
+    "cardPay": "To'lovga",
+    "limit": "Limit {amount}",
+    "today": "Bugun"
+  }
+}

@@ -4,6 +4,7 @@ import { err } from '@/domain/platform/result';
 
 // Промежуточный слой Next (в Next 16 — proxy, бывший middleware): только cookie `did` и проверка Origin; в базу не ходит (§5).
 export const DEVICE_COOKIE = 'did';
+const ACT_AS_COOKIE = 'act_as'; // то же имя, что в `ui/identity/server.ts`: proxy не тянет `server-only`
 const DEVICE_COOKIE_MAX_AGE = 365 * 24 * 60 * 60;
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -13,18 +14,30 @@ function isForeignOrigin(request: NextRequest): boolean {
   return request.headers.get('origin') !== new URL(appConfig.appUrl).origin;
 }
 
+/** Адрес сети: `/a` и всё под ним, кроме полноэкранного выбора места `/a/act-as`. */
+const isNetworkPath = (pathname: string) => (pathname === '/a' || pathname.startsWith('/a/')) && pathname !== '/a/act-as' && !pathname.startsWith('/a/act-as/');
+
 export function proxy(request: NextRequest): NextResponse {
   if (isForeignOrigin(request)) {
     return NextResponse.json(err('FORBIDDEN', 'errors.forbidden', { meta: { reason: 'origin' } }), { status: 403 });
   }
-  if (request.cookies.has(DEVICE_COOKIE)) return NextResponse.next();
+  // Адрес сети возвращает в сеть (U.3.3): ссылка из «Задач» или закладка не должна показать меню ресторана поверх экрана сети.
+  // Предзагрузка ссылок (заголовки `next-router-*prefetch`) cookie не трогает: иначе ссылка «Журнал» на экране ресторана сбросила бы место.
+  const isPrefetch = [...request.headers.keys()].some((name) => name.includes('prefetch')) || request.headers.get('purpose') === 'prefetch';
+  const dropActAs = request.method === 'GET' && !isPrefetch && isNetworkPath(request.nextUrl.pathname) && request.cookies.has(ACT_AS_COOKIE);
+  const needsDevice = !request.cookies.has(DEVICE_COOKIE);
+  if (!dropActAs && !needsDevice) return NextResponse.next();
 
   const deviceId = crypto.randomUUID();
-  request.cookies.set(DEVICE_COOKIE, deviceId); // сервер видит did уже в этом запросе
+  if (needsDevice) request.cookies.set(DEVICE_COOKIE, deviceId); // сервер видит did уже в этом запросе
+  if (dropActAs) request.cookies.delete(ACT_AS_COOKIE); // и уже без act_as
   const response = NextResponse.next({ request: { headers: request.headers } });
-  response.cookies.set(DEVICE_COOKIE, deviceId, {
-    httpOnly: true, sameSite: 'lax', secure: appConfig.cookieSecure, maxAge: DEVICE_COOKIE_MAX_AGE, path: '/',
-  });
+  if (needsDevice) {
+    response.cookies.set(DEVICE_COOKIE, deviceId, {
+      httpOnly: true, sameSite: 'lax', secure: appConfig.cookieSecure, maxAge: DEVICE_COOKIE_MAX_AGE, path: '/',
+    });
+  }
+  if (dropActAs) response.cookies.delete(ACT_AS_COOKIE);
   return response;
 }
 

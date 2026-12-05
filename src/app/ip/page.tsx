@@ -1,6 +1,6 @@
-import { Screen } from '@/ui/kit/Screen';
+import { RoleHome } from '@/ui/nav/RoleHome';
 
-/** Главная роли — заготовка до таска «Навигация» (U-T3): только заголовок роли. */
+/** Главная бухгалтера по ИП: карточка, «Загрузить выписку», «Сегодня», плитки; числа денежных источников подключают M10 и M11. */
 export default function IpHome() {
-  return <Screen titleKey="common.role.ip_accountant">{null}</Screen>;
+  return <RoleHome titleKey="common.role.ip_accountant" />;
 }

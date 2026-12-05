@@ -1,3 +1,4 @@
+import { openHelp } from './support/ui';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { resetE2eDb } from './support/db';
 
@@ -48,7 +49,7 @@ async function signIn(page: Page, login: string) {
 }
 
 async function openSheet(page: Page): Promise<Locator> {
-  await page.locator('header').getByRole('button', { name: BUTTON }).click();
+  await (await openHelp(page)).getByRole('button', { name: BUTTON }).click();
   const sheet = page.getByRole('dialog', { name: SHEET });
   await expect(sheet).toBeVisible();
   return sheet;
@@ -73,19 +74,23 @@ async function loseNextResponse(page: Page, marker: string): Promise<{ landed: P
   return { landed: done };   // в обёртке: async-функция иначе дождалась бы самого промиса
 }
 
-test('кнопка «Отправить админу» в шапке у каждого сотрудника на разных экранах, у админа — нет', async ({ page }) => {
+test('«Отправить админу» — в листе «?» у каждого сотрудника на разных экранах, у админа — нет', async ({ page }) => {
   for (const login of STAFF_LOGINS) {
     await signIn(page, login);
-    for (const path of ['/profile', '/notifications']) {
+    for (const path of ['/profile', '/tasks']) {
       await page.goto(path);
-      await expect(page.locator('header').getByRole('button', { name: BUTTON }), `${login} ${path}`).toBeVisible();
+      await expect(page.locator('header').getByRole('button', { name: BUTTON }), `${login} ${path}: в шапке кнопки нет`).toHaveCount(0);
+      await expect((await openHelp(page)).getByRole('button', { name: BUTTON }), `${login} ${path}`).toBeVisible();
+      await page.keyboard.press('Escape');
     }
   }
   await signIn(page, 'admin');
-  for (const path of ['/profile', '/notifications', '/a/suggestions']) {
+  for (const path of ['/profile', '/tasks', '/a/suggestions']) {
     await page.goto(path);
     await expect(page.locator('header h1')).toBeVisible();
+    await openHelp(page);
     await expect(page.getByRole('button', { name: BUTTON }), `admin ${path}`).toHaveCount(0);
+    await page.keyboard.press('Escape');
   }
   await page.goto('/profile');
   await expect(page.getByRole('link', { name: 'Мои предложения' })).toHaveCount(0);

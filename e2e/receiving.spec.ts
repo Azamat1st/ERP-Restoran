@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
+import { openHelp } from './support/ui';
 import { resetE2eDb } from './support/db';
 
 // Таск 07: §18 № 5 (заказ → слепая приёмка → накладная → цена выше заказа → тревога) и начало № 2 (закупка → слепая приёмка
@@ -109,13 +110,15 @@ test('менеджер ресторана: «Ждут приёмки» с про
   const item = page.getByRole('link', { name: new RegExp(`№ ${seed.staleNumber}`) });
   await expect(item).toContainText(/просрочено на \d+ ч/);
   await expect(item).not.toContainText('5 л');
-  await expect(page.getByRole('button', { name: ADMIN_SEND })).toBeVisible();
+  await expect((await openHelp(page)).getByRole('button', { name: ADMIN_SEND })).toBeVisible();
+  await page.keyboard.press('Escape');
 });
 
 test('№ 5: заказ поставщику → слепой лист с черновиком → накладная дороже заказа → тревога «выше заказа»', async ({ page }) => {
   await signIn(page, 'warehouse');
   await page.goto('/l');
-  await expect(page.getByRole('button', { name: ADMIN_SEND })).toBeVisible();
+  await expect((await openHelp(page)).getByRole('button', { name: ADMIN_SEND })).toBeVisible();
+  await page.keyboard.press('Escape');
   const item = page.getByRole('link', { name: new RegExp(`Заказ поставщику № ${seed.orderNumber}`) });
   await expect(item).toContainText(/осталось \d+ (ч|мин)/);
   await expect(item).toContainText(UI.home.stage.count);

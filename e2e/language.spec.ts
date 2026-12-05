@@ -1,30 +1,17 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { resetE2eDb } from './support/db';
-import { downloadXlsx, msg, must, signIn, visibleText } from './support/ui';
+import { downloadXlsx, expandRows, exportFrom, msg, must, openHelp, signIn, visibleText } from './support/ui';
 
 // Таск 11, §18 № 7 (история 96): переключение на узбекский в профиле → интерфейс и выгрузка Excel на узбекском, названия товаров,
 // точек и людей — как заведены. Совпадение ключей ru/uz проверяет юнит-тест src/i18n/messages.test.ts.
 process.env.DATABASE_URL = process.env.DATABASE_URL_E2E;
 process.env.UPLOAD_DIR = '.data/e2e-uploads';
 
-/** Выгрузка в Excel лежит в «⋯» над таблицей (кит D·Nur): открыть меню, нажать пункт. */
-const exportFrom = (page: Page, table: Locator, label: string, menu = 'Ещё действия') => async () => {
-  await table.getByRole('button', { name: menu }).click();
-  await page.getByRole('dialog').getByRole('button', { name: label }).click();
-};
-
-/** Колонки сверх карточки (телефон) и сверх семи (компьютер) лежат под «Подробнее»: раскрыть все строки таблицы. */
-const expandRows = async (table: Locator) => {
-  const more = table.getByRole('button', { name: /^(Подробнее|Batafsil)$/ });
-  // Подпись раскрытой строки меняется на «Свернуть» — следующая закрытая всегда первая.
-  while ((await more.count()) > 0) await more.first().click();
-};
-
 test.describe.configure({ mode: 'serial', timeout: 90_000 });
 
 const RU_ID = msg('ru', 'identity');
-const UZ = { common: msg('uz', 'common'), reports: msg('uz', 'reports'), receiving: msg('uz', 'receiving'), feedback: msg('uz', 'feedback'), kit: msg('uz', 'kit') };
+const UZ = { common: msg('uz', 'common'), reports: msg('uz', 'reports'), receiving: msg('uz', 'receiving'), feedback: msg('uz', 'feedback'), kit: msg('uz', 'kit'), nav: msg('uz', 'nav') };
 const RU_REPORTS = msg('ru', 'reports');
 let password = '';
 let purchaseNumber = 0;
@@ -50,7 +37,7 @@ test.afterAll(async () => {
   await closeDb();
 });
 
-test('админ переключает язык на узбекский: меню и журнал на узбекском, «Рис» и «Склад» прежние; выгрузка на узбекском', async ({ page }) => {
+test('админ переключает язык на узбекский: меню и журнал на узбекском, «Рис» и «Склад» прежние; выгрузка на узбекском', async ({ page }, info) => {
   await signIn(page, 'admin', password);
   await page.goto('/profile');
   const uzButton = page.getByRole('button', { name: RU_ID.localeName.uz });
@@ -58,7 +45,9 @@ test('админ переключает язык на узбекский: мен
   await expect(uzButton).toHaveAttribute('aria-pressed', 'true');
   await page.goto('/a/journal');
   await expect(page.getByRole('heading', { name: UZ.reports.title.journal })).toBeVisible();
-  await expect(page.getByRole('link', { name: UZ.common.nav.journal }).filter({ visible: true }).first()).toBeVisible();
+  // Меню на узбекском: на компьютере пункт «Контроль операций» в панели, на телефоне — «Разделы» в нижнем меню.
+  const menuLink = info.project.name === 'phone' ? UZ.nav.sections : UZ.nav.control;
+  await expect(page.getByRole('link', { name: menuLink }).filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByText(RU_REPORTS.title.journal)).toHaveCount(0);
   const table = page.getByTestId('table-journal');
   await expandRows(table);
@@ -81,7 +70,8 @@ test('приёмщик склада на узбекском: главная, к�
   await expect(uzButton).toHaveAttribute('aria-pressed', 'true');
   await page.goto('/l');
   await expect(page.getByRole('heading', { name: UZ.receiving.ui.home.awaiting })).toBeVisible();
-  await expect(page.getByRole('button', { name: UZ.feedback.button })).toBeVisible();
+  await expect((await openHelp(page)).getByRole('button', { name: UZ.feedback.button })).toBeVisible();
+  await page.keyboard.press('Escape');
   await page.getByRole('link', { name: new RegExp(`${UZ.common.docKind.self} № ${purchaseNumber}\\b`) }).click();
   await expect(page.getByText(UZ.receiving.ui.sheet.hint)).toBeVisible();
   await expect(visibleText(page, 'Рис')).toBeVisible();

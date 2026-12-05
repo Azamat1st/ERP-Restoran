@@ -1,0 +1,139 @@
+{
+  "map": "Карта проектов",
+  "overview": {
+    "network": "Обзор сети",
+    "ip": "Обзор",
+    "cash": "Обзор кассы",
+    "restaurant": "Обзор ресторана",
+    "market": "Обзор магазина",
+    "purchasing": "Закупки товаров"
+  },
+  "daily": "Ежедневный отчёт",
+  "reports": "Руководителям",
+  "reportLog": "Журнал отчётов",
+  "compare": "Сравнение ресторанов",
+  "income": "Доходы",
+  "expenses": "Расходы",
+  "moneyFlow": "Движение денег",
+  "accounts": "Счета и переводы",
+  "acquiring": "Эквайринг и ИП",
+  "payroll": "Зарплатный проект",
+  "stock": "Склады и товары",
+  "purchasing": "Закупки и заявки",
+  "control": "Контроль операций",
+  "locations": "Рестораны и настройки",
+  "access": "Доступы",
+  "paymentRequests": "Заявки на оплату",
+  "payrollOfficial": "Зарплатный проект",
+  "staff": "Сотрудники и авансы",
+  "myStock": "Мой склад",
+  "marketStock": "Товары магазина",
+  "debts": "Долги поставщикам",
+  "requestsWarehouse": "Заявки на основной склад",
+  "requestsCex": "Заявки в цех",
+  "minStockAlerts": "Уведомления о запасах",
+  "supplierReport": "Отчёт поставщиков",
+  "stockProducts": "Склады и товары",
+  "warehouseRequests": "Заявки склада",
+  "shipRequests": "Заявки на отгрузку",
+  "output": "Выпуск",
+  "stockDocs": "Остатки и документы",
+  "purchaseRequests": "Заявки на закупку",
+  "timesheet": "Табель",
+  "tasks": "Задачи",
+  "sections": "Разделы",
+  "tab": {
+    "balances": "Остатки",
+    "products": "Товары",
+    "minStock": "Минимумы",
+    "reports": "Отчёты",
+    "purchases": "Закупки",
+    "requests": "Заявки",
+    "suppliers": "Поставщики",
+    "prices": "Цены",
+    "purchasers": "Закупщики",
+    "alerts": "Тревоги",
+    "journal": "Журнал",
+    "suggestions": "Предложения",
+    "users": "Логины",
+    "workers": "PIN-коды",
+    "received": "Получено",
+    "documents": "Документы"
+  },
+  "group": {
+    "home": "Главная",
+    "reports": "Отчёты",
+    "finance": "Финансы",
+    "projects": "Проекты и операции"
+  },
+  "switcher": {
+    "network": "Ресторанная сеть",
+    "accounting": "Бухгалтерия",
+    "ipBank": "Банк ИП",
+    "cash": "Касса менеджера",
+    "restaurant": "Ресторан",
+    "market": "Продуктовый магазин",
+    "warehouse": "Распределение товаров",
+    "cex": "Цех",
+    "purchasing": "Закупки",
+    "networkDetail": "{count} ресторанов",
+    "accountingDetail": "вся сеть",
+    "ipBankDetail": "{count} ИП",
+    "cashDetail": "{count} точек",
+    "purchasingDetail": "Маркет и рестораны",
+    "workingFor": "Вы работаете за: {place}",
+    "backToNetwork": "Вернуться в сеть"
+  },
+  "action": {
+    "newRequest": "Новая заявка",
+    "find": "Точка или раздел…",
+    "checkDaily": "Проверить отчёты дня",
+    "uploadStatement": "Загрузить выписку",
+    "pickupCash": "Снять кассу",
+    "pick": "Собрать заявку",
+    "output": "Выпуск",
+    "newPurchase": "Новая закупка"
+  },
+  "task": {
+    "await": "Принять приёмку № {number}",
+    "pick": "Собрать заявку № {number}",
+    "purchase": "Закупить: {product}"
+  },
+  "tasksPage": {
+    "title": "Задачи",
+    "empty": "Задач нет",
+    "all": "Все",
+    "group": {
+      "decide": "Решить",
+      "do": "Сделать",
+      "info": "Узнать"
+    },
+    "source": {
+      "alerts_open": "Тревоги",
+      "notifications_unread": "Уведомления",
+      "receiving_await": "Приёмки",
+      "movement_pick": "Сборка",
+      "request": "Заявки склада",
+      "min_stock": "Запасы",
+      "shortage": "Нехватка"
+    },
+    "markAllRead": "Прочитать все",
+    "overdue": "просрочено",
+    "filters": "Фильтр задач"
+  },
+  "sectionsPage": {
+    "title": "Разделы",
+    "history": "История документов",
+    "profile": "Профиль"
+  },
+  "badge": {
+    "tasks": "Задач: {count}"
+  },
+  "home": {
+    "cardTasks": "Ждут вас",
+    "cardCash": "На руках",
+    "cardPay": "К оплате",
+    "limit": "Лимит {amount}",
+    "today": "Сегодня"
+  }
+}

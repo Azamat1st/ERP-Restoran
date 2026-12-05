@@ -2,7 +2,8 @@
 
 import { redirect } from 'next/navigation';
 import { listLocations } from '@/domain/catalog';
-import { changeOwnPassword, login, logout, setOwnLocale, setupFirstRun, type SetupInput } from '@/domain/identity';
+import { changeOwnPassword, listWorkspaces, login, logout, setOwnLocale, setupFirstRun, type SetupInput } from '@/domain/identity';
+import { homeOf, WORKSPACE_NETWORK } from '@/domain/identity/types';
 import { clock, config, err, ok } from '@/domain/platform';
 import type { Locale } from '@/domain/platform/types';
 import { guardAction } from '@/ui/kit/guard-action';
@@ -77,4 +78,20 @@ export async function actAsAction(target: string) {
 export async function stopActingAction(): Promise<void> {
   await setActAsCookie(null);
   redirect('/a');
+}
+
+/**
+ * Переключатель места (U.3.3): значение проверяется по `listWorkspaces`, ставится cookie `act_as` (у сети — снимается) и человек
+ * идёт на главную места. Сотруднику доступно только своё место: чужое — FORBIDDEN, cookie он не меняет.
+ */
+export async function chooseWorkspace(value: string) {
+  return guardAction('identity.chooseWorkspace', async () => {
+    const ctx = await actionCtx();
+    if (!ctx.ok) return ctx;
+    if (ctx.data.actor.role !== 'admin') return err('FORBIDDEN');
+    const option = (await listWorkspaces(ctx.data)).find((o) => o.value === value);
+    if (!option) return err('NOT_FOUND');
+    await setActAsCookie(value === WORKSPACE_NETWORK ? null : value);
+    return ok({ redirectTo: homeOf(option.workspace) });
+  });
 }

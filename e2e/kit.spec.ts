@@ -77,8 +77,7 @@ test('телефон: внизу четыре пункта; компьютер: 
   await openSample(page);
   if (info.project.name === 'phone') {
     const nav = page.getByRole('navigation', { name: KIT.nav.main });
-    await expect(nav.getByRole('link')).toHaveCount(3);
-    await expect(nav.getByRole('button')).toHaveCount(1);
+    await expect(nav.getByRole('link')).toHaveCount(4);
   } else {
     const side = page.locator('aside').getByRole('navigation', { name: KIT.nav.main });
     await expect(side.getByRole('link').first()).toBeVisible();

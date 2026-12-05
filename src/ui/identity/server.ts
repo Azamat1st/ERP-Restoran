@@ -2,8 +2,9 @@ import 'server-only';
 import { cookies, headers } from 'next/headers';
 import { getTranslations } from 'next-intl/server';
 import { cache } from 'react';
-import { listLocations } from '@/domain/catalog';
-import { buildCtx, getSession, isSetupDone, type DeviceInfo } from '@/domain/identity';
+import { buildCtx, getSession, isSetupDone, listWorkspaces, type DeviceInfo } from '@/domain/identity';
+import { WORKSPACE_NETWORK, type WorkspaceOption } from '@/domain/identity/types';
+import { navForCtx } from '@/ui/nav/server';
 import { clock, config, err, ok } from '@/domain/platform';
 import type { Ctx, Locale, Result, Role } from '@/domain/platform/types';
 import { LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE } from '@/i18n/locale';
@@ -33,7 +34,7 @@ export const getSessionState = cache(async () => {
 export const currentCtx = cache(async (): Promise<Ctx | null> => {
   const { session, actAs } = await getSessionState();
   if (!session || session.mustChangePassword) return null;
-  return buildCtx(session.actor, clock.now(), actAs && actAs !== ACT_AS_PURCHASER ? actAs : null);
+  return buildCtx(session.actor, clock.now(), actAs);
 });
 
 /** Ctx админа для экранов /a; null — не вошёл или не админ (экран покажет layout /a). */
@@ -61,20 +62,44 @@ export function homeFor(role: Role): string {
 }
 
 
+type Translate = Awaited<ReturnType<typeof getTranslations>>;
+
+/** Подпись и уточнение места: сеть и закупки — из словаря, точка — её название и вид. */
+function placeLabels(t: Translate, option: WorkspaceOption, ctx: Ctx, restaurants: number): { label: string; detail: string | null } {
+  switch (option.kind) {
+    case 'network': return { label: t('nav.switcher.network'), detail: t('nav.switcher.networkDetail', { count: restaurants }) };
+    case 'accounting': return { label: t('nav.switcher.accounting'), detail: t('nav.switcher.accountingDetail') };
+    case 'ip_bank': return { label: t('nav.switcher.ipBank'), detail: t('nav.switcher.ipBankDetail', { count: ctx.actor.legalEntityIds?.length ?? 0 }) };
+    case 'cash': return { label: t('nav.switcher.cash'), detail: t('nav.switcher.cashDetail', { count: ctx.actor.servedLocationIds?.length ?? 0 }) };
+    case 'purchasing': return { label: t('nav.switcher.purchasing'), detail: t('nav.switcher.purchasingDetail') };
+    default: return { label: option.name ?? t(`nav.switcher.${option.kind}`), detail: t(`nav.switcher.${option.kind}`) };
+  }
+}
+
 export async function getViewer(): Promise<Viewer | null> {
   const ctx = await currentCtx();
   if (!ctx) return null;
   const { actAs } = await getSessionState();
+  const t = await getTranslations();
+  const options = await listWorkspaces(ctx);
+  const restaurants = options.filter((o) => o.kind === 'restaurant').length;
+  const places = options.map((o) => ({ value: o.value, kind: o.kind, ...placeLabels(t, o, ctx, restaurants) }));
+  const current = ctx.workspace?.kind === 'location' ? options.find((o) => o.workspace.kind === 'location' && o.workspace.locationId === ctx.actingLocationId)
+    : options.find((o) => o.kind === (ctx.workspace?.kind ?? 'network'));
+  const place = current ?? options[0];
+  const nav = navForCtx(ctx, place && ['restaurant', 'market', 'warehouse', 'cex'].includes(place.kind) ? (place.kind as 'restaurant') : null);
   let actingLocation: Viewer['actingLocation'] = null;
   if (actAs === ACT_AS_PURCHASER) {
-    actingLocation = { id: ACT_AS_PURCHASER, name: (await getTranslations('identity'))('actAs.purchaser') };
+    actingLocation = { id: ACT_AS_PURCHASER, name: t('identity.actAs.purchaser') };
   } else if (ctx.actingLocationId) {
-    const locs = await listLocations(ctx, { activeOnly: true });
-    const loc = locs.ok ? locs.data.find((l) => l.id === ctx.actingLocationId) : undefined;
-    actingLocation = loc ? { id: loc.id, name: loc.name } : null;
+    actingLocation = { id: ctx.actingLocationId, name: place?.name ?? '' };
   }
   const { actor } = ctx;
-  return { userId: actor.userId, fullName: actor.fullName, role: actor.role, locationId: actor.locationId, actingLocation };
+  const labels = place ? placeLabels(t, place, ctx, restaurants) : { label: '', detail: null };
+  return {
+    userId: actor.userId, fullName: actor.fullName, role: actor.role, locationId: actor.locationId, actingLocation,
+    workspace: { kind: nav.kind, value: place?.value ?? WORKSPACE_NETWORK, ...labels }, allowedNav: nav.allowed, places,
+  };
 }
 
 export async function readDevice(): Promise<DeviceInfo> {

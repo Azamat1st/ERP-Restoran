@@ -95,3 +95,23 @@ export function trackScreens(page: Page) {
     },
   };
 }
+
+/** Выгрузка в Excel лежит в «⋯» над таблицей (кит D·Nur): открыть меню, нажать пункт. */
+export const exportFrom = (page: Page, table: Locator, label: string, menu = 'Ещё действия') => async () => {
+  await table.getByRole('button', { name: menu }).click();
+  await page.getByRole('dialog').getByRole('button', { name: label }).click();
+};
+
+/** Колонки сверх карточки (телефон) и сверх семи (компьютер) лежат под «Подробнее»: раскрыть все строки таблицы. */
+export const expandRows = async (table: Locator) => {
+  const more = table.getByRole('button', { name: /^(Подробнее|Batafsil)$/ });
+  // Подпись раскрытой строки меняется на «Свернуть» — следующая закрытая всегда первая.
+  while ((await more.count()) > 0) await more.first().click();
+};
+
+/** «?» в шапке открывает лист справки; в нём — «Написать админу» (его в шапке больше нет). */
+export const openHelp = async (page: Page) => {
+  // Лист «?» остаётся открытым, пока на нём панель «Написать админу»: повторно не открываем.
+  if ((await page.getByRole('dialog').count()) === 0) await page.locator('header [data-tour="help"]').click();
+  return page.getByRole('dialog');
+};

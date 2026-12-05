@@ -1,25 +1,12 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { resetE2eDb } from './support/db';
-import { addProduct, cameraShot, downloadXlsx, localDate, msg, pressPin, signIn, visibleText } from './support/ui';
+import { addProduct, cameraShot, downloadXlsx, expandRows, exportFrom, localDate, msg, pressPin, signIn, visibleText } from './support/ui';
 
 // Таск 11: «день сети» (история 1, §18 № 2) — весь путь через браузер на собранной версии: закупка → слепая приёмка на складе с
 // недостачей → тревога → решение админа в карточке панели → заявка ресторана → отгрузка с грузчиком под PIN → слепая приёмка в
 // ресторане → всё видно в журнале и в «Плюсах и минусах» → скачанные .xlsx содержат эти строки. Подготовка — только мир testkit.
 process.env.DATABASE_URL = process.env.DATABASE_URL_E2E;
 process.env.UPLOAD_DIR = '.data/e2e-uploads';
-
-/** Выгрузка в Excel лежит в «⋯» над таблицей (кит D·Nur): открыть меню, нажать пункт. */
-const exportFrom = (page: Page, table: Locator, label: string, menu = 'Ещё действия') => async () => {
-  await table.getByRole('button', { name: menu }).click();
-  await page.getByRole('dialog').getByRole('button', { name: label }).click();
-};
-
-/** Колонки сверх карточки (телефон) и сверх семи (компьютер) лежат под «Подробнее»: раскрыть все строки таблицы. */
-const expandRows = async (table: Locator) => {
-  const more = table.getByRole('button', { name: /^(Подробнее|Batafsil)$/ });
-  // Подпись раскрытой строки меняется на «Свернуть» — следующая закрытая всегда первая.
-  while ((await more.count()) > 0) await more.first().click();
-};
 
 test.describe.configure({ mode: 'serial', timeout: 120_000 });
 

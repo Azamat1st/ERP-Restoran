@@ -81,11 +81,15 @@ export type Actor = {
   legalEntityIds?: readonly Id[];
 };
 
+import type { Workspace } from '@/domain/identity/types';
+
 export type Ctx = {
   actor: Actor;
   now: Date;
   /** Точка, за которую выполняется команда: у сотрудника — точка учётки, у админа — выбранная в «Работать за точку» (иначе null). */
   actingLocationId: Id | null;
+  /** Где человек работает (U.3.3): меню, главная, подписи. Права не расширяет. Заполняет `buildCtx`; у литералов Ctx в скриптах и тестах может не быть. */
+  workspace?: Workspace;
 };
 
 /** Фоновые проверки, без пользователя. */

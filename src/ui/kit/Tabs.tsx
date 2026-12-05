@@ -28,12 +28,13 @@ function TabLink({ tab, active }: { tab: TabItem; active: boolean }) {
  */
 export function Tabs({ tabs, activeId }: { tabs: readonly TabItem[]; activeId: string }) {
   const t = useTranslations('common.nav');
+  const tabsLabel = useTranslations('kit.nav')('tabs');
   const [moreOpen, setMoreOpen] = useState(false);
   const { visible, overflow } = splitTabs(tabs, activeId);
   const row = 'flex flex-wrap items-center gap-2';
   if (overflow.length === 0) {
     return (
-      <nav className={row} aria-label={tabs.find((tab) => tab.id === activeId)?.label}>
+      <nav className={row} aria-label={tabsLabel}>
         {tabs.map((tab) => (
           <TabLink key={tab.id} tab={tab} active={tab.id === activeId} />
         ))}
@@ -42,7 +43,7 @@ export function Tabs({ tabs, activeId }: { tabs: readonly TabItem[]; activeId: s
   }
   return (
     <>
-      <nav className={`${row} lg:hidden`}>
+      <nav className={`${row} lg:hidden`} aria-label={tabsLabel}>
         {visible.map((tab) => (
           <TabLink key={tab.id} tab={tab} active={tab.id === activeId} />
         ))}
@@ -57,7 +58,7 @@ export function Tabs({ tabs, activeId }: { tabs: readonly TabItem[]; activeId: s
           <Icon name="chevron-down" size={16} />
         </button>
       </nav>
-      <nav className={`hidden ${row} lg:flex`}>
+      <nav className={`hidden ${row} lg:flex`} aria-label={tabsLabel}>
         {tabs.map((tab) => (
           <TabLink key={tab.id} tab={tab} active={tab.id === activeId} />
         ))}

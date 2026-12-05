@@ -70,3 +70,54 @@ export const WORKER_LOCATION_TYPES: readonly LocationType[] = ['cex', 'warehouse
 /** Точки с кассой — их обслуживает менеджер кассы. */
 export const CASH_LOCATION_TYPES: readonly LocationType[] = ['restaurant', 'market'];
 export const MAX_ACTIVE_ADMINS = 2;
+
+// ── Пространство «где я работаю» (U.3.3). Только типы и чистые функции: безопасно для браузера. ──
+
+/** Место, где человек работает: сеть, точка, закупки и т. д. Меню и главная строятся по нему; права оно не расширяет (С11). */
+export type Workspace =
+  | { kind: 'network' }
+  | { kind: 'location'; locationId: Id }
+  | { kind: 'purchasing' }
+  | { kind: 'accounting' }
+  | { kind: 'ip_bank' }
+  | { kind: 'cash' };
+
+/** Вид пространства для меню и экскурсии: у точки он зависит от её типа. */
+export const WORKSPACE_KINDS = ['network', 'restaurant', 'market', 'warehouse', 'cex', 'purchasing', 'accounting', 'ip_bank', 'cash'] as const;
+export type WorkspaceKind = (typeof WORKSPACE_KINDS)[number];
+
+/** Значения cookie `act_as`: `network`, `purchaser` или id точки. */
+export const WORKSPACE_NETWORK = 'network';
+export const WORKSPACE_PURCHASER = 'purchaser';
+
+export const workspaceKindOf = (workspace: Workspace, locationType: LocationType | null): WorkspaceKind =>
+  workspace.kind === 'location' ? (locationType ?? 'restaurant') : workspace.kind;
+
+/** Куда ведёт главная пространства; `homeFor(role)` веб-слоя — его частный случай. */
+export function homeOf(workspace: Workspace): string {
+  switch (workspace.kind) {
+    case 'network':
+    case 'accounting':
+      return '/a';
+    case 'location':
+      return '/l';
+    case 'purchasing':
+      return '/p';
+    case 'ip_bank':
+      return '/ip';
+    case 'cash':
+      return '/cash';
+  }
+}
+
+/** Пространство, в котором сотрудник работает всегда (роль → место); у учредителя и точечных ролей — null (решает точка или cookie). */
+export function fixedWorkspaceOf(role: Role): Workspace | null {
+  if (role === 'purchaser') return { kind: 'purchasing' };
+  if (role === 'chief_accountant') return { kind: 'accounting' };
+  if (role === 'ip_accountant') return { kind: 'ip_bank' };
+  if (role === 'cash_manager') return { kind: 'cash' };
+  return null;
+}
+
+/** Одно место для выбора в переключателе: `value` кладётся в cookie `act_as`. */
+export type WorkspaceOption = { value: string; workspace: Workspace; kind: WorkspaceKind; name: string | null };

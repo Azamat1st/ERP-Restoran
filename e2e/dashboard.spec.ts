@@ -1,19 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { expandRows } from './support/ui';
 import { resetE2eDb } from './support/db';
 
 // Таск 11, половина B: панель /a (§12, истории 86, 87; §13 «решение тревоги — 0 экранов»), «Показать в журнале» (история 84),
 // D08 — /history у админа ведёт на журнал. Данные кладутся командами домена прямо в erp_e2e.
 process.env.DATABASE_URL = process.env.DATABASE_URL_E2E;
 process.env.UPLOAD_DIR = '.data/e2e-uploads';
-
-/** Колонки сверх карточки (телефон) и сверх семи (компьютер) лежат под «Подробнее»: раскрыть все строки таблицы. */
-const expandRows = async (table: Locator) => {
-  const more = table.getByRole('button', { name: /^(Подробнее|Batafsil)$/ });
-  // Подпись раскрытой строки меняется на «Свернуть» — следующая закрытая всегда первая.
-  while ((await more.count()) > 0) await more.first().click();
-};
 
 test.describe.configure({ mode: 'serial', timeout: 90_000 });
 

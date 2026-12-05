@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
+import { openHelp } from './support/ui';
 import { resetE2eDb } from './support/db';
 
 // Таск 05: закупка с телефона (история 39), заказ поставщику → «Поделиться», охрана /p и API (R14.4, «только через
@@ -193,7 +194,8 @@ test('главная /p: «Спросили» с карточкой объясн
   await expect(page.getByRole('link', { name: '+ Заказ поставщику' })).toBeVisible();
   await page.context().addCookies([{ name: 'locale', value: 'uz', url: baseURL! }]);
   await page.goto('/p');
-  await expect(page.getByRole('button', { name: ADMIN_SEND_UZ })).toBeVisible();
+  await expect((await openHelp(page)).getByRole('button', { name: ADMIN_SEND_UZ })).toBeVisible();
+  await page.keyboard.press('Escape');
 });
 
 test('/p и /api/purchases: менеджеру — «Нет доступа» и 403; админу — только через «Работать за: Закупщик»', async ({ page, baseURL }) => {

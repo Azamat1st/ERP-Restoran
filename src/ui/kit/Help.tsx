@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Icon } from './Icon';
 import { Sheet } from './Sheet';
 import { SECONDARY_BUTTON } from './tone';
@@ -13,14 +13,16 @@ type HelpButtonProps = {
   helpId?: string;
   /** Запуск подсказок экскурсии; кнопки «Показать подсказки» нет, пока слой экскурсии не подключён. */
   onShowTips?: () => void;
+  /** Ещё одно действие листа: «Написать админу». */
+  extra?: ReactNode;
 };
 
 /** «?» в шапке: 44 px, открывает лист справки (HelpSheet). */
-export function HelpButton({ title, helpId, onShowTips }: HelpButtonProps) {
+export function HelpButton({ title, helpId, onShowTips, extra }: HelpButtonProps) {
   const t = useTranslations();
   const [open, setOpen] = useState(false);
-  const key = helpId ? `help.${helpId}.what` : null;
-  const text = key && t.has(key) ? t(key) : null;
+  const key = [`help.${helpId}.what`, `help.${helpId}.hint`].find((k) => helpId && t.has(k));
+  const text = key ? t(key) : null;
   return (
     <>
       <button
@@ -33,13 +35,13 @@ export function HelpButton({ title, helpId, onShowTips }: HelpButtonProps) {
       >
         <Icon name="help" />
       </button>
-      <HelpSheet open={open} onClose={() => setOpen(false)} title={title} text={text} onShowTips={onShowTips} />
+      <HelpSheet open={open} onClose={() => setOpen(false)} title={title} text={text} onShowTips={onShowTips} extra={extra} />
     </>
   );
 }
 
-/** Лист «?»: что здесь и «Показать подсказки». «Написать админу» остаётся в шапке до таска «Задачи». */
-export function HelpSheet({ open, onClose, title, text, onShowTips }: { open: boolean; onClose: () => void; title: string; text: string | null; onShowTips?: () => void }) {
+/** Лист «?»: что здесь и «Показать подсказки». «Написать админу» кладёт экран в `extra`. */
+export function HelpSheet({ open, onClose, title, text, onShowTips, extra }: { open: boolean; onClose: () => void; title: string; text: string | null; onShowTips?: () => void; extra?: ReactNode }) {
   const t = useTranslations('kit.help');
   return (
     <Sheet open={open} onClose={onClose} title={title}>
@@ -56,6 +58,7 @@ export function HelpSheet({ open, onClose, title, text, onShowTips }: { open: bo
           {t('showTips')}
         </button>
       )}
+      {extra && <div className="mt-4">{extra}</div>}
     </Sheet>
   );
 }

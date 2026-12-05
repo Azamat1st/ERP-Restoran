@@ -7,7 +7,10 @@ import type { Badges } from '@/domain/reports/types';
 export const BADGES_POLL_MS = 60_000;
 const BADGES_URL = '/api/badges';
 
-let current: Badges | null = null;
+/** Счётчики меню: прежние и число на значке «Задачи» (Σ count источников пространства). */
+export type BadgeState = Badges & { taskCount: number };
+
+let current: BadgeState | null = null;
 let timer: ReturnType<typeof setInterval> | null = null;
 const listeners = new Set<() => void>();
 
@@ -18,7 +21,7 @@ async function refresh(): Promise<void> {
   try {
     const response = await fetch(BADGES_URL, { cache: 'no-store' });
     if (!response.ok) return; // нет сессии или сбой сервера — прежний счётчик до следующего опроса
-    const body = (await response.json()) as { ok: boolean; data?: Badges };
+    const body = (await response.json()) as { ok: boolean; data?: BadgeState };
     if (body.ok && body.data) {
       current = body.data;
       notify();
@@ -52,7 +55,7 @@ function subscribe(listener: () => void): () => void {
 const noop = () => () => undefined;
 
 /** Счётчики вошедшего; null — ещё не пришли. enabled = false — без опроса (экран входа). */
-export function useBadges(enabled: boolean): Badges | null {
+export function useBadges(enabled: boolean): BadgeState | null {
   const sub = useCallback((listener: () => void) => (enabled ? subscribe(listener) : noop()), [enabled]);
   return useSyncExternalStore(sub, () => (enabled ? current : null), () => null);
 }

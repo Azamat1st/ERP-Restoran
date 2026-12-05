@@ -1,16 +1,11 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { exportFrom } from './support/ui';
 import ExcelJS from 'exceljs';
 import pg from 'pg';
 import { resetE2eDb } from './support/db';
 
 // §18 № 1 (конец сценария): админ загружает Excel с ошибкой → видит строку и колонку → исправляет → записывает;
 // выгружает таблицу товаров в .xlsx; на узбекском — заголовки файла на узбекском.
-/** Выгрузка в Excel лежит в «⋯» над таблицей (кит D·Nur): открыть меню, нажать пункт. */
-const exportFrom = (page: Page, table: Locator, label: string, menu = 'Ещё действия') => async () => {
-  await table.getByRole('button', { name: menu }).click();
-  await page.getByRole('dialog').getByRole('button', { name: label }).click();
-};
-
 test.describe.configure({ mode: 'serial' });
 test.beforeAll(async () => {
   await resetE2eDb();
@@ -63,7 +58,7 @@ async function productsFile(header: string[], unit: string, more: string[] = [])
 
 test('импорт с ошибкой → исправление → запись → выгрузка товаров на русском и узбекском', async ({ page }) => {
   await setupAdmin(page);
-  await expect(page.getByTestId('bell')).toHaveAttribute('href', '/notifications');
+  await expect(page.getByRole('link', { name: /^Задачи/ }).filter({ visible: true })).toHaveAttribute('href', '/tasks');
 
   await page.goto('/a/directory/products');
   await page.getByRole('link', { name: 'Загрузить из Excel' }).first().click();
