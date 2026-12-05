@@ -516,3 +516,59 @@ id». E2E: смена на `phone`, зарплата на `desktop` и `phone`, 
   - `pur_home.match` дополнен `/p/tasks`;
   - подсказка `help.pur_order.hint` — за таском 21.
 - `TODAY_COUNT = 3` в `src/app/p/page.tsx` — временная копия `TODAY_LIMIT`, пока таск 13 не починит `RoleHome`. Свести в одну константу — критерий таска 33.
+
+## Из таска 08 (смена и ежедневный отчёт точки)
+
+- Таблицы:
+  - `daily_reports`, `shifts`, `shift_drafts`, `cash_shortages`;
+  - только на вставку: `shift_lines`, `z_reports`, `shift_pin_confirmations`.
+  - Триггеры 0017 на `shifts` защищают счёт открытия, пересчёт закрытия и ключи; ревизия растёт ровно на +1. Поля `status`, `expected_closing`, `diff`, `submitted_at` после сдачи триггером не защищены — их меняет только `submitShift` под `lockShift`.
+- Команды:
+  - `openShift(ctx, { idempotencyKey, locationId, kind, businessDate?, openedCount })` → `{ shiftId, reportId, handedOver, diff }`;
+  - `saveShiftDraft`, `confirmAdvancePin(ctx, { shiftId, employeeId, pin })`;
+  - `countShiftClose(ctx, { shiftId, closingCount, lines, signer: { workerId, pin } })`;
+  - `submitShift(ctx, { shiftId, submitKey, lines, diffComment?, clientSubmittedAt? })` → `{ expected, diff, reportStatus, shortageId }`;
+  - `markShiftNotWorked`;
+  - `decideShortage(ctx, { shiftId, decision: write_off | deduct, employeeId?, comment? })` и внутренняя `decideShortageInternal`;
+  - `getShiftForm`, `getDailyReport(ctx, { id })`;
+  - SQL: `revenueSql(alias)` (`cash, card, delivery, refunds, revenue` по `location_id` и `business_date`), `reportStatusSql`.
+- Деньги:
+  - источник `shift`; движения пишутся один раз при сдаче через `postMoneyMovements`;
+  - строки несут `locationId` и `businessDate`; инкассация — `flow: transfer`, не расход;
+  - расход «в долг» денег не двигает: строка `shift_lines` с `paid_by = 'debt'` и `supplier_id` — вход таска 17;
+  - «Списать» недостачу — отдельный источник `shift` с id недостачи.
+- Автомат: смена `open` → `submitted` | `not_worked`; отчёт `draft` → `submitted`, когда сданы все смены точки по `shiftMode`.
+- Тревоги в `cash/register.ts`: `shift_gap`, `cash_refund`, `cash_discrepancy` («Удержать» / «Списать»), `payroll_advance_over_limit` («Согласовано» / «Удержать»).
+  - Отклонение 1: `payroll_advance_over_limit` по таблице spec принадлежит payroll, а зарегистрирован в cash — аванс пишет смена.
+  - Отклонение 2: ключ тревоги `payroll_advance_over_limit:<id строки>`, а в spec — `<employeeId>:<month>`. Два аванса одному сотруднику за месяц дают две тревоги, и «Удержать» на обеих спишет превышение дважды. Чинит таск 19 (критерий там).
+  - Дополнение сверх spec: строки смены, изменённые после пересчёта закрытия, поднимают `shift_gap` с ключом `shift_gap:<смена>:lines`, а `cash_discrepancy` несёт поле `linesChangedAfterCount`. Расходом после пересчёта недостачу не спрятать.
+- Источник «Задач» `cash.report_due`: вчера и сегодня точки, красным после срока, `count` = длине `list`, `workspaces: ['location']`.
+- Фото:
+  - Z — назначение `z_report` (добавлено в `PHOTO_PURPOSES`, колонка text, без миграции); чек — `receipt`;
+  - проверка в `prepareLines`; M-23 (сверка Z) отличает их по назначению.
+- Экраны:
+  - `/l/report?date=` — форма смены на телефоне: `OpenShift`, `ShiftForm`, `Revenue`, `Extras`, `Closing`; e2e `cash-shift.spec` на phone и desktop;
+  - `/money/report/[id]` — карточка отчёта;
+  - пункт реестра `pt_report` готов, `match` включает `/money/report`.
+- M-17 «второй — PIN или вход»: второй подтверждает только PIN работника. В identity нет проверки пароля без открытия сессии. Точке без PIN-работника нужно завести работника с PIN (`/a/directory`).
+- Входы следующих тасков:
+  - 11 — книга `point_till` и `getDailyReport`;
+  - 15 — `revenueSql` и `getDailyReport`;
+  - 17 — долговые строки смены;
+  - 31 — `submitShift` с `submitKey` и `clientSubmittedAt` как ключом очереди.
+- Миграции 0016, 0017. 0018 — починка таска 06; следующая свободная — 0019.
+- Коммит 8448458.
+
+### По починке таска 06 (коммит d573682)
+
+- Ставка комиссии: `effectiveFrom` не раньше «сегодня» по поясу бизнеса. Повтор по `id` даёт `replayed`, а не ошибку.
+- Терминалы: уникальный индекс `card_terminals_site_code_unique` по (точка, ИП, код сверки), `NULLS NOT DISTINCT`, миграция 0018.
+  - Индекс охватывает и архивные терминалы.
+  - Перед выкаткой на живую базу нужен запрос на дубли — в отчёт.
+- Импорт справочников:
+  - вид — в адресе `/a/money/import/run?kind=`; право проверяется до `formData()`;
+  - предпросмотр проверяет теми же схемами, что и запись;
+  - запись по-прежнему построчная, повтор идемпотентен.
+- `defaultLegalEntityId` поставщика — только активный ИП.
+- `setRevenuePlan` пишет `change_log` с сущностью `revenue_plan`.
+- Внутренняя `releaseLocationManager(tx, { userId, now, actorUserId })` в `catalog/internal.ts` снимает `managerUserId` точек. Её зовут отключение, смена роли или точки управляющего и `disableAndTransfer`.

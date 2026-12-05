@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/azamat/.codex/skills/autopilot",
   "startedAt": "2026-12-05T21:19:45+05:00",
-  "updatedAt": "2026-12-06T03:12:03+05:00",
+  "updatedAt": "2026-12-06T03:19:45+05:00",
   "finishedAt": null,
   "stages": [
     {
@@ -49,13 +49,13 @@ window.STATE =
       "id": "build",
       "status": "active",
       "startedAt": "2026-12-06T00:21:57+05:00",
-      "note": "9 из 33 тасков готовы"
+      "note": "10 из 33 тасков готовы"
     },
     {
       "id": "review",
       "status": "active",
       "startedAt": "2026-12-06T00:39:20+05:00",
-      "note": "проверено 10 из 33"
+      "note": "проверено 11 из 33"
     },
     {
       "id": "final",
@@ -534,7 +534,8 @@ window.STATE =
         "blocking": 0,
         "by": "rev-main + rev-risk",
         "followUp": "дозапрос по рискам (комиссия задним числом, дубли терминалов при импорте, архивный ИП, право до чтения файла, план без следа, managerUserId, предпросмотр = запись) — в очереди на свободный слот"
-      }
+      },
+      "repairCommit": "d573682"
     },
     {
       "id": "07",
@@ -663,12 +664,67 @@ window.STATE =
         "src/app/money/report/[id]/",
         "messages/*/cash.json"
       ],
-      "status": "in-progress",
+      "status": "done",
       "retries": 0,
       "repairs": 1,
       "handoffs": 1,
       "startedAt": "2026-12-06T02:23:39+05:00",
-      "agent": "t08b-shift"
+      "agent": "t08b-shift",
+      "finishedAt": "2026-12-06T03:19:45+05:00",
+      "commit": "8448458",
+      "tests": {
+        "passed": 1064,
+        "failed": 1
+      },
+      "files": [
+        "src/domain/alerts/audience.test.ts",
+        "src/domain/reports/tasks.test.ts",
+        "drizzle/0016_cash_shifts.sql",
+        "drizzle/0017_cash_guards.sql",
+        "drizzle/meta/0016_snapshot.json",
+        "drizzle/meta/0017_snapshot.json",
+        "e2e/cash-shift.spec.ts",
+        "messages/ru/cash.json",
+        "messages/uz/cash.json",
+        "src/app/l/report/Closing.tsx",
+        "src/app/l/report/Extras.tsx",
+        "src/app/l/report/OpenShift.tsx",
+        "src/app/l/report/ReportScreen.tsx",
+        "src/app/l/report/Revenue.tsx",
+        "src/app/l/report/ShiftForm.tsx",
+        "src/app/l/report/actions.ts",
+        "src/app/l/report/fields.tsx",
+        "src/app/l/report/model.ts",
+        "src/app/l/report/page.tsx",
+        "src/app/money/report/[id]/ShortageDecision.tsx",
+        "src/app/money/report/[id]/actions.ts",
+        "src/app/money/report/[id]/page.tsx",
+        "src/db/schema/cash.ts",
+        "src/domain/cash/close.ts",
+        "src/domain/cash/dates.ts",
+        "src/domain/cash/formula.test.ts",
+        "src/domain/cash/formula.ts",
+        "src/domain/cash/index.ts",
+        "src/domain/cash/lines.ts",
+        "src/domain/cash/read.ts",
+        "src/domain/cash/register.ts",
+        "src/domain/cash/shared.ts",
+        "src/domain/cash/shift.test.ts",
+        "src/domain/cash/shift.ts",
+        "src/domain/cash/shortage.ts",
+        "src/domain/cash/sql.ts",
+        "src/domain/cash/types.ts",
+        "src/domain/init.ts",
+        "src/db/schema/index.ts",
+        "drizzle/meta/_journal.json",
+        "src/ui/nav/registry.ts",
+        "src/domain/files/photos.ts",
+        "src/testkit/world.ts"
+      ],
+      "review": {
+        "main": "blocking M-74 → repaired → clean",
+        "risk": "findings, no blocking"
+      }
     },
     {
       "id": "09",
@@ -899,8 +955,8 @@ window.STATE =
       "status": "in-progress",
       "retries": 0,
       "repairs": 0,
-      "handoffs": 0,
-      "agent": "t13-point-homes",
+      "handoffs": 1,
+      "agent": "t13b-point-homes",
       "startedAt": "2026-12-06T03:07:28+05:00"
     },
     {
@@ -1130,10 +1186,12 @@ window.STATE =
         "src/ui/alerts/ (обёртка, не AlertCard)",
         "src/ui/dashboard/"
       ],
-      "status": "pending",
+      "status": "in-progress",
       "retries": 0,
       "repairs": 0,
-      "handoffs": 0
+      "handoffs": 0,
+      "agent": "t22-network-screens",
+      "startedAt": "2026-12-06T03:16:13+05:00"
     },
     {
       "id": "23",
@@ -1442,7 +1500,13 @@ window.STATE =
   "debt": {
     "placeholders": [],
     "assumptions": [],
-    "emptyEnv": []
+    "emptyEnv": [
+      {
+        "name": "PAYROLL_HASH_KEY",
+        "why": "HMAC номеров карт и паспортов в зарплатном проекте (таск 07); без него в проде — отказ",
+        "ticket": "07"
+      }
+    ]
   },
   "additions": [],
   "coverage": {
@@ -1991,6 +2055,27 @@ window.STATE =
       "where": "src/domain/receiving/receiving.test.ts:274",
       "what": "not.toContain(\"50\") по JSON строки с UUID товара — падает случайно (~12%); проверять поля, а не строку. Упал в чистой проверке 10",
       "at": "2026-12-06T03:12:03+05:00"
+    },
+    {
+      "ticket": "08",
+      "axis": "spec",
+      "where": "src/domain/cash/close.ts:169",
+      "what": "ключ payroll_advance_over_limit по строке, а не <employeeId>:<month>; «Удержать» на двух тревогах списывает превышение дважды → критерий таска 19",
+      "at": "2026-12-06T03:19:45+05:00"
+    },
+    {
+      "ticket": "08",
+      "axis": "craft",
+      "where": "src/domain/cash/shift.test.ts",
+      "what": "нет теста адресатов тревоги аванса и теста deduct (один раз, повтор, чужая роль) → критерий таска 19",
+      "at": "2026-12-06T03:19:45+05:00"
+    },
+    {
+      "ticket": "08",
+      "axis": "spec",
+      "where": "src/domain/cash/register.ts",
+      "what": "payroll_advance_over_limit в cash, а не payroll; shift_gap:<смена>:lines и linesChangedAfterCount — сверх spec (записано в interfaces)",
+      "at": "2026-12-06T03:19:45+05:00"
     }
   ],
   "reviewers": {
