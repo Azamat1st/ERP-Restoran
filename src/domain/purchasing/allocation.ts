@@ -38,6 +38,12 @@ export function allocate(lines: { taskIds?: Id[] | null }[], baseQtys: Qty[],
   }).filter((a) => a.qty > 0);
 }
 
+/** Задачи, которым новая раскладка добавила купленного (после − до > 0): по ним автору заявки уходит «куплено». */
+export function grownTasks(before: TaskAllocation, after: TaskAllocation): Id[] {
+  const was = sumByTask(before);
+  return [...sumByTask(after)].filter(([id, qty]) => roundQty(qty - (was.get(id) ?? 0)) > 0).map(([id]) => id);
+}
+
 const isEntry = (a: unknown): a is TaskAllocation[number] => typeof a === 'object' && a !== null
   && typeof (a as { taskId?: unknown }).taskId === 'string' && typeof (a as { qty?: unknown }).qty === 'number';
 

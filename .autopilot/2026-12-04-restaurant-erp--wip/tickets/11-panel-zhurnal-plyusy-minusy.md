@@ -2,7 +2,7 @@
 
 **Требования:** R02, R03, R04, R14.4, R19, R19.1, R19.2, R21, R21.1, R22, R22.1, R24, R25.2, R29, R33i
 **Blocked by:** 06, 08, 10
-**Зона:** `src/domain/reports/` (кроме файлов `defs/`, заполненных другими тасками; здесь — панель, `defs/journal.ts`, `defs/pluses_minuses.ts`, `defs/alerts.ts`, `defs/purchasers.ts`) · `src/app/a/page.tsx`, `src/app/a/journal/` · `src/ui/dashboard/` · `src/app/doc/` и `src/ui/alerts/` (только кнопка «Показать в журнале») · `e2e/` (сквозные сценарии) · `messages/*/dashboard.json`
+**Зона:** `src/domain/reports/` (кроме файлов `defs/`, заполненных другими тасками; здесь — панель, `defs/journal.ts`, `defs/pluses_minuses.ts`, `defs/alerts.ts`, `defs/purchasers.ts`) · `src/app/a/page.tsx`, `src/app/a/journal/` · `src/ui/dashboard/` · `src/app/doc/` и `src/ui/alerts/` (только кнопка «Показать в журнале») · `e2e/` (сквозные сценарии) · `messages/*/dashboard.json` · *(из ревью таска 09)* `src/domain/reports/defs/requests.ts`, `my_requests.ts` (фильтр статуса, область — точка) · `src/domain/movement/` (только экспорт `isSenderSide`) · `src/app/doc/[id]/correction.ts` (только `transferRights`)
 **Волна:** 8
 **Status:** ready
 
@@ -33,6 +33,12 @@
 построено. «Границы и швы»: `reports` (`getAdminDashboard`, `REPORTS`).
 
 ## Критерии приёмки
+
+- [ ] *(D09, ревью таска 09)* `my_requests` — заявки своей точки (`ownLocationScope`, фильтр по `r.location_id`), тест: второй менеджер точки видит заявку первого, менеджер чужой точки — нет; админ «Работать за точку» получает ту же таблицу на `/l/requests`.
+- [ ] *(ревью таска 09)* В отчёте `requests` фильтр по статусу считает статус по строкам (`requestStatuses`), а не по колонке `requests.status`: заявка, чьи строки закрыли источники, а последнюю купили позже, попадает в «Закрыта».
+- [ ] *(ревью таска 09)* Права на исправление и отмену отгрузки — один экспортируемый предикат домена (`isSenderSide`), `transferRights` в `src/app/doc/[id]/correction.ts` его зовёт, а не копирует.
+
+- [ ] *(D08, ревью таска 09)* `/history` у админа ведёт на `/a/journal`; у сотрудников — как было (тест: админ открывает `/history` → журнал).
 
 - [ ] *(из ревью таска 07, D07)* Движок отчётов скрывает колонки `money` от ролей без денег — в `runReport`, `getReportMeta` и выгрузке Excel (`seesMoney`); тест: у менеджера в «Получено» нет заголовка «Сумма», у админа есть.
 

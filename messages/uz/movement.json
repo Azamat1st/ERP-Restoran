@@ -1,0 +1,151 @@
+{
+  "err": {
+    "reasonShort": "Sabab kamida 3 ta belgidan iborat boʻlsin",
+    "urgentReason": "«Shoshilinch» uchun sababni yozing",
+    "noLines": "Kamida bitta qator qoʻshing",
+    "cannotCancel": "Bekor qilib boʻlmaydi: bir qismi joʻnatilgan yoki sotib olingan",
+    "requestEnded": "Buyurtma allaqachon yopilgan",
+    "badDestination": "Boshqa manzil nuqtasini tanlang",
+    "returnToWarehouse": "Qaytarish — faqat restoran, Market yoki sexdan omborga",
+    "photoRequired": "Buzilgan yoki yaroqsiz tovar uchun rasm kerak",
+    "photoNotYours": "Faqat oʻzingiz yuklagan rasmlarni qoʻshish mumkin",
+    "carrierText": "Kim olib ketayotganini yozing",
+    "carrierWorker": "Yuk tashuvchini va uning PIN kodini tanlang yoki sabab bilan «Yuk tashuvchi yoʻq»",
+    "alreadyReceived": "Allaqachon qabul qilingan: faqat admin sabab bilan tuzata oladi",
+    "locationTypeLocked": "Turi oʻzgarmaydi: nuqtada harakatlar boʻlgan"
+  },
+  "ship": {
+    "overdraft": "Hisobda joʻnatilayotgandan kam — tasdiqlang",
+    "overdraftLine": "Hisobda {book} {unit}, joʻnatilmoqda {shipping} — davom etilsinmi?",
+    "titleWithout": "Soʻrovsiz joʻnatish",
+    "titleReturn": "Omborga qaytarish",
+    "to": "Qayerga",
+    "reason": "Sabab (kamida 3 belgi)",
+    "reasonCode": "Qaytarish sababi",
+    "reasonCodes": {
+      "spoiled": "Buzilgan",
+      "defect": "Nuqsonli",
+      "excess": "Ortiqcha",
+      "other": "Boshqa"
+    },
+    "reasonText": "Sababni yozing",
+    "photo": "Surat (buzilgan va nuqsonlida majburiy)",
+    "noDestination": "Joʻnatish mumkin boʻlgan nuqta yoʻq"
+  },
+  "alert": {
+    "field": {
+      "from": "Qayerdan",
+      "to": "Qayerga",
+      "lineCount": "Pozitsiyalar",
+      "reason": "Sabab"
+    }
+  },
+  "lineState": {
+    "waiting": "kutmoqda",
+    "picking": "yigʻilmoqda",
+    "in_transit": "yoʻlda",
+    "received": "qabul qilindi",
+    "at_purchaser": "xaridorda",
+    "purchased": "sotib olindi",
+    "closed": "yopildi"
+  },
+  "home": {
+    "toPick": "Yigʻish uchun buyurtmalar",
+    "myRequests": "Mening buyurtmalarim",
+    "noTasks": "Bugun vazifalar yoʻq",
+    "urgent": "Shoshilinch",
+    "lineCount": "Pozitsiyalar: {count}",
+    "requestTitle": "Soʻrov № {number}",
+    "operations": "Amallar",
+    "op": {
+      "request": "Soʻrov",
+      "myRequests": "Mening soʻrovlarim",
+      "shipWithout": "Soʻrovsiz joʻnatish",
+      "shipToPoint": "Boshqa nuqtaga joʻnatish",
+      "returnToWarehouse": "Omborga qaytarish",
+      "stock": "Qoldiqlar",
+      "received": "Davr uchun qabul qilingan"
+    }
+  },
+  "request": {
+    "newTitle": "Yangi soʻrov",
+    "listTitle": "Mening soʻrovlarim",
+    "viewTitle": "Soʻrov № {number}",
+    "addProduct": "+ Mahsulot",
+    "remove": "Olib tashlash",
+    "urgent": "Shoshilinch",
+    "urgentReason": "Shoshilinchlik sababi",
+    "note": "Izoh",
+    "submit": "Soʻrovni yuborish",
+    "noLines": "Mahsulot qoʻshing",
+    "sent": "Yuborildi",
+    "sentNumber": "Soʻrov № {number} yuborildi",
+    "routeLocation": "{name}: {count} ta pozitsiya",
+    "routePurchaser": "Xaridorga: {count} ta pozitsiya",
+    "toHome": "Bosh sahifaga",
+    "open": "Soʻrovni ochish",
+    "empty": "Hozircha soʻrovlar yoʻq",
+    "source": "Qayerdan: {name}",
+    "sourcePurchaser": "Qayerdan: xaridor",
+    "shipped": "{qty} {unit} dan {shipped} joʻnatildi",
+    "author": "Muallif: {name}",
+    "urgentMark": "Shoshilinch: {reason}",
+    "closedReason": "Yopildi: {reason}",
+    "cancel": "Soʻrovni bekor qilish",
+    "cancelReason": "Sabab (ixtiyoriy)",
+    "close": "Qoldiqni yopish",
+    "closeReason": "Yopish sababi",
+    "confirm": "Tasdiqlash",
+    "cancelled": "Soʻrov bekor qilindi",
+    "closed": "Qoldiq yopildi",
+    "asked": "So‘ralgan: {qty} {unit}"
+  },
+  "pick": {
+    "title": "Soʻrov № {number} ni yigʻish",
+    "to": "Qayerga: {name}",
+    "requested": "Soʻralgan: {qty}",
+    "shippedQty": "Joʻnatilgan: {qty}",
+    "remaining": "Qoldi: {qty}",
+    "book": "Hisob boʻyicha: {qty}",
+    "picked": "Yigʻildi",
+    "next": "Keyingi: kim olib boradi",
+    "nothing": "Yigʻish uchun hech narsa yoʻq: hammasi joʻnatilgan",
+    "shortage": "Kamroq yigʻildi — qoldiq xaridorga vazifa boʻlib ketadi",
+    "overdraftConfirm": "Ha, hisobdan koʻproq joʻnatish"
+  },
+  "carrier": {
+    "title": "Kim olib boradi",
+    "pickWorker": "Tovarni kim oladi",
+    "noLoader": "Yuk tashuvchi yoʻq",
+    "noLoaderReason": "Nega yuk tashuvchi imzosisiz",
+    "text": "Kim olib boradi (masalan, restoran haydovchisi)",
+    "ship": "Joʻnatish",
+    "back": "Roʻyxatga qaytish",
+    "done": "Joʻnatildi",
+    "doneNumber": "Yuk xati № {number} yoʻlda",
+    "tasks": "Kamomad boʻyicha xaridorga vazifalar: {count}",
+    "openDoc": "Yuk xatini ochish"
+  },
+  "stock": {
+    "title": "Qoldiqlar",
+    "receivedTitle": "Davr uchun qabul qilingan",
+    "search": "Mahsulotni qidirish",
+    "find": "Topish",
+    "empty": "Hech narsa topilmadi",
+    "min": "min. {qty}",
+    "negative": "minus",
+    "belowMin": "minimumdan past"
+  },
+  "history": {
+    "title": "Tarix"
+  },
+  "doc": {
+    "correct": "Tuzatish",
+    "cancel": "Bekor qilish",
+    "cancelReason": "Bekor qilish sababi",
+    "cancelConfirm": "Joʻnatmani bekor qilish",
+    "cancelBack": "Bekor qilmaslik",
+    "reasonRequired": "Sababini kiriting",
+    "correctTitle": "Joʻnatmani tuzatish № {number}"
+  }
+}

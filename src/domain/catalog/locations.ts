@@ -1,9 +1,10 @@
-import { and, asc, eq, inArray, ne, sql, type SQL } from 'drizzle-orm';
+import { and, asc, eq, inArray, ne, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { getDb } from '@/db/client';
-import { locations } from '@/db/schema';
+import { documents, locations } from '@/db/schema';
 import { can } from '@/domain/identity/permissions';
 import { idempotentId, uniqueViolation } from '@/domain/identity/idempotency';
+import { hasMovements } from '@/domain/ledger/documents';
 import { err, ok, validationError, withTx, type Tx } from '@/domain/platform';
 import { LOCATION_TYPES, type Ctx, type Id, type LocationType, type Result } from '@/domain/platform/types';
 import { fieldError, forbidden, idempotencyKeySchema, nameSchema, uuid } from './common';
@@ -60,7 +61,7 @@ export async function createLocation(ctx: Ctx, input: { idempotencyKey: string; 
   }
 }
 
-/** Переименование снимает «название-заготовка». Запрет смены типа после первой операции добавит таск 09. */
+/** Переименование снимает «название-заготовка». Тип не меняется после первого движения на точке (история 3) — CONFLICT. */
 export async function updateLocation(ctx: Ctx, input: { id: Id; name?: string; type?: LocationType }): Promise<Result<void>> {
   if (!can(ctx.actor, 'catalog.manage')) return forbidden();
   const parsed = z.object({ id: uuid, name: nameSchema(LOCATION_NAME_MAX).optional(), type: z.enum(LOCATION_TYPES).optional() }).safeParse(input);
@@ -71,6 +72,7 @@ export async function updateLocation(ctx: Ctx, input: { id: Id; name?: string; t
       const [row] = await tx.select().from(locations).where(eq(locations.id, data.id));
       if (!row) return err('NOT_FOUND');
       if (data.name && (await nameIsTaken(tx, data.name, row.id))) return nameTaken();
+      if (data.type && data.type !== row.type && (await hasMovements(tx, { locationId: row.id }))) return err('CONFLICT', 'movement.err.locationTypeLocked');
       const renamed = data.name !== undefined && data.name !== row.name;
       const after = { name: data.name ?? row.name, type: data.type ?? row.type, isPlaceholderName: renamed ? false : row.isPlaceholderName };
       await tx.update(locations).set(after).where(eq(locations.id, row.id));
@@ -84,7 +86,14 @@ export async function updateLocation(ctx: Ctx, input: { id: Id; name?: string; t
   }
 }
 
-/** Отключённой нет в новых операциях, история остаётся. CONFLICT {inTransit} при грузах «в пути» добавит таск 09. */
+/** Документы «в пути» или «заказано» в точку или из неё (история 6). */
+async function documentsInTransit(tx: Tx, locationId: Id): Promise<number> {
+  const [row] = await tx.select({ n: sql<number>`count(*)::int` }).from(documents).where(and(inArray(documents.status, ['in_transit', 'ordered']),
+    or(eq(documents.locationId, locationId), eq(documents.fromLocationId, locationId), eq(documents.toLocationId, locationId))));
+  return row?.n ?? 0;
+}
+
+/** Отключённой нет в новых операциях, история остаётся; пока есть документы «в пути» или «заказано» — CONFLICT {inTransit}. */
 export async function setLocationActive(ctx: Ctx, input: { id: Id; active: boolean }): Promise<Result<void>> {
   if (!can(ctx.actor, 'catalog.manage')) return forbidden();
   const parsed = z.object({ id: uuid, active: z.boolean() }).safeParse(input);
@@ -92,6 +101,10 @@ export async function setLocationActive(ctx: Ctx, input: { id: Id; active: boole
   return withTx(async (tx) => {
     const [row] = await tx.select().from(locations).where(eq(locations.id, parsed.data.id));
     if (!row) return err('NOT_FOUND');
+    if (!parsed.data.active) {
+      const inTransit = await documentsInTransit(tx, row.id);
+      if (inTransit > 0) return err('CONFLICT', 'catalog.location.inTransit', { meta: { inTransit } });
+    }
     await tx.update(locations).set({ isActive: parsed.data.active }).where(eq(locations.id, row.id));
     await recordChange(tx, { at: ctx.now, actorUserId: ctx.actor.userId, entity: 'location', entityId: row.id,
       action: parsed.data.active ? 'activate' : 'deactivate', before: { isActive: row.isActive }, after: { isActive: parsed.data.active } });

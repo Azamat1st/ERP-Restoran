@@ -1,0 +1,151 @@
+{
+  "err": {
+    "reasonShort": "Причина — не короче 3 символов",
+    "urgentReason": "Для «Срочно» укажите причину",
+    "noLines": "Добавьте хотя бы одну строку",
+    "cannotCancel": "Отменить нельзя: часть уже отгружена или куплена",
+    "requestEnded": "Заявка уже закрыта",
+    "badDestination": "Выберите другую точку назначения",
+    "returnToWarehouse": "Возврат — только из ресторана, Маркета или цеха на склад",
+    "photoRequired": "При порче и браке нужно фото",
+    "photoNotYours": "Можно приложить только свои фото",
+    "carrierText": "Напишите, кто везёт",
+    "carrierWorker": "Выберите грузчика и его PIN или «Грузчика нет» с причиной",
+    "alreadyReceived": "Уже принято: исправить может только админ с причиной",
+    "locationTypeLocked": "Тип не меняется: на точке уже были движения"
+  },
+  "ship": {
+    "overdraft": "По учёту меньше, чем отгружаете — подтвердите",
+    "overdraftLine": "По учёту {book} {unit}, отгружаете {shipping} — продолжить?",
+    "titleWithout": "Отгрузка без заявки",
+    "titleReturn": "Возврат на склад",
+    "to": "Куда",
+    "reason": "Причина (от 3 символов)",
+    "reasonCode": "Причина возврата",
+    "reasonCodes": {
+      "spoiled": "Порча",
+      "defect": "Брак",
+      "excess": "Лишнее",
+      "other": "Другое"
+    },
+    "reasonText": "Опишите причину",
+    "photo": "Фото (обязательно при порче и браке)",
+    "noDestination": "Нет точки, куда можно отгрузить"
+  },
+  "alert": {
+    "field": {
+      "from": "Откуда",
+      "to": "Куда",
+      "lineCount": "Позиций",
+      "reason": "Причина"
+    }
+  },
+  "lineState": {
+    "waiting": "ждёт",
+    "picking": "собирается",
+    "in_transit": "в пути",
+    "received": "принято",
+    "at_purchaser": "у закупщика",
+    "purchased": "куплено",
+    "closed": "закрыто"
+  },
+  "home": {
+    "toPick": "Заявки на сборку",
+    "myRequests": "Мои заявки",
+    "noTasks": "Сегодня задач нет",
+    "urgent": "Срочно",
+    "lineCount": "Позиций: {count}",
+    "requestTitle": "Заявка № {number}",
+    "operations": "Операции",
+    "op": {
+      "request": "Заявка",
+      "myRequests": "Мои заявки",
+      "shipWithout": "Отгрузка без заявки",
+      "shipToPoint": "Отгрузка в другую точку",
+      "returnToWarehouse": "Возврат на склад",
+      "stock": "Остатки",
+      "received": "Получено за период"
+    }
+  },
+  "request": {
+    "newTitle": "Новая заявка",
+    "listTitle": "Мои заявки",
+    "viewTitle": "Заявка № {number}",
+    "addProduct": "+ Товар",
+    "remove": "Убрать",
+    "urgent": "Срочно",
+    "urgentReason": "Причина срочности",
+    "note": "Заметка",
+    "submit": "Отправить заявку",
+    "noLines": "Добавьте товары",
+    "sent": "Отправлено",
+    "sentNumber": "Заявка № {number} отправлена",
+    "routeLocation": "{name}: позиций {count}",
+    "routePurchaser": "Закупщику: позиций {count}",
+    "toHome": "На главную",
+    "open": "Открыть заявку",
+    "empty": "Заявок пока нет",
+    "source": "Откуда: {name}",
+    "sourcePurchaser": "Откуда: закупщик",
+    "shipped": "Отгружено {shipped} из {qty} {unit}",
+    "author": "Автор: {name}",
+    "urgentMark": "Срочно: {reason}",
+    "closedReason": "Закрыто: {reason}",
+    "cancel": "Отменить заявку",
+    "cancelReason": "Причина (необязательно)",
+    "close": "Закрыть остаток",
+    "closeReason": "Причина закрытия",
+    "confirm": "Подтвердить",
+    "cancelled": "Заявка отменена",
+    "closed": "Остаток закрыт",
+    "asked": "Просили {qty} {unit}"
+  },
+  "pick": {
+    "title": "Сборка заявки № {number}",
+    "to": "Куда: {name}",
+    "requested": "Просили: {qty}",
+    "shippedQty": "Уже отгружено: {qty}",
+    "remaining": "Осталось: {qty}",
+    "book": "По учёту: {qty}",
+    "picked": "Собрано",
+    "next": "Далее: кто везёт",
+    "nothing": "Нечего собирать: всё отгружено",
+    "shortage": "Собрано меньше — остаток уйдёт закупщику задачей",
+    "overdraftConfirm": "Да, отгрузить больше учёта"
+  },
+  "carrier": {
+    "title": "Кто везёт",
+    "pickWorker": "Кто берёт товар",
+    "noLoader": "Грузчика нет",
+    "noLoaderReason": "Почему без подписи грузчика",
+    "text": "Кто везёт (например, водитель ресторана)",
+    "ship": "Отгрузить",
+    "back": "Назад к листу",
+    "done": "Отгружено",
+    "doneNumber": "Накладная № {number} в пути",
+    "tasks": "Закупщику ушло задач на недостачу: {count}",
+    "openDoc": "Открыть накладную"
+  },
+  "stock": {
+    "title": "Остатки",
+    "receivedTitle": "Получено за период",
+    "search": "Поиск товара",
+    "find": "Найти",
+    "empty": "Ничего не найдено",
+    "min": "мин. {qty}",
+    "negative": "минус",
+    "belowMin": "ниже минимума"
+  },
+  "history": {
+    "title": "История"
+  },
+  "doc": {
+    "correct": "Исправить",
+    "cancel": "Отменить",
+    "cancelReason": "Причина отмены",
+    "cancelConfirm": "Отменить отгрузку",
+    "cancelBack": "Не отменять",
+    "reasonRequired": "Укажите причину",
+    "correctTitle": "Исправление отгрузки № {number}"
+  }
+}

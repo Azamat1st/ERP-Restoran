@@ -1,8 +1,8 @@
 // Задачи закупщику (§8): создать (внутренняя), список всем закупщикам, взять / отпустить, отмена админом, списание купленного.
-import { eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { getDb } from '@/db/client';
-import { purchaseTasks } from '@/db/schema';
+import { purchaseTasks, requestLines } from '@/db/schema';
 import { notify } from '@/domain/alerts';
 import { can } from '@/domain/identity/permissions';
 import { catchFailure, fail } from '@/domain/ledger/failure';
@@ -108,4 +108,21 @@ export async function cancelTask(ctx: Ctx, input: { taskId: Id; reason: string }
   if (!parsed.success) return validationError(parsed.error);
   return setTask(ctx, parsed.data, () =>
     ({ status: 'cancelled', cancelReason: parsed.data.reason, closedAt: ctx.now, kind: 'cancelled' }));
+}
+
+/**
+ * Внутренняя (movement: отмена заявки и «Закрыть остаток»): открытые и взятые задачи строк заявки — «отменена» с причиной и событием.
+ * Купленные (done) и уже отменённые не трогаются; lineIds — только эти строки заявки. Блокировка: строка заявки уже у вызывающего, затем задачи.
+ */
+export async function cancelTasksForRequestLines(tx: Tx, ctx: Ctx, args: { requestId: Id; lineIds?: Id[]; reason: string }): Promise<number> {
+  if (args.lineIds && args.lineIds.length === 0) return 0;
+  const lines = tx.select({ id: requestLines.id }).from(requestLines).where(and(eq(requestLines.requestId, args.requestId),
+    args.lineIds ? inArray(requestLines.id, args.lineIds) : undefined));
+  const rows = await tx.select().from(purchaseTasks).where(and(inArray(purchaseTasks.requestLineId, lines), inArray(purchaseTasks.status, OPEN)))
+    .orderBy(purchaseTasks.createdAt, purchaseTasks.id).for('update');
+  for (const row of rows) {
+    await tx.update(purchaseTasks).set({ status: 'cancelled', cancelReason: args.reason, closedAt: ctx.now }).where(eq(purchaseTasks.id, row.id));
+    await recordEntityEvent(tx, ctx, { entity: 'task', entityId: row.id, kind: 'cancelled', fromStatus: row.status, toStatus: 'cancelled', reason: args.reason });
+  }
+  return rows.length;
 }

@@ -15,7 +15,9 @@ import { showsAct } from '@/app/p/_doc/act';
 import { PurchaseAct } from '@/app/p/_doc/PurchaseAct';
 import { seesMoney } from '@/domain/ledger/access';
 import { PurchaseControls } from '@/app/p/_doc/PurchaseControls';
+import { type TransferRights, transferRights } from './correction';
 import { ReceivingBlock } from './ReceivingBlock';
+import { TransferControls } from './TransferControls';
 
 type Translator = Awaited<ReturnType<typeof getTranslations>>;
 type Fmt = { at: (iso: string, withSeconds?: boolean) => string; money: (kopecks: number) => string; qty: (line: DocumentLineView) => string };
@@ -46,7 +48,7 @@ export default async function DocumentPage({ params, searchParams }: { params: P
         <TabLink href={`/doc/${doc.id}`} active={!isHistory}>{t('ledger.document.tabMain')}</TabLink>
         <TabLink href={`/doc/${doc.id}?tab=${HISTORY_TAB}`} active={isHistory}>{t('ledger.document.tabHistory')}</TabLink>
       </nav>
-      {isHistory ? <History doc={doc} t={t} fmt={fmt} /> : <><Main doc={doc} t={t} fmt={fmt} viewer={ctx.actor} /><ReceivingBlock ctx={ctx} doc={doc} /></>}
+      {isHistory ? <History doc={doc} t={t} fmt={fmt} /> : <><Main doc={doc} t={t} fmt={fmt} viewer={ctx.actor} transfer={transferRights(ctx, doc)} /><ReceivingBlock ctx={ctx} doc={doc} /></>}
     </Screen>
   );
 }
@@ -93,7 +95,7 @@ function carrierText(doc: DocumentView, t: Translator): string | null {
   return t('ledger.document.carrierUnsigned', { reason: c.unsignedReason });
 }
 
-function Main({ doc, t, fmt, viewer }: { doc: DocumentView; t: Translator; fmt: Fmt; viewer: Actor }) {
+function Main({ doc, t, fmt, viewer, transfer }: { doc: DocumentView; t: Translator; fmt: Fmt; viewer: Actor; transfer: TransferRights }) {
   const marks = markLabels(doc, t, fmt);
   // Закупка (таск 05): автор до приёмки исправляет и отменяет, админ отменяет (§7); причина разницы с чеком — §8.
   const editable = doc.type === 'purchase' && (doc.status === 'ordered' || doc.status === 'in_transit');
@@ -107,6 +109,7 @@ function Main({ doc, t, fmt, viewer }: { doc: DocumentView; t: Translator; fmt: 
         {doc.kind && <span className="text-base text-gray-700">{t(`common.docKind.${doc.kind}`)}</span>}
       </div>
       {editable && (mine || viewer.role === 'admin') && <PurchaseControls documentId={doc.id} canEdit={mine} canCancel />}
+      {(transfer.canEdit || transfer.canCancel) && <TransferControls documentId={doc.id} canEdit={transfer.canEdit} canCancel={transfer.canCancel} />}
       {showsAct(doc, { seesMoney: seesMoney(viewer) }) && <PurchaseAct doc={doc} />}
       {marks.length > 0 && (
         <ul className="flex flex-wrap gap-2">

@@ -2,7 +2,7 @@
 
 **Требования:** R01, R01.3, R04, R07, R08, R10.1, R12, R13, R13.1, R13.2, R13.3, R15.3, R24, R24.1, G09, G09.3, G09.5, G09.6, G09.7, G09.9, G09.13
 **Blocked by:** 07
-**Зона:** `src/domain/movement/` · `src/domain/purchasing/` (только внутренняя `ensureMinStockTask`) · `src/domain/catalog/` и `src/domain/ledger/` (только проверки точки: смена типа после первой операции и отключение при документах «в пути») · `src/app/l/` (кроме `receive/`) · `src/app/history/` · `src/domain/reports/defs/transfers.ts`, `requests.ts`, `my_requests.ts`, `my_history.ts` · `messages/*/movement.json`
+**Зона:** `src/domain/movement/` · `src/domain/purchasing/` (только внутренняя `ensureMinStockTask`) · `src/domain/catalog/` и `src/domain/ledger/` (только проверки точки: смена типа после первой операции и отключение при документах «в пути») · `src/app/l/` (кроме `receive/`) · `src/app/history/` · `src/domain/reports/defs/transfers.ts`, `requests.ts`, `my_requests.ts`, `my_history.ts` · `messages/*/movement.json` · *(после передачи 1)* `src/domain/purchasing/` — внутренняя `cancelTasksForRequestLines` и вызов уведомителя `request_progress` из создания и исправления закупки · `src/app/history/` · `e2e/` (свой спек) · *(дозапрос 1)* `src/app/doc/[id]/` (исправление и отмена отгрузки и возврата по таблице §7 — автор до приёмки, админ после — с причиной и `expectedRevision`)
 **Волна:** 6
 **Status:** ready
 

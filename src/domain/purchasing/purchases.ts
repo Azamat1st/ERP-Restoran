@@ -15,7 +15,8 @@ import { err, ok, validationError, withTx, type Tx } from '@/domain/platform';
 import type { Ctx, DocStatus, Id, Money, Result } from '@/domain/platform/types';
 import { findDuplicate, priceRefs } from './refs';
 import { asInput, kindRuleErrors, purchaseSchema, type ParsedPurchase } from './schema';
-import { allocate, applyAllocation, readAllocation, roundQty, sumByTask, type TaskAllocation } from './allocation';
+import { notifyRequestPurchased } from '@/domain/movement/progress';
+import { allocate, applyAllocation, grownTasks, readAllocation, roundQty, sumByTask, type TaskAllocation } from './allocation';
 import { lockTasks } from './tasks';
 import { BLOCK, type PurchaseInput, type PurchaseWarnings, type SubmitPurchaseResult, type TaskRow } from './types';
 import { computePurchaseWarnings, lineBaseQty } from './warnings';
@@ -190,6 +191,7 @@ export async function submitInTx(tx: Tx, ctx: Ctx, prep: Prepared): Promise<Resu
     await setPhotoFlag(tx, { documentId: doc.id, flag });
   }
   await applyAllocation(tx, ctx, { rows: tasks.data.rows, before: [], after: allocation, documentId: doc.id, reopenReason: '' });
+  await notifyRequestPurchased(tx, ctx, { taskIds: grownTasks([], allocation), documentId: doc.id, documentNumber: doc.number });
   const alerts = await raiseAlerts(tx, ctx, { documentId: doc.id, p, w, products: prep.products });
   await notify(tx, { to: { locationId: p.toLocationId }, kind: 'incoming', payload: { documentId: doc.id, type: 'purchase', number: doc.number }, at: ctx.now });
   return ok({ documentId: doc.id, number: doc.number, status, alerts });
@@ -256,6 +258,7 @@ async function applyCorrection(tx: Tx, ctx: Ctx, a: Locked & { prep: Prepared; r
   const { revision } = await reviseDocument(tx, ctx, { documentId: doc.id, lines: lineInputs({ ...prep, p }, tasks.data.byId), reason: a.reason, patch: header(p, w),
     eventData: { ...a.eventData, taskAllocation: after } });
   await applyAllocation(tx, ctx, { rows: tasks.data.rows, before, after, documentId: doc.id, reopenReason: `закупка № ${doc.number} исправлена` });
+  await notifyRequestPurchased(tx, ctx, { taskIds: grownTasks(before, after), documentId: doc.id, documentNumber: doc.number });
   if (w.total?.matches || !w.total) await autoClose(tx, { dedupeKey: `receipt_total_mismatch:${doc.id}`, reasonKey: 'purchasing.alert.totalFixed', at: ctx.now });
   await raiseAlerts(tx, ctx, { documentId: doc.id, p, w: { ...w, duplicate: null }, products: prep.products });
   if (a.afterReceipt) await recomputeForIncoming(tx, ctx, { incomingDocumentId: doc.id });

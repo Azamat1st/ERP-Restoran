@@ -16,10 +16,12 @@ import type { CorrectionKind } from '../correction';
 export type CorrectionRow = { lineId: Id; productName: string; unit: BaseUnit; qty: number; price: Money | null; pieces: number | null };
 type Row = { qty: string; price: Money | null; pieces: string };
 
-/** Форма исправления после приёмки (история 37): количество (и цена у закупки) по строкам и обязательная причина. */
-/** revision — версия документа, на которой открыта форма: домен отказывает, если документ с тех пор изменили. */
-export function CorrectionForm({ documentId, revision, kind, rows, currencySymbol }: { documentId: Id; revision: number; kind: CorrectionKind;
-  rows: CorrectionRow[]; currencySymbol: string }) {
+/**
+ * Форма исправления (§7, история 37): количество (и цена у закупки) по строкам и причина — обязательная после приёмки.
+ * У отгрузки 0 убирает строку. revision — версия документа, на которой открыта форма: домен отказывает, если документ с тех пор изменили.
+ */
+export function CorrectionForm({ documentId, revision, kind, rows, currencySymbol, reasonRequired = true }: { documentId: Id; revision: number;
+  kind: CorrectionKind; rows: CorrectionRow[]; currencySymbol: string; reasonRequired?: boolean }) {
   const t = useTranslations('receiving.ui.doc');
   const tc = useTranslations('common');
   const router = useRouter();
@@ -56,7 +58,7 @@ export function CorrectionForm({ documentId, revision, kind, rows, currencySymbo
       ))}
       <label className="block space-y-1 text-base">
         <span className="font-medium">{t('reason')}</span>
-        <textarea name="reason" className={INPUT} rows={3} required value={reason} placeholder={t('reasonHint')}
+        <textarea name="reason" className={INPUT} rows={3} required={reasonRequired} value={reason} placeholder={reasonRequired ? t('reasonHint') : undefined}
           onChange={(e) => setReason(e.target.value)} />
         <FieldError messageKey={fieldError('reason')} />
       </label>
