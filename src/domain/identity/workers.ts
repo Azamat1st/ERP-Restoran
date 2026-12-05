@@ -89,13 +89,13 @@ export async function setWorkerActive(ctx: Ctx, input: { workerId: Id; active: b
   });
 }
 
-/** Админу — любые; приёмщику склада и цеха — только своей точки. */
+/** Админу — любые; приёмщику склада и цеха и управляющему — только своей точки. */
 export async function listWorkers(ctx: Ctx, input: { locationId?: Id; active?: boolean }): Promise<Result<WorkerRow[]>> {
   const parsed = z.object({ locationId: uuid.optional(), active: z.boolean().optional() }).safeParse(input ?? {});
   if (!parsed.success) return validationError(parsed.error);
   const isAdmin = ctx.actor.role === 'admin';
   const locationId = isAdmin ? parsed.data.locationId : (parsed.data.locationId ?? ctx.actingLocationId);
-  if (!isAdmin && !can(ctx.actor, 'issue.create', { locationId })) return forbidden();
+  if (!isAdmin && !can(ctx.actor, 'issue.create', { locationId }) && !can(ctx.actor, 'cash.shift.work', { locationId })) return forbidden();
   const where: SQL[] = [];
   if (locationId) where.push(eq(workers.locationId, locationId));
   if (parsed.data.active !== undefined) where.push(eq(workers.isActive, parsed.data.active));

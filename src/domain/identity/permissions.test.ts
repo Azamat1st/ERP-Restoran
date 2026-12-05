@@ -6,7 +6,8 @@ import { can, type Permission } from './index';
 // resp — если ответственный; '-' — нельзя. Админ проходит всё (кроме «автор входящего не принимает его»).
 type Cell = 'yes' | 'own' | 'stock' | 'resp' | '-';
 const STAFF: Exclude<Role, 'admin'>[] = ['purchaser', 'point_manager', 'cex_receiver', 'warehouse_receiver'];
-const M: Record<Permission, [Cell, Cell, Cell, Cell]> = {
+/** Права первого круга; права второго круга (деньги и зарплата) — в moneyRoles.test.ts. */
+const M: Partial<Record<Permission, [Cell, Cell, Cell, Cell]>> = {
   //                        purchaser  pm     cex    wh
   'purchase.create':        ['yes',    '-',   '-',   '-'],
   'receipt.confirm':        ['-',      'own', 'own', 'own'],

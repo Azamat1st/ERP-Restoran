@@ -11,6 +11,7 @@ import type { Settings } from './types';
 
 const pct = z.number('errors.field.number').min(0, 'catalog.settings.percentRange').max(100, 'catalog.settings.percentRange');
 const positive = z.number('errors.field.number').positive('catalog.settings.positive');
+const kopecks = z.number('errors.field.number').int('errors.field.integer').min(0, 'errors.field.negative');
 /** Проценты 0–100, дни, часы и минуты > 0 (§16). */
 const thresholdsSchema = z.object({
   priceGrowthGoodsPct: pct, priceGrowthGoodsWindowDays: positive, priceGrowthMeatPct: pct, priceGrowthMeatWindowDays: positive,
@@ -19,6 +20,16 @@ const thresholdsSchema = z.object({
   toleranceMeatSupplierPct: pct, toleranceMeatInternalPct: pct, toleranceWeightedPct: pct,
   receiptTotalTolerancePerLine: z.number('errors.field.number').int('errors.field.integer').min(0, 'errors.field.negative'),
   photoTimeWindowMinutes: positive, ownCancelWindowHours: positive, clockSkewFlagMinutes: positive,
+  // второй круг: деньги — целые копейки ≥ 0, дни и часы > 0, проценты 0–100
+  cashDiscrepancyCommentMax: kopecks, reportDeadlineMinutes: positive, receiptPhotoMin: kopecks, discountNormPct: pct,
+  managerCashLimit: kopecks, managerHandoverDays: positive, managerExpenseMax: kopecks, mainCashIssueApprovalMin: kopecks,
+  founderPayoutBothMin: kopecks, cardReconTolerancePct: pct, cardReconToleranceAbs: kopecks, cardReconSearchDays: positive,
+  statementGraceDays: positive, statementStaleDays: positive, otherIncomeTolerancePct: pct, paymentRequestFounderMin: kopecks,
+  advanceIssueFounderMin: kopecks, advanceDefaultLimit: kopecks, advanceReportHours: positive, prepaymentCloseDays: positive,
+  payrollAdvanceWarnPct: pct, timesheetCloseDay: positive, payrollAdjustFounderMin: kopecks, officialOffsetMaxPct: pct,
+  defaultNormDays: positive, hrPatentPayDays: positive, hrExpiryDays: positive, mvdNoticeWorkDays: positive,
+  revenueBelowPlanPct: pct, revenueVsWeekPct: pct, cashShareDevPts: pct, fotTargetPct: pct, productsTargetPct: pct,
+  minReserve: kopecks, alertEscalationHours: positive,
 }).partial().strict();
 const updateSchema = z.object({
   timezone: z.string().refine(isValidTimezone, 'catalog.settings.timezoneInvalid').optional(),

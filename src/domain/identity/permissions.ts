@@ -1,16 +1,25 @@
-// Матрица прав §4 — единственное место, где решается «можно ли». Экран только прячет кнопки.
+// Матрица прав §4 и M.5 — единственное место, где решается «можно ли». Экран только прячет кнопки.
 import type { Actor, Role } from '@/domain/platform/types';
 import type { Permission, PermissionScope } from './types';
 
-/** yes — везде; own — только точка учётки; stock — склады и цеха; resp — если ответственный за тревогу. */
-type Access = 'yes' | 'own' | 'stock' | 'resp';
+/**
+ * yes — везде; own — только точка учётки; stock — склады и цеха; resp — если ответственный за тревогу;
+ * le — только ИП, где человек бухгалтер (`actor.legalEntityIds`); served — только обслуживаемые точки (`actor.servedLocationIds`);
+ * self — своё (автор: scope.authorUserId = человек).
+ */
+type Access = 'yes' | 'own' | 'stock' | 'resp' | 'le' | 'served' | 'self';
 type StaffRole = Exclude<Role, 'admin'>;
+type Row = Partial<Record<StaffRole, Access>>;
 
-const ANY_STAFF_OWN: Partial<Record<StaffRole, Access>> = { point_manager: 'own', cex_receiver: 'own', warehouse_receiver: 'own' };
-const STOCK_POINTS_OWN: Partial<Record<StaffRole, Access>> = { cex_receiver: 'own', warehouse_receiver: 'own' };
-const ADMIN_ONLY: Partial<Record<StaffRole, Access>> = {};
+const ANY_STAFF_OWN: Row = { point_manager: 'own', cex_receiver: 'own', warehouse_receiver: 'own' };
+const STOCK_POINTS_OWN: Row = { cex_receiver: 'own', warehouse_receiver: 'own' };
+const ADMIN_ONLY: Row = {};
+const CHIEF: Row = { chief_accountant: 'yes' };
+const CHIEF_OR_IP: Row = { chief_accountant: 'yes', ip_accountant: 'le' };
+const CHIEF_OR_MANAGER: Row = { chief_accountant: 'yes', point_manager: 'own' };
+const NEW_ROLES_YES: Row = { chief_accountant: 'yes', ip_accountant: 'yes', cash_manager: 'yes' };
 
-const MATRIX: Record<Permission, Partial<Record<StaffRole, Access>>> = {
+const MATRIX: Record<Permission, Row> = {
   'purchase.create': { purchaser: 'yes' },
   'receipt.confirm': ANY_STAFF_OWN,
   'request.create': ANY_STAFF_OWN,
@@ -29,23 +38,91 @@ const MATRIX: Record<Permission, Partial<Record<StaffRole, Access>>> = {
   'catalog.quick_add': { purchaser: 'yes' },
   'users.manage': ADMIN_ONLY,
   'settings.manage': ADMIN_ONLY,
-  'alerts.resolve': ADMIN_ONLY,
-  'alerts.explain': { purchaser: 'resp', point_manager: 'resp', cex_receiver: 'resp', warehouse_receiver: 'resp' },
+  // кнопки тревоги: у вида свои `resolvers` (alerts/types), здесь — какие роли вообще могут решать
+  'alerts.resolve': { chief_accountant: 'yes', ip_accountant: 'yes' },
+  'alerts.explain': {
+    purchaser: 'resp', point_manager: 'resp', cex_receiver: 'resp', warehouse_receiver: 'resp',
+    chief_accountant: 'resp', ip_accountant: 'resp', cash_manager: 'resp',
+  },
   'document.admin_fix': ADMIN_ONLY,
-  'journal.view_all': ADMIN_ONLY,
-  'reports.view': ADMIN_ONLY,
-  'feedback.submit': { purchaser: 'yes', point_manager: 'yes', cex_receiver: 'yes', warehouse_receiver: 'yes' },
+  'journal.view_all': CHIEF,
+  'reports.view': CHIEF,
+  'feedback.submit': { purchaser: 'yes', point_manager: 'yes', cex_receiver: 'yes', warehouse_receiver: 'yes', ...NEW_ROLES_YES },
   'feedback.manage': ADMIN_ONLY,
+
+  // справочники и статьи (M.5)
+  'money.refs.manage': ADMIN_ONLY,
+  'money.refs.view': CHIEF_OR_IP,
+  'money.articles.manage': CHIEF,
+  'money.articles.view': { chief_accountant: 'yes', point_manager: 'own' },
+
+  // касса точки и менеджера кассы, главная касса
+  'cash.shift.work': { point_manager: 'own' },
+  'cash.countersign': { point_manager: 'own', cash_manager: 'served' },
+  'cash.report.check': CHIEF,
+  'cash.report.request_edit': CHIEF_OR_MANAGER,
+  'cash.report.closed_edit': ADMIN_ONLY,
+  'cash.pickup.create': { cash_manager: 'served' },
+  'cash.pickup.confirm': { point_manager: 'own' },
+  'cash.handover.create': { cash_manager: 'yes' },
+  'cash.handover.accept': CHIEF,
+  'cash.manager_expense': { cash_manager: 'yes' },
+  'cash.main.issue': CHIEF,
+  'cash.main.recount': CHIEF,
+  'cash.audit.run': CHIEF,
+  'cash.confirm': { chief_accountant: 'yes', point_manager: 'own', cash_manager: 'yes' },
+
+  // шаги утверждений: проверка — гл. бухгалтер, утверждение — учредитель
+  'approval.check': CHIEF,
+  'approval.final': ADMIN_ONLY,
+
+  'founder.payout.create': CHIEF,
+  'founder.payout.confirm': ADMIN_ONLY,
+  'advance.issue': CHIEF,
+  'advance.receive': { purchaser: 'self' },
+  'advance.check': CHIEF,
+  'purchase.settlement_edit': CHIEF,
+  'payment_request.create': { chief_accountant: 'yes', point_manager: 'own', purchaser: 'self' },
+  'payment_request.mark_sent': CHIEF_OR_IP,
+
+  'bank.work': CHIEF_OR_IP,
+  'bank.recon.view': CHIEF_OR_IP,
+  'bank.recon.run': CHIEF,
+  'bank.week.close': CHIEF_OR_IP,
+  'bank.week.reopen': ADMIN_ONLY,
+
+  'payroll.employee.request': CHIEF_OR_MANAGER,
+  'payroll.timesheet.work': { chief_accountant: 'yes', ...ANY_STAFF_OWN },
+  'payroll.timesheet.close': ANY_STAFF_OWN,
+  'payroll.timesheet.edit_closed': CHIEF,
+  'payroll.adjust.create': CHIEF_OR_MANAGER,
+  'payroll.debt.manual': CHIEF,
+  'payroll.sheet.check': CHIEF,
+  'payroll.sheet.approve': ADMIN_ONLY,
+  'payroll.sheet.close': CHIEF,
+  'payroll.payout.cash': CHIEF,
+  'payroll.official.import': CHIEF_OR_IP,
+  'payroll.dismiss.propose': { point_manager: 'own' },
+  'payroll.dismiss.prepare': CHIEF,
+  'hr.docs.upload': CHIEF_OR_MANAGER,
+  'hr.docs.view': CHIEF_OR_IP,
+  'hr.mvd.mark': CHIEF_OR_IP,
 };
 
+/** Шаги утверждений: автор не делает шагов своего утверждения (ТЗ:170), даже учредитель. */
+const NO_OWN_STEP: readonly Permission[] = ['approval.check', 'approval.final'];
+
 /**
- * Админ проходит любую проверку, кроме «автор входящего не принимает его».
+ * Админ проходит любую проверку (M-2: действие пустующей роли делает учредитель), кроме трёх исключений «не своё»:
+ * автор входящего не принимает его, автор утверждения не делает его шагов, получатель выплаты учредителю не подтверждает её.
  * Для операций точки команда передаёт scope.locationId = ctx.actingLocationId.
  */
 export function can(actor: Actor, perm: Permission, scope: PermissionScope = {}): boolean {
   if (perm === 'receipt.confirm' && scope.authorUserId && scope.authorUserId === actor.userId) return false;
+  if (NO_OWN_STEP.includes(perm) && scope.authorUserId && scope.authorUserId === actor.userId) return false;
+  if (perm === 'founder.payout.confirm' && scope.payeeUserId && scope.payeeUserId === actor.userId) return false;
   if (actor.role === 'admin') return true;
-  switch (MATRIX[perm][actor.role]) {
+  switch (MATRIX[perm][actor.role as StaffRole]) {
     case 'yes':
       return true;
     case 'own':
@@ -54,6 +131,12 @@ export function can(actor: Actor, perm: Permission, scope: PermissionScope = {})
       return scope.locationType === 'warehouse' || scope.locationType === 'cex';
     case 'resp':
       return Boolean(scope.responsibleUserId) && scope.responsibleUserId === actor.userId;
+    case 'le':
+      return Boolean(scope.legalEntityId) && (actor.legalEntityIds ?? []).includes(scope.legalEntityId as string);
+    case 'served':
+      return Boolean(scope.locationId) && (actor.servedLocationIds ?? []).includes(scope.locationId as string);
+    case 'self':
+      return Boolean(scope.authorUserId) && scope.authorUserId === actor.userId;
     default:
       return false;
   }

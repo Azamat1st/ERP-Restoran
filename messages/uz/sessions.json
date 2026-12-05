@@ -1,0 +1,10 @@
+{
+  "handover": {
+    "sameRole": "Faqat o'sha rolga ega odamga topshirish mumkin",
+    "inactive": "Tanlangan hisob o'chirilgan"
+  },
+  "served": {
+    "roleMismatch": "Nuqtalar faqat kassa menejeriga beriladi",
+    "locationType": "Kassa menejeri faqat restoran va Marketga xizmat qiladi"
+  }
+}

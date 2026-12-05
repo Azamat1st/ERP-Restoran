@@ -8,3 +8,6 @@ export { buildCtx, isPerformedByAdmin } from './context';
 export { createUser, listUsers, resetUserPassword, setUserActive, updateUser } from './users';
 export { createWorker, listWorkers, resetWorkerPin, setWorkerActive, updateWorker, verifyWorkerPin } from './workers';
 export { activeAdminCount } from './guards';
+export { listMySessions, revokeAllSessions } from './deviceSessions';
+export { disableAndTransfer, setServedLocations } from './staff';
+export { accountantResolver, registerAccountantResolver, servedLocationIdsOf, type AccountantResolver } from './actorScope';

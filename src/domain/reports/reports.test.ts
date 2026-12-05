@@ -27,7 +27,12 @@ async function move(locationId: Id, productId: Id, qtyDelta: number, piecesDelta
 
 const SPEC_IDS = ['journal', 'balances', 'received', 'pluses_minuses', 'purchases', 'price_history', 'purchasers', 'receipts',
   'discrepancies', 'transfers', 'requests', 'write_offs_returns', 'issues_output', 'inventories', 'alerts', 'suggestions', 'users',
-  'workers', 'locations', 'products', 'suppliers', 'min_stock', 'my_history', 'my_purchases', 'my_requests'];
+  'workers', 'locations', 'products', 'suppliers', 'min_stock', 'my_history', 'my_purchases', 'my_requests',
+  // второй круг (M.3.11, С10): заготовки определений до тасков-владельцев
+  'daily_reports', 'cash_book', 'cash_transfers', 'point_cash', 'money_flow', 'pnl', 'incomes', 'expenses', 'rent',
+  'supplier_debts', 'inter_entity_debts', 'payment_requests', 'advances', 'bank_lines', 'card_reconciliation',
+  'founder_payouts', 'cash_discrepancies', 'payroll_fot', 'payroll_payouts', 'official_pay_register', 'employee_debts',
+  'locations_compare', 'location_daily', 'supplier_receipts'];
 
 function lookup(messages: Record<string, unknown>, key: string): unknown {
   return key.split('.').reduce<unknown>((node, part) => (node && typeof node === 'object' ? (node as Record<string, unknown>)[part] : undefined), messages);
@@ -40,7 +45,7 @@ beforeEach(async () => {
 });
 
 describe('REPORTS — определения §12', () => {
-  it('все 25 отчётов; названия, колонки и фильтры подписаны в ru и uz', () => {
+  it('все отчёты §12 и заготовки второго круга; названия, колонки и фильтры подписаны в ru и uz', () => {
     expect([...REPORT_IDS].sort()).toEqual([...SPEC_IDS].sort());
     expect(Object.keys(REPORTS).sort()).toEqual([...SPEC_IDS].sort());
     for (const locale of ['ru', 'uz']) {
@@ -73,7 +78,7 @@ describe('REPORTS — определения §12', () => {
 describe('runReport — справочники', () => {
   it('users: по умолчанию все точки, фильтр «Точка» сужает', async () => {
     const all = await runReport(w.ctx.admin, { reportId: 'users', filters: {} });
-    expect(rowsOf(all)).toHaveLength(9);
+    expect(rowsOf(all)).toHaveLength(14);
     expect(all.ok && all.data.totals).toBeNull();
     const rest1 = rowsOf(await runReport(w.ctx.admin, { reportId: 'users', filters: { location: w.loc.rest1 } }));
     expect(rest1).toHaveLength(1);

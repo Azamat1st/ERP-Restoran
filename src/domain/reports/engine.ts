@@ -104,12 +104,14 @@ function decodeCursor(cursor: string | null | undefined): [string, string] | nul
 
 /** D07 (§9, §12): колонки money видят только роли с деньгами — на экране, в метаданных и в выгрузке; значения вырезаются тоже. */
 export const visibleColumns = (def: ReportDefinition, actor: Actor): ColumnDef[] =>
-  (seesMoney(actor) ? def.columns : def.columns.filter((c) => c.type !== 'money'));
+  (seesMoney(actor) ? def.columns : def.columns.filter((c) => !isGoodsMoney(c)));
+/** Деньги товара (по умолчанию) режет `seesMoney`; `moneyKind: 'finance'` — нет: доступ решают `access` и область отчёта (M.3.8). */
+const isGoodsMoney = (c: ColumnDef) => c.type === 'money' && c.moneyKind !== 'finance';
 /** Итоги считаются и пишутся, только если среди видимых колонок есть колонка с итогами (у роли без денег их часто нет). */
 export const hasVisibleTotals = (def: ReportDefinition, actor: Actor) => visibleColumns(def, actor).some((c) => c.totals);
 function withoutHidden(row: Row, def: ReportDefinition, actor: Actor): Row {
   if (seesMoney(actor)) return row;
-  const hidden = new Set(def.columns.filter((c) => c.type === 'money').map((c) => c.id));
+  const hidden = new Set(def.columns.filter(isGoodsMoney).map((c) => c.id));
   return Object.fromEntries(Object.entries(row).filter(([id]) => !hidden.has(id)));
 }
 

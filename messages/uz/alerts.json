@@ -9,7 +9,29 @@
     "not_received": "O'z vaqtida qabul qilinmadi",
     "transfer_without_request": "Buyurtmasiz jo'natma",
     "unplanned_delivery": "Buyurtmasiz kirim",
-    "inventory_shortage": "Inventarizatsiyada kamomad"
+    "inventory_shortage": "Inventarizatsiyada kamomad",
+    "cash_discrepancy": "Kassa farqi",
+    "shift_gap": "Smenalar o'rtasidagi farq",
+    "report_overdue": "Kun hisoboti topshirilmadi",
+    "z_report_gap": "Z-hisobotlarda tushib qolgan raqam",
+    "cash_refund": "Naqd qaytarish",
+    "manager_cash_held": "Kassa menejeri qo'lida pul uzoq turibdi",
+    "expense_duplicate": "Xarajat takrori bo'lishi mumkin",
+    "founder_payout": "Ta'sischiga to'lov tasdiqlanishini kutmoqda",
+    "closed_period_edit": "Yopilgan davrni tuzatish",
+    "other_income_missing": "Kutilgan boshqa daromad yo'q",
+    "statement_missing": "Haftalik ko'chirma yo'q",
+    "account_balance_mismatch": "Ko'chirma qoldig'i mos kelmaydi",
+    "card_recon_mismatch": "Terminal yoki agregator solishtiruvi mos kelmadi",
+    "payment_without_request": "So'rovsiz to'lov",
+    "advance_overdue": "Hisobdorlik muddatida yopilmadi",
+    "prepayment_open": "Yetkazib berilmagan oldindan to'lov",
+    "supplier_debt_overdue": "Yetkazib beruvchiga qarz muddati o'tdi",
+    "payroll_advance_over_limit": "Avans ish haqining yarmidan oshdi",
+    "timesheet_not_closed": "Tabel yopilmadi",
+    "dead_soul": "\"O'lik jon\" shubhasi",
+    "hr_document_due": "Kadr hujjati muddati",
+    "mvd_notice_overdue": "IIV'ga xabar yuborilmadi"
   },
   "action": {
     "supplier_claim": "Yetkazib beruvchiga da'vo",
@@ -23,7 +45,24 @@
     "ask_sender": "Jo'natuvchidan so'rash",
     "duplicate": "Takror",
     "not_duplicate": "Takror emas",
-    "employee_fault": "Xodimning aybi"
+    "employee_fault": "Xodimning aybi",
+    "deduct": "Xodimdan ushlab qolish",
+    "explanation_accepted": "Izoh qabul qilindi",
+    "ask_manager": "Boshqaruvchidan so'rash",
+    "assign_check": "Tekshiruv tayinlash",
+    "different": "Boshqa-boshqa",
+    "confirm": "Tasdiqlash",
+    "reject": "Rad etish",
+    "allow": "Ruxsat berish",
+    "deny": "Rad etish",
+    "fixed": "Tuzatildi",
+    "ask_accountant": "Buxgalterdan so'rash",
+    "return_to_accountant": "Buxgalterga qaytarish",
+    "approved": "Kelishildi",
+    "checked": "Tekshirildi",
+    "disable_employee": "Xodimni o'chirish",
+    "done": "Bajarildi",
+    "mark_sent": "Yuborildi deb belgilash"
   },
   "hint": {
     "fixPurchase": "Xarid allaqachon qabul qilingan — xaridni tuzating"
@@ -78,7 +117,8 @@
       "short_delivery": "Xaridingiz bo'yicha kam yetkazildi",
       "request_progress": "Buyurtma qatori jo'natildi yoki sotib olindi",
       "suggestion_new": "Yangi taklif",
-      "suggestion_status": "Taklif holati o'zgardi"
+      "suggestion_status": "Taklif holati o'zgardi",
+      "alert_escalated": "Signal muddati bo'yicha ta'sischilarga yetdi"
     }
   }
 }

@@ -66,9 +66,12 @@
   "role": {
     "admin": "Администратор",
     "purchaser": "Закупщик",
-    "point_manager": "Менеджер точки",
+    "point_manager": "Управляющий",
     "cex_receiver": "Приёмщик цеха",
-    "warehouse_receiver": "Приёмщик склада"
+    "warehouse_receiver": "Приёмщик склада",
+    "chief_accountant": "Главный бухгалтер",
+    "ip_accountant": "Бухгалтер по ИП",
+    "cash_manager": "Менеджер кассы"
   },
   "locationType": {
     "warehouse": "Склад",

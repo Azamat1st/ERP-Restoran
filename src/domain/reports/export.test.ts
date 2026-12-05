@@ -55,7 +55,7 @@ describe('exportReport — .xlsx по определению отчёта (§12)
     expect(sheet.autoFilter).toBeTruthy();
     expect(sheet.getColumn(7).width).toBeGreaterThanOrEqual('Ждёт смены пароля'.length);
     expect(sheet.rowCount).toBe(2);
-    expect(sheet.getRow(2).getCell(3).value).toBe('Менеджер точки');
+    expect(sheet.getRow(2).getCell(3).value).toBe('Управляющий');
     expect(sheet.getRow(2).getCell(6).value).toBe('да');
     const created = sheet.getRow(2).getCell(8);
     expect(created.value).toBeInstanceOf(Date);

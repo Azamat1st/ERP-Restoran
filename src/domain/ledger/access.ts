@@ -34,8 +34,11 @@ export function toLocationSql(alias?: string): SQL {
   return sql`coalesce(${d}.to_location_id, CASE WHEN ${d}.type IN (${toIsLocation}) THEN ${d}.location_id END)`;
 }
 
-/** Цены и суммы видят только админ и закупщик (§9). */
-export const seesMoney = (actor: Actor) => actor.role === 'admin' || actor.role === 'purchaser';
+/**
+ * Цены и стоимость товара (§9, M.3.8): учредитель, закупщик и главный бухгалтер. Денежный учёт (кассы, банк, долги, зарплата)
+ * режет другое правило — `moneyScope`; колонки `moneyKind: 'finance'` и поля тревог этим правилом не режутся.
+ */
+export const seesMoney = (actor: Actor) => actor.role === 'admin' || actor.role === 'purchaser' || actor.role === 'chief_accountant';
 
 /**
  * Слепой вид: принимающая сторона входящего, кроме админа и автора, — до приёмки (§4) и после неё, пока открыто окно пересчёта

@@ -24,9 +24,11 @@ import { suppliers } from './defs/suppliers';
 import { transfers } from './defs/transfers';
 import { users } from './defs/users';
 import { workers } from './defs/workers';
+import { MONEY_PENDING_REPORTS } from './defs/moneyPending';
 import { write_offs_returns } from './defs/write_offs_returns';
 
 export const REPORTS: Record<ReportId, ReportDefinition> = {
+  ...(MONEY_PENDING_REPORTS as Record<ReportId, ReportDefinition>),
   alerts,
   balances,
   discrepancies,

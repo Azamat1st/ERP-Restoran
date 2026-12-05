@@ -7,7 +7,7 @@ import { withTx } from '@/domain/platform';
 import type { Ctx, Id } from '@/domain/platform/types';
 import { listTasks } from '@/domain/purchasing';
 import { confirmReceipt, getBlindSheet, getIncomingComparison } from '@/domain/receiving';
-import { fakePhoto, makeWorld, resetDb, type World } from '@/testkit';
+import { fakePhoto, makeWorld, resetDb, type World, deactivateRestWorker } from '@/testkit';
 import {
   cancelRequest, cancelTransfer, closeRequestRemainder, correctTransfer, createRequest, getLocationHome, getPickList, getRequest, ship,
   type RequestLineInput, type ShipInput,
@@ -52,6 +52,7 @@ const withoutRequest = (qty: number, over: Partial<ShipInput> = {}) => ship(w.ct
 beforeEach(async () => {
   await resetDb();
   w = await makeWorld();
+  await deactivateRestWorker(w);
   w.setNow(T0);
 });
 

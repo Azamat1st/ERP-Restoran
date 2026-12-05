@@ -11,7 +11,14 @@ export const LOCALES = ['ru', 'uz'] as const;
 export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = 'ru';
 
-export const ROLES = ['admin', 'purchaser', 'point_manager', 'cex_receiver', 'warehouse_receiver'] as const;
+/**
+ * admin — учредитель; point_manager — «Управляющий» (подпись в common.role); chief_accountant, ip_accountant и cash_manager —
+ * роли второго круга (деньги и зарплата). Пустующую роль заменяет учредитель: can() пускает admin во все права.
+ */
+export const ROLES = [
+  'admin', 'purchaser', 'point_manager', 'cex_receiver', 'warehouse_receiver',
+  'chief_accountant', 'ip_accountant', 'cash_manager',
+] as const;
 export type Role = (typeof ROLES)[number];
 
 export const LOCATION_TYPES = ['warehouse', 'cex', 'restaurant', 'market'] as const;
@@ -43,8 +50,17 @@ export type RequestStatus = (typeof REQUEST_STATUSES)[number];
 export const TASK_STATUSES = ['open', 'in_progress', 'done', 'cancelled'] as const;
 export type TaskStatus = (typeof TASK_STATUSES)[number];
 
-/** Серии сквозных номеров: по одной на вид документа и одна на заявки (§7 «Номера»). */
-export const NUMBER_SERIES = [...DOC_TYPES, 'request'] as const;
+/**
+ * Серии номеров денежных документов и заявок на оплату (M.3.2): по одной на вид, номер только для людей.
+ * Последовательности `number_<серия>` создаёт миграция.
+ */
+export const MONEY_NUMBER_SERIES = [
+  'cash_pickup', 'cash_handover', 'main_cash_issue', 'main_cash_recount', 'advance_issue', 'advance_return',
+  'founder_payout', 'cash_audit', 'manager_expense', 'opening_balance', 'money_correction', 'payment_request',
+] as const;
+
+/** Серии сквозных номеров: по одной на вид документа, на заявки (§7 «Номера») и на денежные документы. */
+export const NUMBER_SERIES = [...DOC_TYPES, 'request', ...MONEY_NUMBER_SERIES] as const;
 export type NumberSeries = (typeof NUMBER_SERIES)[number];
 
 export type Actor = {
@@ -55,6 +71,14 @@ export type Actor = {
   locale: Locale;
   sessionId: Id;
   deviceId: string | null;
+  /**
+   * Точки менеджера кассы (пусто в базе = все активные рестораны и Маркет — здесь уже развёрнуто); у остальных ролей [].
+   * Необязательное поле только ради старых литералов Actor (скрипты, тесты): `getSession` и мир тестов заполняют его всегда.
+   * Единственный список: из него же подпись «N точек» и область `moneyScope`.
+   */
+  servedLocationIds?: readonly Id[];
+  /** ИП, где пользователь — бухгалтер (`legal_entities.accountant_user_id`); только у `ip_accountant`, у остальных []. */
+  legalEntityIds?: readonly Id[];
 };
 
 export type Ctx = {
@@ -104,7 +128,11 @@ export const HTTP_STATUS_BY_CODE: Record<ErrorCode, number> = {
 };
 
 /** Рабочие сущности, чьи изменения статуса пишутся в entity_events (D02). У тревог свои alert_events. */
-export const EVENT_ENTITIES = ['request', 'task', 'discrepancy', 'suggestion', 'inventory_draft'] as const;
+export const EVENT_ENTITIES = [
+  'request', 'task', 'discrepancy', 'suggestion', 'inventory_draft',
+  // второй круг (M.3.6): рабочие сущности денег и зарплаты с изменяемым статусом
+  'payment_request', 'advance', 'employee', 'employee_request', 'payroll_adjustment', 'payroll_payout', 'hr_document',
+] as const;
 export type EventEntity = (typeof EVENT_ENTITIES)[number];
 
 /** Подвиды документов (§7) — подписи в common.docKind. */

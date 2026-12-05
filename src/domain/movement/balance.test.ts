@@ -10,7 +10,7 @@ import { getBalances } from '@/domain/ledger';
 import type { Ctx, Id } from '@/domain/platform/types';
 import { cancelPurchase, submitPurchase } from '@/domain/purchasing';
 import { confirmReceipt, correctReceipt, getBlindSheet, receiveUnplanned, recount, submitInvoice } from '@/domain/receiving';
-import { fakePhoto, makeWorld, resetDb, type World } from '@/testkit';
+import { fakePhoto, makeWorld, resetDb, type World, deactivateRestWorker } from '@/testkit';
 import { cancelRecent, cancelTransfer, correctTransfer, issueToWorker, recordOutput, returnToSupplier, ship, writeOff } from './index';
 
 let w: World;
@@ -40,6 +40,7 @@ async function receive(ctx: Ctx, documentId: Id, qty: number) {
 beforeEach(async () => {
   await resetDb();
   w = await makeWorld();
+  await deactivateRestWorker(w);
   w.setNow(T0);
 });
 

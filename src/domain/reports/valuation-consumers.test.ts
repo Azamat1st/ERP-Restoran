@@ -9,7 +9,7 @@ import type { Ctx, Id } from '@/domain/platform/types';
 import { submitPurchase } from '@/domain/purchasing';
 import { getValuationPrice } from '@/domain/purchasing/prices';
 import { confirmReceipt, getBlindSheet } from '@/domain/receiving';
-import { fakePhoto, makeWorld, resetDb, type World } from '@/testkit';
+import { fakePhoto, makeWorld, resetDb, type World, deactivateRestWorker } from '@/testkit';
 import { getAdminDashboard, runReport } from './index';
 import { summarizePlusesMinuses } from './plusesMinuses';
 
@@ -58,6 +58,7 @@ async function networkDay() {
 beforeEach(async () => {
   await resetDb();
   w = await makeWorld();
+  await deactivateRestWorker(w);
   w.setNow(T0);
   await networkDay();
 });

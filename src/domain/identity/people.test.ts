@@ -110,13 +110,14 @@ describe('сотрудники (§4, §5)', () => {
 });
 
 describe('работники с PIN (§5)', () => {
-  it('работник — только цех или склад; PIN 4–6 цифр; повтор отправки — тот же работник', async () => {
+  it('работник — цех, склад, ресторан или Маркет; PIN 4–6 цифр; повтор отправки — тот же работник', async () => {
     const input = { idempotencyKey: key(), fullName: 'Новый Работник', locationId: w.loc.cex, pin: '4321' };
     const first = await createWorker(w.ctx.admin, input);
     const again = await createWorker(w.ctx.admin, input);
     expect(first.ok && again.ok && again.data.workerId).toBe(first.ok && first.data.workerId);
     expect(again.ok && again.replayed).toBe(true);
-    expect(code(await createWorker(w.ctx.admin, { ...input, idempotencyKey: key(), locationId: w.loc.rest1 }))).toBe('VALIDATION');
+    expect(code(await createWorker(w.ctx.admin, { ...input, idempotencyKey: key(), locationId: w.loc.rest1 }))).toBe('OK');
+    expect(code(await createWorker(w.ctx.admin, { ...input, idempotencyKey: key(), locationId: w.loc.market }))).toBe('OK');
     const pin = await createWorker(w.ctx.admin, { ...input, idempotencyKey: key(), pin: '12a4' });
     expect(pin.ok ? null : pin.error.fields).toHaveProperty(['pin']);
     expect(code(await createWorker(w.ctx.admin, { ...input, idempotencyKey: key(), pin: '1234567' }))).toBe('VALIDATION');
@@ -152,7 +153,8 @@ describe('работники с PIN (§5)', () => {
     expect(code(await verify('98765'))).toBe('OK');
     expect(code(await setWorkerActive(w.ctx.admin, { workerId: cexWorker.id, active: false }))).toBe('OK');
     expect(code(await verify('98765'))).toBe('FORBIDDEN');
-    expect(code(await updateWorker(w.ctx.admin, { workerId: cexWorker.id, locationId: w.loc.rest1 }))).toBe('VALIDATION');
+    expect(code(await updateWorker(w.ctx.admin, { workerId: cexWorker.id, locationId: w.loc.rest1 }))).toBe('OK');
+    expect(code(await updateWorker(w.ctx.admin, { workerId: cexWorker.id, locationId: w.loc.cex }))).toBe('OK');
     expect(code(await updateWorker(w.ctx.admin, { workerId: cexWorker.id, fullName: 'Переименован', locationId: w.loc.warehouse }))).toBe('OK');
   });
 

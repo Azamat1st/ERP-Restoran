@@ -9,7 +9,7 @@ import { panelHref } from '@/ui/dashboard/links';
 import { ProductFilter } from '@/ui/dashboard/ProductFilter';
 import { LocationsTable, ProductsTable } from '@/ui/dashboard/Tables';
 import { Tiles } from '@/ui/dashboard/Tiles';
-import { adminCtx } from '@/ui/identity/server';
+import { adminCtx, currentCtx } from '@/ui/identity/server';
 import { Screen } from '@/ui/kit/Screen';
 import { INPUT, SECONDARY_BUTTON, TONE_CLASSES } from '@/ui/kit/tone';
 
@@ -19,7 +19,11 @@ const isPreset = (v: string | undefined): v is DashboardPreset => (DASHBOARD_PRE
 /** Панель админов (§12, история 86): фильтры, «Ждут вашего решения», плитки, точки, товары, график. */
 export default async function AdminHome({ searchParams }: { searchParams: Promise<Search> }) {
   const ctx = await adminCtx();
-  if (!ctx) return null;
+  if (!ctx) {
+    // Главная гл. бухгалтера — заготовка до таска «Навигация» (U-T3): только заголовок роли.
+    const viewer = await currentCtx();
+    return viewer?.actor.role === 'chief_accountant' ? <Screen titleKey="common.role.chief_accountant">{null}</Screen> : null;
+  }
   const sp = await searchParams;
   const t = await getTranslations();
   const settings = await getSettings();

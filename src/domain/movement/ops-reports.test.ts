@@ -5,7 +5,7 @@ import { createDocument, postMovements } from '@/domain/ledger';
 import { withTx } from '@/domain/platform';
 import type { Ctx, Id } from '@/domain/platform/types';
 import { runReport, type ReportId } from '@/domain/reports';
-import { fakePhoto, makeWorld, resetDb, type World } from '@/testkit';
+import { fakePhoto, makeWorld, resetDb, type World, deactivateRestWorker } from '@/testkit';
 import { cancelRecent, issueToWorker, recordOutput, returnToSupplier, ship, writeOff, type WriteOffInput } from './index';
 
 let w: World;
@@ -33,6 +33,7 @@ const writeOffInput = async (ctx: Ctx, over: Partial<WriteOffInput>): Promise<Wr
 beforeEach(async () => {
   await resetDb();
   w = await makeWorld();
+  await deactivateRestWorker(w);
   w.setNow(T0);
   await stock(w.loc.warehouse, w.products.rice, 100);
   await stock(w.loc.cex, w.products.lambMeat, 20);

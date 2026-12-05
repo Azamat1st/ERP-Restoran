@@ -1,4 +1,4 @@
-import { bigserial, boolean, index, pgTable, text, uuid } from 'drizzle-orm/pg-core';
+import { bigserial, boolean, index, pgTable, primaryKey, text, uuid } from 'drizzle-orm/pg-core';
 import type { Locale, Role } from '../../domain/platform/types';
 import { locations } from './catalog';
 import { citext, pk, ts } from './columns';
@@ -58,4 +58,14 @@ export const authAttempts = pgTable(
     at: ts('at').notNull(),
   },
   (t) => [index('auth_attempts_subject_idx').on(t.kind, t.subject, t.at), index('auth_attempts_ip_idx').on(t.ip, t.at)],
+);
+
+/** Точки менеджера кассы (M-1): нет строк = все активные рестораны и Маркет. Пишет identity (`setServedLocations`). */
+export const userLocations = pgTable(
+  'user_locations',
+  {
+    userId: uuid('user_id').notNull().references(() => users.id),
+    locationId: uuid('location_id').notNull().references(() => locations.id),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.locationId] })],
 );

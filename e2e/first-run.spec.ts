@@ -46,7 +46,7 @@ test('первый запуск → люди → менеджер входит, 
   await createUser(page, { fullName: 'Закупщик Тест', login: 'zakup1', role: 'Закупщик', location: null });
   await createUser(page, { fullName: 'Приёмщик Склада', login: 'sklad1', role: 'Приёмщик склада', location: 'Основной склад (Склад)' });
   await createUser(page, { fullName: 'Приёмщик Цеха', login: 'cex1', role: 'Приёмщик цеха', location: 'Мясной цех (Цех)' });
-  await createUser(page, { fullName: 'Менеджер Тест', login: 'manager1', role: 'Менеджер точки', location: 'Ресторан 1 (Ресторан)' });
+  await createUser(page, { fullName: 'Менеджер Тест', login: 'manager1', role: 'Управляющий', location: 'Ресторан 1 (Ресторан)' });
 
   await page.goto('/a/directory/workers');
   const worker = await openFold(page, 'Новый работник');

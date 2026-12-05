@@ -3,18 +3,23 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { hash } from '@node-rs/argon2';
 import { getDb } from '@/db/client';
-import { files, locations, products, sessions, settings, suppliers, users, workers } from '@/db/schema';
+import { files, locations, products, sessions, settings, suppliers, userLocations, users, workers } from '@/db/schema';
 import { clock } from '@/domain/platform/clock';
 import { config } from '@/domain/platform/config';
 import { DEFAULT_CURRENCY, DEFAULT_THRESHOLDS } from '@/domain/platform/defaults';
 import type { Actor, Ctx, Id, LocationType, Role } from '@/domain/platform/types';
+import { extendMoneyWorld, MONEY_WORLD_LEGAL_ENTITIES_BY_ACCOUNTANT, REST_WORKER_PIN } from './moneyWorld';
 
 export type PhotoPurpose = 'receipt' | 'invoice' | 'goods' | 'scale' | 'damage' | 'suggestion';
 
 export type World = {
-  ctx: { admin: Ctx; admin2: Ctx; purchaser: Ctx; purchaser2: Ctx; warehouse: Ctx; cex: Ctx; rest1: Ctx; rest2: Ctx; market: Ctx };
+  ctx: {
+    admin: Ctx; admin2: Ctx; purchaser: Ctx; purchaser2: Ctx; warehouse: Ctx; cex: Ctx; rest1: Ctx; rest2: Ctx; market: Ctx;
+    /** Второй круг: гл. бухгалтер, бух. по ИП (ИП-1 и ИП-2; ipacc2 — ИП-3), менеджеры кассы (cashman — все точки, cashman2 — только rest1). */
+    chief: Ctx; ipacc: Ctx; ipacc2: Ctx; cashman: Ctx; cashman2: Ctx;
+  };
   loc: { warehouse: Id; cex: Id; rest1: Id; rest2: Id; market: Id };
-  workers: { loader: { id: Id; pin: string }; cexWorkers: { id: Id; pin: string }[] };
+  workers: { loader: { id: Id; pin: string }; cexWorkers: { id: Id; pin: string }[]; rest1Worker: { id: Id; pin: string } };
   products: { rice: Id; water: Id; lambCarcass: Id; lambMeat: Id; milk: Id };
   suppliers: { meatYard: Id; dairy: Id; marketSeller: Id };
   setNow(d: Date): void;
@@ -29,6 +34,7 @@ export const WORLD_PASSWORD = 'world-password-1';
 export const WORLD_TIMEZONE = 'Asia/Tashkent';
 const LOADER_PIN = '1357';
 const CEX_PINS = ['2468', '3579', '4680'];
+const SERVED_BY_CASHMAN2: LocKey[] = ['rest1'];
 
 const LOCATIONS: { key: LocKey; name: string; type: LocationType }[] = [
   { key: 'warehouse', name: 'Склад', type: 'warehouse' },
@@ -48,6 +54,11 @@ const USERS: { key: CtxKey; fullName: string; role: Role; loc: LocKey | null }[]
   { key: 'rest1', fullName: 'Менеджер ресторана 1', role: 'point_manager', loc: 'rest1' },
   { key: 'rest2', fullName: 'Менеджер ресторана 2', role: 'point_manager', loc: 'rest2' },
   { key: 'market', fullName: 'Менеджер маркета', role: 'point_manager', loc: 'market' },
+  { key: 'chief', fullName: 'Главный бухгалтер', role: 'chief_accountant', loc: null },
+  { key: 'ipacc', fullName: 'Бухгалтер по ИП 1', role: 'ip_accountant', loc: null },
+  { key: 'ipacc2', fullName: 'Бухгалтер по ИП 2', role: 'ip_accountant', loc: null },
+  { key: 'cashman', fullName: 'Менеджер кассы (все точки)', role: 'cash_manager', loc: null },
+  { key: 'cashman2', fullName: 'Менеджер кассы (Ресторан 1)', role: 'cash_manager', loc: null },
 ];
 
 // argon2 медленный нарочно; хэши считаются один раз на процесс.
@@ -71,8 +82,8 @@ const sha256 = (data: string | Buffer) => createHash('sha256').update(data).dige
 /** Общий набор людей, точек и товаров (§18). Вызывать после resetDb(). */
 export async function makeWorld(): Promise<World> {
   const now = clock.now();
-  const [passwordHash, loaderPinHash, ...cexPinHashes] = await Promise.all([
-    cachedHash(WORLD_PASSWORD), cachedHash(LOADER_PIN), ...CEX_PINS.map(cachedHash),
+  const [passwordHash, loaderPinHash, restPinHash, ...cexPinHashes] = await Promise.all([
+    cachedHash(WORLD_PASSWORD), cachedHash(LOADER_PIN), cachedHash(REST_WORKER_PIN), ...CEX_PINS.map(cachedHash),
   ]);
 
   return getDb().transaction(async (tx) => {
@@ -98,11 +109,16 @@ export async function makeWorld(): Promise<World> {
         createdAt: now, lastSeenAt: now, expiresAt: new Date(now.getTime() + 30 * 24 * 3600 * 1000),
       })))
       .returning({ id: sessions.id });
+    const cashmanKey = USERS.findIndex((u) => u.key === 'cashman2');
+    await tx.insert(userLocations).values(SERVED_BY_CASHMAN2.map((l) => ({ userId: userRows[cashmanKey].id, locationId: loc[l] })));
+    const everyCashPoint = [loc.rest1, loc.rest2, loc.market];
     const ctx = Object.fromEntries(USERS.map((u, i) => {
       const locationId = u.loc ? loc[u.loc] : null;
       const actor: Actor = {
         userId: userRows[i].id, fullName: u.fullName, role: u.role, locationId, locale: 'ru',
         sessionId: sessionRows[i].id, deviceId: 'test-device',
+        servedLocationIds: u.key === 'cashman' ? everyCashPoint : u.key === 'cashman2' ? SERVED_BY_CASHMAN2.map((l) => loc[l]) : [],
+        legalEntityIds: u.key === 'ipacc' || u.key === 'ipacc2' ? [...MONEY_WORLD_LEGAL_ENTITIES_BY_ACCOUNTANT[u.key]] : [],
       };
       return [u.key, makeCtx(actor, locationId)];
     })) as World['ctx'];
@@ -110,6 +126,7 @@ export async function makeWorld(): Promise<World> {
     const workerRows = await tx.insert(workers)
       .values([
         { fullName: 'Грузчик 1', locationId: loc.warehouse, pinHash: loaderPinHash, createdAt: now },
+        { fullName: 'Работник ресторана 1', locationId: loc.rest1, pinHash: restPinHash, createdAt: now },
         ...cexPinHashes.map((pinHash, i) => ({ fullName: `Работник цеха ${i + 1}`, locationId: loc.cex, pinHash, createdAt: now })),
       ])
       .returning({ id: workers.id });
@@ -137,12 +154,15 @@ export async function makeWorld(): Promise<World> {
       .values(supplierSeed.map((s) => ({ name: s.name, nameNorm: s.name.toLowerCase(), createdAt: now })))
       .returning({ id: suppliers.id });
 
+    await extendMoneyWorld(tx, { loc });
+
     return {
       ctx,
       loc,
       workers: {
         loader: { id: workerRows[0].id, pin: LOADER_PIN },
-        cexWorkers: CEX_PINS.map((pin, i) => ({ id: workerRows[i + 1].id, pin })),
+        cexWorkers: CEX_PINS.map((pin, i) => ({ id: workerRows[i + 2].id, pin })),
+        rest1Worker: { id: workerRows[1].id, pin: REST_WORKER_PIN },
       },
       products: Object.fromEntries(productSeed.map((p, i) => [p.key, productRows[i].id])) as World['products'],
       suppliers: Object.fromEntries(supplierSeed.map((s, i) => [s.key, supplierRows[i].id])) as World['suppliers'],

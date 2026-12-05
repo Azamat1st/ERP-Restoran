@@ -14,9 +14,9 @@ describe('testkit.makeWorld', () => {
     await resetDb();
   });
 
-  it('даёт 9 ctx с ролями и точками из «Границ»', async () => {
+  it('даёт 14 ctx с ролями и точками из «Границ»', async () => {
     const w = await makeWorld();
-    expect(Object.keys(w.ctx).sort()).toEqual(['admin', 'admin2', 'cex', 'market', 'purchaser', 'purchaser2', 'rest1', 'rest2', 'warehouse']);
+    expect(Object.keys(w.ctx).sort()).toEqual(['admin', 'admin2', 'cashman', 'cashman2', 'cex', 'chief', 'ipacc', 'ipacc2', 'market', 'purchaser', 'purchaser2', 'rest1', 'rest2', 'warehouse']);
     expect(w.ctx.admin.actor.role).toBe('admin');
     expect(w.ctx.admin2.actor.role).toBe('admin');
     expect(w.ctx.admin.actingLocationId).toBeNull();
@@ -30,7 +30,7 @@ describe('testkit.makeWorld', () => {
       expect(w.ctx[key].actor.role).toBe('point_manager');
       expect(w.ctx[key].actingLocationId).toBe(w.loc[key]);
     }
-    expect(new Set(Object.values(w.ctx).map((c) => c.actor.userId)).size).toBe(9);
+    expect(new Set(Object.values(w.ctx).map((c) => c.actor.userId)).size).toBe(14);
   });
 
   it('5 точек нужных типов, грузчик и 3 работника цеха с рабочими PIN', async () => {
@@ -71,11 +71,14 @@ describe('testkit.makeWorld', () => {
     await makeWorld();
     const [row] = await getDb().select().from(settings);
     expect(row.timezone).not.toBe('UTC');
-    expect(row.thresholds).toEqual({
+    expect(row.thresholds).toMatchObject({
       priceGrowthGoodsPct: 3, priceGrowthGoodsWindowDays: 30, priceGrowthMeatPct: 1, priceGrowthMeatWindowDays: 7,
       priceSanityFactor: 10, overTaskPct: 10, duplicateWindowDays: 365, duplicateNoNumberDays: 1, receiveDeadlineHours: 24,
       toleranceMeatSupplierPct: 1, toleranceMeatInternalPct: 0.5, toleranceWeightedPct: 1, receiptTotalTolerancePerLine: 100,
       photoTimeWindowMinutes: 10, ownCancelWindowHours: 2, clockSkewFlagMinutes: 5,
+      // второй круг (M.3.7): ключевые значения по ТЗ
+      cashDiscrepancyCommentMax: 20_000, reportDeadlineMinutes: 600, managerCashLimit: 70_000_000, founderPayoutBothMin: 30_000_000,
+      payrollAdvanceWarnPct: 50, alertEscalationHours: 48,
     });
   });
 

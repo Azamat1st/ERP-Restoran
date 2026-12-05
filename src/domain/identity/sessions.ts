@@ -4,6 +4,7 @@ import { getDb } from '@/db/client';
 import { sessions, users } from '@/db/schema';
 import { clock, type Tx } from '@/domain/platform';
 import type { Id } from '@/domain/platform/types';
+import { loadActorScope } from './actorScope';
 import type { DeviceInfo, SessionInfo } from './types';
 
 // Сессия (§5): токен 32 байта в cookie, в базе только SHA-256; 30 дней от последней активности.
@@ -41,8 +42,9 @@ export async function getSession(sessionToken: string, now: Date): Promise<Sessi
       .where(eq(sessions.id, row.session.id));
   }
   const { user, session } = row;
+  const areas = await loadActorScope(db, user);
   return {
-    actor: { userId: user.id, fullName: user.fullName, role: user.role, locationId: user.locationId, locale: user.locale, sessionId: session.id, deviceId: session.deviceId },
+    actor: { userId: user.id, fullName: user.fullName, role: user.role, locationId: user.locationId, locale: user.locale, sessionId: session.id, deviceId: session.deviceId, ...areas },
     mustChangePassword: user.mustChangePassword,
   };
 }

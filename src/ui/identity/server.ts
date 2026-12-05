@@ -52,9 +52,11 @@ export async function actionCtx(): Promise<Result<Ctx>> {
   return ok(ctx);
 }
 
-/** Главная роли (§13): админ — /a, закупщик — /p, остальные — /l. */
+/** Главная роли (§13): админ и гл. бухгалтер — /a, закупщик — /p, бух. по ИП — /ip, менеджер кассы — /cash, остальные — /l. */
 export function homeFor(role: Role): string {
-  if (role === 'admin') return '/a';
+  if (role === 'admin' || role === 'chief_accountant') return '/a';
+  if (role === 'ip_accountant') return '/ip';
+  if (role === 'cash_manager') return '/cash';
   return role === 'purchaser' ? '/p' : '/l';
 }
 

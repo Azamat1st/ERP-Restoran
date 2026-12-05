@@ -8,6 +8,8 @@ export type ColumnType = 'text' | 'number' | 'qty' | 'money' | 'percent' | 'date
  */
 export type ColumnDef = { id: string; labelKey: string; type: ColumnType; unitColumn?: string; totals?: boolean;
   enumKey?: string; emptyKey?: string;
+  /** Для type 'money': 'goods' (по умолчанию) — цены товара, режутся `seesMoney`; 'finance' — деньги второго круга, колонку режет только `access` и область отчёта. */
+  moneyKind?: 'goods' | 'finance';
   /** datetime с секундами (журнал, §3): `04.12.2026 11:40:27`. */
   seconds?: boolean };
 export type FilterType = 'period' | 'location' | 'product' | 'supplier' | 'person' | 'status' | 'docType' | 'flag' | 'text' | 'datetimeRange';
@@ -19,10 +21,24 @@ export const REPORT_IDS = [
   'journal', 'balances', 'received', 'pluses_minuses', 'purchases', 'price_history', 'purchasers', 'receipts', 'discrepancies',
   'transfers', 'requests', 'write_offs_returns', 'issues_output', 'inventories', 'alerts', 'suggestions', 'users', 'workers',
   'locations', 'products', 'suppliers', 'min_stock', 'my_history', 'my_purchases', 'my_requests',
+  // второй круг (M.3.11 и С10): деньги и зарплата; определение с query строит таск-владелец
+  'daily_reports', 'cash_book', 'cash_transfers', 'point_cash', 'money_flow', 'pnl', 'incomes', 'expenses', 'rent',
+  'supplier_debts', 'inter_entity_debts', 'payment_requests', 'advances', 'bank_lines', 'card_reconciliation',
+  'founder_payouts', 'cash_discrepancies', 'payroll_fot', 'payroll_payouts', 'official_pay_register', 'employee_debts',
+  'locations_compare', 'location_daily', 'supplier_receipts',
 ] as const;
 export type ReportId = (typeof REPORT_IDS)[number];
 
-export type ReportScope = { locationId?: Id; authorUserId?: Id };
+/** Группы «Руководителям» (С9, U-20, M-92): `ReportDefinition.group` и порядок групп на экране. */
+export const REPORT_GROUPS = ['money', 'debts', 'payroll', 'goods', 'purchasing', 'control'] as const;
+export type ReportGroup = (typeof REPORT_GROUPS)[number];
+
+/**
+ * Область отчёта. locationId — одна точка (`ownLocationScope`, экран `/l`); locationIds — несколько (менеджер кассы);
+ * legalEntityIds — ИП бухгалтера по ИП; authorUserId — своё (закупщик). Денежные отчёты берут область из `moneyScope`:
+ * `ownLocationScope` для новых ролей не годится — у них нет locationId, и он вернул бы «без ограничения».
+ */
+export type ReportScope = { locationId?: Id; authorUserId?: Id; locationIds?: readonly Id[]; legalEntityIds?: readonly Id[] };
 export type Row = Record<string, unknown>;
 /** Значения фильтров после проверки: id фильтра → значение (period — { from, to }, flag — boolean). */
 export type FilterValues = Record<string, unknown>;
@@ -39,7 +55,7 @@ export type ReportQuery = {
 };
 
 /** listed — показывать ли отчёт в списке /a/reports (по умолчанию да); доступ решает access, список его не сужает. */
-export type ReportDefinition = { id: ReportId; titleKey: string; columns: ColumnDef[]; filters: FilterDef[];
+export type ReportDefinition = { id: ReportId; titleKey: string; group?: ReportGroup; columns: ColumnDef[]; filters: FilterDef[];
   access: (actor: Actor) => boolean; scope: (actor: Actor) => ReportScope | null; query?: ReportQuery; listed?: (actor: Actor) => boolean };
 
 export type ReportPage = { columns: ColumnDef[]; rows: Row[]; totals: Row | null; nextCursor: string | null };

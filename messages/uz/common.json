@@ -66,9 +66,12 @@
   "role": {
     "admin": "Administrator",
     "purchaser": "Xaridor",
-    "point_manager": "Nuqta menejeri",
+    "point_manager": "Boshqaruvchi",
     "cex_receiver": "Sex qabulchisi",
-    "warehouse_receiver": "Ombor qabulchisi"
+    "warehouse_receiver": "Ombor qabulchisi",
+    "chief_accountant": "Bosh buxgalter",
+    "ip_accountant": "YaTT bo'yicha buxgalter",
+    "cash_manager": "Kassa menejeri"
   },
   "locationType": {
     "warehouse": "Ombor",

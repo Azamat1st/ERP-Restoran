@@ -1,7 +1,7 @@
 import { and, asc, eq, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { getDb } from '@/db/client';
-import { users } from '@/db/schema';
+import { userLocations, users } from '@/db/schema';
 import { recordChange } from '@/domain/catalog/internal';
 import { err, ok, validationError, withTx } from '@/domain/platform';
 import { ROLES, type Ctx, type Id, type Locale, type Result, type Role } from '@/domain/platform/types';
@@ -11,7 +11,7 @@ import { can } from './permissions';
 import { fullNameSchema, localeSchema, loginSchema, passwordEqualsLogin, passwordSchema } from './rules';
 import { hashSecret } from './secrets';
 import { revokeUserSessions } from './sessions';
-import { MAX_ACTIVE_ADMINS, type UserRow } from './types';
+import { MAX_ACTIVE_ADMINS, ROLE_LOCATION_TYPES, type UserRow } from './types';
 
 const forbidden = () => err('FORBIDDEN');
 const adminLimit = () => err('CONFLICT', 'identity.users.adminLimit');
@@ -80,7 +80,7 @@ export async function updateUser(ctx: Ctx, input: { userId: Id; fullName?: strin
     const role = data.role ?? user.role;
     const roleChanged = role !== user.role;
     // Роль без точки сама снимает привязку, если точку явно не передали.
-    const keepLocation = role === 'admin' || role === 'purchaser' ? null : user.locationId;
+    const keepLocation = ROLE_LOCATION_TYPES[role] === null ? null : user.locationId;
     const nextLocation = data.locationId !== undefined ? data.locationId : roleChanged ? keepLocation : user.locationId;
     const locationChanged = nextLocation !== user.locationId;
     if (roleChanged || locationChanged) {
@@ -94,6 +94,7 @@ export async function updateUser(ctx: Ctx, input: { userId: Id; fullName?: strin
     }
     const after = { fullName: data.fullName ?? user.fullName, role, locationId: nextLocation, locale: data.locale ?? user.locale };
     await tx.update(users).set(after).where(eq(users.id, user.id));
+    if (roleChanged && user.role === 'cash_manager') await tx.delete(userLocations).where(eq(userLocations.userId, user.id));
     if (roleChanged || locationChanged) await revokeUserSessions(tx, { userId: user.id, now: ctx.now });
     await recordChange(tx, { at: ctx.now, actorUserId: ctx.actor.userId, entity: 'user', entityId: user.id, action: 'update',
       before: { fullName: user.fullName, role: user.role, locationId: user.locationId, locale: user.locale }, after });

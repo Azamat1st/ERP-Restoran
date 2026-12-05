@@ -53,7 +53,7 @@ describe('raise и autoClose', () => {
     const first = await raiseOne({ dedupeKey: key });
     expect(first.created).toBe(true);
     expect(await raiseOne({ dedupeKey: key })).toEqual({ alertId: first.alertId, created: false });
-    expect([await kinds(w.ctx.admin), await kinds(w.ctx.admin2), await kinds(w.ctx.purchaser)]).toEqual([['alert_new'], ['alert_new'], []]);
+    expect([await kinds(w.ctx.admin), await kinds(w.ctx.admin2), await kinds(w.ctx.purchaser)]).toEqual([['alert_new'], ['alert_new'], ['alert_new']]); // учредителям — по audience, закупщику — как ответственному (M.3.9)
     w.setNow(new Date(T0.getTime() + 90 * 60_000));
     await withTx((tx) => autoClose(tx, { dedupeKey: key, reasonKey: 'alerts.autoClosed.recounted', at: w.ctx.admin.now }));
     const view = await getAlert(w.ctx.admin, { alertId: first.alertId });
@@ -94,7 +94,7 @@ describe('«Спросить» → объяснение (история 44)', ()
     const { alertId } = await raiseOne();
     const older = await raiseOne({ at: new Date(T0.getTime() - 60_000) });
     expect(await act(w.ctx.admin, { alertId, actionId: 'ask', comment: 'почему дороже?' })).toMatchObject({ ok: true, data: { status: 'waiting_explanation' } });
-    expect(await kinds(w.ctx.purchaser)).toEqual(['explanation_requested']);
+    expect([...(await kinds(w.ctx.purchaser))].sort()).toEqual(['alert_new', 'alert_new', 'explanation_requested']); // две «новых» — как ответственному
     const mine = await listMyExplanationRequests(w.ctx.purchaser);
     expect(mine.ok && mine.data.map((a) => [a.id, a.status, a.actions.length])).toEqual([[alertId, 'waiting_explanation', 0], [older.alertId, 'open', 0]]);
     expect(await getAlert(w.ctx.purchaser, { alertId })).toMatchObject({ ok: true });
@@ -120,7 +120,7 @@ describe('listAlerts и уведомления', () => {
     expect(page2.ok && [page2.data.items.map((a) => a.id), page2.data.nextCursor]).toEqual([[ids[2]], null]);
     const byLoc = await listAlerts(w.ctx.admin, { locationId: w.loc.cex, status: ['open'], type: [] });
     expect(byLoc.ok && byLoc.data.items.map((a) => a.location?.name)).toEqual(['Цех']);
-    expect(await listAlerts(w.ctx.purchaser, {})).toMatchObject({ ok: false, error: { code: 'FORBIDDEN' } });
+    expect(await listAlerts(w.ctx.cex, {})).toMatchObject({ ok: false, error: { code: 'FORBIDDEN' } });
   });
 
   it('notify по людям, ролям и точке; listNotifications новые сверху со ссылкой; markNotificationsRead', async () => {
@@ -141,13 +141,13 @@ describe('listAlerts и уведомления', () => {
 });
 
 describe('подписи видов, кнопок и уведомлений (§11)', () => {
-  it.each(['ru', 'uz'] as const)('%s: alerts.json знает все 8 видов, их кнопки и 11 видов уведомлений', async (locale) => {
+  it.each(['ru', 'uz'] as const)('%s: alerts.json знает все 30 видов, их кнопки и 12 видов уведомлений', async (locale) => {
     const { loadMessages } = await import('@/i18n/messages');
     const { ALERT_ACTIONS, ALERT_TYPES, NOTIFICATION_KINDS, alertActionLabelKey, alertTypeLabelKey } = await import('./types');
     const messages = await loadMessages(locale);
     const lookup = (key: string) => key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], messages);
-    expect(ALERT_TYPES).toHaveLength(8);
-    expect(NOTIFICATION_KINDS).toHaveLength(11);
+    expect(ALERT_TYPES).toHaveLength(30);
+    expect(NOTIFICATION_KINDS).toHaveLength(12);
     const keys = [...ALERT_TYPES.map(alertTypeLabelKey), ...ALERT_TYPES.flatMap((t) => ALERT_ACTIONS[t].map(alertActionLabelKey)),
       ...NOTIFICATION_KINDS.map((k) => `alerts.notification.kind.${k}`)];
     for (const key of keys) expect(lookup(key), key).toMatch(/\S/);

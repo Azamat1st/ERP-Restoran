@@ -3,7 +3,9 @@ import { sql } from 'drizzle-orm';
 import type { Actor, Role } from '@/domain/platform/types';
 import type { ColumnDef, ColumnType, FilterDef, FilterType, ReportId, ReportScope } from '../types';
 
-export const adminOnly = (actor: Actor) => actor.role === 'admin';
+/** Отчёты первого круга «только админ»: учредитель и гл. бухгалтер (С23); `users` и `workers` — только учредитель (`founderOnly`). */
+export const adminOnly = (actor: Actor) => actor.role === 'admin' || actor.role === 'chief_accountant';
+export const founderOnly = (actor: Actor) => actor.role === 'admin';
 export const adminOr = (...roles: Role[]) => (actor: Actor) => actor.role === 'admin' || roles.includes(actor.role);
 export const onlyRoles = (...roles: Role[]) => (actor: Actor) => roles.includes(actor.role);
 export const noScope = (): ReportScope | null => null;

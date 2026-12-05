@@ -6,6 +6,7 @@ import { autoClose, raise } from '@/domain/alerts';
 import { QTY_MAX } from '@/domain/catalog';
 import { can } from '@/domain/identity/permissions';
 import { cancelDocument, createDocument, postMovements, reviseDocument, transition } from '@/domain/ledger';
+import { seesMoney as goodsMoney } from '@/domain/ledger/access';
 import { catchFailure, fail } from '@/domain/ledger/failure';
 import { err, ok, recordEntityEvent, validationError, withTx, type Tx } from '@/domain/platform';
 import type { Ctx, Id, LocationType, Money, Result } from '@/domain/platform/types';
@@ -27,7 +28,7 @@ const START_LOCK_NAMESPACE = 7002;
 export const shortageDedupeKey = (discrepancyId: Id) => `inventory_shortage:${discrepancyId}`;
 
 type InventoryRow = typeof documents.$inferSelect;
-const seesMoney = (ctx: Ctx) => ctx.actor.role === 'admin' || ctx.actor.role === 'purchaser';
+const seesMoney = (ctx: Ctx) => goodsMoney(ctx.actor);
 
 /** Точка команды — склад или цех, и у роли есть право инвентаризации на ней. */
 async function inventoryPoint(tx: Tx, ctx: Ctx): Promise<Id> {

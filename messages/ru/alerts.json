@@ -9,7 +9,29 @@
     "not_received": "Не принято в срок",
     "transfer_without_request": "Отгрузка без заявки",
     "unplanned_delivery": "Приход без заказа",
-    "inventory_shortage": "Недостача по инвентаризации"
+    "inventory_shortage": "Недостача по инвентаризации",
+    "cash_discrepancy": "Расхождение кассы",
+    "shift_gap": "Разрыв между сменами",
+    "report_overdue": "Отчёт дня не сдан",
+    "z_report_gap": "Пропуск в Z-отчётах",
+    "cash_refund": "Наличный возврат",
+    "manager_cash_held": "Деньги долго на руках у менеджера кассы",
+    "expense_duplicate": "Возможный дубль расхода",
+    "founder_payout": "Выплата учредителю ждёт подтверждения",
+    "closed_period_edit": "Правка закрытого периода",
+    "other_income_missing": "Нет ожидаемого прочего дохода",
+    "statement_missing": "Нет выписки за неделю",
+    "account_balance_mismatch": "Остаток по выписке не сходится",
+    "card_recon_mismatch": "Сверка терминала или агрегатора не сошлась",
+    "payment_without_request": "Платёж без заявки",
+    "advance_overdue": "Подотчёт не закрыт в срок",
+    "prepayment_open": "Предоплата без поставки",
+    "supplier_debt_overdue": "Долг поставщику просрочен",
+    "payroll_advance_over_limit": "Аванс выше половины зарплаты",
+    "timesheet_not_closed": "Табель не закрыт",
+    "dead_soul": "Подозрение на «мёртвую душу»",
+    "hr_document_due": "Срок кадрового документа",
+    "mvd_notice_overdue": "Уведомление в МВД не отправлено"
   },
   "action": {
     "supplier_claim": "Претензия поставщику",
@@ -23,7 +45,24 @@
     "ask_sender": "Спросить отправителя",
     "duplicate": "Дубль",
     "not_duplicate": "Не дубль",
-    "employee_fault": "Вина сотрудника"
+    "employee_fault": "Вина сотрудника",
+    "deduct": "Удержать с сотрудника",
+    "explanation_accepted": "Объяснение принято",
+    "ask_manager": "Спросить управляющего",
+    "assign_check": "Назначить проверку",
+    "different": "Разные",
+    "confirm": "Подтвердить",
+    "reject": "Отклонить",
+    "allow": "Разрешить",
+    "deny": "Отказать",
+    "fixed": "Исправлено",
+    "ask_accountant": "Спросить бухгалтера",
+    "return_to_accountant": "Вернуть бухгалтеру",
+    "approved": "Согласовано",
+    "checked": "Проверено",
+    "disable_employee": "Отключить сотрудника",
+    "done": "Сделано",
+    "mark_sent": "Отметить отправку"
   },
   "hint": {
     "fixPurchase": "Закупка уже принята — исправьте закупку"
@@ -78,7 +117,8 @@
       "short_delivery": "Недопоставка по вашей закупке",
       "request_progress": "Строка заявки отгружена или куплена",
       "suggestion_new": "Новое предложение",
-      "suggestion_status": "Статус предложения изменился"
+      "suggestion_status": "Статус предложения изменился",
+      "alert_escalated": "Тревога дошла до учредителей по сроку"
     }
   }
 }

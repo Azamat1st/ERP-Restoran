@@ -10,7 +10,8 @@ import { err, ok, validationError, withTx, type Tx } from '@/domain/platform';
 import { PAGE_DEFAULT_LIMIT, type Ctx, type DocType, type Id, type LocalDate, type Page, type PageReq, type Result } from '@/domain/platform/types';
 import { decodeCursor, encodeCursor, notify, pageSchema } from './notifications';
 import { seesMoney } from '@/domain/ledger/access';
-import { alertTypeDef, type AlertTypeDef } from './registry';
+import { alertPolicyOf, alertTypeDef, type AlertTypeDef } from './registry';
+import { audienceUserIds, canResolveAlert, canSeeAlert, visibleAlertsCondition, alertWhere } from './audience';
 import { ALERT_TYPES, type AlertDetail, type AlertStatus, type AlertType, type AlertView } from './types';
 
 type AlertRow = typeof alerts.$inferSelect;
@@ -35,6 +36,9 @@ async function toViews(tx: Tx, ctx: Ctx, rows: ViewRow[]): Promise<AlertView[]> 
   const explained = await tx.select({ alertId: alertEvents.alertId, text: alertEvents.text, at: alertEvents.at, by: users.fullName }).from(alertEvents)
     .leftJoin(users, eq(users.id, alertEvents.actorUserId))
     .where(and(inArray(alertEvents.alertId, rows.map((r) => r.a.id)), eq(alertEvents.kind, 'explained'))).orderBy(asc(alertEvents.id));
+  const escalatedRows = await tx.select({ alertId: alertEvents.alertId, at: alertEvents.at }).from(alertEvents)
+    .where(and(inArray(alertEvents.alertId, rows.map((r) => r.a.id)), eq(alertEvents.kind, 'escalated')));
+  const escalatedAt = new Map(escalatedRows.map((e) => [e.alertId, e.at.toISOString()]));
   const lastExplanation = new Map(explained.map((e) => [e.alertId, { text: e.text ?? '', at: e.at.toISOString(), by: e.by ?? '' }]));
   return rows.map((r) => {
     const a = r.a;
@@ -49,10 +53,11 @@ async function toViews(tx: Tx, ctx: Ctx, rows: ViewRow[]): Promise<AlertView[]> 
       product: a.productId ? { id: a.productId, name: r.productName ?? '' } : null,
       responsible: a.responsibleUserId ? { userId: a.responsibleUserId, name: r.responsibleName ?? '' } : null,
       data: shown.data, details: shown.details, actions: [], explanation: lastExplanation.get(a.id) ?? null,
+      escalatedAt: escalatedAt.get(a.id) ?? null,
       resolution: a.resolvedAt ? { actionId: a.resolvedAction ?? a.status, comment: a.resolutionComment, employeeName: r.employeeName,
         by: r.resolverName ?? '', at: a.resolvedAt.toISOString() } : null,
     };
-    if (ctx.actor.role !== 'admin' || !ACTIVE.includes(a.status) || !def) return base;
+    if (!ACTIVE.includes(a.status) || !def || !canResolveAlert(ctx.actor, a)) return base;
     const actions = def.actions.filter((d) => !d.availableWhen || d.availableWhen(base))
       .filter((d) => !(d.isAsk && a.status === 'waiting_explanation'))
       .map((d) => ({ id: d.id, labelKey: d.labelKey, needsComment: Boolean(d.needsComment), needsEmployee: Boolean(d.needsEmployee), isAsk: Boolean(d.isAsk) }));
@@ -61,13 +66,13 @@ async function toViews(tx: Tx, ctx: Ctx, rows: ViewRow[]): Promise<AlertView[]> 
 }
 
 /**
- * §9: тем, кто видит деньги, — весь data; остальным — только объявленные видом поля без денег (format 'money') и их единицы
- * (unitKey). Список разрешённых, а не запретных: ключ, который вид забыл объявить, не уходит ролям без денег.
+ * §9: тем, кто видит цены товара, — весь data; остальным — только объявленные видом поля без денег (format 'money' с moneyKind
+ * 'goods', он по умолчанию) и их единицы (unitKey); денежные поля `moneyKind: 'finance'` видят все, кому видна тревога. Список разрешённых, а не запретных: ключ, который вид забыл объявить, не уходит ролям без денег.
  * details — объявленные поля data, что есть в тревоге.
  */
 function visibleData(def: AlertTypeDef | null, data: Record<string, unknown>, money: boolean): { data: Record<string, unknown>; details: AlertDetail[] } {
   const fields = def?.fields ?? [];
-  const allowed = new Set(fields.filter((f) => f.format !== 'money').flatMap((f) => (f.unitKey ? [f.key, f.unitKey] : [f.key])));
+  const allowed = new Set(fields.filter((f) => f.format !== 'money' || f.moneyKind === 'finance').flatMap((f) => (f.unitKey ? [f.key, f.unitKey] : [f.key])));
   const visible = Object.fromEntries(Object.entries(data ?? {}).filter(([key]) => money || allowed.has(key)));
   const details = fields.flatMap((f): AlertDetail[] => {
     const value = visible[f.key];
@@ -86,7 +91,7 @@ async function viewById(tx: Tx, ctx: Ctx, alertId: Id): Promise<AlertView | null
 const event = (tx: Tx, alertId: Id, at: Date, actorUserId: Id | null, kind: string, text: string | null = null) =>
   tx.insert(alertEvents).values({ alertId, at, actorUserId, kind, text });
 
-/** Внутренняя: тревога в транзакции причины; повтор dedupeKey дубля не создаёт. Новая тревога уведомляет админов. */
+/** Внутренняя: тревога в транзакции причины; повтор dedupeKey дубля не создаёт. Новая тревога уведомляет `audience` вида и ответственного. */
 export async function raise(tx: Tx, args: { type: AlertType; dedupeKey: string; at: Date; locationId?: Id | null; documentId?: Id | null;
   productId?: Id | null; responsibleUserId?: Id | null; data: Record<string, unknown> }): Promise<{ alertId: Id; created: boolean }> {
   if (!alertTypeDef(args.type)) throw new Error(`Вид тревоги «${args.type}» не зарегистрирован в initDomain()`);
@@ -98,7 +103,10 @@ export async function raise(tx: Tx, args: { type: AlertType; dedupeKey: string; 
     return { alertId: existing.id, created: false };
   }
   await event(tx, row.id, args.at, null, 'raised');
-  await notify(tx, { to: { roles: ['admin'] }, kind: 'alert_new', payload: { alertId: row.id, type: args.type }, at: args.at });
+  const recipients = new Set(await audienceUserIds(tx, alertPolicyOf(args.type).audience,
+    alertWhere({ locationId: args.locationId ?? null, data: args.data })));
+  if (args.responsibleUserId) recipients.add(args.responsibleUserId);
+  await notify(tx, { to: { userIds: [...recipients] }, kind: 'alert_new', payload: { alertId: row.id, type: args.type }, at: args.at });
   return { alertId: row.id, created: true };
 }
 
@@ -118,9 +126,9 @@ async function lockAlert(tx: Tx, alertId: Id): Promise<AlertRow> {
 const actSchema = z.object({ alertId: uuid, actionId: z.string().min(1).max(50), comment: z.string().trim().max(1000).nullish(),
   employeeUserId: uuid.nullish() });
 
-/** Команда админа: кнопка тревоги; «Спросить» → ждёт объяснения и уведомляет ответственного; остальные — решают, onAction владельца в той же транзакции. */
+/** Команда учредителя и `resolvers` вида (в своей области): кнопка тревоги; «Спросить» → ждёт объяснения и уведомляет ответственного; остальные — решают, onAction владельца в той же транзакции. */
 export async function act(ctx: Ctx, input: { alertId: Id; actionId: string; comment?: string | null; employeeUserId?: Id | null }): Promise<Result<AlertView>> {
-  if (ctx.actor.role !== 'admin' || !can(ctx.actor, 'alerts.resolve')) return err('FORBIDDEN');
+  if (!can(ctx.actor, 'alerts.resolve')) return err('FORBIDDEN');
   const parsed = actSchema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
   const { alertId, actionId } = parsed.data;
@@ -131,6 +139,7 @@ export async function act(ctx: Ctx, input: { alertId: Id; actionId: string; comm
     if (!ACTIVE.includes(row.status)) {
       return err('CONFLICT', 'alerts.alreadyClosed', { meta: { status: row.status, at: row.resolvedAt?.toISOString() ?? null } });
     }
+    if (!canResolveAlert(ctx.actor, row)) return err('FORBIDDEN');
     const view = (await viewById(tx, ctx, alertId))!;
     const action = view.actions.find((a) => a.id === actionId);
     if (!action) return err('VALIDATION', 'errors.validation', { fields: { actionId: 'alerts.actionUnavailable' } });
@@ -182,7 +191,8 @@ const listSchema = pageSchema.extend({
 /** Команда админа: старые сверху, по 50 с курсором; фильтры статус, вид, точка, период (дни — в часовом поясе бизнеса). */
 export async function listAlerts(ctx: Ctx, input: PageReq & { status?: AlertStatus[]; type?: AlertType[]; locationId?: Id; from?: LocalDate; to?: LocalDate }):
   Promise<Result<Page<AlertView>>> {
-  if (ctx.actor.role !== 'admin') return err('FORBIDDEN');
+  const visible = visibleAlertsCondition(ctx.actor);
+  if (visible === 'none') return err('FORBIDDEN');
   const parsed = listSchema.safeParse(input ?? {});
   if (!parsed.success) return validationError(parsed.error);
   const f = parsed.data;
@@ -191,6 +201,7 @@ export async function listAlerts(ctx: Ctx, input: PageReq & { status?: AlertStat
   const tz = (await getSettings()).timezone;
   return withTx(async (tx) => {
     const rows = await selectViews(tx).where(and(
+      visible ?? undefined,
       f.status?.length ? inArray(alerts.status, f.status) : undefined,
       f.type?.length ? inArray(alerts.type, f.type) : undefined,
       f.locationId ? eq(alerts.locationId, f.locationId) : undefined,
@@ -204,14 +215,15 @@ export async function listAlerts(ctx: Ctx, input: PageReq & { status?: AlertStat
   });
 }
 
-/** Админ — любая; ответственный — своя (без кнопок); остальным FORBIDDEN. */
+/** Учредитель — любая; ответственный — своя; роль из audience — в своей области (кнопки — только решающим); остальным FORBIDDEN. */
 export async function getAlert(ctx: Ctx, input: { alertId: Id }): Promise<Result<AlertView>> {
   const parsed = z.object({ alertId: uuid }).safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
   return withTx(async (tx) => {
     const view = await viewById(tx, ctx, parsed.data.alertId);
     if (!view) return err('NOT_FOUND');
-    if (ctx.actor.role !== 'admin' && view.responsible?.userId !== ctx.actor.userId) return err('FORBIDDEN');
+    const [row] = await tx.select().from(alerts).where(eq(alerts.id, parsed.data.alertId));
+    if (!row || !canSeeAlert(ctx.actor, row)) return err('FORBIDDEN');
     return ok(view);
   });
 }
