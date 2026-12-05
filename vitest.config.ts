@@ -29,6 +29,7 @@ export default defineConfig({
       UPLOAD_DIR: path.resolve(root, '.data/test-uploads'),
       APP_URL: process.env.APP_URL ?? 'http://localhost:3000',
       LOG_LEVEL: 'warn',
+      PAYROLL_HASH_KEY: 'test-payroll-hash-key-0123456789',
     },
     coverage: {
       provider: 'v8',

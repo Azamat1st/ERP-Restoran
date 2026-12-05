@@ -11,7 +11,7 @@ export { MONEY_LOCK_NAMESPACE, postMoneyMovements, reverseMoneyMovements, type P
 export {
   businessDateOf, confirmMoneyDoc, createMoneyDoc, MONEY_DOC_TRANSITIONS, transitionMoneyDoc, type MoneyDocDraft, type TransitionArgs,
 } from './docs';
-export { approvalState, planFor, recordApproval, requireApproval, type RecordApprovalArgs } from './approvals';
+export { approvalState, approvalVacancy, planFor, recordApproval, requireApproval, type RecordApprovalArgs } from './approvals';
 export { assertPeriodOpen, closePeriod, findClosedPeriod } from './periods';
 export { decideClosedEdit, requestClosedEdit, type ClosedEditRequest, type ClosedEditResult } from './closedEdit';
 export { postOpeningBalance, type OpeningBalanceInput, type OpeningBalanceResult } from './opening';

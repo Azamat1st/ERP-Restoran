@@ -97,9 +97,10 @@ export type AlertFieldFormat = 'text' | 'number' | 'qty' | 'money' | 'percent' |
 /** Что за деньги в поле 'money': 'goods' — цены и стоимость товара (режутся `seesMoney`), 'finance' — деньги второго круга (видят все, кому видна тревога). */
 export type AlertMoneyKind = 'goods' | 'finance';
 /** Поле data, объявленное видом при registerAlertType: подпись (полный ключ перевода) и формат; unitKey — ключ data с единицей. */
-export type AlertFieldDef = { key: string; labelKey: string; format: AlertFieldFormat; unitKey?: string; moneyKind?: AlertMoneyKind };
+/** `valueKeyPrefix` — текстовое значение это код: подпись берётся из словаря `<префикс>.<код>` (язык экрана), а не из data как есть. */
+export type AlertFieldDef = { key: string; labelKey: string; format: AlertFieldFormat; unitKey?: string; moneyKind?: AlertMoneyKind; valueKeyPrefix?: string };
 /** Готовое к показу поле карточки: значение из data, единица — из data[unitKey]. */
-export type AlertDetail = { key: string; labelKey: string; format: AlertFieldFormat; value: string | number | boolean; unit: string | null };
+export type AlertDetail = { key: string; labelKey: string; format: AlertFieldFormat; value: string | number | boolean; unit: string | null; valueKeyPrefix?: string };
 
 export type AlertView = { id: Id; type: AlertType; status: AlertStatus; createdAt: IsoDateTime; openMinutes: number;
   location: { id: Id; name: string } | null; document: { id: Id; type: DocType; number: number } | null;

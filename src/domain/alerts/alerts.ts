@@ -78,7 +78,8 @@ function visibleData(def: AlertTypeDef | null, data: Record<string, unknown>, mo
     const value = visible[f.key];
     if (typeof value !== 'string' && typeof value !== 'number' && typeof value !== 'boolean') return [];
     const unit = f.unitKey ? visible[f.unitKey] : null;
-    return [{ key: f.key, labelKey: f.labelKey, format: f.format, value, unit: typeof unit === 'string' ? unit : null }];
+    return [{ key: f.key, labelKey: f.labelKey, format: f.format, value, unit: typeof unit === 'string' ? unit : null,
+      ...(f.valueKeyPrefix ? { valueKeyPrefix: f.valueKeyPrefix } : {}) }];
   });
   return { data: visible, details };
 }

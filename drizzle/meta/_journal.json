@@ -92,6 +92,27 @@
       "when": 1796502675648,
       "tag": "0012_money_refs_guards",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796502759667,
+      "tag": "0013_payroll_people",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796502763127,
+      "tag": "0014_payroll_people_guards",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796504607093,
+      "tag": "0015_payroll_employer_fk",
+      "breakpoints": true
     }
   ]
 }

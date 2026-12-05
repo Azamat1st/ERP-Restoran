@@ -10,8 +10,9 @@ import { register as alerts } from './alerts/register';
 import { register as reports } from './reports/register';
 import { register as feedback } from './feedback/register';
 import { register as money } from './money/register';
+import { register as payroll } from './payroll/register';
 
-const MODULES = [platform, identity, catalog, files, ledger, purchasing, receiving, movement, alerts, reports, feedback, money];
+const MODULES = [platform, identity, catalog, files, ledger, purchasing, receiving, movement, alerts, reports, feedback, money, payroll];
 
 // Флаг на globalThis — по той же причине, что и реестр тревог (разные бандлы Next с разными копиями модулей).
 const INIT_KEY = '__erpDomainInitialized';

@@ -1,0 +1,232 @@
+{
+  "alert": {
+    "closed": "Tabel yopildi",
+    "field": {
+      "employee": "Xodim",
+      "month": "Oy",
+      "other": "Ikkilamchi",
+      "reason": "Sabab"
+    },
+    "reason": {
+      "phone": "Bir xil telefon",
+      "card": "Bir xil karta",
+      "passport": "Bir xil pasport",
+      "no_shifts": "Tabelda smenasiz to‘lov"
+    }
+  },
+  "err": {
+    "alreadyCancelled": "O'tkazma allaqachon bekor qilingan",
+    "alreadyLinked": "Bu odam boshqa kartochkaga bog'langan",
+    "amount": "Summa noldan katta bo'lishi kerak",
+    "debtKind": "Qarz turi noma'lum",
+    "duplicateEmployee": "Xodim ikki marta ko'rsatilgan",
+    "employeeNotAssigned": "Xodim bu oyda bu nuqtada ishlamaydi",
+    "employeeNotFound": "Xodim topilmadi",
+    "employeeRequired": "Xodimni ko'rsating",
+    "employerNotFound": "Ish beruvchi YaTT topilmadi",
+    "employerRequired": "Rasmiy xodim uchun ish beruvchi YaTTni ko'rsating",
+    "exceedsDebt": "Yopish joriy qarzdan katta",
+    "foreignOfficialOnly": "Xorijiy fuqaro faqat rasmiy ishlaydi",
+    "futureDate": "Kelajak kun uchun tabel to'ldirib bo'lmaydi",
+    "keyRequired": "Idempotentlik kaliti kerak",
+    "linkNotFound": "Hisob yoki ishchi topilmadi",
+    "locationNotFound": "Nuqta topilmadi",
+    "monthNotEnded": "Oy hali tugamagan",
+    "noEmployeeForUser": "Bu hisobda xodim kartochkasi yo'q",
+    "noOwnStep": "Bosh buxgalter bor ekan, bir kishi arizaning ikki qadamini bajarmaydi",
+    "officialByBookkeeping": "Rasmiy xodimlarni buxgalteriya rasmiylashtiradi",
+    "ratePast": "Stavka joriy oyning 1-sanasidan oldin amal qilmaydi",
+    "reasonRequired": "Yopilgan tabelni tuzatish sababini ko'rsating",
+    "requestState": "Ariza allaqachon boshqa holatda",
+    "transferPast": "O'tkazma faqat joriy yoki kelgusi oydan mumkin",
+    "transferStarted": "O'tkazma allaqachon kuchga kirgan"
+  },
+  "import": {
+    "badFormat": ".xlsx yoki .csv fayl kerak",
+    "employment": "«rasmiy» yoki «norasmiy» ko'rsating",
+    "location": "Bunday nuqta yo'q",
+    "rateKind": "Stavka turi noma'lum",
+    "tooBig": "Fayl 5 MB dan katta",
+    "tooManyRows": "Qatorlar juda ko'p",
+    "unreadable": "Fayl o'qilmadi"
+  },
+  "screen": {
+    "title": "Ish haqi loyihasi",
+    "staffTitle": "Nuqta xodimlari",
+    "timesheetTitle": "Jamoa tabeli",
+    "hireTitle": "Yangi xodim",
+    "importTitle": "Excel’dan yuklash",
+    "employeeTitle": "Xodim",
+    "tab": {
+      "employees": "Xodimlar",
+      "timesheet": "Tabel"
+    },
+    "employment": {
+      "official": "Rasmiy",
+      "unofficial": "Norasmiy"
+    },
+    "status": {
+      "pending": "Qaror kutmoqda",
+      "active": "Ishlayapti",
+      "dismissed": "Bo‘shatilgan",
+      "settled": "Hisob-kitob qilingan",
+      "archived": "Arxivda",
+      "returned": "Qaytarilgan",
+      "rejected": "Rad etilgan"
+    },
+    "rateKind": {
+      "monthly": "Oylik maosh",
+      "day": "Kuniga",
+      "shift": "Smenaga",
+      "hour": "Soatiga",
+      "piece": "Donasiga",
+      "percent": "Foiz"
+    },
+    "percentBase": {
+      "location_revenue": "Nuqta tushumidan",
+      "own_shifts": "O‘z smenalaridan",
+      "legal_entity": "YaTT tushumidan"
+    },
+    "requests": {
+      "title": "Arizalar",
+      "empty": "Arizalar yo‘q",
+      "kind": {
+        "hire": "Qabul",
+        "rate": "Yangi stavka",
+        "transfer": "Ko‘chirish",
+        "conditions": "Shartlar"
+      },
+      "status": {
+        "submitted": "Tekshiruvda",
+        "checked": "Tekshirilgan",
+        "approved": "Tasdiqlangan",
+        "returned": "Qaytarilgan",
+        "rejected": "Rad etilgan"
+      },
+      "action": {
+        "check": "Tekshirish",
+        "approve": "Tasdiqlash",
+        "return": "Qaytarish",
+        "reject": "Rad etish"
+      },
+      "comment": "Izoh («Qaytarish» va «Rad etish» uchun majburiy)",
+      "roleVacant": "Bosh buxgalter yo‘q, ikkala qadam ham ta’sischida",
+      "resubmit": "Qayta yuborish",
+      "done": "Qaror yozildi"
+    },
+    "list": {
+      "empty": "Hozircha xodimlar yo‘q",
+      "search": "Ism bo‘yicha qidirish",
+      "add": "Xodim qo‘shish",
+      "import": "Excel’dan yuklash",
+      "noPhone": "Telefonsiz",
+      "office": "Ofis",
+      "allLocations": "Barcha nuqtalar",
+      "find": "Topish"
+    },
+    "hire": {
+      "fullName": "F.I.Sh.",
+      "phone": "Telefon",
+      "position": "Lavozim",
+      "employment": "Rasmiylashtirish",
+      "location": "Nuqta",
+      "employer": "Ish beruvchi YaTT",
+      "citizenship": "Fuqarolik",
+      "hireDate": "Qabul sanasi",
+      "rateKind": "Stavka turi",
+      "amount": "Qo‘lga tegadigan summa",
+      "percent": "Foiz",
+      "percentBase": "Nimadan hisoblanadi",
+      "normDays": "Oydagi kunlar normasi",
+      "send": "Ariza yuborish",
+      "sent": "Ariza yuborildi",
+      "choose": "Tanlang",
+      "officeOption": "Ofis",
+      "managerNote": "Arizani bosh buxgalter tekshiradi, ta’sischi tasdiqlaydi. Stavkani buxgalteriya belgilaydi."
+    },
+    "card": {
+      "contacts": "Aloqa",
+      "phone": "Telefon",
+      "hireDate": "Qabul qilingan",
+      "location": "Nuqta",
+      "employer": "YaTT",
+      "citizenship": "Fuqarolik",
+      "workBasis": "Asos",
+      "conditions": "Shartlar",
+      "rate": "Qo‘lga tegadigan stavka",
+      "rateHidden": "Stavka sizning rolingiz uchun yashirilgan",
+      "noRate": "Stavka belgilanmagan",
+      "since": "{date} dan",
+      "archive": "Stavkalar arxivi",
+      "current": "amalda",
+      "linked": "Akkaunt bilan bog‘lanish",
+      "linkedUser": "Akkaunt",
+      "linkedWorker": "PIN’li xodim",
+      "notLinked": "Bog‘lanmagan",
+      "link": "Bog‘lash",
+      "linkUser": "Akkaunt",
+      "linkWorker": "PIN’li xodim",
+      "linkNone": "Tanlanmagan",
+      "linkSaved": "Bog‘lanish yozildi",
+      "mixed": "Turli xil stavkalar",
+      "transfers": "Ko‘chirish va nuqtalar",
+      "fromMonth": "Oydan boshlab",
+      "newRate": "Yangi stavka",
+      "rateFrom": "Amal qiladi",
+      "rateSend": "Stavkani belgilash",
+      "rateApplied": "Stavka belgilandi",
+      "rateRequested": "Stavka arizasi yuborildi",
+      "transfer": "Ko‘chirish",
+      "transferTo": "Qayerga",
+      "transferSend": "1-sanadan ko‘chirish",
+      "transferApplied": "Ko‘chirish yozildi",
+      "transferRequested": "Ko‘chirish arizasi yuborildi",
+      "cancelTransfer": "Ko‘chirishni bekor qilish",
+      "cancelled": "bekor qilingan",
+      "from": "{month} dan"
+    },
+    "timesheet": {
+      "prev": "Kecha",
+      "next": "Ertaga",
+      "today": "Bugun",
+      "shifts": "Smenalar",
+      "hours": "Soatlar",
+      "pieces": "Donalar",
+      "empty": "Bu nuqtaga xodimlar biriktirilmagan",
+      "save": "Kunni saqlash",
+      "saved": "Kun yozildi",
+      "closedMonth": "Oy yopilgan. Faqat bosh buxgalter tuzatadi, sabab majburiy.",
+      "reason": "Tuzatish sababi",
+      "close": "Oy tabelini yopish",
+      "closeQuestion": "{month} tabelini yopamizmi?",
+      "closeConsequence": "Yopilgandan keyin tuzatish faqat bosh buxgalter orqali va sabab bilan.",
+      "closeDone": "Tabel yopildi",
+      "status": {
+        "not_required": "Kerak emas",
+        "empty": "To‘ldirilmagan",
+        "partial": "Qisman to‘ldirilgan",
+        "filled": "To‘ldirilgan"
+      },
+      "marked": "{total} dan {marked} belgilangan",
+      "place": "Joy",
+      "office": "Ofis",
+      "edits": "Yopilgan oylar tuzatishlari",
+      "noPlace": "Bu joyga ruxsat yo‘q"
+    },
+    "import": {
+      "intro": ".xlsx yoki .csv fayl shablon bo‘yicha: har qator — bitta xodim. Avval tekshiruv, keyin yuklash.",
+      "template": "Shablonni yuklab olish",
+      "file": "Fayl",
+      "check": "Tekshirish",
+      "employer": "Rasmiy xodimlar uchun ish beruvchi YaTT",
+      "commit": "Yuklash: {count}",
+      "rows": "Yuklashga qatorlar: {count} / {total}",
+      "errors": "Xatolar",
+      "errorRow": "{row}-qator, «{column}» ustuni",
+      "resultCreated": "Yuklandi: {created}",
+      "resultFailed": "Yuklanmadi: {failed}",
+      "fixFirst": "Fayldagi xatolarni tuzating va qayta tekshiring",
+      "noRows": "Faylda yuklash uchun qatorlar yo‘q"
+    }
+  }
+}

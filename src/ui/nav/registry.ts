@@ -47,7 +47,7 @@ export const NAV_ITEMS: readonly NavRecord[] = [
   item({ id: 'net_money_flow', labelKey: 'nav.moneyFlow', icon: 'wallet', href: '/a/money/flow', match: ['/a/money/flow'], ready: true, roles: NETWORK_MONEY }),
   item({ id: 'net_accounts', labelKey: 'nav.accounts', icon: 'arrow-left-right', href: '/a/money/accounts', match: ['/a/money/accounts'], ready: false, roles: NETWORK_MONEY }),
   item({ id: 'net_acquiring', labelKey: 'nav.acquiring', icon: 'card', href: '/a/money/acquiring', match: ['/a/money/acquiring'], ready: true, roles: NETWORK_MONEY }),
-  item({ id: 'net_payroll', labelKey: 'nav.payroll', icon: 'users', href: '/a/payroll', match: ['/a/payroll'], ready: false, roles: NETWORK_MONEY }),
+  item({ id: 'net_payroll', labelKey: 'nav.payroll', icon: 'users', href: '/a/payroll', match: ['/a/payroll'], ready: true, roles: NETWORK_MONEY }),
   item({ id: 'net_stock', labelKey: 'nav.stock', icon: 'warehouse', href: '/a/reports/balances', match: ['/a/reports/balances', '/a/directory/products', '/a/directory/min-stock'], ready: true, roles: NETWORK_MONEY,
     tabs: [{ id: 'balances', labelKey: 'nav.tab.balances', href: '/a/reports/balances' }, { id: 'products', labelKey: 'nav.tab.products', href: '/a/directory/products' },
       { id: 'min_stock', labelKey: 'nav.tab.minStock', href: '/a/directory/min-stock' }, { id: 'reports', labelKey: 'nav.tab.reports', href: '/a/reports?group=stock' }] }),
@@ -83,7 +83,7 @@ export const NAV_ITEMS: readonly NavRecord[] = [
   item({ id: 'pt_cash_book', labelKey: 'nav.moneyFlow', icon: 'wallet', href: '/l/cash-book', match: ['/l/cash-book'], ready: false, roles: POINT }),
   item({ id: 'pt_transfers', labelKey: 'nav.accounts', icon: 'arrow-left-right', href: '/l/transfers', match: ['/l/transfers'], ready: false, roles: POINT }),
   item({ id: 'pt_report_log', labelKey: 'nav.reportLog', icon: 'file', href: '/l/report-log', match: ['/l/report-log'], ready: false, roles: POINT }),
-  item({ id: 'pt_staff', labelKey: 'nav.staff', icon: 'users', href: '/l/staff', match: ['/l/staff', '/l/timesheet'], ready: false, roles: POINT }),
+  item({ id: 'pt_staff', labelKey: 'nav.staff', icon: 'users', href: '/l/staff', match: ['/l/staff', '/l/timesheet'], ready: true, roles: POINT }),
   item({ id: 'pt_stock', labelKey: 'nav.myStock', icon: 'warehouse', href: '/l/stock', match: ['/l/stock', '/history'], ready: true, roles: POINT, perm: 'balances.view',
     tabs: [{ id: 'stock', labelKey: 'nav.tab.received', href: '/l/stock' }, { id: 'docs', labelKey: 'nav.tab.documents', href: '/history' }] }),
   item({ id: 'pt_debts', labelKey: 'nav.debts', icon: 'coins', href: '/l/debts', match: ['/l/debts'], ready: false, roles: POINT }),
@@ -106,7 +106,7 @@ export const NAV_ITEMS: readonly NavRecord[] = [
   item({ id: 'wh_stock', labelKey: 'nav.stockDocs', icon: 'warehouse', href: '/l/stock', match: ['/l/stock', '/history'], ready: true, roles: STOCK_POINT, perm: 'balances.view',
     tabs: [{ id: 'stock', labelKey: 'nav.tab.balances', href: '/l/stock' }, { id: 'docs', labelKey: 'nav.tab.documents', href: '/history' }] }),
   item({ id: 'wh_requests', labelKey: 'nav.purchaseRequests', icon: 'shopping-cart', href: '/l/requests', match: ['/l/requests'], ready: true, roles: STOCK_POINT }),
-  item({ id: 'wh_timesheet', labelKey: 'nav.timesheet', icon: 'calendar-check', href: '/l/timesheet', match: ['/l/timesheet'], ready: false, roles: STOCK_POINT }),
+  item({ id: 'wh_timesheet', labelKey: 'nav.timesheet', icon: 'calendar-check', href: '/l/timesheet', match: ['/l/timesheet'], ready: true, roles: STOCK_POINT }),
 ];
 
 export const NAV_BY_ID: ReadonlyMap<string, NavRecord> = new Map(NAV_ITEMS.map((r) => [r.id, r]));

@@ -54,6 +54,17 @@ async function activeCount(tx: Tx, role: 'chief_accountant' | 'admin'): Promise<
   return row.n;
 }
 
+/**
+ * Правило «пустующая роль / единственный учредитель» — одно на все двухшаговые утверждения (деньги, заявки сотрудников).
+ * `chiefVacant`: действует учредитель, а активного гл. бухгалтера нет — он проходит оба шага (с отметкой «роль пустует»).
+ * `soleFounder`: при этом он единственный активный учредитель — проходит шаги даже своего предложения.
+ */
+export async function approvalVacancy(tx: Tx, actor: Pick<Ctx['actor'], 'role'>): Promise<{ chiefVacant: boolean; soleFounder: boolean }> {
+  const chiefVacant = actor.role === 'admin' && (await activeCount(tx, 'chief_accountant')) === 0;
+  const soleFounder = chiefVacant && (await activeCount(tx, 'admin')) === 1;
+  return { chiefVacant, soleFounder };
+}
+
 /** Предложение на утверждение: пишет план шагов; предложение гл. бухгалтера считается проверенным. Повтор — прежнее состояние. */
 export async function requireApproval(tx: Tx, ctx: Ctx, args: RequestArgs): Promise<ApprovalState> {
   const existing = (await approvalState(tx, args.subject, [args.subjectId])).get(args.subjectId);
@@ -99,15 +110,14 @@ export async function recordApproval(tx: Tx, ctx: Ctx, args: RecordApprovalArgs)
   if (state.next !== args.step) fail('CONFLICT', 'money.err.approvalStepOrder', { next: state.next });
   const perm = args.step === 'check' ? 'approval.check' : 'approval.final';
   const scope = { authorUserId: state.authorUserId, locationId: args.locationId ?? undefined, legalEntityId: args.legalEntityId ?? undefined };
-  const isFounder = ctx.actor.role === 'admin';
-  const chiefVacant = isFounder && (await activeCount(tx, 'chief_accountant')) === 0;
+  const { chiefVacant, soleFounder: onlyFounder } = await approvalVacancy(tx, ctx.actor);
   const permitted = can(ctx.actor, perm, scope)
     && (args.step === 'check' || !payeeUserId || can(ctx.actor, 'founder.payout.confirm', { payeeUserId }));
   const [stepsByActor] = await tx.select({ n: count() }).from(approvals)
     .where(and(eq(approvals.subject, args.subject), eq(approvals.subjectId, args.subjectId), eq(approvals.kind, 'step'), eq(approvals.actorUserId, ctx.actor.userId)));
   const repeatsOwnStep = stepsByActor.n > 0 && ctx.actor.userId !== state.authorUserId;
   // единственный активный учредитель за пустующую роль проходит шаги даже своего утверждения; сам получатель своих шагов не проходит
-  const soleFounder = chiefVacant && (await activeCount(tx, 'admin')) === 1 && payeeUserId !== ctx.actor.userId;
+  const soleFounder = onlyFounder && payeeUserId !== ctx.actor.userId;
   const allowed = soleFounder || (permitted && (!repeatsOwnStep || chiefVacant));
   if (!allowed) fail('FORBIDDEN', 'money.err.noOwnStep');
   const roleVacant = chiefVacant && (args.step === 'check' || soleFounder || repeatsOwnStep);

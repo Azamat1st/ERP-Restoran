@@ -95,6 +95,7 @@ function detailText(d: AlertDetail, f: DetailFormat): string {
   const { value } = d;
   // Логические поля («выше заказа», «не вслепую») — «да / нет» на языке экрана.
   if (typeof value === 'boolean') return f.t(value ? 'ledger.history.yes' : 'ledger.history.no');
+  if (typeof value === 'string' && d.valueKeyPrefix) return f.t(`${d.valueKeyPrefix}.${value}`);
   if (typeof value === 'string' && d.format !== 'datetime') return String(value);
   if (d.format === 'datetime') return formatDateTime(String(value), { locale: f.locale, timeZone: f.timeZone });
   const n = Number(value);
