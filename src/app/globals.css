@@ -1,12 +1,152 @@
 @import "tailwindcss";
 
-/* Шрифт от 16 px (§13 «Минимализм»). */
-html {
-  font-size: 16px;
-  -webkit-text-size-adjust: 100%;
+/*
+ * Токены D·Nur (materials/design-system/tokens.css) как токены Tailwind 4: `bg-surface`, `text-ink-muted`,
+ * `rounded-card`, `h-control`, `text-kpi`. Имена — из tailwind.config.js образца.
+ *
+ * Порядок миграции (спецификация U.3.1): токены лежат РЯДОМ со старой палитрой Tailwind — экраны первого круга
+ * не теряют стиль. Сырая палитра (`--color-*: initial`, `--radius-*: initial`, `--text-*: initial`) отключается
+ * последним шагом, когда список исключений в src/ui/kit/forbidden-classes.exceptions.ts пуст. Tailwind молча не
+ * генерирует неизвестный класс, поэтому раньше включать нельзя.
+ */
+@theme {
+  /* Тёмная часть (боковая панель, чёрная карточка) */
+  --color-night: #0a120d;
+  --color-panel: #0f1a13;
+  --color-panel-pill: #1b2820;
+  --color-panel-bar-off: #24392b;
+  --color-on-dark: #ffffff;
+  --color-on-dark-soft: #c9d6cd;
+  --color-on-dark-muted: #a9bbaf;
+  --color-on-dark-label: #8fa597;
+  --color-dark-fill: rgba(255, 255, 255, 0.05);
+  --color-dark-hover: rgba(255, 255, 255, 0.08);
+  --color-dark-border: rgba(255, 255, 255, 0.08);
+
+  /* Светлая часть (рабочее поле) */
+  --color-surface: #f3f5f2;
+  --color-black: #0e1511;
+  --color-ink: #0e1511;
+  --color-ink-muted: #5d6b63;
+  --color-line: #d6ddd8;
+  --color-line-divider: #e3e8e4;
+  --color-line-grid: #eef1ee;
+  /* Рамка поля ввода: 3:1 к белому (A4); `line` для полей слишком бледная */
+  --color-line-input: #8a968f;
+
+  /* Акценты: зелёный — «лучше», красный — только «хуже» и отказ */
+  --color-green: #3fae55;
+  --color-green-on-dark: #7edc8e;
+  --color-green-text: #23803a;
+  --color-mint: #dcebd9;
+  --color-mint-text: #1f6b33;
+  --color-peach: #f7ebdc;
+  --color-peach-text: #8a5a22;
+  --color-grey-tag: #e9edea;
+  --color-grey-tag-text: #46534c;
+  --color-red: #d9473f;
+  --color-red-text: #c2362f;
+  --color-bar-forecast: #d6dcd7;
+  --color-bar-off: #e6e9e6;
+
+  /* Свечение («нур»): rgb без альфы — для rgba(var(--glow-green), .5) */
+  --glow-green: 84, 210, 112;
+  --glow-lime: 176, 232, 96;
+  --glow-teal: 38, 190, 160;
+
+  /* Радиусы */
+  --radius-panel: 28px;
+  --radius-card: 24px;
+  --radius-control: 14px;
+  --radius-pill: 10px;
+  --radius-tag: 8px;
+  --radius-bar: 4px;
+
+  /* Размеры под палец (U-4): строка списка 56, кнопка и пункт меню не ниже 44 */
+  --spacing-control: 46px;
+  --spacing-nav-item: 50px;
+  --spacing-icon-chip: 34px;
+  --spacing-sidebar: 248px;
+  --spacing-row: 56px;
+  --spacing-tap: 44px;
+
+  /* Шрифтовые роли: один размер на один смысл */
+  --text-display: 56px;
+  --text-display--line-height: 1.05;
+  --text-display--letter-spacing: -0.03em;
+  --text-display--font-weight: 300;
+  --text-kpi: 32px;
+  --text-kpi--line-height: 1.1;
+  --text-kpi--letter-spacing: -0.02em;
+  --text-kpi--font-weight: 500;
+  --text-h1: 24px; /* на телефоне 24: 32 px съедает заголовок; от 768 px — 32, см. ниже */
+  --text-h1--line-height: 1.1;
+  --text-h1--letter-spacing: -0.02em;
+  --text-h1--font-weight: 600;
+  --text-h2: 20px;
+  --text-h2--line-height: 1.25;
+  --text-h2--letter-spacing: -0.01em;
+  --text-h2--font-weight: 500;
+  --text-body: 15px;
+  --text-body--line-height: 1.45;
+  --text-body--font-weight: 500;
+  --text-small: 13px;
+  --text-small--line-height: 1.4;
+  --text-label: 12px;
+  --text-label--line-height: 1.2;
+  --text-label--letter-spacing: 0.08em;
+  --text-label--font-weight: 600;
+  /* Поле ввода — 16 px: меньше iOS увеличивает страницу при фокусе */
+  --text-input: 16px;
+  --text-input--line-height: 1.4;
+  --text-input--font-weight: 500;
+
+  --shadow-soft: 0 1px 3px rgba(14, 21, 17, 0.08);
+  --shadow-progress: 0 0 14px rgba(84, 210, 112, 0.55);
 }
 
-body {
-  background: #ffffff;
-  color: #111827;
+/* Шрифты: next/font кладёт переменные на <html> (layout.tsx). Plus Jakarta Sans — латиница и цифры, Manrope —
+   кириллица (у Jakarta нет обычной кириллицы). `inline` — чтобы var() разворачивался на месте, а не ссылался
+   на переменную, которой в :root ещё нет. Arial нигде не стоит. */
+@theme inline {
+  --font-sans:
+    var(--font-jakarta), var(--font-manrope), -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+@layer base {
+  /* Шрифт от 16 px (§13 «Минимализм»). */
+  html {
+    font-size: 16px;
+    -webkit-text-size-adjust: 100%;
+    font-family: var(--font-sans);
+  }
+
+  body {
+    background: var(--color-surface);
+    color: var(--color-ink);
+  }
+
+  @media (min-width: 768px) {
+    :root {
+      --text-h1: 32px;
+    }
+  }
+
+  /* Фокус виден всегда (U-4): чёрное кольцо на светлом поле */
+  :focus-visible {
+    outline: 2px solid var(--color-black);
+    outline-offset: 2px;
+  }
+
+  /* При «уменьшить движение» переходов и анимаций нет (U-4) */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
