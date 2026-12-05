@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/azamat/.codex/skills/autopilot",
   "startedAt": "2026-12-05T21:19:45+05:00",
-  "updatedAt": "2026-12-06T04:34:18+05:00",
+  "updatedAt": "2026-12-06T04:57:34+05:00",
   "finishedAt": null,
   "stages": [
     {
@@ -49,13 +49,13 @@ window.STATE =
       "id": "build",
       "status": "active",
       "startedAt": "2026-12-06T00:21:57+05:00",
-      "note": "11 из 33 тасков готовы"
+      "note": "12 из 33 тасков готовы"
     },
     {
       "id": "review",
       "status": "active",
       "startedAt": "2026-12-06T00:39:20+05:00",
-      "note": "проверено 12 из 33"
+      "note": "проверено 13 из 33"
     },
     {
       "id": "final",
@@ -897,12 +897,82 @@ window.STATE =
         "src/app/a/money/accounts/ (вкладки «Главная касса», «Передачи»)",
         "src/ui/print/ (каркас печати)"
       ],
-      "status": "in-progress",
+      "status": "done",
       "retries": 0,
-      "repairs": 0,
+      "repairs": 1,
       "handoffs": 2,
       "agent": "t11c-cash-final",
-      "startedAt": "2026-12-06T04:08:40+05:00"
+      "startedAt": "2026-12-06T04:08:40+05:00",
+      "finishedAt": "2026-12-06T04:57:34+05:00",
+      "commit": "623644f",
+      "tests": {
+        "passed": 1098,
+        "failed": 0
+      },
+      "files": [
+        "drizzle/0019_smiling_nico_minoru.sql",
+        "drizzle/0020_cash_audits_guard.sql",
+        "drizzle/meta/0019_snapshot.json",
+        "drizzle/meta/0020_snapshot.json",
+        "drizzle/meta/_journal.json",
+        "e2e/cash-transfer.spec.ts",
+        "messages/ru/print.json",
+        "messages/ru/transfers.json",
+        "messages/uz/print.json",
+        "messages/uz/transfers.json",
+        "src/app/a/money/accounts/MainCashForms.tsx",
+        "src/app/a/money/accounts/page.tsx",
+        "src/app/cash/BookList.tsx",
+        "src/app/cash/TransferList.tsx",
+        "src/app/cash/_forms/ConfirmTransfer.tsx",
+        "src/app/cash/_forms/ExpenseForm.tsx",
+        "src/app/cash/_forms/HandoverForm.tsx",
+        "src/app/cash/_forms/PickupForm.tsx",
+        "src/app/cash/actions.ts",
+        "src/app/cash/book/page.tsx",
+        "src/app/cash/daily/page.tsx",
+        "src/app/cash/page.tsx",
+        "src/app/cash/transfers/page.tsx",
+        "src/app/l/cash-book/page.tsx",
+        "src/app/l/transfers/page.tsx",
+        "src/app/money/doc/[id]/page.tsx",
+        "src/app/money/doc/[id]/print/page.tsx",
+        "src/db/schema/cashTransfers.ts",
+        "src/db/schema/index.ts",
+        "src/domain/alerts/audience.test.ts",
+        "src/domain/cash/index.ts",
+        "src/domain/cash/register.ts",
+        "src/domain/cash/transfers/act.test.ts",
+        "src/domain/cash/transfers/act.ts",
+        "src/domain/cash/transfers/confirm.ts",
+        "src/domain/cash/transfers/create.ts",
+        "src/domain/cash/transfers/daily.ts",
+        "src/domain/cash/transfers/index.ts",
+        "src/domain/cash/transfers/mainCash.ts",
+        "src/domain/cash/transfers/read.ts",
+        "src/domain/cash/transfers/register.ts",
+        "src/domain/cash/transfers/shared.ts",
+        "src/domain/cash/transfers/transfers.test.ts",
+        "src/domain/reports/defs/point_cash.ts",
+        "src/ui/print/PrintButton.tsx",
+        "src/ui/print/PrintSheet.tsx",
+        "src/ui/print/qr.ts",
+        "src/domain/reports/defs/locationScope.ts",
+        "messages/uz/reports.json",
+        "messages/uz/nav.json",
+        "messages/ru/reports.json",
+        "messages/ru/nav.json",
+        "drizzle/meta/_journal.json",
+        "src/ui/nav/registry.ts",
+        "src/db/schema/index.ts",
+        "src/domain/reports/money-foundation.test.ts",
+        "src/domain/reports/registry.ts",
+        "src/domain/reports/defs/moneyPending.ts"
+      ],
+      "review": {
+        "main": "findings, no blocking",
+        "risk": "2 blocking → repaired → clean"
+      }
     },
     {
       "id": "12",
@@ -928,10 +998,12 @@ window.STATE =
         "src/ui/payroll/",
         "src/app/a/page.tsx (одна строка в слоте таска 09)"
       ],
-      "status": "pending",
+      "status": "in-progress",
       "retries": 0,
       "repairs": 0,
-      "handoffs": 0
+      "handoffs": 1,
+      "agent": "t12b-payroll-screens",
+      "startedAt": "2026-12-06T04:45:02+05:00"
     },
     {
       "id": "13",
@@ -2196,6 +2268,97 @@ window.STATE =
       "where": "tickets/11",
       "what": "две передачи: домен касс + печать A4 + 7 экранов + e2e в одном таске — нарезка слишком крупная (заметка о плане)",
       "at": "2026-12-06T04:32:35+05:00"
+    },
+    {
+      "ticket": "11",
+      "axis": "craft",
+      "where": "src/app/cash/_forms/ExpenseForm.tsx",
+      "what": "форма расхода менеджера без e2e (фото чека камерой в Playwright не автоматизировано)",
+      "at": "2026-12-06T04:45:02+05:00"
+    },
+    {
+      "ticket": "11",
+      "axis": "spec",
+      "where": "src/app/money/doc/[id]/page.tsx",
+      "what": "ссылка «Печать» на карточке только у сети; автор и управляющий открывают /print по адресу",
+      "at": "2026-12-06T04:45:02+05:00"
+    },
+    {
+      "ticket": "11",
+      "axis": "spec",
+      "where": "src/ui/nav/registry.ts",
+      "what": "чипы pt_transfers и pt_cash_book питаются одним источником money.confirm — одно число",
+      "at": "2026-12-06T04:45:02+05:00"
+    },
+    {
+      "ticket": "11",
+      "axis": "risk",
+      "where": "drizzle/0020",
+      "what": "у cash_transfers нет триггера на неизменяемые поля (counted_by_sender, expected_book, kind, money_doc_id)",
+      "at": "2026-12-06T04:46:27+05:00"
+    },
+    {
+      "ticket": "11",
+      "axis": "risk",
+      "where": "src/domain/cash/transfers/create.ts",
+      "what": "два снятия одной кассы разными ключами подтверждаются независимо и дважды выводят остаток",
+      "at": "2026-12-06T04:46:27+05:00"
+    },
+    {
+      "ticket": "11",
+      "axis": "manifest",
+      "where": "M-16",
+      "what": "прочие движения кассы — таск 25; зарплата из главной кассы — таск 19 (критерии добавлены)",
+      "at": "2026-12-06T04:46:27+05:00"
+    },
+    {
+      "ticket": "11",
+      "axis": "plan",
+      "where": "src/domain/reports/defs/point_cash.ts",
+      "what": "импортирует locationScope.ts таска 13 — файл взят в коммит 11",
+      "at": "2026-12-06T04:46:27+05:00"
+    },
+    {
+      "ticket": "12",
+      "axis": "spec",
+      "where": "src/domain/payroll/sheet/load.ts",
+      "what": "«на карту» = 0, пока нет официальной части из 1С (таск 28)",
+      "at": "2026-12-06T04:54:14+05:00"
+    },
+    {
+      "ticket": "12",
+      "axis": "spec",
+      "where": "src/domain/payroll/sheet/calc.ts",
+      "what": "проценты только от выручки точки; иные базы — incomplete и блокер проверки месяца",
+      "at": "2026-12-06T04:54:14+05:00"
+    },
+    {
+      "ticket": "12",
+      "axis": "spec",
+      "where": "src/domain/payroll/sheet/load.ts",
+      "what": "выручка через revenueSql включает submitted отчёты, не только checked/closed",
+      "at": "2026-12-06T04:54:14+05:00"
+    },
+    {
+      "ticket": "11",
+      "axis": "risk",
+      "where": "src/domain/cash/transfers",
+      "what": "пробное снятие на 1 копейку открывает книгу кассиру (ловит управляющий отказом); строгий вариант — лимит снятий в сутки",
+      "at": "2026-12-06T04:54:36+05:00"
+    },
+    {
+      "ticket": "11",
+      "axis": "risk",
+      "where": "src/domain/cash/register.ts",
+      "what": "тревога по акту приёма с излишком (shortage: false) без действия — закрыть нечем",
+      "at": "2026-12-06T04:54:36+05:00"
+    },
+    {
+      "ticket": "11",
+      "axis": "risk",
+      "where": "src/domain/reports/defs/point_cash.ts",
+      "what": "created_at >= submitted_at: свежее снятие открывает closing и старым дням точки",
+      "at": "2026-12-06T04:54:36+05:00"
     }
   ],
   "reviewers": {

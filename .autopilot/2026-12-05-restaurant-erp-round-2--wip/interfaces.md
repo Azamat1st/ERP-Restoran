@@ -594,6 +594,7 @@ id». E2E: смена на `phone`, зарплата на `desktop` и `phone`, 
 - Расход менеджера выше порога идёт утверждением `subject: main_cash_issue`: список утверждений закрыт.
 
 ## Из таска 11, передача 2 (экраны и каркас печати)
+- Передача 3: `getExpenseForm(ctx)` (`@/domain/cash`) — активные статьи и порог `managerExpenseMax` для формы «Расход менеджера» (`/cash/transfers`, `src/app/cash/_forms/ExpenseForm.tsx`, `expenseAction`); выше порога экран пишет «ушёл на проверку гл. бухгалтеру». Карточка `/money/doc/[id]` даёт ссылку «Печать» для видов cash_pickup / cash_handover / main_cash_recount / main_cash_issue / manager_expense. `taskSource` у `cash_book` — `cash.handover_due` (у `money.confirm` нет рабочего пространства «cash»).
 
 - Каркас печати A4 — `src/ui/print/`:
   - `PrintSheet` (серверный): `{ title, numberLabel, dateLabel, meta?: {label,value}[], table?: { columns: {key,label,align?}[], rows, footer? }, children?, signatures: {label,name?}[], qrUrl, backHref? }`. Тексты приходят уже переведёнными; свои подписи («Печать», «Назад», «подпись», alt QR) — словарь `print` (ru/uz).
@@ -603,7 +604,14 @@ id». E2E: смена на `phone`, зарплата на `desktop` и `phone`, 
 - Экраны и адреса: `/cash` (чёрная карточка «У меня наличных» → `/cash/book`, «В пути», «Сдать в главную кассу»), `/cash/transfers?location=` (слепое снятие, сдача, список), `/cash/daily`, `/cash/book`, `/l/transfers`, `/l/cash-book`, `/a/money/accounts?tab=main|transfers` (остаток главной кассы, деньги у менеджеров, пересчёт, выдача, утверждения, недостачи).
 - Общие части: `src/app/cash/{TransferList,BookList}.tsx`, `src/app/cash/actions.ts` (server actions на команды домена), формы — `src/app/cash/_forms/`, `src/app/a/money/accounts/MainCashForms.tsx`.
 - Реестр: `ready: true` и `taskSource` у `cash_transfers` (cash.pickup_due), `cash_daily` (cash.report_due), `cash_book`, `pt_transfers`, `pt_cash_book` (money.confirm), `net_accounts` (money.approvals).
-- Не сделано в таске 11: форма «Расход менеджера» и ссылка «Печать» на карточке `/money/doc/[id]` (см. handoff-11-2).
+- Владельцы недоделанного:
+  - выдача зарплаты из главной кассы — таск 19;
+  - подотчёт — таск 14;
+  - оплата поставщику — таск 17;
+  - прочие движения кассы M-16 (размен, прочий доход, возврат подотчёта, блок «Аренда (доход)» в книге) — таск 25;
+  - тесты `manager_cash_held` (лимит, 7 дней без сдачи, закрытие после сдачи) — таск 15.
+- Печать: ссылка «Печать» на карточке не скрыта по ролям — решает страница `/print` (`getTransferAct`). Ведомость (12) и отчёт дня (15) пишут свою страницу `/print`, а не расширяют `signaturesOf` в акте.
+- `money.confirm` питает два пункта точки (`pt_transfers`, `pt_cash_book`): значок раздела не должен считать его дважды.
 
 ## Из таска 18 (документ и общие экраны, коммит 8481fd9)
 
@@ -632,3 +640,37 @@ id». E2E: смена на `phone`, зарплата на `desktop` и `phone`, 
 - Не сделано, в отчёт:
   - при отмене уже отгруженного выпуска нет предупреждения о перерасходе;
   - отзыв чужих сессий учредителем не пишется в `change_log`.
+
+## Из таска 12, передача 1 (домен ведомости, ещё не закоммичен)
+
+- Таблицы: `payroll_sheets`, `payroll_sheet_lines`, `payroll_adjustments`, `payroll_payouts` (миграции 0021, 0022). **Следующая свободная миграция — 0023.**
+  - `payroll_payouts` создал 12, потому что ведомость читает «выплачено»; пишет её таск 19.
+- Триггеры: снимки строк — только на вставку. У ведомости меняются статус, ревизия (+1), причина и отметки проверки и утверждения.
+- Команды:
+  - `getPayrollScreen(ctx, { month, place?, filter?, search?, ip?, employment? })` — открытие пишется в `view_log` (`payroll_sheet`);
+  - `payrollHomeTile(ctx, month?)` — `null` всем, кроме учредителя и гл. бухгалтера;
+  - `setSheetStatus(ctx, { locationId | null, month, to, expectedRevision, reason? })` — ведомость создаётся лениво;
+  - `addAdjustment`, `decideAdjustment`, `getMonthCheck`, `exportPayrollSheet` (csv/xlsx), `getPayslip`, `defaultPayrollMonth`;
+  - чистые: `calcPayrollLine`, `projectSheetRow`, `buildTiles`.
+- Статусы: `draft → checked` (гл. бухгалтер или учредитель за пустующую роль) `→ approved` (учредитель) `→ paid → closed`.
+  - Возврат в `draft` — с причиной.
+  - Корректировка после проверки возвращает в `draft` с ревизией +1.
+- Проекции (ключа нет ни в ответе, ни в выгрузке):
+  - `full` — учредитель и гл. бухгалтер;
+  - `official` — бухгалтер по ИП: официальные сотрудники своих ИП, отработано, на карту, авансы с карты;
+  - `to_pay` — управляющий: своя точка, авансы, долги, к выдаче.
+- Источник «Задач» `payroll.sheet` (группа `decide`).
+- Известно:
+  - «на карту» = 0 до таска 28 (1С);
+  - проценты — только от выручки точки (`location_revenue`), остальные базы дают `incomplete`;
+  - выручка берёт и `submitted` отчёты дня.
+
+### Таск 11 закоммичен (623644f) — что изменила починка ревью рисков
+
+- Тревога расхождения снятия `cash_discrepancy` поднимается в транзакции подтверждения или отказа, а не при создании: до подтверждения её не видит никто.
+- Подтверждать и отклонять пересчёт главной кассы может только `cash.handover.accept` (гл. бухгалтер, учредитель). Кассир получает FORBIDDEN.
+- «Списать» и «Удержать» доступны только у тревоги с `transferId` и `data.shortage: true` или у тревог смен. Иначе действие скрыто, а принудительный вызов даёт VALIDATION или CONFLICT, и тревога не закрывается.
+- Слепота кассира:
+  - `point_cash` показывает `closing` и `toPick` пустыми для `cash_manager`, пока нет снятия (`awaiting_counterparty|done`, создано не раньше сдачи отчёта дня);
+  - строка `cash.pickup_due` — без суммы.
+- `src/domain/reports/defs/locationScope.ts` (`pointReportAccess`, `pointReportScope`, `locationConditions`) создан таском 13, закоммичен вместе с 11.
