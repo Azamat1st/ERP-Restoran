@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DELTA_TEXT_CLASSES, deltaTone, TONE_CLASSES } from './tone';
+import { DELTA_TEXT_CLASSES, DELTA_TEXT_CLASSES_ON_DARK, deltaTone, TONE_CLASSES } from './tone';
 
 describe('tone: рост, падение и красный цвет', () => {
   it('рост — зелёный, падение — красный, ноль и не число — без изменений', () => {
@@ -19,5 +19,8 @@ describe('tone: рост, падение и красный цвет', () => {
     expect(redTones.map(([tone]) => tone)).toEqual(['bad']);
     const redDeltas = Object.entries(DELTA_TEXT_CLASSES).filter(([, cls]) => cls.includes('red'));
     expect(redDeltas.map(([delta]) => delta)).toEqual(['down']);
+    // На тёмной карточке красный тоже только у падения: токен `red`, у «растёт» и «без изменений» его нет.
+    const redOnDark = Object.entries(DELTA_TEXT_CLASSES_ON_DARK).filter(([, cls]) => /\bred\b/.test(cls));
+    expect(redOnDark.map(([delta]) => delta)).toEqual(['down']);
   });
 });

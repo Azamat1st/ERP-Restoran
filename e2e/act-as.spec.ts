@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import { resetE2eDb } from './support/db';
 import { downloadXlsx, localDate, msg, must, signIn, visibleText } from './support/ui';
 
@@ -7,6 +7,19 @@ import { downloadXlsx, localDate, msg, must, signIn, visibleText } from './suppo
 // «выполнил админ» и «не вслепую», в «Расхождениях» — «не вслепую», «выполнил админ» и принявший — админ. Отгрузка готовится командами домена.
 process.env.DATABASE_URL = process.env.DATABASE_URL_E2E;
 process.env.UPLOAD_DIR = '.data/e2e-uploads';
+
+/** Выгрузка в Excel лежит в «⋯» над таблицей (кит D·Nur): открыть меню, нажать пункт. */
+const exportFrom = (page: Page, table: Locator, label: string, menu = 'Ещё действия') => async () => {
+  await table.getByRole('button', { name: menu }).click();
+  await page.getByRole('dialog').getByRole('button', { name: label }).click();
+};
+
+/** Колонки сверх карточки (телефон) и сверх семи (компьютер) лежат под «Подробнее»: раскрыть все строки таблицы. */
+const expandRows = async (table: Locator) => {
+  const more = table.getByRole('button', { name: /^(Подробнее|Batafsil)$/ });
+  // Подпись раскрытой строки меняется на «Свернуть» — следующая закрытая всегда первая.
+  while ((await more.count()) > 0) await more.first().click();
+};
 
 test.describe.configure({ mode: 'serial', timeout: 90_000 });
 
@@ -71,9 +84,10 @@ test('журнал: у приёмки ресторана метки «выпол
   await signIn(page, 'admin', password);
   await page.goto('/a/journal');
   const table = page.getByTestId('table-journal');
+  await expandRows(table);
   await expect(visibleText(table, new RegExp(`${REP.flag.byAdmin}, ${REP.flag.notBlind}|${REP.flag.notBlind}, ${REP.flag.byAdmin}`))).toBeVisible();
   const col = REP.col;
-  const file = await downloadXlsx(page, () => table.getByRole('button', { name: REP.table.export }).click(), [col.docType, col.flags]);
+  const file = await downloadXlsx(page, exportFrom(page, table, REP.table.export), [col.docType, col.flags]);
   const receipt = file.rows.find((r) => r[col.docType] === COMMON.docType.receipt);
   expect(receipt, 'строка приёмки в журнале').toBeDefined();
   expect(receipt).toMatchObject({ [col.location]: 'Ресторан 1', [col.author]: 'Админ 1', [col.qty]: String(COUNTED_KG) });
@@ -87,13 +101,14 @@ test('«Расхождения»: приёмка ресторана 1 — «не
   await signIn(page, 'admin', password);
   await page.goto(`/a/reports/discrepancies?period_from=${today}&period_to=${today}`);
   const table = page.getByTestId('table-discrepancies');
+  await expandRows(table);
   await expect(visibleText(table, 'Ресторан 1')).toBeVisible();
   const col = REP.col;
   await expect(visibleText(table, col.byAdmin)).toBeVisible();
   // В строке ресторана (на телефоне — в карточке) «Да» дважды: «не вслепую» и «выполнил админ».
-  const restaurant = table.locator('tr, [role="listitem"]').filter({ visible: true }).filter({ hasText: 'Ресторан 1' });
+  const restaurant = table.locator('tbody, [role="listitem"]').filter({ visible: true }).filter({ hasText: 'Ресторан 1' });
   await expect(restaurant.getByText(REP.bool.true, { exact: true })).toHaveCount(2);
-  const file = await downloadXlsx(page, () => table.getByRole('button', { name: REP.table.export }).click(), [col.location, col.notBlind, col.byAdmin]);
+  const file = await downloadXlsx(page, exportFrom(page, table, REP.table.export), [col.location, col.notBlind, col.byAdmin]);
   const row = file.rows.find((r) => r[col.location] === 'Ресторан 1');
   expect(row).toMatchObject({ [col.notBlind]: REP.bool.true, [col.byAdmin]: REP.bool.true, [col.receivedBy]: 'Админ 1' });
 });

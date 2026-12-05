@@ -6,7 +6,7 @@ import { formatDateTime, formatMoney, formatQty } from '@/i18n/format';
 
 export type CellEnv = { t: (key: string, values?: Record<string, string | number>) => string; locale: Locale; timeZone: string; symbol: string };
 
-const NEGATIVE = 'font-semibold text-red-700';
+const NEGATIVE = 'font-semibold text-red-text';
 const EMPTY = '—';
 
 function numeric(value: unknown, text: string): ReactNode {

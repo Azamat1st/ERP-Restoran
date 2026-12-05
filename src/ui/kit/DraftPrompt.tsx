@@ -14,8 +14,8 @@ export function DraftPrompt<T>({ draftKey, onRestore, onDiscard }: { draftKey: s
   const stored = mounted && !answered ? drafts.load<T>(draftKey) : null;
   if (stored === null) return null;
   return (
-    <div role="dialog" aria-label={t('prompt')} className={`mb-4 space-y-3 rounded-xl border p-4 ${TONE_CLASSES.warn}`}>
-      <p className="text-lg font-medium">{t('prompt')}</p>
+    <div role="dialog" aria-label={t('prompt')} className={`mb-4 space-y-3 rounded-control border p-4 ${TONE_CLASSES.warn}`}>
+      <p className="text-body font-medium">{t('prompt')}</p>
       <div className="flex gap-2">
         <button type="button" className={PRIMARY_BUTTON} onClick={() => { setAnswered(true); onRestore(stored); }}>
           {t('restore')}

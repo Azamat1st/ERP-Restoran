@@ -18,7 +18,7 @@ const jakarta = Plus_Jakarta_Sans({
 });
 const manrope = Manrope({
   subsets: ['cyrillic', 'latin'],
-  weight: ['400', '500', '600', '700'],
+  weight: ['300', '400', '500', '600', '700'],
   variable: '--font-manrope',
   display: 'swap',
   adjustFontFallback: false, // и здесь: иначе Next добавит `Manrope Fallback` с local("Arial")

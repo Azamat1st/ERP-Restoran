@@ -33,17 +33,17 @@ export function SearchPicker<T extends Pickable>({ items, topIds, topLabelKey, p
   return (
     <div className="space-y-2">
       <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t(placeholderKey)} className={INPUT} />
-      {!needle && top.length > 0 && <p className="text-base text-gray-500">{t(topLabelKey)}</p>}
-      <ul className="divide-y divide-gray-100">
+      {!needle && top.length > 0 && <p className="text-small text-ink-muted">{t(topLabelKey)}</p>}
+      <ul className="divide-y divide-line-divider">
         {shown.map((item) => (
           <li key={item.id}>
-            <button type="button" onClick={() => onPick(item)} className="flex min-h-12 w-full items-center px-2 text-left text-base">
+            <button type="button" onClick={() => onPick(item)} className="flex min-h-12 w-full items-center px-2 text-left text-body">
               {item.name}
             </button>
           </li>
         ))}
       </ul>
-      {needle && shown.length === 0 && <p className="text-base text-gray-500">{t('empty.nothingFound')}</p>}
+      {needle && shown.length === 0 && <p className="text-small text-ink-muted">{t('empty.nothingFound')}</p>}
       {needle && onCreateNew && (
         <button type="button" onClick={() => onCreateNew(query.trim())} className={SECONDARY_BUTTON}>
           {t('action.createNew', { name: query.trim() })}

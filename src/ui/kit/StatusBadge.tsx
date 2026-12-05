@@ -1,7 +1,8 @@
 import { useTranslations } from 'next-intl';
 import type { DocStatus, RequestStatus, TaskStatus } from '@/domain/platform/types';
 import type { ALERT_STATUSES, DISCREPANCY_STATUSES, SUGGESTION_STATUSES } from '@/domain/platform/types';
-import { TONE_CLASSES, type Tone } from './tone';
+import { Tag } from './Tag';
+import type { Tone } from './tone';
 
 type StatusKind = 'doc' | 'request' | 'task' | 'alert' | 'discrepancy' | 'suggestion';
 type AlertStatus = (typeof ALERT_STATUSES)[number];
@@ -31,8 +32,6 @@ const NAMESPACE: Record<StatusKind, string> = {
 export function StatusBadge({ status, kind = 'doc' }: { status: AnyStatus; kind?: StatusKind }) {
   const t = useTranslations('common');
   return (
-    <span className={`inline-flex min-h-7 items-center rounded-full border px-3 text-base font-medium ${TONE_CLASSES[TONES[kind][status] ?? 'neutral']}`}>
-      {t(`${NAMESPACE[kind]}.${status}`)}
-    </span>
+    <Tag tone={TONES[kind][status] ?? 'neutral'}>{t(`${NAMESPACE[kind]}.${status}`)}</Tag>
   );
 }

@@ -2,6 +2,8 @@
 // Жёлтого и янтарного больше нет: предупреждение — персиковый тег, «в пути» и нейтральное — серый.
 // Этот файл — единственный способ сказать «ок / предупреждение / плохо» и «рост / падение / без изменений»:
 // экраны не подбирают цвет сами.
+import type { IconName } from './Icon';
+
 export type Tone = 'bad' | 'warn' | 'ok' | 'transit' | 'neutral';
 
 export const TONE_CLASSES: Record<Tone, string> = {
@@ -30,11 +32,11 @@ export const DELTA_TEXT_CLASSES_ON_DARK: Record<Delta, string> = {
 };
 
 /** Иконка стрелки для `Icon` — всегда вместе с цветом: цвет один не читается (дальтонизм, солнце). */
-export const DELTA_ICON = {
+export const DELTA_ICON: Record<Delta, IconName> = {
   up: 'arrow-up-right',
   down: 'arrow-down-right',
   flat: 'minus',
-} as const;
+};
 
 /**
  * «Лучше» или «хуже»: `change` — разница (новое − прежнее), 0 или не число — без изменений.

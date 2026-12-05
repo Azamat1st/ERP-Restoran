@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import type { BaseUnit } from '@/domain/platform/types';
 import { FieldError } from './FieldError';
 import { parseDecimal } from './numbers';
+import { Pill } from './Pill';
 import { INPUT, SECONDARY_BUTTON } from './tone';
 
 export type QtyProduct = { baseUnit: BaseUnit; packUnits: { name: string; factor: number }[]; hasPieces: boolean };
@@ -47,7 +48,7 @@ export function QtyInput({ product, value, onChange, label, errorKey, name }: Qt
 
   return (
     <div className="space-y-2">
-      {label && <label className="block text-base font-medium">{label}</label>}
+      {label && <label className="block text-small font-semibold text-ink">{label}</label>}
       <div className="flex items-center gap-2">
         <input
           name={name}
@@ -57,22 +58,16 @@ export function QtyInput({ product, value, onChange, label, errorKey, name }: Qt
           readOnly={byOne !== null}
           value={value.text}
           onChange={(e) => onChange({ ...value, text: e.target.value })}
-          className={`${INPUT} text-right text-xl`}
+          className={`${INPUT} text-right tabular-nums`}
         />
-        <span className="min-w-12 text-base text-gray-600">{unitLabel(value.unit)}</span>
+        <span className="min-w-12 text-body text-ink-muted">{unitLabel(value.unit)}</span>
       </div>
       {product.packUnits.length > 0 && byOne === null && (
         <div className="flex flex-wrap gap-2">
           {[null, ...product.packUnits.map((p) => p.name)].map((unit) => (
-            <button
-              key={unit ?? '__base'}
-              type="button"
-              aria-pressed={value.unit === unit}
-              onClick={() => onChange({ ...value, unit })}
-              className={`min-h-12 rounded-full border px-4 text-base ${value.unit === unit ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-300'}`}
-            >
+            <Pill key={unit ?? '__base'} selected={value.unit === unit} onClick={() => onChange({ ...value, unit })}>
               {unitLabel(unit)}
-            </button>
+            </Pill>
           ))}
         </div>
       )}
@@ -85,16 +80,16 @@ export function QtyInput({ product, value, onChange, label, errorKey, name }: Qt
               readOnly={byOne !== null}
               value={value.piecesText ?? ''}
               onChange={(e) => onChange({ ...value, piecesText: e.target.value })}
-              className={`${INPUT} text-right text-xl`}
+              className={`${INPUT} text-right tabular-nums`}
             />
-            <span className="min-w-12 text-base text-gray-600">{t('qty.pieces')}</span>
+            <span className="min-w-12 text-body text-ink-muted">{t('qty.pieces')}</span>
           </div>
           <button type="button" aria-pressed={byOne !== null} onClick={() => setByOne(byOne ? null : [''])} className={SECONDARY_BUTTON}>
             {t('qty.byOne')}
           </button>
           {byOne?.map((weight, index) => (
             <div key={index} className="flex items-center gap-2">
-              <span className="min-w-20 text-base">{t('qty.pieceN', { n: index + 1 })}</span>
+              <span className="min-w-20 text-body">{t('qty.pieceN', { n: index + 1 })}</span>
               <input
                 inputMode="decimal"
                 autoComplete="off"
@@ -102,7 +97,7 @@ export function QtyInput({ product, value, onChange, label, errorKey, name }: Qt
                 onChange={(e) => setByOne(byOne.map((w, i) => (i === index ? e.target.value : w)))}
                 className={`${INPUT} text-right`}
               />
-              <span className="text-base text-gray-600">{t(`unit.${product.baseUnit}`)}</span>
+              <span className="text-body text-ink-muted">{t(`unit.${product.baseUnit}`)}</span>
             </div>
           ))}
           {byOne && (

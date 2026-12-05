@@ -1,0 +1,48 @@
+{
+  "close": "Yopish",
+  "nav": {
+    "main": "Asosiy menyu"
+  },
+  "help": {
+    "label": "Yordam: {title}",
+    "empty": "Bu boʻlim tavsifi hali tayyor emas.",
+    "showTips": "Maslahatlarni koʻrsatish"
+  },
+  "switcher": {
+    "network": "Butun tarmoq",
+    "label": "Qayerda ishlayapsiz",
+    "search": "Joy qidirish"
+  },
+  "today": {
+    "title": "Bugun",
+    "empty": "Bugun uchun hammasi bajarildi",
+    "all": "Barcha vazifalar ({count})"
+  },
+  "filters": {
+    "button": "Filtrlar",
+    "buttonCount": "Filtrlar ({count})",
+    "title": "Filtrlar",
+    "show": "Koʻrsatish",
+    "showCount": "{count} tani koʻrsatish",
+    "reset": "Tozalash",
+    "remove": "Filtrni olib tashlash: {label}",
+    "search": "Qidiruv"
+  },
+  "overflow": {
+    "label": "Boshqa amallar"
+  },
+  "confirm": {
+    "back": "Orqaga"
+  },
+  "undo": {
+    "action": "Bekor qilish"
+  },
+  "table": {
+    "rows": "{count} ta qator",
+    "more": "Batafsil",
+    "less": "Yigʻish"
+  },
+  "sample": {
+    "title": "Kit namunalari"
+  }
+}

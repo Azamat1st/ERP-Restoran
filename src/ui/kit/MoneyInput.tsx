@@ -22,7 +22,7 @@ export function MoneyInput({ value, onChange, currencySymbol, label, errorKey, n
   const [text, setText] = useState(() => (value === null ? '' : moneyToInput(value)));
   return (
     <div className="space-y-1">
-      {label && <label className="block text-base font-medium">{label}</label>}
+      {label && <label className="block text-small font-semibold text-ink">{label}</label>}
       <div className="flex items-center gap-2">
         <input
           name={name}
@@ -34,9 +34,9 @@ export function MoneyInput({ value, onChange, currencySymbol, label, errorKey, n
             setText(e.target.value);
             onChange(parseMoney(e.target.value));
           }}
-          className={`${INPUT} text-right text-xl`}
+          className={`${INPUT} text-right tabular-nums`}
         />
-        <span className="min-w-8 text-base text-gray-600">{currencySymbol}</span>
+        <span className="min-w-8 text-body text-ink-muted">{currencySymbol}</span>
       </div>
       <FieldError messageKey={errorKey} />
     </div>

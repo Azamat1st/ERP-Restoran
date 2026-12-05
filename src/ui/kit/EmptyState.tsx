@@ -7,7 +7,7 @@ export function EmptyState({ titleKey, actionHref, actionLabelKey }: { titleKey:
   const t = useTranslations();
   return (
     <div className="flex flex-col items-center gap-4 py-10 text-center">
-      <p className="text-lg text-gray-600">{t(titleKey)}</p>
+      <p className="text-body text-ink-muted">{t(titleKey)}</p>
       {actionHref && actionLabelKey && (
         <Link href={actionHref} className={SECONDARY_BUTTON}>
           {t(actionLabelKey)}

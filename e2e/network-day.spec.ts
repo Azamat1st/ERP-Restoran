@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import { resetE2eDb } from './support/db';
 import { addProduct, cameraShot, downloadXlsx, localDate, msg, pressPin, signIn, visibleText } from './support/ui';
 
@@ -7,6 +7,19 @@ import { addProduct, cameraShot, downloadXlsx, localDate, msg, pressPin, signIn,
 // ресторане → всё видно в журнале и в «Плюсах и минусах» → скачанные .xlsx содержат эти строки. Подготовка — только мир testkit.
 process.env.DATABASE_URL = process.env.DATABASE_URL_E2E;
 process.env.UPLOAD_DIR = '.data/e2e-uploads';
+
+/** Выгрузка в Excel лежит в «⋯» над таблицей (кит D·Nur): открыть меню, нажать пункт. */
+const exportFrom = (page: Page, table: Locator, label: string, menu = 'Ещё действия') => async () => {
+  await table.getByRole('button', { name: menu }).click();
+  await page.getByRole('dialog').getByRole('button', { name: label }).click();
+};
+
+/** Колонки сверх карточки (телефон) и сверх семи (компьютер) лежат под «Подробнее»: раскрыть все строки таблицы. */
+const expandRows = async (table: Locator) => {
+  const more = table.getByRole('button', { name: /^(Подробнее|Batafsil)$/ });
+  // Подпись раскрытой строки меняется на «Свернуть» — следующая закрытая всегда первая.
+  while ((await more.count()) > 0) await more.first().click();
+};
 
 test.describe.configure({ mode: 'serial', timeout: 120_000 });
 
@@ -136,9 +149,10 @@ test('админ: весь день в журнале и в выгрузке ж�
   await signIn(page, 'admin', password);
   await page.goto('/a/journal');
   const table = page.getByTestId('table-journal');
+  await expandRows(table);
   for (const who of ['Закупщик 1', 'Приёмщик склада', 'Менеджер ресторана 1', LOADER]) await expect(visibleText(table, who)).toBeVisible();
   const col = REP.col;
-  const file = await downloadXlsx(page, () => table.getByRole('button', { name: REP.table.export }).click(), [col.docType, col.number, col.product]);
+  const file = await downloadXlsx(page, exportFrom(page, table, REP.table.export), [col.docType, col.number, col.product]);
   const row = (type: string, number: number) => file.rows.filter((r) => r[col.docType] === COMMON.docType[type] && r[col.number] === String(number));
   expect(row('purchase', day.purchase)[0]).toMatchObject({ [col.product]: RICE, [col.author]: 'Закупщик 1' });
   expect(row('transfer', day.transfer)[0]).toMatchObject({ [col.product]: RICE, [col.carrier]: LOADER, [col.qty]: String(REQUESTED_KG) });
@@ -150,9 +164,10 @@ test('админ: «Плюсы и минусы» — минус склада п�
   await signIn(page, 'admin', password);
   await page.goto(`/a/reports/pluses_minuses?period_from=${today}&period_to=${today}`);
   const table = page.getByTestId('table-pluses_minuses');
+  await expandRows(table);
   await expect(visibleText(table, RICE)).toBeVisible();
   const col = REP.col;
-  const file = await downloadXlsx(page, () => table.getByRole('button', { name: REP.table.export }).click(), [col.location, col.product, col.minus]);
+  const file = await downloadXlsx(page, exportFrom(page, table, REP.table.export), [col.location, col.product, col.minus]);
   expect(file.name).toMatch(/^Плюсы и минусы_.+\.xlsx$/);
   // Ресторан принял ровно отгруженное — у него строк нет; у склада одна: недостача 2 кг × 40 ₽, решение — претензия поставщику.
   const minus = String((BOUGHT_KG - COUNTED_KG) * PRICE_RUB);

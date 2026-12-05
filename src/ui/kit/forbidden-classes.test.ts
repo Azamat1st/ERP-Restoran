@@ -20,6 +20,8 @@ const RULES: ReadonlyArray<{ name: string; pattern: RegExp }> = [
 ];
 
 const SRC = path.resolve(import.meta.dirname, '../..');
+// Ключи исключений — пути от корня проекта (родитель src), а не от cwd: тест не зависит от того, откуда его запустили.
+const ROOT = path.dirname(SRC);
 
 function listSources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -30,9 +32,31 @@ function listSources(dir: string): string[] {
   });
 }
 
-// Комментарии объясняют, какие классы ушли: их не проверяем.
+// Комментарии объясняют, какие классы ушли: их не проверяем. Разбор посимвольный: `//` и `/*` внутри строк и
+// шаблонов (`'https://…'`, `` `a // b` ``) комментарием не считаются, иначе хвост строки с классами пропал бы.
+// Ограничение теста: классы, собранные из частей (`bg-${color}-100`), и .css-файлы он не ловит.
 function stripComments(code: string): string {
-  return code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
+  let out = '';
+  let i = 0;
+  while (i < code.length) {
+    const ch = code[i];
+    const next = code[i + 1];
+    if (ch === '\'' || ch === '"' || ch === '`') {
+      let j = i + 1;
+      while (j < code.length && code[j] !== ch) j += code[j] === '\\' ? 2 : 1;
+      out += code.slice(i, j + 1);
+      i = j + 1;
+    } else if (ch === '/' && next === '/') {
+      while (i < code.length && code[i] !== '\n') i += 1;
+    } else if (ch === '/' && next === '*') {
+      const end = code.indexOf('*/', i + 2);
+      i = end === -1 ? code.length : end + 2;
+    } else {
+      out += ch;
+      i += 1;
+    }
+  }
+  return out;
 }
 
 function violationsOf(file: string): string[] {
@@ -46,7 +70,7 @@ function violationsOf(file: string): string[] {
 const dirty = new Map<string, string[]>();
 for (const file of listSources(SRC)) {
   const found = violationsOf(file);
-  if (found.length > 0) dirty.set(path.relative(process.cwd(), file), found);
+  if (found.length > 0) dirty.set(path.relative(ROOT, file), found);
 }
 
 describe('запрещённые классы (токены D·Nur, U-1)', () => {
@@ -69,5 +93,13 @@ describe('запрещённые классы (токены D·Nur, U-1)', () =>
     expect('className="bg-surface rounded-card text-body h-control text-green-text"').not.toMatch(
       new RegExp(RULES.slice(0, 5).map((r) => r.pattern.source).join('|')),
     );
+  });
+
+  it('комментарий не прячет классы: `//` внутри строки не обрезает хвост, а настоящие комментарии не проверяются', () => {
+    const code = "const a = 'a // b'; const cls = 'bg-gray-100'; // text-sm тут только в комментарии\n/* rounded-xl */";
+    const stripped = stripComments(code);
+    expect(stripped).toContain('bg-gray-100');
+    expect(stripped).not.toContain('text-sm');
+    expect(stripped).not.toContain('rounded-xl');
   });
 });

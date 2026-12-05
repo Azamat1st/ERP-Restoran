@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import { resetE2eDb } from './support/db';
 import { downloadXlsx, msg, must, signIn, visibleText } from './support/ui';
 
@@ -8,10 +8,23 @@ import { downloadXlsx, msg, must, signIn, visibleText } from './support/ui';
 process.env.DATABASE_URL = process.env.DATABASE_URL_E2E;
 process.env.UPLOAD_DIR = '.data/e2e-uploads';
 
+/** Выгрузка в Excel лежит в «⋯» над таблицей (кит D·Nur): открыть меню, нажать пункт. */
+const exportFrom = (page: Page, table: Locator, label: string, menu = 'Ещё действия') => async () => {
+  await table.getByRole('button', { name: menu }).click();
+  await page.getByRole('dialog').getByRole('button', { name: label }).click();
+};
+
+/** Колонки сверх карточки (телефон) и сверх семи (компьютер) лежат под «Подробнее»: раскрыть все строки таблицы. */
+const expandRows = async (table: Locator) => {
+  const more = table.getByRole('button', { name: /^(Подробнее|Batafsil)$/ });
+  // Подпись раскрытой строки меняется на «Свернуть» — следующая закрытая всегда первая.
+  while ((await more.count()) > 0) await more.first().click();
+};
+
 test.describe.configure({ mode: 'serial', timeout: 90_000 });
 
 const RU_ID = msg('ru', 'identity');
-const UZ = { common: msg('uz', 'common'), reports: msg('uz', 'reports'), receiving: msg('uz', 'receiving'), feedback: msg('uz', 'feedback') };
+const UZ = { common: msg('uz', 'common'), reports: msg('uz', 'reports'), receiving: msg('uz', 'receiving'), feedback: msg('uz', 'feedback'), kit: msg('uz', 'kit') };
 const RU_REPORTS = msg('ru', 'reports');
 let password = '';
 let purchaseNumber = 0;
@@ -48,11 +61,12 @@ test('админ переключает язык на узбекский: мен
   await expect(page.getByRole('link', { name: UZ.common.nav.journal }).filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByText(RU_REPORTS.title.journal)).toHaveCount(0);
   const table = page.getByTestId('table-journal');
+  await expandRows(table);
   await expect(visibleText(table, 'Рис')).toBeVisible();
   await expect(visibleText(table, 'Склад')).toBeVisible();
 
   const col = UZ.reports.col;
-  const file = await downloadXlsx(page, () => table.getByRole('button', { name: UZ.reports.table.export }).click(), [col.docType, col.product, col.location]);
+  const file = await downloadXlsx(page, exportFrom(page, table, UZ.reports.table.export, UZ.kit.overflow.label), [col.docType, col.product, col.location]);
   expect(file.name).toMatch(new RegExp(`^${UZ.reports.title.journal}_.+\\.xlsx$`));
   expect(file.header).not.toContain(RU_REPORTS.col.product);
   const row = file.rows.find((r) => r[col.number] === String(purchaseNumber));

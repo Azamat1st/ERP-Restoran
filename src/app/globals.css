@@ -132,10 +132,16 @@
     }
   }
 
-  /* Фокус виден всегда (U-4): чёрное кольцо на светлом поле */
+  /* Фокус виден всегда (U-4): чёрное кольцо на светлом поле, зелёное — на тёмных поверхностях
+     (night, panel: чёрное там не видно). Тёмную поверхность помечает класс `on-dark` (Sidebar, KpiCard dark,
+     тёмные листы) — кольцо наследуют все вложенные элементы и сам элемент с классом. */
   :focus-visible {
     outline: 2px solid var(--color-black);
     outline-offset: 2px;
+  }
+  .on-dark:focus-visible,
+  .on-dark :focus-visible {
+    outline-color: var(--color-green);
   }
 
   /* При «уменьшить движение» переходов и анимаций нет (U-4) */
@@ -149,4 +155,34 @@
       scroll-behavior: auto !important;
     }
   }
+}
+
+/* «Нур» — мягкое свечение D·Nur (components.css). Неподвижное: анимаций нет, reduced motion не затрагивает.
+   Родитель: relative + overflow-hidden; внутрь — <Glow />. */
+.glow {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.glow__blob {
+  position: absolute;
+  border-radius: 50%;
+}
+.glow__blob--green {
+  background: radial-gradient(closest-side, rgba(var(--glow-green), 0.4), rgba(var(--glow-green), 0));
+  filter: blur(36px);
+}
+.glow__blob--lime {
+  background: radial-gradient(closest-side, rgba(var(--glow-lime), 0.2), rgba(var(--glow-lime), 0));
+  filter: blur(44px);
+}
+.glow__blob--teal {
+  background: radial-gradient(closest-side, rgba(var(--glow-teal), 0.16), rgba(var(--glow-teal), 0));
+  filter: blur(56px);
+}
+
+/* Нижние панели над «чёлкой» iPhone: отступ — по safe-area, но не меньше 0. */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }

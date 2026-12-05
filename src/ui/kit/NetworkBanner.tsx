@@ -10,7 +10,7 @@ export function NetworkBanner({ pendingCount = 0, dataFrom = null }: { pendingCo
   const online = useOnline();
   if (online && pendingCount === 0 && !dataFrom) return null;
   return (
-    <div role="status" className={`space-y-1 border-b px-4 py-2 text-base ${TONE_CLASSES[online ? 'warn' : 'bad']}`}>
+    <div role="status" className={`space-y-1 border-b px-4 py-2 text-body ${TONE_CLASSES[online ? 'warn' : 'bad']}`}>
       {!online && <p className="font-semibold">{t('offline')}</p>}
       {pendingCount > 0 && <p>{t('pending', { count: pendingCount })}</p>}
       {dataFrom && <p>{t('dataFrom', { date: dataFrom })}</p>}

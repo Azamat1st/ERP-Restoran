@@ -1,10 +1,16 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import ExcelJS from 'exceljs';
 import pg from 'pg';
 import { resetE2eDb } from './support/db';
 
 // §18 № 1 (конец сценария): админ загружает Excel с ошибкой → видит строку и колонку → исправляет → записывает;
 // выгружает таблицу товаров в .xlsx; на узбекском — заголовки файла на узбекском.
+/** Выгрузка в Excel лежит в «⋯» над таблицей (кит D·Nur): открыть меню, нажать пункт. */
+const exportFrom = (page: Page, table: Locator, label: string, menu = 'Ещё действия') => async () => {
+  await table.getByRole('button', { name: menu }).click();
+  await page.getByRole('dialog').getByRole('button', { name: label }).click();
+};
+
 test.describe.configure({ mode: 'serial' });
 test.beforeAll(async () => {
   await resetE2eDb();
@@ -86,9 +92,11 @@ test('импорт с ошибкой → исправление → запись
   await markNeedsReview([PRODUCT, REVIEW_B]);
   await page.reload();
   const table = page.getByTestId('table-products');
-  const review = table.getByLabel('Только «Проверить»');
-  await review.check();
-  await table.getByRole('button', { name: 'Показать' }).click();
+  const filters = page.getByRole('dialog');
+  const reviewChip = table.getByRole('button', { name: 'Убрать фильтр: Только «Проверить»' });
+  await table.getByRole('button', { name: /^Фильтры/ }).click();
+  await filters.getByLabel('Только «Проверить»').check();
+  await filters.getByRole('button', { name: 'Показать' }).click();
   await expect(page).toHaveURL(/review=1/);
   await expect(table).toContainText(REVIEW_B);
   await expect(table).not.toContainText(PLAIN_C);
@@ -102,14 +110,15 @@ test('импорт с ошибкой → исправление → запись
   await panel.getByRole('button', { name: 'Сохранить' }).click();
   // После «Сохранить»: «Проверить» включено, список тот же; сохранённый админом товар проверен и из него выходит (§6).
   await expect(table).not.toContainText(PRODUCT);
-  await expect(review).toBeChecked();
+  await expect(reviewChip).toBeVisible();
   await expect(table).toContainText(REVIEW_B);
   await expect(table).not.toContainText(PLAIN_C);
 
-  await table.getByRole('button', { name: 'Сбросить' }).click();
+  await table.getByRole('button', { name: /^Фильтры/ }).click();
+  await filters.getByRole('button', { name: 'Сбросить' }).click();
   await expect(table).toContainText('группа-правка');
 
-  const ru = await download(page, () => table.getByRole('button', { name: 'Выгрузить в Excel' }).click());
+  const ru = await download(page, exportFrom(page, table, 'Выгрузить в Excel'));
   expect(ru.name).toMatch(/^Товары_.+\.xlsx$/);
   expect(headerOf(ru.workbook)[0]).toBe('Название');
   expect(ru.workbook.worksheets[0].getColumn(1).values).toEqual(expect.arrayContaining([PRODUCT, REVIEW_B, PLAIN_C]));
@@ -123,7 +132,7 @@ test('импорт с ошибкой → исправление → запись
   await page.getByRole('button', { name: 'Oʻzbekcha' }).click();
   await expect(page.getByRole('heading', { name: 'Profil' })).toBeVisible();
   await page.goto('/a/directory/products');
-  const uz = await download(page, () => page.getByTestId('table-products').getByRole('button', { name: 'Excelga yuklab olish' }).click());
+  const uz = await download(page, exportFrom(page, page.getByTestId('table-products'), 'Excelga yuklab olish', 'Boshqa amallar'));
   expect(uz.name).toMatch(/^Mahsulotlar_.+\.xlsx$/);
   expect(headerOf(uz.workbook)[0]).toBe('Nomi');
 });

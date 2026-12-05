@@ -1,0 +1,48 @@
+{
+  "close": "Закрыть",
+  "nav": {
+    "main": "Основное меню"
+  },
+  "help": {
+    "label": "Справка: {title}",
+    "empty": "Описание этого раздела пока не готово.",
+    "showTips": "Показать подсказки"
+  },
+  "switcher": {
+    "network": "Вся сеть",
+    "label": "Где вы работаете",
+    "search": "Найти место"
+  },
+  "today": {
+    "title": "Сегодня",
+    "empty": "На сегодня всё сделано",
+    "all": "Все задачи ({count})"
+  },
+  "filters": {
+    "button": "Фильтры",
+    "buttonCount": "Фильтры ({count})",
+    "title": "Фильтры",
+    "show": "Показать",
+    "showCount": "Показать {count}",
+    "reset": "Сбросить",
+    "remove": "Убрать фильтр: {label}",
+    "search": "Поиск"
+  },
+  "overflow": {
+    "label": "Ещё действия"
+  },
+  "confirm": {
+    "back": "Назад"
+  },
+  "undo": {
+    "action": "Отменить"
+  },
+  "table": {
+    "rows": "{count, plural, one {# строка} few {# строки} many {# строк} other {# строки}}",
+    "more": "Подробнее",
+    "less": "Свернуть"
+  },
+  "sample": {
+    "title": "Образцы кита"
+  }
+}

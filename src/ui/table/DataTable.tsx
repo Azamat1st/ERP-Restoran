@@ -38,7 +38,7 @@ function withDefaults(filters: FilterDef[], given: Record<string, unknown>, now:
 
 /**
  * Таблица любого отчёта (§13 DataTable): колонки и фильтры из REPORTS, первая страница с сервера, подгрузка по курсору,
- * карточки уже 640 px, «Выгрузить в Excel». Фильтр «Точка» скрыт, если область сервера уже закрепила точку.
+ * карточки уже 1024 px, фильтры в листе, Excel в «⋯», поиск над данными. Фильтр «Точка» скрыт, если область сервера уже закрепила точку.
  */
 type DataTableProps = {
   reportId: ReportId;
@@ -67,5 +67,5 @@ export async function DataTable({ reportId, initialFilters = {}, editHref }: Dat
 
 async function NotAvailable({ locale }: { locale: Locale }) {
   const t = await getTranslations({ locale });
-  return <p className="py-6 text-center text-lg text-gray-600">{t('reports.table.notAvailable')}</p>;
+  return <p className="py-6 text-center text-body text-ink-muted">{t('reports.table.notAvailable')}</p>;
 }
