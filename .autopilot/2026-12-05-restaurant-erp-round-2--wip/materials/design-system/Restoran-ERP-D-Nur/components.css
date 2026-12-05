@@ -1,0 +1,112 @@
+/* Restoran ERP — D · Nur: tayyor komponentlar.
+   tokens.css dan keyin ulang. */
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; font-family: var(--font-sans); color: var(--color-text); background: var(--color-night); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- Sahifa karkasi ---------- */
+.app { position: relative; overflow: hidden; min-height: 100vh; padding: 14px; display: flex; flex-wrap: wrap; gap: 14px; background: var(--color-night); }
+.app__sidebar { position: relative; flex: 1 1 var(--sidebar-width); padding: 16px 10px; color: var(--color-on-dark); display: flex; flex-direction: column; gap: 22px; }
+.app__main { position: relative; flex: 999 1 560px; min-width: 0; padding: var(--space-7); border-radius: var(--radius-panel); background: var(--color-surface); display: flex; flex-direction: column; gap: var(--space-5); }
+
+/* ---------- Nur (glow): yumshoq, dumaloq, yoyilgan shakllar ----------
+   Ota element: position: relative; overflow: hidden.
+   Ichiga <div class="glow" aria-hidden="true"> va 2–3 ta .glow__blob qo‘ying. */
+.glow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.glow__blob { position: absolute; border-radius: 50%; }
+.glow__blob--green { background: radial-gradient(closest-side, rgba(var(--glow-green), 0.40), rgba(var(--glow-green), 0)); filter: blur(36px); }
+.glow__blob--lime  { background: radial-gradient(closest-side, rgba(var(--glow-lime), 0.20), rgba(var(--glow-lime), 0)); filter: blur(44px); }
+.glow__blob--teal  { background: radial-gradient(closest-side, rgba(var(--glow-teal), 0.16), rgba(var(--glow-teal), 0)); filter: blur(56px); }
+
+/* ---------- Matn ---------- */
+.text-display { font: var(--text-display); letter-spacing: var(--tracking-display); }
+.text-kpi { font: var(--text-kpi); letter-spacing: var(--tracking-title); }
+.text-h1 { font: var(--text-h1); letter-spacing: var(--tracking-title); margin: 0; }
+.text-h2 { font: var(--text-h2); letter-spacing: -0.01em; margin: 0; }
+.text-body { font: var(--text-body); }
+.text-small { font: var(--text-small); }
+.text-label { font: var(--text-label); letter-spacing: var(--tracking-label); text-transform: uppercase; }
+.text-muted { color: var(--color-text-muted); }
+
+/* ---------- Tugmalar ---------- */
+.btn { height: var(--size-control); padding: 0 20px; border: 0; border-radius: var(--radius-control); font: 600 14px var(--font-sans); display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
+.btn--primary { background: var(--color-black); color: #FFFFFF; }
+.btn--accent { background: var(--color-green); color: #06210F; }
+.btn--outline { background: var(--color-white); color: var(--color-text); border: 1px solid var(--color-border); }
+.btn--icon { width: var(--size-control); padding: 0; border-radius: var(--radius-full); background: var(--color-white); color: var(--color-text); box-shadow: var(--shadow-soft); }
+.btn:focus-visible, .pill:focus-visible, .nav-item:focus-visible { outline: 2px solid var(--color-green); outline-offset: 2px; }
+
+/* Tanlov tugmasi (Bugun ▾) */
+.pill { height: var(--size-pill); padding: 0 14px; border: 0; border-radius: var(--radius-pill); font: 600 13px var(--font-sans); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.pill--dark { background: var(--color-panel-pill); color: #FFFFFF; }
+.pill--light { background: #FFFFFF; color: var(--color-text); }
+.pill--glass { background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.12); color: #FFFFFF; backdrop-filter: blur(8px); }
+
+/* ---------- Teglar va o‘zgarish ---------- */
+.tag { height: 28px; padding: 0 12px; border-radius: var(--radius-tag); font: 600 13px var(--font-sans); display: inline-flex; align-items: center; }
+.tag--peach { background: var(--color-peach); color: var(--color-peach-text); }
+.tag--mint { background: var(--color-mint); color: var(--color-mint-text); }
+.tag--grey { background: var(--color-grey-tag); color: var(--color-grey-tag-text); }
+.badge { min-width: 22px; height: 22px; padding: 0 8px; border-radius: var(--radius-full); background: var(--color-green); color: #06210F; font: 700 12px var(--font-sans); display: inline-flex; align-items: center; justify-content: center; }
+.delta { display: inline-flex; align-items: center; gap: 2px; font: 600 12px var(--font-sans); }
+.delta--up { color: var(--color-green-text); }
+.delta--down { color: var(--color-red-text); }
+.card--dark .delta--up { color: var(--color-green-on-dark); }
+
+/* ---------- Yon panel elementlari ---------- */
+.brand { display: flex; align-items: center; gap: 10px; padding: 0 8px; font: 600 19px var(--font-sans); letter-spacing: -0.01em; }
+.brand__mark { display: flex; align-items: flex-end; gap: 3px; height: 22px; }
+.brand__mark span { width: 5px; border-radius: 2px; background: var(--color-green); }
+.switcher { height: 60px; padding: 0 12px; border: 1px solid var(--color-dark-border); border-radius: 16px; background: var(--color-dark-fill); color: #FFFFFF; display: flex; align-items: center; gap: 12px; font-family: var(--font-sans); cursor: pointer; text-align: left; }
+.switcher__icon { width: 36px; height: 36px; border-radius: 10px; background: radial-gradient(circle at 30% 25%, #B4F07A, var(--color-green) 55%, #1C6B35); display: flex; align-items: center; justify-content: center; }
+.search-dark { position: relative; display: flex; align-items: center; }
+.search-dark svg { position: absolute; left: 14px; }
+.search-dark input { width: 100%; height: var(--size-control); padding: 0 60px 0 42px; border: 1px solid var(--color-dark-border); border-radius: var(--radius-control); background: rgba(255, 255, 255, 0.04); color: #FFFFFF; font: 400 14px var(--font-sans); }
+.search-dark kbd { position: absolute; right: 10px; height: 26px; padding: 0 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.08); color: var(--color-on-dark-soft); font: 600 12px var(--font-sans); display: flex; align-items: center; }
+.nav { display: flex; flex-direction: column; gap: 4px; }
+.nav-item { height: var(--size-nav-item); padding: 0 10px; border-radius: var(--radius-control); text-decoration: none; display: flex; align-items: center; gap: 12px; font: 500 14px var(--font-sans); color: var(--color-on-dark-soft); }
+.nav-item:hover { background: rgba(255, 255, 255, 0.04); }
+.nav-item__icon { width: var(--size-icon-chip); height: var(--size-icon-chip); border-radius: 50%; background: rgba(255, 255, 255, 0.06); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.nav-item__label { flex: 1; }
+.nav-item--active { background: var(--color-dark-hover); color: #FFFFFF; }
+.nav-item--active .nav-item__icon { background: #FFFFFF; color: var(--color-black); }
+
+/* ---------- Kartochkalar ---------- */
+.card { border-radius: var(--radius-card); padding: 22px 24px; background: var(--color-white); }
+.card--dark { position: relative; overflow: hidden; background: var(--color-panel); color: #FFFFFF; }
+.card--mint { background: var(--color-mint); }
+.kpi { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
+.kpi__body { position: relative; display: flex; flex-direction: column; gap: 8px; }
+.kpi__label { font: var(--text-small); color: var(--color-text-muted); }
+.card--dark .kpi__label { color: var(--color-on-dark-muted); }
+.kpi__unit { font-size: 17px; color: var(--color-text-muted); }
+.card--dark .kpi__unit { color: var(--color-on-dark-muted); }
+
+/* Mini ustunlar (kartochka o‘ngida) */
+.minibars { display: flex; align-items: flex-end; gap: 5px; height: 50px; }
+.minibars span { width: 8px; border-radius: 3px; background: var(--color-bar-off); }
+.minibars .is-up { background: var(--color-green); }
+.minibars .is-down { background: var(--color-red); }
+.card--dark .minibars span { width: 10px; background: var(--color-panel-bar-off); }
+.card--dark .minibars .is-up { background: var(--color-green); }
+
+/* ---------- Ustunli grafik ---------- */
+.chart { position: relative; height: 200px; display: flex; align-items: flex-end; gap: 5px; border-bottom: 1px solid var(--color-divider); }
+.chart__avg { position: absolute; left: 0; right: 0; border-top: 1.5px dotted #8A968F; }
+.chart__col { position: relative; flex: 1; height: 100%; display: flex; align-items: flex-end; }
+.chart__bar { width: 100%; border-radius: var(--radius-bar) var(--radius-bar) 1px 1px; background: var(--color-bar-forecast); }
+.chart__bar--today { background: var(--color-green); }
+.chart__bar--now { background: var(--color-black); }
+.chart__tip { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; height: 30px; padding: 0 10px; border-radius: 9px; background: var(--color-black); color: #FFFFFF; font: 600 12px var(--font-sans); display: flex; align-items: center; }
+
+/* ---------- Jadval ---------- */
+.table { width: 100%; border-collapse: collapse; font: 500 14px var(--font-sans); }
+.table th { padding: 8px; text-align: left; font-weight: 500; font-size: 12px; color: var(--color-text-muted); }
+.table td { padding: 10px 8px; }
+.table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--color-mint); color: var(--color-mint-text); font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+/* ---------- Progress (filial bandligi) ---------- */
+.progress { height: 8px; border-radius: var(--radius-full); background: rgba(255, 255, 255, 0.10); }
+.progress__fill { height: 100%; border-radius: var(--radius-full); background: var(--color-green); box-shadow: var(--shadow-progress); }

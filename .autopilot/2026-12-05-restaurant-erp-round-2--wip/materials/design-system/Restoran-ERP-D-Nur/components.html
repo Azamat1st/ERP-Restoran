@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Restoran ERP — D · Nur dizayn sistemasi</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<style>
+  .section { display: flex; flex-direction: column; gap: 14px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; }
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; }
+  .swatch__chip { height: 64px; border-radius: 14px; border: 1px solid var(--color-divider); }
+  .swatch__name { font: 600 13px var(--font-sans); margin-top: 6px; }
+  .swatch__hex { font: 400 11px var(--font-sans); color: var(--color-text-muted); }
+  .type-row { padding: 10px 0; border-bottom: 1px solid var(--color-divider); display: flex; flex-direction: column; gap: 2px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="glow" aria-hidden="true">
+    <div class="glow__blob glow__blob--green" style="left: -200px; top: -200px; width: 620px; height: 400px; transform: rotate(-14deg)"></div>
+    <div class="glow__blob glow__blob--lime" style="left: 40px; top: -120px; width: 420px; height: 260px; transform: rotate(10deg)"></div>
+    <div class="glow__blob glow__blob--teal" style="left: -160px; bottom: -180px; width: 520px; height: 320px"></div>
+  </div>
+
+  <!-- ===== Yon panel ===== -->
+  <aside class="app__sidebar">
+    <div class="brand">
+      <span class="brand__mark" aria-hidden="true"><span style="height: 22px"></span><span style="height: 16px"></span><span style="height: 22px"></span></span>
+      [Restoran nomi]
+    </div>
+
+    <button type="button" class="switcher">
+      <span class="switcher__icon" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-2.2 0-4 2.5-4 6s1.3 4 4 4"/></svg></span>
+      <span style="flex: 1; display: flex; flex-direction: column; gap: 1px"><span style="font-size: 11px; color: var(--color-on-dark-label)">Filial</span><span style="font-size: 14px; font-weight: 600">[Filial 1]</span></span>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A9BBAF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+
+    <div class="search-dark">
+      <label for="q" class="sr-only">Qidirish</label>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A9BBAF" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5"/></svg>
+      <input id="q" type="search" placeholder="Qidirish…">
+      <kbd>⌘K</kbd>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <span class="text-label" style="padding: 0 10px; color: var(--color-on-dark-label)">Menyu</span>
+      <nav class="nav" aria-label="Asosiy menyu">
+        <a href="#" class="nav-item nav-item--active" aria-current="page"><span class="nav-item__icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5M5 9.5V21h5v-6h4v6h5V9.5"/></svg></span><span class="nav-item__label">Bosh sahifa</span></a>
+        <a href="#" class="nav-item"><span class="nav-item__icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"/></svg></span><span class="nav-item__label">Buyurtmalar</span><span class="badge">12</span></a>
+        <a href="#" class="nav-item"><span class="nav-item__icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg></span><span class="nav-item__label">Stollar</span></a>
+        <a href="#" class="nav-item"><span class="nav-item__icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5zM3 7.5l9 4.5 9-4.5M12 12v9"/></svg></span><span class="nav-item__label">Ombor</span><span class="badge">3</span></a>
+        <a href="#" class="nav-item"><span class="nav-item__icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V11M10 20V4M16 20v-6M3 20h18"/></svg></span><span class="nav-item__label">Hisobotlar</span><span class="badge">Yangi</span></a>
+      </nav>
+    </div>
+
+    <article class="card card--dark" style="margin-top: auto">
+      <div class="glow" aria-hidden="true"><div class="glow__blob glow__blob--green" style="right: -90px; top: -100px; width: 320px; height: 210px; opacity: 0.6"></div></div>
+      <div class="kpi">
+        <div class="kpi__body">
+          <span class="kpi__label">Bugungi tushum</span>
+          <span class="text-kpi">9,72 <span class="kpi__unit">mln so‘m</span></span>
+          <span class="text-small" style="color: var(--color-on-dark-muted)"><span class="delta delta--up">↗ 12%</span> kechagidan</span>
+        </div>
+        <div class="minibars" aria-hidden="true"><span class="is-up" style="height: 50px"></span><span style="height: 22px"></span><span class="is-up" style="height: 32px"></span><span class="is-up" style="height: 44px"></span></div>
+      </div>
+    </article>
+  </aside>
+
+  <!-- ===== Ish maydoni ===== -->
+  <main class="app__main">
+    <div class="row" style="justify-content: space-between">
+      <div>
+        <h1 class="text-h1">D · Nur dizayn sistemasi</h1>
+        <p class="text-small text-muted" style="margin: 4px 0 0">Restoran ERP · komponentlar namunasi</p>
+      </div>
+      <div class="row">
+        <button type="button" class="btn btn--icon" aria-label="Bildirishnomalar"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 22a2.5 2.5 0 0 0 2.4-2h-4.8a2.5 2.5 0 0 0 2.4 2zm7-6V11a7 7 0 0 0-5.5-6.8V3.5a1.5 1.5 0 0 0-3 0v.7A7 7 0 0 0 5 11v5l-2 2v1h18v-1z"/></svg></button>
+        <button type="button" class="btn btn--primary">+ Yangi buyurtma</button>
+      </div>
+    </div>
+
+    <section class="section">
+      <span class="text-label text-muted">Ranglar</span>
+      <div class="swatches">
+        <div><div class="swatch__chip" style="background: var(--color-night)"></div><div class="swatch__name">Tun</div><div class="swatch__hex">#0A120D</div></div>
+        <div><div class="swatch__chip" style="background: var(--color-panel)"></div><div class="swatch__name">Panel</div><div class="swatch__hex">#0F1A13</div></div>
+        <div><div class="swatch__chip" style="background: var(--color-green)"></div><div class="swatch__name">Yashil</div><div class="swatch__hex">#3FAE55</div></div>
+        <div><div class="swatch__chip" style="background: var(--color-black)"></div><div class="swatch__name">Qora</div><div class="swatch__hex">#0E1511</div></div>
+        <div><div class="swatch__chip" style="background: var(--color-mint)"></div><div class="swatch__name">Yalpiz</div><div class="swatch__hex">#DCEBD9</div></div>
+        <div><div class="swatch__chip" style="background: var(--color-surface)"></div><div class="swatch__name">Sirt</div><div class="swatch__hex">#F3F5F2</div></div>
+        <div><div class="swatch__chip" style="background: var(--color-white)"></div><div class="swatch__name">Oq</div><div class="swatch__hex">#FFFFFF</div></div>
+        <div><div class="swatch__chip" style="background: var(--color-peach)"></div><div class="swatch__name">Shaftoli</div><div class="swatch__hex">#F7EBDC</div></div>
+      </div>
+    </section>
+
+    <div class="grid">
+      <section class="section">
+        <span class="text-label text-muted">Tipografiya · Plus Jakarta Sans</span>
+        <div>
+          <div class="type-row"><span class="text-display">9,72 mln</span><span class="text-small text-muted">Katta raqam · 56 · Light 300</span></div>
+          <div class="type-row"><span class="text-h1">Bosh sahifa</span><span class="text-small text-muted">Sahifa sarlavhasi · 32 · 600</span></div>
+          <div class="type-row"><span class="text-h2">Soatlik savdo</span><span class="text-small text-muted">Kartochka sarlavhasi · 20 · 500</span></div>
+          <div class="type-row"><span class="text-body">Osh · 84 porsiya</span><span class="text-small text-muted">Matn · 15 · 500</span></div>
+          <div class="type-row"><span class="text-small">kechagidan · 14:30 holatiga</span><span class="text-small text-muted">Izoh · 13 · 400</span></div>
+        </div>
+      </section>
+
+      <section class="section">
+        <span class="text-label text-muted">Tugmalar</span>
+        <div class="row">
+          <button type="button" class="btn btn--primary">Yangi buyurtma</button>
+          <button type="button" class="btn btn--accent">Tasdiqlash</button>
+          <button type="button" class="btn btn--outline">Bekor qilish</button>
+        </div>
+        <div class="row">
+          <button type="button" class="pill pill--dark">Bugun ▾</button>
+          <button type="button" class="pill pill--light" style="box-shadow: var(--shadow-soft)">Barcha filiallar ▾</button>
+        </div>
+        <span class="text-label text-muted" style="margin-top: 12px">Teglar va o‘zgarish</span>
+        <div class="row">
+          <span class="tag tag--peach">Milliy</span>
+          <span class="tag tag--mint">Mangal</span>
+          <span class="tag tag--grey">Ichimlik</span>
+          <span class="delta delta--up">↗ 12%</span>
+          <span class="delta delta--down">↘ 3%</span>
+        </div>
+      </section>
+    </div>
+
+    <div class="grid">
+      <article class="card kpi">
+        <div class="kpi__body">
+          <span class="kpi__label">O‘rtacha chek</span>
+          <span class="text-kpi">126 200<span class="kpi__unit"> so‘m</span></span>
+          <span class="text-small text-muted"><span class="delta delta--down">↘ 3%</span> kechagidan</span>
+        </div>
+        <div class="minibars" aria-hidden="true"><span class="is-down" style="height: 30px"></span><span style="height: 18px"></span><span class="is-down" style="height: 10px"></span><span style="height: 50px"></span><span class="is-down" style="height: 24px"></span></div>
+      </article>
+
+      <article class="card card--mint" style="display: flex; flex-direction: column; gap: 6px">
+        <span class="text-display">486 <span style="font: 500 16px var(--font-sans); letter-spacing: 0.04em; color: #4C5E53">PORSIYA</span></span>
+        <span class="text-small" style="color: #2E3F35"><b style="color: var(--color-mint-text)">↗ 8%</b> bugun sotildi</span>
+      </article>
+
+      <article class="card card--dark" style="display: flex; flex-direction: column; gap: 14px">
+        <div class="glow" aria-hidden="true">
+          <div class="glow__blob glow__blob--green" style="right: -120px; top: 20px; width: 420px; height: 240px; transform: rotate(-18deg); opacity: 0.8"></div>
+          <div class="glow__blob glow__blob--teal" style="left: -100px; bottom: -80px; width: 340px; height: 220px"></div>
+        </div>
+        <div class="row" style="position: relative; justify-content: space-between"><h2 class="text-h2">Filiallar</h2><button type="button" class="pill pill--light">Bugun ▾</button></div>
+        <div style="position: relative; display: flex; flex-direction: column; gap: 8px">
+          <div class="row" style="justify-content: space-between"><span style="font-weight: 600">[Filial 1]</span><span style="font-weight: 600">82%</span></div>
+          <div class="progress" aria-hidden="true"><div class="progress__fill" style="width: 82%"></div></div>
+        </div>
+      </article>
+    </div>
+
+    <article class="card" style="display: flex; flex-direction: column; gap: 14px">
+      <div class="row" style="justify-content: space-between">
+        <div><h2 class="text-h2">Soatlik savdo</h2><span class="text-small text-muted">Har 30 daqiqada, mln so‘m</span></div>
+        <button type="button" class="pill pill--dark">Bugun ▾</button>
+      </div>
+      <div class="chart">
+        <div class="chart__avg" style="bottom: 50%" aria-hidden="true"></div>
+        <div class="chart__col"><div class="chart__bar chart__bar--today" style="height: 12%"></div></div>
+        <div class="chart__col"><div class="chart__bar chart__bar--today" style="height: 18%"></div></div>
+        <div class="chart__col"><div class="chart__bar chart__bar--today" style="height: 26%"></div></div>
+        <div class="chart__col"><div class="chart__bar chart__bar--today" style="height: 38%"></div></div>
+        <div class="chart__col"><div class="chart__bar chart__bar--today" style="height: 62%"></div></div>
+        <div class="chart__col"><div class="chart__bar chart__bar--today" style="height: 78%"></div></div>
+        <div class="chart__col"><div class="chart__bar chart__bar--today" style="height: 84%"></div></div>
+        <div class="chart__col"><div class="chart__bar chart__bar--today" style="height: 70%"></div></div>
+        <div class="chart__col"><div class="chart__bar chart__bar--today" style="height: 52%"></div></div>
+        <div class="chart__col"><div class="chart__bar chart__bar--now" style="height: 46%"></div><span class="chart__tip" style="bottom: calc(46% + 8px)">0,92 mln · 14:30</span></div>
+        <div class="chart__col"><div class="chart__bar" style="height: 34%"></div></div>
+        <div class="chart__col"><div class="chart__bar" style="height: 30%"></div></div>
+        <div class="chart__col"><div class="chart__bar" style="height: 40%"></div></div>
+        <div class="chart__col"><div class="chart__bar" style="height: 66%"></div></div>
+        <div class="chart__col"><div class="chart__bar" style="height: 92%"></div></div>
+        <div class="chart__col"><div class="chart__bar" style="height: 76%"></div></div>
+      </div>
+    </article>
+
+    <article class="card">
+      <h2 class="text-h2" style="margin-bottom: 8px">Ko‘p sotilgan taomlar</h2>
+      <div style="overflow-x: auto">
+        <table class="table" style="min-width: 560px">
+          <thead><tr><th>Taom</th><th>Sotildi</th><th>Dinamika</th><th>Bo‘lim</th><th class="num">Tushum</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><span style="display: flex; align-items: center; gap: 12px"><span class="avatar">O</span><span><b>Osh</b><br><span class="text-small text-muted">48 000 so‘m</span></span></span></td>
+              <td>212</td>
+              <td><svg width="96" height="28" viewBox="0 0 96 28" aria-hidden="true"><polygon points="0,22 12,20 24,23 36,16 48,18 60,12 72,13 84,8 96,6 96,28 0,28" fill="#3FAE55" opacity="0.12"/><polyline points="0,22 12,20 24,23 36,16 48,18 60,12 72,13 84,8 96,6" fill="none" stroke="#3FAE55" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></td>
+              <td><span class="tag tag--peach">Milliy</span></td>
+              <td class="num">10 176 000 so‘m</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+  </main>
+</div>
+</body>
+</html>
