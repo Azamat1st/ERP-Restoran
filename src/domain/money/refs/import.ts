@@ -6,14 +6,14 @@ import { createHash } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { getDb } from '@/db/client';
-import { bankAccounts, expenseArticles, incomeArticles, legalEntities, locations } from '@/db/schema';
+import { bankAccounts, cardTerminals, expenseArticles, incomeArticles, legalEntities, locations } from '@/db/schema';
 import { readImportFile } from '@/domain/catalog/importFile';
 import { translator } from '@/domain/catalog/translate';
 import { can } from '@/domain/identity/permissions';
 import { err, ok, validationError } from '@/domain/platform';
 import type { Ctx, Id, Locale, Result } from '@/domain/platform/types';
-import { upsertBankAccount, upsertLegalEntity, upsertTerminal } from './banking';
-import { upsertExpenseArticle, upsertIncomeArticle } from './articles';
+import { bankAccountSchema, legalEntitySchema, terminalSchema, upsertBankAccount, upsertLegalEntity, upsertTerminal } from './banking';
+import { expenseArticleSchema, incomeArticleSchema, upsertExpenseArticle, upsertIncomeArticle } from './articles';
 
 export const MONEY_IMPORT_KINDS = ['legal_entity', 'bank_account', 'terminal', 'expense_article', 'income_article'] as const;
 export type MoneyImportKind = (typeof MONEY_IMPORT_KINDS)[number];
@@ -61,6 +61,8 @@ type Lookups = {
   expense: Map<string, Id>; income: Set<string>;
   /** Статьи верхнего уровня, которые создают более ранние строки этого же файла (родитель для подстатей ниже). */
   fileParents: Set<string>;
+  /** Существующие терминалы: `точка|ИП|код сверки`. */
+  terminals: Set<string>;
 };
 type Row = Record<string, string>;
 type Planned = { skip: boolean; run: (key: string) => Promise<Result<unknown>> };
@@ -68,12 +70,13 @@ type Parsed = { errors: MoneyImportError[]; planned: Planned | null };
 
 async function loadLookups(): Promise<Lookups> {
   const db = getDb();
-  const [entities, accounts, locs, expense, income] = await Promise.all([
+  const [entities, accounts, locs, expense, income, terminals] = await Promise.all([
     db.select().from(legalEntities).where(eq(legalEntities.isActive, true)),
     db.select().from(bankAccounts),
     db.select().from(locations).where(eq(locations.isActive, true)),
     db.select().from(expenseArticles),
     db.select().from(incomeArticles),
+    db.select().from(cardTerminals),
   ]);
   return {
     entities: new Map(entities.map((e) => [norm(e.name), e.id])),
@@ -82,6 +85,7 @@ async function loadLookups(): Promise<Lookups> {
     expense: new Map(expense.map((a) => [`${a.parentId ?? ''}|${norm(a.name)}`, a.id])),
     income: new Set(income.map((a) => norm(a.name))),
     fileParents: new Set(),
+    terminals: new Set(terminals.map((x) => terminalKey(x.locationId, x.legalEntityId, x.reconCode ?? ''))),
   };
 }
 
@@ -89,6 +93,23 @@ async function loadLookups(): Promise<Lookups> {
 async function expenseIdByName(name: string): Promise<Id | null> {
   const rows = await getDb().select().from(expenseArticles);
   return rows.find((a) => a.parentId === null && norm(a.name) === norm(name))?.id ?? null;
+}
+
+const terminalKey = (locationId: string, entityId: string, reconCode: string) => `${locationId}|${entityId}|${reconCode.trim().toLowerCase()}`;
+
+/** Те же схемы, что у команд записи: предпросмотр не обещает строку, которую запись отвергнет. Поле схемы → колонка файла. */
+const SCHEMA_COLUMN: Record<string, string> = { legalEntityId: 'legalEntity', locationId: 'location', bankAccountId: 'accountNumber', parentId: 'parent' };
+function schemaErrors(schema: z.ZodType, payload: Record<string, unknown>, rowNo: number, kind: MoneyImportKind): MoneyImportError[] {
+  const parsed = schema.safeParse({ idempotencyKey: 'preview', ...payload });
+  if (parsed.success) return [];
+  const seenColumns = new Set<string>();
+  return parsed.error.issues.flatMap((issue) => {
+    const field = String(issue.path[0] ?? '');
+    const column = SCHEMA_COLUMN[field] ?? (MONEY_IMPORT_COLUMNS[kind].includes(field) ? field : MONEY_IMPORT_COLUMNS[kind][0]);
+    if (seenColumns.has(column)) return [];
+    seenColumns.add(column);
+    return [rowError(rowNo, column, issue.message.startsWith('errors.') || issue.message.startsWith('money.') ? issue.message : 'errors.field.invalid')];
+  });
 }
 
 const rowError = (rowNo: number, column: string, messageKey: string): MoneyImportError => ({ row: rowNo, column, messageKey });
@@ -105,12 +126,14 @@ function parseRow(ctx: Ctx, kind: MoneyImportKind, rowNo: number, row: Row, look
   for (const column of REQUIRED[kind]) if (!row[column]) errors.push(rowError(rowNo, column, 'errors.field.required'));
   const fail = (column: string, messageKey: string) => errors.push(rowError(rowNo, column, messageKey));
   const dupe = (id: string) => { if (seen.has(id)) fail(MONEY_IMPORT_COLUMNS[kind][0], 'import.error.duplicate'); seen.add(id); };
+  const check = (schema: z.ZodType, payload: Record<string, unknown>) => { if (errors.length === 0) errors.push(...schemaErrors(schema, payload, rowNo, kind)); };
   const done = (planned: Planned): Parsed => ({ errors, planned: errors.length > 0 ? null : planned });
   const skipped: Planned = { skip: true, run: async () => ok(undefined) };
 
   if (kind === 'legal_entity') {
     if (row.name) dupe(norm(row.name));
     const exists = look.entities.has(norm(row.name));
+    check(legalEntitySchema, { name: row.name, inn: row.inn, taxRegime: row.taxRegime });
     return done(exists ? skipped : { skip: false, run: (idempotencyKey) => upsertLegalEntity(ctx, {
       idempotencyKey, name: row.name, inn: row.inn, taxRegime: row.taxRegime }) });
   }
@@ -118,7 +141,10 @@ function parseRow(ctx: Ctx, kind: MoneyImportKind, rowNo: number, row: Row, look
     const entityId = look.entities.get(norm(row.legalEntity));
     if (row.legalEntity && !entityId) fail('legalEntity', unknownRef);
     if (row.accountNumber) dupe(row.accountNumber.toLowerCase());
-    const exists = look.accounts.has(row.accountNumber.toLowerCase());
+    const existing = look.accounts.get(row.accountNumber.toLowerCase());
+    if (existing && entityId && existing.entityId !== entityId) fail('accountNumber', 'money.refs.err.accountNumberTaken');
+    const exists = existing !== undefined;
+    check(bankAccountSchema, { legalEntityId: entityId, bank: row.bank, accountNumber: row.accountNumber });
     return done(exists ? skipped : { skip: false, run: (idempotencyKey) => upsertBankAccount(ctx, {
       idempotencyKey, legalEntityId: entityId as string, bank: row.bank, accountNumber: row.accountNumber }) });
   }
@@ -130,8 +156,10 @@ function parseRow(ctx: Ctx, kind: MoneyImportKind, rowNo: number, row: Row, look
     const account = row.accountNumber ? look.accounts.get(row.accountNumber.toLowerCase()) : null;
     if (row.accountNumber && !account) fail('accountNumber', unknownRef);
     else if (account && entityId && account.entityId !== entityId) fail('accountNumber', 'money.refs.err.accountOtherEntity');
-    dupe([locationId, entityId, row.reconCode, row.accountNumber].join('|'));
-    return done({ skip: false, run: (idempotencyKey) => upsertTerminal(ctx, {
+    if (locationId && entityId) dupe(terminalKey(locationId, entityId, row.reconCode));
+    check(terminalSchema, { locationId, legalEntityId: entityId, bankAccountId: account?.id ?? null, reconCode: row.reconCode });
+    const exists = locationId !== undefined && entityId !== undefined && look.terminals.has(terminalKey(locationId, entityId, row.reconCode));
+    return done(exists ? skipped : { skip: false, run: (idempotencyKey) => upsertTerminal(ctx, {
       idempotencyKey, locationId: locationId as string, legalEntityId: entityId as string, bankAccountId: account?.id ?? null, reconCode: row.reconCode }) });
   }
   if (kind === 'expense_article') {
@@ -145,6 +173,7 @@ function parseRow(ctx: Ctx, kind: MoneyImportKind, rowNo: number, row: Row, look
     if (row.receiptPhotoMin && photoMin === null) fail('receiptPhotoMin', 'errors.field.invalid');
     dupe(`${parentKey}|${norm(row.name)}`);
     const exists = look.expense.has(`${knownParentId ?? ''}|${norm(row.name)}`);
+    check(expenseArticleSchema, { name: row.name, parentId: knownParentId, isGeneral: isGeneral === true, receiptPhotoMin: photoMin });
     if (!row.parent && row.name) look.fileParents.add(norm(row.name));
     return done(exists ? skipped : { skip: false, run: async (idempotencyKey) => {
       const parentId = parentInFile ? await expenseIdByName(row.parent) : knownParentId;
@@ -158,6 +187,7 @@ function parseRow(ctx: Ctx, kind: MoneyImportKind, rowNo: number, row: Row, look
   if (row.expectedAmount && amount === null) fail('expectedAmount', 'errors.field.invalid');
   if (row.name) dupe(norm(row.name));
   const exists = look.income.has(norm(row.name));
+  check(incomeArticleSchema, { name: row.name, isRent: isRent === true, tenant: row.tenant, premises: row.premises, expectedAmount: amount, recurrence: isRent ? 'monthly' : 'none' });
   return done(exists ? skipped : { skip: false, run: (idempotencyKey) => upsertIncomeArticle(ctx, {
     idempotencyKey, name: row.name, isRent: isRent === true, tenant: row.tenant, premises: row.premises, expectedAmount: amount,
     recurrence: isRent ? 'monthly' : 'none' }) });

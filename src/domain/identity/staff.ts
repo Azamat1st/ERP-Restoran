@@ -2,7 +2,7 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { locations, userLocations, users } from '@/db/schema';
-import { recordChange } from '@/domain/catalog/internal';
+import { recordChange, releaseLocationManager } from '@/domain/catalog/internal';
 import { reassignOpenAlerts } from '@/domain/alerts/handover';
 import { err, ok, validationError, withTx } from '@/domain/platform';
 import type { Ctx, Id, Result, Role } from '@/domain/platform/types';
@@ -63,6 +63,7 @@ export async function disableAndTransfer(ctx: Ctx, input: { fromUserId: Id; toUs
     if (from.role === 'ip_accountant') await accountantResolver().reassign(tx, { fromUserId, toUserId });
     await reassignOpenAlerts(tx, { fromUserId, toUserId });
     await tx.update(users).set({ isActive: false }).where(eq(users.id, fromUserId));
+    await releaseLocationManager(tx, { userId: fromUserId, now: ctx.now, actorUserId: ctx.actor.userId });
     await revokeUserSessions(tx, { userId: fromUserId, now: ctx.now });
     await recordChange(tx, { at: ctx.now, actorUserId: ctx.actor.userId, entity: 'user', entityId: fromUserId, action: 'disable_and_transfer',
       before: { isActive: from.isActive }, after: { isActive: false, transferredTo: toUserId } });

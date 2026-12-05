@@ -112,7 +112,7 @@ export async function setSupplierMoneyFields(ctx: Ctx, input: z.input<typeof mon
   return withTx(async (tx) => {
     const [row] = await tx.select().from(suppliers).where(eq(suppliers.id, v.id));
     if (!row) return err('NOT_FOUND');
-    if (v.defaultLegalEntityId && (await tx.select({ id: legalEntities.id }).from(legalEntities).where(eq(legalEntities.id, v.defaultLegalEntityId))).length === 0) {
+    if (v.defaultLegalEntityId && (await tx.select({ id: legalEntities.id }).from(legalEntities).where(and(eq(legalEntities.id, v.defaultLegalEntityId), eq(legalEntities.isActive, true)))).length === 0) {
       return fieldError('defaultLegalEntityId', 'money.refs.err.refMissing');
     }
     const after = { inn: v.inn, kind: v.kind, debtLimit: v.debtLimit, paymentDelayDays: v.paymentDelayDays, defaultLegalEntityId: v.defaultLegalEntityId };

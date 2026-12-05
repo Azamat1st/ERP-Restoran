@@ -1,5 +1,6 @@
 import { config as appConfig } from '@/domain/platform/config';
-import { importMoneyRefs, MONEY_IMPORT_KINDS, type MoneyImportKind } from '@/domain/money';
+import { can } from '@/domain/identity/permissions';
+import { importMoneyRefs, MONEY_IMPORT_KINDS, MONEY_IMPORT_PERMISSION, type MoneyImportKind } from '@/domain/money';
 import { err } from '@/domain/platform/result';
 import { HTTP_STATUS_BY_CODE } from '@/domain/platform/types';
 import { IMPORT_MAX_BYTES } from '@/domain/catalog';
@@ -14,7 +15,7 @@ const fileError = (messageKey: string, status: number) =>
   Response.json(err('VALIDATION', 'errors.validation', { fields: { file: messageKey } }), { status });
 
 /**
- * POST multipart (`kind`, `file`, `commit` = 1) → Result предпросмотра или записи. Маршрут, а не server action: файл до 5 МБ
+ * POST ?kind=… multipart (`file`, `commit` = 1) → Result предпросмотра или записи. Маршрут, а не server action: файл до 5 МБ
  * больше лимита действия. Права проверяет команда домена (у каждого вида свои).
  */
 export async function POST(request: Request): Promise<Response> {
@@ -23,14 +24,16 @@ export async function POST(request: Request): Promise<Response> {
   }
   const ctx = await currentCtx();
   if (!ctx) return Response.json(err('UNAUTHENTICATED'), { status: HTTP_STATUS_BY_CODE.UNAUTHENTICATED });
+  // Право на вид — до чтения тела: вид приходит в адресе, без права файл не читаем.
+  const kind = new URL(request.url).searchParams.get('kind') ?? '';
+  if (!(MONEY_IMPORT_KINDS as readonly string[]).includes(kind)) return Response.json(err('VALIDATION'), { status: HTTP_STATUS_BY_CODE.VALIDATION });
+  if (!can(ctx.actor, MONEY_IMPORT_PERMISSION[kind as MoneyImportKind])) return Response.json(err('FORBIDDEN'), { status: HTTP_STATUS_BY_CODE.FORBIDDEN });
   const length = Number(request.headers.get('content-length'));
   if (!Number.isFinite(length) || request.headers.get('content-length') === null) return fileError('import.error.badFile', 411);
   if (length > IMPORT_MAX_BYTES + MULTIPART_SLACK_BYTES) return fileError('import.error.tooLarge', PAYLOAD_TOO_LARGE);
   const form = await request.formData().catch(() => null);
   const file = form?.get('file');
-  const kind = String(form?.get('kind') ?? '');
   if (!(file instanceof File)) return fileError('import.error.badFile', HTTP_STATUS_BY_CODE.VALIDATION);
-  if (!(MONEY_IMPORT_KINDS as readonly string[]).includes(kind)) return Response.json(err('VALIDATION'), { status: HTTP_STATUS_BY_CODE.VALIDATION });
   const result = await importMoneyRefs(ctx, {
     kind: kind as MoneyImportKind, fileName: file.name, bytes: new Uint8Array(await file.arrayBuffer()), dryRun: form?.get('commit') !== '1',
   });

@@ -22,7 +22,7 @@ function cellText(value: ExcelJS.CellValue): string {
   return String(value);
 }
 
-async function readXlsx(bytes: Uint8Array, width: number): Promise<string[][] | null> {
+async function readXlsx(bytes: Uint8Array, width: number): Promise<string[][] | null | 'tooMany'> {
   const wb = new ExcelJS.Workbook();
   try {
     await wb.xlsx.load(Buffer.from(bytes) as unknown as ArrayBuffer);
@@ -31,6 +31,7 @@ async function readXlsx(bytes: Uint8Array, width: number): Promise<string[][] | 
   }
   const sheet = wb.worksheets[0];
   if (!sheet) return [];
+  if (sheet.rowCount - FIRST_DATA_ROW + 1 > IMPORT_MAX_ROWS) return 'tooMany'; // отказ по числу строк до чтения ячеек
   const rows: string[][] = [];
   for (let n = FIRST_DATA_ROW; n <= sheet.rowCount; n += 1) {
     const row = sheet.getRow(n);
@@ -68,6 +69,7 @@ export async function readImportFile(fileName: string, bytes: Uint8Array, width:
   const ext = fileName.toLowerCase().split('.').pop();
   if (ext !== 'xlsx' && ext !== 'csv') return fileError('import.error.badFormat');
   const rows = ext === 'xlsx' ? await readXlsx(bytes, width) : readCsv(bytes, width);
+  if (rows === 'tooMany') return fileError('import.error.tooManyRows');
   if (!rows) return fileError('import.error.badFile');
   while (rows.length > 0 && rows[rows.length - 1].every((c) => c === '')) rows.pop();
   return rows.length > IMPORT_MAX_ROWS ? fileError('import.error.tooManyRows') : ok(rows);

@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { resetE2eDb } from './support/db';
-import { msg, signIn } from './support/ui';
+import { localDate, msg, signIn } from './support/ui';
 
 // Таск 06: справочники денег на телефоне (Pixel 7) через собранную версию. Учредитель заводит ИП, счёт, терминал с комиссией,
 // вносит начальный остаток и видит его в «Где деньги»; грузит справочник из файла; гл. бухгалтер кнопок справочников не видит.
@@ -19,15 +19,18 @@ const POINT = 'Ресторан 1';
 const OPENING_RUB = 5000;
 
 let password = '';
+let today = '';
 
 test.beforeAll(async () => {
   const { makeWorld, WORLD_PASSWORD } = await import('../src/testkit');
   const { ensureSystemArticles } = await import('../src/domain/money/refs');
   const { withTx } = await import('../src/domain/platform');
+  const { getSettings } = await import('../src/domain/catalog/settings');
   password = WORLD_PASSWORD;
   await resetE2eDb();
   await makeWorld();
   await withTx((tx) => ensureSystemArticles(tx, new Date()));
+  today = localDate((await getSettings()).timezone); // ставка действует не раньше сегодняшнего дня
 });
 
 test.afterAll(async () => {
@@ -72,7 +75,7 @@ test('учредитель: ИП, счёт, терминал и комиссия
   const rates = page.getByLabel(MONEY.f.pct).locator('xpath=ancestor::form');
   await page.getByLabel(MONEY.f.target).selectOption({ label: `${POINT} · ${RECON}` });
   await page.getByLabel(MONEY.f.pct).fill('1.5');
-  await page.getByLabel(MONEY.f.effectiveFrom).fill('2026-12-01');
+  await page.getByLabel(MONEY.f.effectiveFrom).fill(today);
   await rates.getByRole('button', { name: SAVE }).click();
   await expect(page.getByText(MONEY.meta.rate.replace('{pct}', '1.5')).first()).toBeVisible();
 });
@@ -146,4 +149,8 @@ test('гл. бухгалтер: справочники учредителя — 
   await expect(page.getByRole('link', { name: MONEY.import.page.open })).toHaveCount(0);
   const template = await page.request.get('/a/money/import/template?kind=legal_entity');
   expect(template.status()).toBe(403);
+  // Право на вид проверяется до чтения тела: пустой запрос с верным Origin получает именно отказ по праву, а не «нет файла».
+  const run = await page.request.post('/a/money/import/run?kind=legal_entity', { headers: { origin: 'http://localhost:3100' } });
+  expect(run.status()).toBe(403);
+  expect((await run.json()).error.meta?.reason).toBeUndefined();
 });

@@ -4,7 +4,7 @@ import type { Ctx, Result } from '@/domain/platform/types';
 import { makeWorld, resetDb, type World } from '@/testkit';
 import {
   importMoneyRefs, listBankAccounts, listExpenseArticles, listIncomeArticles, listLegalEntities, listTerminals,
-  MONEY_IMPORT_COLUMNS, moneyImportTemplate, rublesToKopecks, type MoneyImportKind, upsertLegalEntity,
+  MONEY_IMPORT_COLUMNS, moneyImportTemplate, rublesToKopecks, type MoneyImportKind, upsertLegalEntity, upsertTerminal,
 } from './index';
 
 let w: World;
@@ -51,6 +51,34 @@ describe('импорт справочников денег', () => {
     expect(okData(await run(w.ctx.admin, 'terminal', terminals, false)).created).toBe(1);
     expect(okData(await run(w.ctx.admin, 'terminal', terminals, false)).created).toBe(0);
     expect(okData(await listTerminals(w.ctx.admin)).filter((t) => t.reconCode === 'T-1')).toHaveLength(1);
+  });
+
+  it('терминал: тот же файл от двух учредителей и правка ячейки не дают дубль; предпросмотр показывает «пропустить»', async () => {
+    const terminals = [['Ресторан 1', '[демо] ИП-1', '', 'DUP-1']];
+    const before = okData(await listTerminals(w.ctx.admin)).length;
+    expect(okData(await run(w.ctx.admin, 'terminal', terminals, false)).created).toBe(1);
+    const preview = okData(await run(w.ctx.admin2, 'terminal', terminals, true));
+    expect(preview).toMatchObject({ toCreate: 0, toSkip: 1 });
+    expect(okData(await run(w.ctx.admin2, 'terminal', terminals, false)).created).toBe(0);
+    expect(okData(await listTerminals(w.ctx.admin)).length).toBe(before + 1);
+  });
+
+  it('в базе терминал уникален по (точка, ИП, код): прямой дубль — ошибка поля, а не вторая запись', async () => {
+    const [existing] = okData(await listTerminals(w.ctx.admin));
+    const dup = await upsertTerminal(w.ctx.admin, { idempotencyKey: 'dup-term', locationId: existing.locationId, legalEntityId: existing.legalEntityId, reconCode: existing.reconCode });
+    expect(dup.ok ? 'ok' : dup.error.fields?.reconCode).toBe('money.refs.err.reconCodeTaken');
+  });
+
+  it('предпросмотр = запись: счёт другого ИП и слишком длинные значения видны до «Записать»', async () => {
+    okData(await run(w.ctx.admin, 'bank_account', [['[демо] ИП-1', 'Сбер', '70000000000000000077']], false));
+    const wrongAccount = okData(await run(w.ctx.admin, 'terminal', [['Ресторан 1', '[демо] ИП-2', '70000000000000000077', 'X-9']], true));
+    expect(wrongAccount.errors).toEqual([{ row: 2, column: 'accountNumber', messageKey: 'money.refs.err.accountOtherEntity' }]);
+    const tooLong = okData(await run(w.ctx.admin, 'terminal', [['Ресторан 1', '[демо] ИП-2', '', 'К'.repeat(41)]], true));
+    expect(tooLong.errors.map((e) => e.column)).toEqual(['reconCode']);
+    const badNumber = okData(await run(w.ctx.admin, 'bank_account', [['[демо] ИП-2', 'Сбер', '12']], true));
+    expect(badNumber.errors.map((e) => e.column)).toEqual(['accountNumber']);
+    const takenByOther = okData(await run(w.ctx.admin, 'bank_account', [['[демо] ИП-2', 'ВТБ', '70000000000000000077']], true));
+    expect(takenByOther.errors).toEqual([{ row: 2, column: 'accountNumber', messageKey: 'money.refs.err.accountNumberTaken' }]);
   });
 
   it('ошибки строк: пустое имя, неизвестное ИП, повтор в файле, чужой счёт; с ошибками ничего не пишется', async () => {

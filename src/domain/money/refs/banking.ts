@@ -34,7 +34,7 @@ async function locationExists(tx: Tx, id: Id): Promise<boolean> {
   return (await tx.select({ id: locations.id }).from(locations).where(eq(locations.id, id))).length > 0;
 }
 
-const legalEntitySchema = z.object({
+export const legalEntitySchema = z.object({
   idempotencyKey: idempotencyKeySchema, id: uuid.optional(), name: text(120), inn: optText(12), taxRegime: optText(40), accountantUserId: OPTIONAL_UUID,
 });
 
@@ -65,7 +65,7 @@ export async function upsertLegalEntity(ctx: Ctx, input: z.input<typeof legalEnt
   }, ctx.actor.userId);
 }
 
-const bankAccountSchema = z.object({
+export const bankAccountSchema = z.object({
   idempotencyKey: idempotencyKeySchema, id: uuid.optional(), legalEntityId: uuid, bank: text(80),
   accountNumber: z.string().trim().regex(/^[0-9A-Za-z]{8,34}$/, 'money.refs.err.accountNumber'),
 });
@@ -112,7 +112,7 @@ export async function upsertCashRegister(ctx: Ctx, input: z.input<typeof cashReg
   }, ctx.actor.userId);
 }
 
-const terminalSchema = z.object({
+export const terminalSchema = z.object({
   idempotencyKey: idempotencyKeySchema, id: uuid.optional(), locationId: uuid, legalEntityId: uuid, bankAccountId: OPTIONAL_UUID, reconCode: optText(40),
 });
 
@@ -131,7 +131,7 @@ export async function upsertTerminal(ctx: Ctx, input: z.input<typeof terminalSch
     }
   };
   return saveRef({
-    entity: 'terminal', idempotencyKey, id,
+    entity: 'terminal', idempotencyKey, id, uniqueFields: { card_terminals_site_code_unique: 'reconCode' },
     exists: async (tx, key) => (await tx.select({ id: cardTerminals.id }).from(cardTerminals).where(eq(cardTerminals.id, key))).length > 0,
     insert: async (tx, key) => (await check(tx)) ?? void (await tx.insert(cardTerminals).values({ id: key, ...v, createdAt: ctx.now, createdBy: ctx.actor.userId })),
     update: async (tx, key) => (await check(tx)) ?? void (await tx.update(cardTerminals).set(v).where(eq(cardTerminals.id, key))),
@@ -177,6 +177,8 @@ export async function setCommissionRate(ctx: Ctx, input: z.input<typeof rateSche
         ? await tx.select({ a: cardTerminals.isActive }).from(cardTerminals).where(eq(cardTerminals.id, v.terminalId))
         : await tx.select({ a: deliveryAggregators.isActive }).from(deliveryAggregators).where(eq(deliveryAggregators.id, v.aggregatorId as Id));
       if (!target[0]) return err('NOT_FOUND');
+      // Ставка задним числом переписала бы комиссию за закрытые дни: ставка действует с сегодняшнего дня (пояс бизнеса) и позже.
+      if (v.effectiveFrom < (await businessDateOf(tx, ctx.now))) return fieldError('effectiveFrom', 'money.refs.err.rateDatePast');
       await tx.insert(commissionRates).values({ id, ...v, createdAt: ctx.now, createdBy: ctx.actor.userId });
       return ok({ id });
     });

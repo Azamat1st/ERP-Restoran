@@ -7,6 +7,7 @@ import {
   bankAccounts, cardTerminals, cashRegisters, deliveryAggregators, expenseArticles, expenseTemplates, incomeArticles, legalEntities,
   locations, revenuePlans,
 } from '@/db/schema';
+import { recordChange } from '@/domain/catalog/internal';
 import { can } from '@/domain/identity/permissions';
 import { err, ok, validationError, withTx, type Tx } from '@/domain/platform';
 import type { Ctx, Id, Result } from '@/domain/platform/types';
@@ -25,7 +26,7 @@ const canArticles = (ctx: Ctx) => can(ctx.actor, 'money.articles.manage');
 const missing = (field: string) => fieldError(field, 'money.refs.err.refMissing');
 const SYSTEM_LOCKED = () => err('CONFLICT', 'money.refs.err.systemArticle');
 
-const expenseArticleSchema = z.object({
+export const expenseArticleSchema = z.object({
   idempotencyKey: idempotencyKeySchema, id: uuid.optional(), name: text(120), parentId: OPTIONAL_UUID,
   isGeneral: z.boolean().default(false), receiptPhotoMin: KOPECKS.nullish().transform((v) => v ?? null),
 });
@@ -62,7 +63,7 @@ export async function upsertExpenseArticle(ctx: Ctx, input: z.input<typeof expen
   }, ctx.actor.userId);
 }
 
-const incomeArticleSchema = z.object({
+export const incomeArticleSchema = z.object({
   idempotencyKey: idempotencyKeySchema, id: uuid.optional(), name: text(120), locationId: OPTIONAL_UUID, legalEntityId: OPTIONAL_UUID,
   recurrence: z.enum(INCOME_RECURRENCES).default('none'), expectedAmount: KOPECKS.nullish().transform((v) => v ?? null),
   dayOfMonth: z.number().int().min(1, 'errors.field.invalid').max(31, 'errors.field.invalid').nullish().transform((v) => v ?? null),
@@ -126,6 +127,11 @@ export async function setRevenuePlan(ctx: Ctx, input: z.input<typeof planSchema>
   const v = parsed.data;
   return withTx(async (tx) => {
     if ((await tx.select({ id: locations.id }).from(locations).where(eq(locations.id, v.locationId))).length === 0) return missing('locationId');
+    const [before] = await tx.select({ amount: revenuePlans.amount }).from(revenuePlans)
+      .where(and(eq(revenuePlans.locationId, v.locationId), eq(revenuePlans.month, v.month)));
+    if (before?.amount === v.amount) return ok(undefined);
+    await recordChange(tx, { at: ctx.now, actorUserId: ctx.actor.userId, entity: 'revenue_plan', entityId: `${v.locationId}:${v.month}`, action: before ? 'update' : 'create',
+      before: before ? { amount: before.amount } : null, after: { amount: v.amount } });
     await tx.insert(revenuePlans).values({ locationId: v.locationId, month: v.month, amount: v.amount, updatedAt: ctx.now, updatedBy: ctx.actor.userId })
       .onConflictDoUpdate({ target: [revenuePlans.locationId, revenuePlans.month], set: { amount: v.amount, updatedAt: ctx.now, updatedBy: ctx.actor.userId } });
     return ok(undefined);

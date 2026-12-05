@@ -50,7 +50,10 @@ export const cardTerminals = pgTable('card_terminals', {
   isActive: boolean('is_active').notNull().default(true),
   createdAt: ts('created_at').notNull(),
   createdBy: uuid('created_by'),
-});
+}, (t) => [
+  // Один терминал на (точка, ИП, код сверки): двойной терминал дал бы двойную комиссию и сверку. Пустой код тоже считается значением.
+  unique('card_terminals_site_code_unique').on(t.locationId, t.legalEntityId, t.reconCode).nullsNotDistinct(),
+]);
 
 export const deliveryAggregators = pgTable('delivery_aggregators', {
   id: pk(),

@@ -1,16 +1,26 @@
 // Внутренние функции catalog для других модулей (правило 3: вызываются в транзакции вызывающего, права не проверяют).
+import { eq } from 'drizzle-orm';
 import { changeLog, locations, settings } from '@/db/schema';
 import { DEFAULT_THRESHOLDS, type Tx } from '@/domain/platform';
 import type { Id, LocationType } from '@/domain/platform/types';
 
 export type ChangeEntry = {
-  at: Date; actorUserId: Id | null; entity: 'user' | 'worker' | 'location' | 'product' | 'supplier' | 'min_stock' | 'settings';
+  at: Date; actorUserId: Id | null; entity: 'user' | 'worker' | 'location' | 'product' | 'supplier' | 'min_stock' | 'settings' | 'revenue_plan';
   entityId: string; action: string; before: Record<string, unknown> | null; after: Record<string, unknown> | null;
 };
 
 /** Строка журнала изменений «кто, когда, было, стало» (§6). Пароли, PIN и их хэши сюда не попадают. */
 export async function recordChange(tx: Tx, entry: ChangeEntry): Promise<void> {
   await tx.insert(changeLog).values(entry);
+}
+
+/** Снимает работника с должности управляющего точек (отключили, сменили роль или точку): `managerUserId` не должен висеть на чужом. */
+export async function releaseLocationManager(tx: Tx, args: { userId: Id; now: Date; actorUserId: Id | null }): Promise<void> {
+  const released = await tx.update(locations).set({ managerUserId: null }).where(eq(locations.managerUserId, args.userId)).returning({ id: locations.id });
+  for (const { id } of released) {
+    await recordChange(tx, { at: args.now, actorUserId: args.actorUserId, entity: 'location', entityId: id, action: 'manager_released',
+      before: { managerUserId: args.userId }, after: { managerUserId: null } });
+  }
 }
 
 export function isValidTimezone(value: string): boolean {

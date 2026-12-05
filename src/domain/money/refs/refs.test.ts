@@ -2,9 +2,9 @@ import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from '@/db/client';
-import { commissionRates, expenseArticles, legalEntities, revenuePlans, suppliers } from '@/db/schema';
+import { changeLog, commissionRates, expenseArticles, legalEntities, locations, revenuePlans, suppliers } from '@/db/schema';
 import { setLocationMoneyFields, setSupplierMoneyFields } from '@/domain/catalog';
-import { accountantResolver, disableAndTransfer, updateUser } from '@/domain/identity';
+import { accountantResolver, disableAndTransfer, setUserActive, updateUser } from '@/domain/identity';
 import type { Ctx, Result } from '@/domain/platform/types';
 import { makeWorld, resetDb, type World } from '@/testkit';
 import { MONEY_WORLD_LEGAL_ENTITY_IDS as LE } from '@/testkit/moneyWorld';
@@ -125,6 +125,7 @@ describe('комиссии: ставка с даты начала, журнал 
   it('ставка на дату — последняя с датой начала не позже; до первой ставки её нет', async () => {
     const [term] = okData(await listTerminals(w.ctx.admin));
     for (const [pct, from] of [[1.5, '2026-11-01'], [2, '2026-12-01']] as const) {
+      w.setNow(new Date(`${from}T07:00:00Z`)); // ставка вводится не раньше своей даты
       okData(await setCommissionRate(w.ctx.admin, { idempotencyKey: key(), terminalId: term.id, pct, effectiveFrom: from }));
     }
     const at = (d: string) => commissionPctAt(getDb(), { terminalId: term.id }, d);
@@ -135,6 +136,7 @@ describe('комиссии: ставка с даты начала, журнал 
 
   it('прошлую ставку нельзя ни изменить, ни удалить; та же дата второй раз — ошибка поля', async () => {
     const [term] = okData(await listTerminals(w.ctx.admin));
+    w.setNow(new Date('2026-11-01T07:00:00Z'));
     const first = okData(await setCommissionRate(w.ctx.admin, { idempotencyKey: key(), terminalId: term.id, pct: 1.5, effectiveFrom: '2026-11-01' }));
     await expect(getDb().update(commissionRates).set({ pct: 9 }).where(eq(commissionRates.id, first.id))).rejects.toThrow();
     await expect(getDb().delete(commissionRates).where(eq(commissionRates.id, first.id))).rejects.toThrow();
@@ -142,9 +144,55 @@ describe('комиссии: ставка с даты начала, журнал 
     expect(dup.ok ? 'ok' : dup.error.fields?.effectiveFrom).toBe('money.refs.err.rateDateTaken');
   });
 
+  it('ставка задним числом отклоняется, «сегодня» и «завтра» проходят (пояс бизнеса)', async () => {
+    const [term] = okData(await listTerminals(w.ctx.admin));
+    const rate = (effectiveFrom: string) => setCommissionRate(w.ctx.admin, { idempotencyKey: key(), terminalId: term.id, pct: 1, effectiveFrom });
+    const yesterday = await rate('2026-12-03'); // сегодня по T0 — 2026-12-04
+    expect(yesterday.ok ? 'ok' : yesterday.error.fields?.effectiveFrom).toBe('money.refs.err.rateDatePast');
+    expect(code(await rate('2026-12-04'))).toBe('ok');
+    expect(code(await rate('2026-12-05'))).toBe('ok');
+  });
+
   it('ставка нужна ровно для одного — терминала или агрегатора', async () => {
     const r = await setCommissionRate(w.ctx.admin, { idempotencyKey: key(), pct: 1, effectiveFrom: '2026-12-01' });
     expect(code(r)).toBe('VALIDATION');
+  });
+});
+
+describe('денежные следы и ссылки', () => {
+  it('план выручки: изменение пишет прежнюю и новую сумму и автора в change_log; тот же ввод следа не даёт', async () => {
+    const base = { locationId: w.loc.rest1, month: '2026-12' };
+    okData(await setRevenuePlan(w.ctx.admin, { idempotencyKey: key(), ...base, amount: 100 }));
+    okData(await setRevenuePlan(w.ctx.admin, { idempotencyKey: key(), ...base, amount: 250 }));
+    okData(await setRevenuePlan(w.ctx.admin, { idempotencyKey: key(), ...base, amount: 250 }));
+    const log = await getDb().select().from(changeLog).where(eq(changeLog.entity, 'revenue_plan')).orderBy(changeLog.id);
+    expect(log.map((l) => [l.action, l.before, l.after, l.actorUserId])).toEqual([
+      ['create', null, { amount: 100 }, w.ctx.admin.actor.userId],
+      ['update', { amount: 100 }, { amount: 250 }, w.ctx.admin.actor.userId],
+    ]);
+  });
+
+  it('ИП по умолчанию у поставщика — только активный', async () => {
+    okData(await setMoneyRefActive(w.ctx.admin, { kind: 'legal_entity', id: LE.ip1, active: false }));
+    const r = await setSupplierMoneyFields(w.ctx.chief, { id: w.suppliers.dairy, kind: 'regular', defaultLegalEntityId: LE.ip1 });
+    expect(r.ok ? 'ok' : r.error.fields?.defaultLegalEntityId).toBe('money.refs.err.refMissing');
+  });
+
+  it('управляющий снимается с точки, когда его отключили, сменили роль или перевели на другую точку', async () => {
+    const manager = w.ctx.rest1.actor.userId;
+    const managerOf = async () => (await getDb().select().from(locations).where(eq(locations.id, w.loc.rest1)))[0].managerUserId;
+    const assign = async () => okData(await setLocationMoneyFields(w.ctx.admin, { id: w.loc.rest1, shiftMode: 'single', hasCashRegister: true, managerUserId: manager }));
+    await assign();
+    okData(await setUserActive(w.ctx.admin, { userId: manager, active: false }));
+    expect(await managerOf()).toBeNull();
+    okData(await setUserActive(w.ctx.admin, { userId: manager, active: true }));
+    await assign();
+    okData(await updateUser(w.ctx.admin, { userId: manager, locationId: w.loc.rest2 }));
+    expect(await managerOf()).toBeNull();
+    okData(await updateUser(w.ctx.admin, { userId: manager, locationId: w.loc.rest1 }));
+    await assign();
+    okData(await updateUser(w.ctx.admin, { userId: manager, role: 'purchaser' }));
+    expect(await managerOf()).toBeNull();
   });
 });
 

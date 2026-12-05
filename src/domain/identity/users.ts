@@ -2,7 +2,7 @@ import { and, asc, eq, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { getDb } from '@/db/client';
 import { userLocations, users } from '@/db/schema';
-import { recordChange } from '@/domain/catalog/internal';
+import { recordChange, releaseLocationManager } from '@/domain/catalog/internal';
 import { err, ok, validationError, withTx } from '@/domain/platform';
 import { ROLES, type Ctx, type Id, type Locale, type Result, type Role } from '@/domain/platform/types';
 import { activeAdminCount, checkRoleLocation, lockAdmins } from './guards';
@@ -96,6 +96,7 @@ export async function updateUser(ctx: Ctx, input: { userId: Id; fullName?: strin
     const after = { fullName: data.fullName ?? user.fullName, role, locationId: nextLocation, locale: data.locale ?? user.locale };
     await tx.update(users).set(after).where(eq(users.id, user.id));
     if (roleChanged && user.role === 'cash_manager') await tx.delete(userLocations).where(eq(userLocations.userId, user.id));
+    if (user.role === 'point_manager' && (roleChanged || locationChanged)) await releaseLocationManager(tx, { userId: user.id, now: ctx.now, actorUserId: ctx.actor.userId });
     if (roleChanged && user.role === 'ip_accountant') await accountantResolver().release?.(tx, { userId: user.id });
     if (roleChanged || locationChanged) await revokeUserSessions(tx, { userId: user.id, now: ctx.now });
     await recordChange(tx, { at: ctx.now, actorUserId: ctx.actor.userId, entity: 'user', entityId: user.id, action: 'update',
@@ -138,7 +139,10 @@ export async function setUserActive(ctx: Ctx, input: { userId: Id; active: boole
       if (active && admins >= MAX_ACTIVE_ADMINS) return adminLimit();
     }
     await tx.update(users).set({ isActive: active }).where(eq(users.id, userId));
-    if (!active) await revokeUserSessions(tx, { userId, now: ctx.now });
+    if (!active) {
+      await revokeUserSessions(tx, { userId, now: ctx.now });
+      await releaseLocationManager(tx, { userId, now: ctx.now, actorUserId: ctx.actor.userId });
+    }
     await recordChange(tx, { at: ctx.now, actorUserId: ctx.actor.userId, entity: 'user', entityId: userId,
       action: active ? 'activate' : 'deactivate', before: { isActive: user.isActive }, after: { isActive: active } });
     return ok(undefined);

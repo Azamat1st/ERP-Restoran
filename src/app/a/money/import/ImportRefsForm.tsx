@@ -17,10 +17,9 @@ type Summary = { toCreate: number; toSkip: number; created: number; errors: Impo
 
 async function sendFile(kind: string, file: File, commit: boolean): Promise<Result<Summary>> {
   const body = new FormData();
-  body.append('kind', kind);
   body.append('file', file);
   if (commit) body.append('commit', '1');
-  const response = await fetch(RUN_URL, { method: 'POST', body });
+  const response = await fetch(`${RUN_URL}?kind=${kind}`, { method: 'POST', body });
   return (await response.json()) as Result<Summary>;
 }
 

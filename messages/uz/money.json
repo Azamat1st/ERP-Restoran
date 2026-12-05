@@ -174,7 +174,9 @@
       "parentDepth": "Toifaosti faqat yuqori darajadagi modda ostida bo'ladi",
       "systemArticle": "Tizimli modda o'zgarmaydi va o'chirilmaydi",
       "contractDates": "Shartnoma boshidan oldin tugay olmaydi",
-      "notPointManager": "Aynan shu nuqtaning boshqaruvchisi kerak"
+      "notPointManager": "Aynan shu nuqtaning boshqaruvchisi kerak",
+      "rateDatePast": "Stavka bugundan boshlab amal qiladi: o‘tgan kunlar komissiyasi o‘zgarmaydi",
+      "reconCodeTaken": "Bu nuqta va YaTT uchun bunday kodli terminal allaqachon bor"
     },
     "placeKind": {
       "point_till": "Nuqta kassalari",

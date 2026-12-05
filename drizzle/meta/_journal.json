@@ -127,6 +127,13 @@
       "when": 1796506062458,
       "tag": "0017_cash_guards",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796507703069,
+      "tag": "0018_giant_vanisher",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,1 @@
+ALTER TABLE "card_terminals" ADD CONSTRAINT "card_terminals_site_code_unique" UNIQUE NULLS NOT DISTINCT("location_id","legal_entity_id","recon_code");
