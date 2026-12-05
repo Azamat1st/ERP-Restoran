@@ -15,8 +15,8 @@
   затем `DATABASE_URL_TEST=postgresql://localhost:5432/erp_<таск>_test npm test`. Общую `erp_test`
   не трогать — её сбрасывают соседи.
 - **Машина:** в полёте до трёх исполнителей. Сборка и e2e — по одному на машину: перед ними
-  `pgrep -f "next build|next start|playwright test" > /dev/null && echo busy` (**не** `pgrep -fl` — он
-  печатает чужие ключи). Занято — подождать и проверить снова, не запускать параллельно. Не пересобирать
+  `pgrep -f "[n]ext build|[n]ext start|[p]laywright test" > /dev/null && echo busy` (**не** `pgrep -fl` — он
+  печатает чужие ключи; скобки обязательны — без них проверка внутри `bash -c` находит саму себя и всегда говорит «занято»). Занято — подождать и проверить снова, не запускать параллельно. Не пересобирать
   под работающим `next start`.
 - **Пакеты:** ставит только таск 01, одной командой в самом начале волны 1: `lucide-react`, `qrcode`,
   `@types/qrcode`. Больше пакетов в этом круге не ставит никто. Не хватает зависимости — вернуть
@@ -26,6 +26,15 @@
   `npm run db:generate -- --custom --name <имя>`. Миграцию писать **последним шагом**, на свежем
   состоянии ветки. Если за время работы чужая миграция уже легла в `drizzle/meta/_journal.json` —
   удалить свою и сгенерировать заново. Руками `_journal.json` не править.
+- **Параллельные миграции (с волны 3: в полёте бывает два таска со схемой).** `db:generate` сравнивает всю
+  `src/db/schema/index.ts` с последним снимком, поэтому чужая схема без миграции попадает в твою миграцию. Порядок:
+  1. Экспорт своего файла схемы в `index.ts` добавляй в том же шаге, что и первую генерацию. Поменял свою схему —
+     сразу генерируй: схема без миграции не должна лежать дольше минуты.
+  2. После генерации прочти SQL. Там должны быть только твои таблицы, колонки и триггеры. Если есть чужие — удали свою
+     миграцию, подожди пару минут и сгенерируй снова. Повторилось — назови в `CONCERNS`, не правь чужое.
+  3. Пересоздавать миграцию можно, только если она **последняя** в журнале. Удаляются три вещи: `.sql`, `meta/NNNN_snapshot.json`
+     и её запись в конце `_journal.json` (единственная разрешённая правка журнала руками).
+     Если после твоей уже легла чужая — правка схемы идёт **новой миграцией поверх**. Несколько миграций на таск — нормально.
 - **Нельзя трогать** (незакоммиченная работа пользователя и чужие файлы): `messages/ru/identity.json`,
   `messages/uz/identity.json`, `src/domain/identity/auth.test.ts`, `src/domain/identity/rules.ts`;
   неотслеживаемые `AGENTS.md`, `scripts/demo/`, `image/`, `prompt_2krug.md`, `*.png` в корне; `.env`;
@@ -215,4 +224,295 @@ id». E2E: смена на `phone`, зарплата на `desktop` и `phone`, 
 
 ## Что построили готовые таски
 
-*(пусто — заполняется по мере слияния тасков: экспорт, где лежит, чем пользоваться)*
+### Из таска 01 — основа дизайна D·Nur
+
+- **Пакеты** стоят: `lucide-react` ^1.88, `qrcode` ^1.5.4, `@types/qrcode` (00:22, 2026-12-06). Больше никто не ставит.
+- **Токены** (`@theme` в `src/app/globals.css`, имена из `tailwind.config.js` D·Nur): цвета `night`, `panel[-pill|-bar-off]`,
+  `on-dark[-soft|-muted|-label]`, `dark-fill|hover|border`, `surface`, `black` (#0E1511), `ink[-muted]`,
+  `line[-divider|-grid|-input]`, `green[-text|-on-dark]`, `mint`, `peach`, `grey-tag` (+ `-text`), `red[-text]`, `bar-forecast|off`.
+  Радиусы `panel|card|control|pill|tag|bar`. Размеры: `control` 46, `nav-item` 50, `icon-chip` 34, `sidebar` 248,
+  `row` 56, `tap` 44 (`h-control`, `min-h-row`, `w-sidebar`). Шрифтовые роли `text-display|kpi|h1|h2|body|small|label|input`.
+  Тени `shadow-soft|progress`. `font-sans` = Jakarta → Manrope → системные. Глобально: `:focus-visible` (контур 2 px), reduced-motion.
+- **`src/ui/kit/tone.ts`**: старые экспорты целы (`TONE_CLASSES`, `PRIMARY_BUTTON`, `SECONDARY_BUTTON`, `INPUT`);
+  `Tone` = bad | warn | ok | transit | neutral. Новое: `Delta` = up | down | flat; `deltaTone(change, { lowerIsBetter? })`;
+  `DELTA_TEXT_CLASSES`, `DELTA_TEXT_CLASSES_ON_DARK`, `DELTA_ICON`.
+- **`src/ui/kit/Icon.tsx`**: `<Icon name size? className? label? />`, `IconName`, `ICONS` (карта имя → lucide), `ICON_SIZES`
+  {menu: 18, tile: 24}. Нужна иконка — добавить имя в `ICONS`; lucide напрямую не импортировать.
+- **Тест запрещённых классов** — `src/ui/kit/forbidden-classes.test.ts`; исключения — `FORBIDDEN_CLASS_EXCEPTIONS` в
+  `src/ui/kit/forbidden-classes.exceptions.ts` (89 файлов). Тест краснеет и на новом нарушителе, и на записи, чей файл
+  уже чист: **таск, переносящий экран на кит, сам вычёркивает свои файлы из списка.** `--color-*: initial` — в таске 33.
+
+### Из таска 02 — основа денег и ролей
+
+- **Роли:** `chief_accountant`, `ip_accountant`, `cash_manager`; `point_manager` подписан «Управляющий». `homeFor`:
+  гл. бухгалтер → `/a`, бух. по ИП → `/ip`, менеджер кассы → `/cash` (у `/ip`, `/cash` охрана по роли и главная-заготовка).
+- **Общие списки объявлены заранее и закрыты** (`platform/types.ts`, `permissions.ts`, `alerts/types.ts`, `reports/types.ts`,
+  `catalog/settings.ts`): +50 прав (`cash.*`, `approval.check|final`, `bank.*`, `payroll.*`, `hr.*`, `money.*`…), `ALERT_TYPES` (30),
+  `REPORT_IDS` (+24), `REPORT_GROUPS`, `MONEY_NUMBER_SERIES` (12), `EVENT_ENTITIES` (+7), пороги +35 ключей
+  (`THRESHOLD_GROUP_KEYS`, `MONEY_THRESHOLDS`). Не хватает значения — `BLOCKED`, а не правка этих файлов.
+- **Миграции:** `0006_user_locations` (таблица `user_locations`), `0007_money_number_series`. Следующая — `0008`.
+- **`Actor`:** `servedLocationIds?`, `legalEntityIds?` (читать через `?? []`). **`can()`**: доступы `le`, `served`, `self`;
+  админ проходит всё, кроме трёх исключений — автор входящего, автор своего утверждения (`approval.*`), получатель своей
+  выплаты учредителю. `PermissionScope` + `legalEntityId`, `payeeUserId`.
+- **Деньги:** `seesMoney` = админ, закупщик, гл. бухгалтер. `moneyKind` у `ColumnDef` и `AlertFieldDef` (`goods` по умолчанию,
+  `finance` не режется). `moneyScope(actor)` из `@/domain/money` → `{all}` | `{locationIds, cashOnly?}` |
+  `{legalEntityIds, officialOnly}` | `{ownAdvance}` | `null`; `scopeCoversLocation`, `scopeCoversLegalEntity`.
+- **Отчёты:** `ReportScope` + `locationIds`, `legalEntityIds`; `ReportDefinition.group`. Заготовки 24 новых отчётов —
+  `reports/defs/moneyPending.ts` (доступ, область, группа, без `query`, скрыты). **Таск-владелец отчёта кладёт свой
+  `defs/<id>.ts` в `registry.ts` и убирает id из заготовок.**
+- **Тревоги:** `ALERT_POLICY` (audience / resolvers по M.3.9), `alertPolicyOf`, `canSeeAlert`, `canResolveAlert`,
+  `escalateAlerts`, `reassignOpenAlerts`; `raise` уведомляет `audience` и ответственного; `AlertView.escalatedAt`;
+  фоновая задача `alerts.escalate` (час).
+- **Identity:** `setServedLocations`, `disableAndTransfer`, `listMySessions`, `revokeAllSessions` (экран — таск 18).
+  `registerAccountantResolver({ legalEntityIdsOf, accountantsOf, reassign })` — регистрирует таск 06 (ИП).
+  Тексты identity второго круга — namespace `sessions`.
+- **Мир тестов** (логин = ключ `w.ctx`): `chief`; `ipacc` (ИП-1, ИП-2); `ipacc2` (ИП-3); `cashman` (все точки);
+  `cashman2` (только `rest1`); `w.workers.rest1Worker` с `REST_WORKER_PIN`. Id трёх ИП — `MONEY_WORLD_LEGAL_ENTITY_IDS`;
+  таск 06 создаёт `legal_entities` с этими id в `extendMoneyWorld` (`src/testkit/moneyWorld.ts`). Тест первого круга,
+  которому мешает работник ресторана, зовёт `deactivateRestWorker(w)`.
+- **e2e:** `createMoneyRoleUsers`, `MONEY_ROLE_LOGINS` в `e2e/support/roles.ts`.
+- **Правила по ревью таска 02 (для всех следующих):**
+  - Отчёт с областью `scope.locationIds` / `legalEntityIds` фильтрует по ней сам в своём `query`; **пустой список = ноль строк**,
+    не «всё» (движок подставляет только `scope.locationId`). Первый денежный отчёт каждого таска — тест «пустая область → ноль строк».
+  - Действие тревоги со смыслом «не своё» (`founder_payout`, тревоги утверждений, выплаты) в своём `onAction` зовёт
+    `can(..., { authorUserId / payeeUserId })` — `canResolveAlert` пропускает админа мимо исключений. Тест в таске-владельце.
+  - **Утверждения (таск 04):** при пустующей роли гл. бухгалтера шаг «проверил» делает учредитель, который не автор;
+    если активный учредитель один — он проходит оба шага с отметкой «роль пустует». Иначе `NO_OWN_STEP` ставит тупик (M-2).
+  - **Резолвер ИП (таск 06):** `registerAccountantResolver` зовётся из `register()` денежного модуля; тест «после initDomain
+    резолвер не заглушка»; `disableAndTransfer` бух. по ИП и смена роли с `ip_accountant` переносят / снимают привязку ИП.
+
+### Из таска 03 — кит D·Nur: оболочка и компоненты
+
+- Всё — из `src/ui/kit/` (табличное — `src/ui/table/`). Образец живьём: `/a/kit` (только админ), e2e `e2e/kit.spec.ts`.
+- **Каркас:** `Screen({ titleKey, titleValues?, backHref?, primaryAction?, helpId?, tabs?: { items: TabItem[]; activeId }, children })`.
+  Есть `primaryAction` — внизу только кнопка, нижнего меню нет; на компьютере кнопка уходит в шапку. Меню рисует любой список
+  `NavItem { href, labelKey, icon, tourId? }` — сейчас из переходного `nav.ts`, таск 05 подставляет `navFor`.
+- **Главные и списки:** `Tile({ href, icon, label, count?, id })`, `KpiCard({ variant?, label, value, unit?, delta?, href?, aside?, testId?, tourId? })`
+  (dark → `data-kpi="dark"`), `Delta`, `ActionRow({ label, icon?, href? | onClick?, tourId? })`, `TodayList({ tasks, total, allHref })` + `TaskCard`,
+  `Tabs({ tabs, activeId })` (≤ 4 на телефоне, остальные под «Ещё»), `ListCard({ title, meta, value?, tag?, href?, tourId? })`.
+- **Листы и подтверждения:** `Sheet({ open, onClose, title, footer? })`,
+  `ConfirmSheet({ open, onClose, onConfirm, title, consequence?, confirmLabel, cancelLabel?, busy? })` — необратимое,
+  `UndoToast({ message, onUndo, onDone, durationMs? })` (8 с) — обратимое, `FilterSheet({ appliedCount, onApply, onReset, resultCount?, busy? })`,
+  `OverflowMenu({ items })` (Excel и редкие действия — сюда), `Chip({ label, onRemove })`.
+- **Навигация и справка:** `Sidebar`, `NavItemLink`, `BottomNav`, `Switcher({ place, detail?, places?, activeId? })`,
+  `HelpButton({ title, helpId?, onShowTips? })`. **Элементы:** `Tag`, `Pill({ variant?, selected? })`, `Badge`, `Avatar`, `Progress`,
+  `BarChart`, `Glow`; `StatusBadge` рисует `Tag`.
+- **DataTable на телефоне:** карточки вместо таблицы; фильтры — в листе `FilterSheet`, Excel — в «⋯»; колонки сверх карточки
+  (или сверх семи) — под «Подробнее». e2e, которые жмут фильтр или Excel, открывают сначала лист или «⋯».
+- **Якоря `data-tour` (для слоя экскурсии, таск 21):** `Tile` — `id`; пункты `NavItemLink` и `BottomNav` — `tourId ?? href`;
+  `Tabs` — `tab.tourId ?? tab.id` и `tabs-more`; главная кнопка — `primary`; `?` — `help`; `Switcher` — `switcher`;
+  `FilterSheet` — `filters`; `OverflowMenu` — `overflow`; поиск DataTable — `search`; первая строка списка — `first-row`;
+  `TodayList` — `today`; «Ещё» в нижнем меню — `nav-more`. Вкладки рисуются дважды (телефон и компьютер) — экскурсия берёт только видимый якорь.
+- **Переходное (закрывает таск 05):** колокольчик и «Отправить админу» ещё в шапке (на них стоят e2e `feedback`, `receiving`, `excel`);
+  в нижнем меню 3 пункта без «Задач»; счётчики пунктов админа считает `Screen`. `NavCount`, `Bell`, `AdminSendButton`, `ActingBanner`
+  — старые классы, в списке исключений `forbidden-classes`.
+- Пакеты закреплены точными версиями; кириллица в `--text-display` / `--text-kpi` — вес 300; `--color-*: initial` — таск 33.
+
+### Из таска 04 — денежное ядро
+
+- Всё — из `@/domain/money`. **Команды:** `postOpeningBalance(ctx, { idempotencyKey, place: PlaceRef, amount, businessDate? })`,
+  `getWhereMoney(ctx, { asOf? })`, `requestClosedEdit(ctx, { idempotencyKey, kind, scopeKey, periodKey, reason })`,
+  `decideClosedEdit(ctx, { requestId, decision, comment? })`.
+- **Внутренние:** `ensurePlace(tx, ref, now)`, `createMoneyDoc(tx, ctx, draft)`,
+  `transitionMoneyDoc(tx, ctx, { docId, to, reason?, allowOverdraft?, closedEditId? })`, `confirmMoneyDoc(tx, ctx, { docId, byWorkerPin? })`,
+  `postMoneyMovements(tx, sys, { source: { kind: doc | shift | bank_line | payout, id }, revision, lines, at?, allowOverdraft?, closedEditId? })`,
+  `reverseMoneyMovements(tx, sys, { source, revision, closedEditId? })`,
+  `requireApproval(tx, ctx, { subject, subjectId, amount, founderMin, steps?, data? })`,
+  `recordApproval(tx, ctx, { subject, subjectId, step, decision, comment?, payeeUserId? })`, `approvalState(tx, subject, ids)`,
+  `assertPeriodOpen(tx, kind, scopeKey, periodKey)`, `closePeriod(tx, ctx, { kind, scopeKey, periodKey })`.
+- **SQL и чистые:** `moneyBalanceSql`, `flowPnlSql(flowExpr, section?)`, `ddsSectionSql`, `MONEY_FLOW_RULE`, `MONEY_FLOWS` (25 видов),
+  `commissionOf`. Перемещения (`transfer`, `advance_issue`, `advance_return`) в сумме ноль; у `expense` статья обязательна.
+- **Таблицы:** `money_places`, `money_docs`, `money_doc_events`, `money_doc_photos`, `money_movements`, `approvals`, `closed_periods`
+  (миграции 0008, 0009; следующая — 0010). Только вставка, кроме `money_docs`: меняются `status`, `current_revision` (+1),
+  `confirmed_at`, `cancelled_at`.
+- **Места:** `point_till`, `manager_cash`, `main_cash`, `advance`, `bank_account`, `transit_terminal`, `transit_aggregator`,
+  `transit_encashment`; `ensurePlace` идемпотентен по `ref_key`.
+- **Документ:** `draft` → `awaiting_counterparty` / `awaiting_approval` → `approved` → `done`; `rejected`, `cancelled`.
+  `done` пишет движения, `cancelled` из `done` — обратные. **Другой модуль пишет деньги так:** `createMoneyDoc` →
+  `transitionMoneyDoc(to: done)`, либо `postMoneyMovements` с источником `shift` / `bank_line` / `payout`.
+- **Утверждения:** план шагов в строке `request`; пустующая роль гл. бухгалтера — шаг проходит учредитель с отметкой,
+  единственный учредитель — и свои; иначе `FORBIDDEN money.err.noOwnStep`.
+- **Периоды:** закрытый (`scopeKey` = id точки) → `CONFLICT money.err.periodClosed`; правка — по разрешению `closed_period_edit`.
+- **По ревью таска 04:** ядро проверяет закрытие только вида `day` (точка + дата). Остальные периоды — неделя банка (таск 26),
+  табель (07), месяц зарплаты (12) — владельцы закрывают `closePeriod` и проверяют `assertPeriodOpen` на своих путях записи сами.
+  Ввод начальных остатков мест — право `money.articles.manage` (отдельного права нет, список закрыт); остатки долгов —
+  таски 17 (поставщики) и 19 (сотрудники). Тревогу `closed_period_edit` поднимает таск 27.
+- **По починке таска 04 (миграция 0010; следующая — 0011):** переход документа в `approved` / `done` требует завершённых
+  утверждений, если запрос есть (`money.err.approvalIncomplete`). Получатель выплаты для `NO_OWN_STEP` — из `data.payeeUserId`
+  запроса, затем `counterpartyUserId` документа: **вызывающий выплаты кладёт получателя туда**, аргумент — запасной.
+  Обращение движений — один раз (`UNIQUE(reverses_id)` + замок источника). Повтор (источник, ревизия) у `shift` / `bank_line` /
+  `payout` молча ничего не пишет — правка только новой ревизией. **Строка с `locationId` обязана нести `businessDate`**
+  (кроме `opening`), иначе VALIDATION `money.err.businessDateRequired`. Одно разрешение правки закрытого — один источник (замок).
+  `money_places` неизменны (триггер). Гонка шагов утверждения → CONFLICT, не 500.
+  Единственный учредитель при пустующем гл. бухгалтере проходит оба шага, если получатель — не он сам (подотчёт закупщику — да;
+  выплата себе — `noOwnStep`).
+
+
+### Из таска 05 — пространство, навигация, «Задачи»
+
+- **Реестр меню:** `src/ui/nav/registry.ts` — `NAV_ITEMS` (`id`, `labelKey`, `icon`, `href`, `match`, `ready`, `roles`, `perm?`, `tabs?`,
+  `taskSource?`) и `WORKSPACE_LAYOUT` 9 пространств.
+  - Чтобы включить пункт, ставят `ready: true` в его записи. `nav.test.ts` проверяет, что страница есть и пунктов в пустоту нет.
+  - Новый экран, которого нет в реестре, добавляют записью туда же, а не своим меню.
+- **`navFor(kind, allowedIds, { includeNotReady? })`** (`src/ui/nav/navFor.ts`) → `{ kind, switcherKey, groups, items, home, tiles, actionRow,
+  bottom (ровно 4), historyHref, activeId, titleFor, helpFor }`.
+  - `navForCtx(ctx, locationType)` → `{ kind, allowed }` (`src/ui/nav/server.ts`).
+  - В `Viewer` лежат `workspace`, `allowedNav`, `places`.
+- **Пространство:** в `@/domain/identity` — `Workspace`, `WorkspaceKind`, `homeOf`, `fixedWorkspaceOf`, `listWorkspaces(ctx)`;
+  `ctx.workspace?` (тип необязателен, `buildCtx` заполняет всегда).
+  - Веб: `chooseWorkspace(value)`, cookie `act_as` = `network | purchaser | <id точки>`.
+  - Не-админ не переключается (FORBIDDEN). У новых ролей `actingLocationId = null`, `/l` им закрыт. GET `/a/*` (кроме `/a/act-as`
+    и предзагрузки) снимает `act_as` в `proxy`.
+- **«Задачи»:** `registerTaskSource({ id, workspaces: WorkspaceKind[], group: decide | do | info, list(ctx), count(ctx) })` из `register()`
+  владельца; `listMyTasks`, `countMyTasks`, `sourcesWithTasks` — `@/domain/reports` (`reports/tasks.ts`).
+  - Страница `/tasks?source=…&group=…`; `/api/badges` отдаёт `taskCount`.
+  - Тексты строки — в своём namespace; для групп `decide` / `do` нужен ключ `nav.tasksPage.source.<id, точки заменены на _>`.
+  - **Правило счёта:** `count` = длине `list`. Нет дешёвого отдельного запроса — `count` выводится из `list`, а не пишется вторым условием.
+    Тест «count = длине list на всех ролях мира» — у каждого источника.
+  - Готовые источники: `alerts.open`, `notifications.unread`, `receiving.await`, `movement.pick`, `request`, `min_stock`, `shortage`.
+- **Редиректы:** `/notifications` → 307 `/tasks`; `/a/directory` → 307 `/a/directory/users`.
+- **`Screen`:**
+  - `titleKey` необязателен: по умолчанию заголовок — подпись пункта реестра, `helpId` — id активного пункта.
+  - В шапке только «←», заголовок и «?». «Написать админу» — в листе «?» (`HelpButton extra`).
+  - Колокольчика нет; `Bell`, `NavCount` и `ui/kit/nav.ts` удалены.
+  - Нижнее меню — 4 пункта; боковая панель — у `admin`, `chief_accountant`, `ip_accountant`.
+- **Заглушки:** главные `/ip` и `/cash` показывают карточку «Ждут вас: N». Её **заменяют** таск 20 (`/ip`) и таск 11 (`/cash`),
+  вторую чёрную карточку не добавляют.
+- **Не сделано (в тасках дальше):**
+  - поиск в переключателе (U-12) — таск 09;
+  - `/a/map`, `/a/indicators`, `/a/compare` — `ready: false`;
+  - вкладки `?tab=` у `/a/money/*` в реестр не внесены.
+
+### Из таска 06 — справочники денег
+
+- Всё — из `@/domain/money` (`src/domain/money/refs/`).
+- **Таблицы:** `legal_entities`, `bank_accounts`, `cash_registers`, `card_terminals`, `delivery_aggregators`, `commission_rates` (только вставка),
+  `location_legal_entities`, `expense_articles`, `income_articles`, `expense_templates`, `revenue_plans` (миграции 0011, 0012).
+- **Команды** `(ctx, input)` → `Result<{ id }>`, с ключом идемпотентности; есть `id` — правка, нет — создание.
+  - Только учредитель (`money.refs.manage`): `upsertLegalEntity`, `upsertBankAccount`, `upsertCashRegister`, `upsertTerminal`,
+    `upsertAggregator`, `setCommissionRate({ terminalId | aggregatorId, pct, effectiveFrom })`, `setLocationLegalEntities`, `setRevenuePlan`,
+    `setLocationMoneyFields`.
+  - Учредитель и гл. бухгалтер (`money.articles.manage`): `upsertExpenseArticle`, `upsertIncomeArticle`, `upsertExpenseTemplate`,
+    `setSupplierMoneyFields`.
+  - `setMoneyRefActive({ kind, id, active })` — права по виду записи.
+- **Чтение:** `listLegalEntities`, `listBankAccounts`, `listCashRegisters`, `listTerminals`, `listAggregators` — бухгалтер по ИП видит только
+  свои ИП (`legalEntityIds`), агрегаторы общие.
+  - Ещё: `listExpenseArticles`, `listIncomeArticles`, `listExpenseTemplates`, `listRevenuePlans`.
+  - `commissionPctAt(db, { terminalId } | { aggregatorId }, date)` — ставка на дату или `null`.
+  - `systemArticleId(tx, code)`, `ensureSystemArticles(tx, now)` — системные статьи. Тесты их стирают (TRUNCATE): e2e-спек зовёт сам,
+    `extendMoneyWorld` — тоже.
+- **Поля точки:** `shiftMode` (`single` | `day_night`), `hasCashRegister`, `managerUserId`; ИП точки — `setLocationLegalEntities`.
+- **Поля поставщика:** `inn`, `kind` (`regular` | `market` | `service`), `debtLimit` (копейки), `paymentDelayDays`, `defaultLegalEntityId`.
+  В типах `Location` и `Supplier` поля необязательны — читать с `??`.
+- **Резолвер ИП:** регистрирует `register()` денежного модуля. `AccountantResolver.release?` снимает привязку при смене роли
+  с `ip_accountant`.
+- **Импорт:** `/a/money/import?kind=legal_entity|bank_account|terminal|expense_article|income_article`; `POST /a/money/import/run`
+  (multipart, `commit=1` — запись); шаблон `GET /a/money/import/template?kind=`.
+  - Домен: `importMoneyRefs(ctx, { kind, fileName, bytes, dryRun })`.
+  - `readImportFile` (catalog) принимает число колонок третьим параметром.
+- **Экраны:** `/a/money/acquiring?tab=entities|equipment`, `/a/money/income`, `/a/money/expenses`, `/a/money/flow?tab=where|opening`,
+  `/ip/acquiring`, `/a/directory/revenue-plan?month=`, каркас карточки `/money/doc/[id]` (`getMoneyDocCard`).
+  - Формы первого круга: точка (`/a/directory/locations?edit=`), поставщик (`/a/directory/suppliers?edit=`) — обе только `adminCtx`.
+  - Ввод начальных остатков — право `money.articles.manage`.
+
+### Из таска 07 — зарплатный проект: люди и табель
+
+- Модуль `@/domain/payroll`.
+- **Таблицы:** `employees`, `employee_assignments`, `employee_rates`, `employee_requests`, `timesheet_entries`,
+  `employee_debt_entries`, `view_log` (миграции 0013, 0014). Только вставка (триггеры) — все, кроме `employees` и `employee_requests`.
+- **Команды `(ctx, input)`:**
+  - заявки: `submitEmployee`, `decideEmployeeRequest`, `resubmitEmployeeRequest`, `requestEmployeeChange`;
+  - переводы и учётки: `transferEmployee`, `cancelTransfer`, `linkEmployeeAccount`, `listUnlinkedAccounts`;
+  - чтение: `listEmployees`, `getEmployee`, `listEmployeeRequests`, `listRateArchive`;
+  - импорт: `previewEmployeesImport`, `commitEmployeesImport`;
+  - табель: `recordTimesheet`, `closeTimesheet`, `getTimesheetDay`, `listClosedTimesheetEdits`;
+  - долги: `addEmployeeDebt`.
+- **Внутренние:**
+  - `timesheetDayStatus(tx, { locationId | null, date })` → `{ status: not_required | empty | partial | filled, total, marked, monthClosed }` — для смены (08);
+  - `addEmployeeDebtInternal(tx, ctx | sys, { employeeId | userId, kind, amount, source?: { shiftId | discrepancyId | sheetId }, comment? })` →
+    `{ entryId, created, employeeId }` — для смены (08), приёмки (17), выплат (19);
+  - `expectedSalary(tx, { employeeId, month })` → копейки | `null` (процентные ставки и нет истории — `null`);
+  - `employeeDebtBalance(tx, employeeId)`;
+  - `detectDeadSouls`;
+  - `raiseNoShiftsPayout(tx, ctx, { employeeId, month })` — зовёт таск 19.
+- **Видимость `payrollView(actor, { employment, employerLegalEntityId, locationId })`:**
+  - `full` — учредитель и гл. бухгалтер;
+  - `official` — бухгалтер по ИП: официальные сотрудники своих ИП, без ставок;
+  - `to_pay` — управляющий: своя точка, без ставок, ИП и условий;
+  - `null` — FORBIDDEN.
+  - Хэши карты и паспорта наружу не выходят.
+- **Тревога `dead_soul`:** ключ `dead_soul:<id>:<phone|card|passport>:<otherId>` (или `no_shifts:<month>`). Решает учредитель:
+  «Отключить сотрудника» → `dismissed`.
+- **Табель:**
+  - закрытие — `closePeriod('timesheet_month')`, область — id точки или `office`; закрыть можно после конца месяца;
+  - после закрытия правит только гл. бухгалтер с причиной;
+  - тревогу `timesheet_not_closed` поднимает задача `payroll.timesheetCheck` (раз в час, после 3-го числа).
+- **Экраны:**
+  - `/a/payroll` (вкладки «Сотрудники», «Табель»: `?tab=timesheet&place=office|<id>&date=`), `/a/payroll/new`;
+  - импорт: `/a/payroll/import`, шаблон CSV — `/a/payroll/import/template`;
+  - `/l/staff`, `/l/staff/new`, `/l/timesheet`, `/employee/[id]`;
+  - общий код — `src/ui/payroll/`.
+  - Пункты меню `net_payroll`, `pt_staff`, `wh_timesheet` — `ready: true`. `/ip/payroll` — таск 19.
+- **Оговорки:**
+  - ИП-работодатель хранится uuid без внешнего ключа на `legal_entities`;
+  - связь с учёткой и отмена перевода идут по праву `payroll.dismiss.prepare`;
+  - управляющий оформляет только «неофициально».
+- **По починке таска 07 (миграция 0015 — FK на `legal_entities`):**
+  - `recordTimesheet` пишет только назначенным на точку на месяц записи;
+  - карта и паспорт хэшируются HMAC с ключом `PAYROLL_HASH_KEY` (в production обязателен);
+  - ставка или перевод не раньше 1-го числа текущего месяца;
+  - гашение долга не больше долга; без источника нужен `idempotencyKey`.
+  - **Правило пустующей роли — одна функция `approvalVacancy` из `@/domain/money`**: второй копии не писать.
+  - Тревоги получили `valueKeyPrefix` у поля (подпись значения-кода из словаря) — единственная правка `AlertCard` в этом круге.
+
+### Из таска 09 — сеть: обзор, карта проектов, «Руководителям»
+
+- **«Обзор сети» `/a`:**
+  - одна чёрная карточка «Ждут решения»;
+  - ≤ 4 плиток `OVERVIEW_TILE_IDS` (`tile-received`, `tile-discrepancies`, `tile-inTransit`, `tile-writtenOff`) — число по тому же условию,
+    что строки отчёта по ссылке;
+  - один график и «Все показатели» → `/a/indicators` (там 11 плиток первого круга, точки, товары, фильтры).
+- **Слоты — только заменой тела файла, не вставкой в `/a/page.tsx`:**
+  - `src/ui/dashboard/slots/PayrollSlot.tsx` — таск 12;
+  - `src/ui/dashboard/slots/FoundersSlot.tsx` — таски 29 и 30.
+  - Оба — async-компоненты `({ ctx })`, сейчас `null`; страница оборачивает их в `data-slot`.
+  - «Выручку вчера» в чёрную карточку таск 29 ставит одной строкой в `/a/page.tsx`.
+- **`getProjectsMap(ctx)`** (только учредитель) → `{ date, tiles }`:
+  - плитка — `locationId, name, type, isPlaceholderName`, `goods { receivedCount, shippedCount, awaiting, overdue, openAlerts,
+    receivedValue | null, shortageValue | null, red }`, `money | null`;
+  - `money` и «Главную кассу» добавляет таск 30;
+  - экран `/a/map`, вход в точку — `chooseWorkspace`.
+- **«Руководителям»:** `listReportGroups(ctx)`, `groupOf(def)`, `FIRST_ROUND_GROUP` (`@/domain/reports`); `/a/reports?group=<группа>`.
+  Тексты групп — `overview.groups.*`.
+  - Новый отчёт получает группу в своём определении.
+  - `locations_compare` (`/a/compare`) — группа `money`, пока с товарными колонками; денежные дописывает таск 30 в то же определение.
+- **Вкладки разделов:** `SectionTabs` берёт вкладки из реестра (`tabs` у пункта), стоят в `/a/reports*` и `DirectoryShell`.
+- **Поиск:** `matchesSearch` / `normalizeSearch` — `src/i18n/search.ts` (регистр, е/ё, узбекские апострофы, слова в любом порядке).
+  В `Switcher` поиск появляется при > 8 местах.
+- `defs/common.ts` `adminOnly` пускает учредителя **и гл. бухгалтера** (имя вводит в заблуждение).
+
+
+## Из таска 10 (закупщик в новом виде, коммит de217b3)
+
+- Главная `/p`, сверху вниз:
+  1. переключатель;
+  2. `PurchaserOffline` — офлайн-плашка и очередь «Не отправлено»;
+  3. чёрная карточка «Закупить: N» → `/p/tasks`; N равно числу строк списка там;
+  4. `ActionRow` «Новая закупка» → `/p/purchase?kind=self`;
+  5. `TodayList`: до трёх дел, ссылка «Все задачи (N)» → `/tasks`;
+  6. плитки из реестра — `pur_order`, склады, запасы, заявки склада, отчёт поставщиков, подотчёт (`ready: false` до таска 14).
+- Таск 14 ставит карточку «В подотчёте» (`KpiCard mint`) в `src/app/p/page.tsx` под чёрной.
+- `/p/tasks` — прежний `TaskBoard`. Строки задач закупщика в `purchasing/register.ts` ведут на `/p/tasks`. «Спросили» теперь только на `/tasks`.
+- `/p/purchase`: `Screen` рисуют `PurchaseFlow` и `OfflinePurchase`, а не `page.tsx`.
+  - Главная кнопка закреплена через `primaryAction`: «Дальше» → «Сохранить» → «На главную».
+  - Формат записи outbox и ключи не менялись.
+  - Подотчёт таск 14 встраивает в `FormParts.tsx` (секция рядом с `ReceiptSection`) и в `PurchaseFlow.tsx` (`buildInput`, `snapshot`). Остаток без сети он берёт из `bootstrap`.
+- Service worker:
+  - кэш `erp-shell-<BUILD_ID>` и `SHELL_PAGES` прежние;
+  - `keepAsset` кладёт шрифты из `static/media/*.woff2`, на которые ссылаются закэшированные CSS;
+  - `/l/report` в `SHELL_PAGES` добавляет таск отчёта дня (M22).
+- Реестр:
+  - `pur_order` — новый пункт, `ready: true`, вне групп меню, только плитка;
+  - `pur_home.match` дополнен `/p/tasks`;
+  - подсказка `help.pur_order.hint` — за таском 21.
+- `TODAY_COUNT = 3` в `src/app/p/page.tsx` — временная копия `TODAY_LIMIT`, пока таск 13 не починит `RoleHome`. Свести в одну константу — критерий таска 33.
