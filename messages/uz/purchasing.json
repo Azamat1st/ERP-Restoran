@@ -140,6 +140,30 @@
       "mismatchReason": "Farq sababi",
       "next": "Keyingi"
     },
+    "paste": {
+      "add": "Qatorlarni qoʻshish",
+      "empty": "Tovarli qatorlar topilmadi. Jadval ustunlari qoʻyilganini tekshiring.",
+      "errPrice": "Narx: {error}",
+      "errQty": "Miqdor: {error}",
+      "field": "Jadval qatorlari",
+      "hint": "Jadvaldan «Tovar», «Miqdor», «Narx» ustunlarini (yoki toʻrtinchi ustun «Summa»ni) nusxalab, shu yerga qoʻying.",
+      "left": "Tovarni tanlang yoki qatorni oʻtkazing, qoldi: {count}",
+      "open": "Jadvaldan qoʻyish",
+      "overflow": "Sigʻmagan qatorlar: {count}. Shaklda {max} ta joy qoldi.",
+      "parse": "Tahlil qilish",
+      "product": "Tovar: {name}",
+      "skip": "Qatorni oʻtkazish",
+      "status": {
+        "check": "Tekshiring",
+        "choose": "Tanlang",
+        "found": "Topildi",
+        "notFound": "Topilmadi",
+        "picked": "Tanlandi",
+        "skip": "Oʻtkazildi"
+      },
+      "title": "Jadvaldan qoʻyish",
+      "unskip": "Qatorni qaytarish"
+    },
     "reason": {
       "otherWeight": "Chekda boshqa vazn",
       "pricePerBag": "Qop uchun narx",

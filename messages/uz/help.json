@@ -214,10 +214,20 @@
     "hint": "Xaridlar: yangi xarid va sotib olinishi kerak boʻlganlar",
     "what": "Yangi xarid va sotib olish kerak boʻlgan narsalar roʻyxati.",
     "btn": {
-      "closeRemainder": "Qoldiqni yopish: endi kerak boʻlmasa, vazifa qoldigʻini yopish. Sotib olingani qoladi."
+      "closeRemainder": "Qoldiqni yopish: endi kerak boʻlmasa, vazifa qoldigʻini yopish. Sotib olingani qoladi.",
+      "pasteAdd": "Qatorlarni qoʻshish: tekshirilgan qatorlar xarid shakliga tushadi. Keyin odatdagidek: «Keyingi» va «Saqlash».",
+      "pasteParse": "Tahlil qilish: qoʻyilgan qatorlardagi nomlar boʻyicha tovarlarni topish. Noaniq qatorlar belgilanadi — tovarni oʻzingiz tanlang.",
+      "pasteSkip": "Qatorni oʻtkazish: bu qator shaklga tushmaydi.",
+      "pasteTable": "Jadvaldan qoʻyish: Exceldan nakladnoy qatorlarini — tovar, miqdor, narx — nusxalang, ular shaklga tushadi. Faqat kompyuterda.",
+      "pasteUnskip": "Qatorni qaytarish: oʻtkazilgan qatorni yana qoʻshish."
     },
     "label": {
-      "closeRemainder": "Qoldiqni yopish"
+      "closeRemainder": "Qoldiqni yopish",
+      "pasteAdd": "Qatorlarni qoʻshish",
+      "pasteParse": "Tahlil qilish",
+      "pasteSkip": "Qatorni oʻtkazish",
+      "pasteTable": "Jadvaldan qoʻyish",
+      "pasteUnskip": "Qatorni qaytarish"
     }
   },
   "pur_advance": {
@@ -613,7 +623,21 @@
   },
   "pur_order": {
     "hint": "Yetkazib beruvchidan kerakli tovarlarni buyurtma qilish",
-    "what": "Yetkazib beruvchiga buyurtma: kerakli tovarlarga buyurtma bering, u kutilayotganlar roʻyxatiga tushadi."
+    "what": "Yetkazib beruvchiga buyurtma: kerakli tovarlarga buyurtma bering, u kutilayotganlar roʻyxatiga tushadi.",
+    "btn": {
+      "pasteAdd": "Qatorlarni qoʻshish: tekshirilgan qatorlar buyurtma shakliga tushadi. Keyin odatdagidek: «Keyingi» va «Saqlash».",
+      "pasteParse": "Tahlil qilish: qoʻyilgan qatorlardagi nomlar boʻyicha tovarlarni topish. Noaniq qatorlar belgilanadi — tovarni oʻzingiz tanlang.",
+      "pasteSkip": "Qatorni oʻtkazish: bu qator shaklga tushmaydi.",
+      "pasteTable": "Jadvaldan qoʻyish: Exceldan buyurtma qatorlarini — tovar, miqdor, narx — nusxalang, ular shaklga tushadi. Faqat kompyuterda.",
+      "pasteUnskip": "Qatorni qaytarish: oʻtkazilgan qatorni yana qoʻshish."
+    },
+    "label": {
+      "pasteAdd": "Qatorlarni qoʻshish",
+      "pasteParse": "Tahlil qilish",
+      "pasteSkip": "Qatorni oʻtkazish",
+      "pasteTable": "Jadvaldan qoʻyish",
+      "pasteUnskip": "Qatorni qaytarish"
+    }
   },
   "op_receive": {
     "what": "Qabul qilish: nima va qancha olib kelinganini belgilaysiz. Avval tovarni sanang, keyin «Qabul qilish»ni bosing.",

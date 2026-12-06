@@ -13,6 +13,7 @@ import { SECONDARY_BUTTON } from '@/ui/kit/tone';
 import { checkPurchaseAction, correctPurchaseAction, quickAddProductAction, quickAddSupplierAction } from '../actions';
 import { PaymentSection, PhotoSection, ReceiptSection, SupplierSection, WhereSection, type Slot } from './FormParts';
 import { LineRow } from './LineRow';
+import { type PastedLine, PasteSheet } from './PasteSheet';
 import { advanceLeft, buildInput, defaultPaymentMethod, type EditSeed, formErrors, fromTasks, MAX_LINES, newLine, priceFor, screenFor, sumOf, withPayment, type Header, type Kind, type Line } from './model';
 import { Queued } from './Queued';
 import { Review } from './Review';
@@ -45,6 +46,7 @@ export function PurchaseFlow({ bootstrap, kind, taskIds, supplierId, edit, timeZ
   const [slots, setSlots] = useState<Slot[]>(() => seed?.slots.map((s) => ({ ...s, restored: s.photo !== null }))
     ?? (kind === 'self' && !edit ? [{ id: 'photo-0', role: 'receipt', photo: null }] : []));
   const [pendingProduct, setPendingProduct] = useState<string | null>(null);
+  const [pasting, setPasting] = useState(false);
   const [step, setStep] = useState<Step>({ name: 'form' });
   const [errors, setErrors] = useState<string[]>([]);
   const [reason, setReason] = useState('');
@@ -81,6 +83,9 @@ export function PurchaseFlow({ bootstrap, kind, taskIds, supplierId, edit, timeZ
   const setLine = (key: string, next: Line) => setLines((ls) => ls.map((l) => (l.key === key ? next : l)));
   const addProduct = (product: Product) => setLines((ls) => (ls.length >= MAX_LINES ? ls
     : [...ls, newLine(product.id, priceFor(bootstrap, kind, header.supplierId, product.id))]));
+  /** «Вставить из таблицы» (R39): строки дописываются в эту же форму, дальше обычный путь и `sendPurchase`; цены нет — как у «+ Товар». */
+  const addPasted = (pasted: PastedLine[]) => setLines((ls) => [...ls, ...pasted.map((p) =>
+    newLine(p.productId, p.price ?? priceFor(bootstrap, kind, header.supplierId, p.productId), { qty: { text: p.qtyText, unit: null } }))].slice(0, MAX_LINES));
   function pickSupplier(id: Id | null) {
     setHeader((h) => ({ ...h, supplierId: id }));
     if (id && kind === 'supplier_order') setLines((ls) => ls.map((l) => (l.price === null ? { ...l, price: priceFor(bootstrap, kind, id, l.productId) } : l)));
@@ -202,8 +207,14 @@ export function PurchaseFlow({ bootstrap, kind, taskIds, supplierId, edit, timeZ
         </ul>
         {lines.length < MAX_LINES && (
           <div className="space-y-2">
-            <h3 className="text-body font-semibold">{t('form.addProduct')}</h3>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-body font-semibold">{t('form.addProduct')}</h3>
+              {/* Только на компьютере (R39): на телефоне кнопки нет. */}
+              <div className="hidden lg:block"><button type="button" className={SECONDARY_BUTTON} onClick={() => setPasting(true)}>{t('paste.open')}</button></div>
+            </div>
             <ProductPicker products={products.filter((p) => p.isActive)} frequentIds={bootstrap.frequentProductIds} onPick={addProduct} onCreateNew={setPendingProduct} />
+            <PasteSheet open={pasting} onClose={() => setPasting(false)} products={products.filter((p) => p.isActive)} room={MAX_LINES - lines.length}
+              currencySymbol={bootstrap.currencySymbol} onAdd={addPasted} />
           </div>
         )}
         {pendingProduct && (
