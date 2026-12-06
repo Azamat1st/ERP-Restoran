@@ -1,12 +1,12 @@
 // Типы модуля identity («Границы» → identity). Только типы и константы: безопасно для браузера.
-import type { Id, IsoDateTime, Locale, LocationType, Role } from '@/domain/platform/types';
+import type { CexKind, Id, IsoDateTime, Locale, LocationType, Role } from '@/domain/platform/types';
 
 export type DeviceInfo = { deviceId: string | null; userAgent: string | null; ip: string | null };
 
 export const PERMISSIONS = [
   'purchase.create', 'receipt.confirm', 'request.create', 'request.pick', 'transfer.create',
   'supplier_return.create', 'issue.create', 'output.create', 'write_off.create',
-  'inventory.run', 'balances.view', 'tasks.work', 'tasks.cancel', 'min_stock.set',
+  'inventory.run', 'balances.view', 'tasks.work', 'tasks.cancel', 'tasks.assign', 'tasks.overview', 'min_stock.set',
   'catalog.manage', 'catalog.quick_add', 'users.manage', 'settings.manage',
   'alerts.resolve', 'alerts.explain', 'document.admin_fix', 'journal.view_all',
   'reports.view', 'feedback.submit', 'feedback.manage',
@@ -28,6 +28,8 @@ export const PERMISSIONS = [
   'payroll.adjust.create', 'payroll.debt.manual', 'payroll.sheet.check', 'payroll.sheet.approve', 'payroll.sheet.close',
   'payroll.payout.cash', 'payroll.official.import', 'payroll.dismiss.propose', 'payroll.dismiss.prepare',
   'hr.docs.upload', 'hr.docs.view', 'hr.mvd.mark',
+  // покупатели (третий круг, САЛОМ): справочник — гл. бухгалтер, цены — только учредитель
+  'sales.customers.manage', 'sales.prices.manage',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -120,4 +122,4 @@ export function fixedWorkspaceOf(role: Role): Workspace | null {
 }
 
 /** Одно место для выбора в переключателе: `value` кладётся в cookie `act_as`. */
-export type WorkspaceOption = { value: string; workspace: Workspace; kind: WorkspaceKind; name: string | null };
+export type WorkspaceOption = { value: string; workspace: Workspace; kind: WorkspaceKind; name: string | null; cexKind?: CexKind | null };

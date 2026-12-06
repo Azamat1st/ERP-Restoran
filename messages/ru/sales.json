@@ -1,0 +1,53 @@
+{
+  "customers": {
+    "activate": "Включить",
+    "add": "Добавить покупателя",
+    "deactivate": "Отключить",
+    "edit": "Изменить",
+    "editTitle": "Изменить покупателя",
+    "empty": "Покупателей нет",
+    "f": {
+      "inn": "ИНН",
+      "name": "Название",
+      "note": "Примечание",
+      "paymentDays": "Срок оплаты, дней",
+      "phone": "Телефон"
+    },
+    "inactive": "Отключён",
+    "inn": "ИНН {inn}",
+    "newTitle": "Новый покупатель",
+    "noInn": "Без ИНН",
+    "paymentDays": "Срок оплаты: {days, plural, one {# день} few {# дня} many {# дней} other {# дня}}",
+    "prices": "Цены",
+    "requisites": "Реквизиты",
+    "save": "Сохранить",
+    "saved": "Сохранено"
+  },
+  "err": {
+    "duplicateProduct": "Товар указан дважды",
+    "innInvalid": "ИНН — только цифры, от 9 до 14",
+    "innTaken": "Покупатель с таким ИНН уже есть",
+    "nameTaken": "Покупатель с таким названием уже есть",
+    "pastPrice": "Дата начала — не раньше сегодня",
+    "productMissing": "Товар не найден"
+  },
+  "prices": {
+    "addProduct": "+ Товар",
+    "approve": "Утвердить цены",
+    "approved": "Цены утверждены",
+    "empty": "Цен пока нет",
+    "emptyEdit": "Цен пока нет. Добавьте товар и цену",
+    "fillPurchase": "Подставить закупочные",
+    "last": "Изменено {date} · {name}",
+    "noPurchase": "Закупочной нет",
+    "price": "Цена",
+    "purchase": "Закупочная {amount}",
+    "readOnly": "Цены утверждает учредитель",
+    "remove": "Убрать",
+    "removed": "Снято с продажи",
+    "title": "Цены: {name}",
+    "upcoming": "С {date}: {amount}",
+    "upcomingRemoved": "С {date}: снято с продажи",
+    "validFrom": "Действуют с"
+  }
+}

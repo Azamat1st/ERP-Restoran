@@ -2,12 +2,17 @@
 import { eq } from 'drizzle-orm';
 import { changeLog, locations, settings } from '@/db/schema';
 import { DEFAULT_THRESHOLDS, type Tx } from '@/domain/platform';
-import type { Id, LocationType } from '@/domain/platform/types';
+import type { CexKind, Id, LocationType } from '@/domain/platform/types';
 
 export type ChangeEntry = {
-  at: Date; actorUserId: Id | null; entity: 'user' | 'worker' | 'location' | 'product' | 'supplier' | 'min_stock' | 'settings' | 'revenue_plan';
+  at: Date; actorUserId: Id | null; entity: 'user' | 'worker' | 'location' | 'product' | 'supplier' | 'min_stock' | 'settings' | 'revenue_plan' | 'customer';
   entityId: string; action: string; before: Record<string, unknown> | null; after: Record<string, unknown> | null;
 };
+
+/** Вид цеха для записи: у цеха без вида — мясной (прежние вызовы и скрипты), у не-цеха вида нет (null). */
+export function cexKindFor(type: LocationType, cexKind: CexKind | null | undefined): CexKind | null {
+  return type === 'cex' ? (cexKind ?? 'meat') : null;
+}
 
 /** Строка журнала изменений «кто, когда, было, стало» (§6). Пароли, PIN и их хэши сюда не попадают. */
 export async function recordChange(tx: Tx, entry: ChangeEntry): Promise<void> {
@@ -44,7 +49,7 @@ export function currencySymbol(code: string): string {
 /** Настройки и стартовые точки первого запуска — в транзакции identity.setupFirstRun. */
 export async function initCatalogTx(tx: Tx, args: {
   now: Date; actorUserId: Id; timezone: string; currencyCode: string;
-  locations: { name: string; type: LocationType; isPlaceholderName: boolean }[];
+  locations: { name: string; type: LocationType; isPlaceholderName: boolean; cexKind?: CexKind | null }[];
 }): Promise<void> {
   const row = { id: 1, timezone: args.timezone, currencyCode: args.currencyCode, currencySymbol: currencySymbol(args.currencyCode),
     thresholds: DEFAULT_THRESHOLDS, updatedAt: args.now, updatedBy: args.actorUserId };
@@ -52,10 +57,11 @@ export async function initCatalogTx(tx: Tx, args: {
   await recordChange(tx, { at: args.now, actorUserId: args.actorUserId, entity: 'settings', entityId: '1', action: 'create', before: null,
     after: { timezone: row.timezone, currencyCode: row.currencyCode, currencySymbol: row.currencySymbol, thresholds: row.thresholds } });
   const created = await tx.insert(locations)
-    .values(args.locations.map((l) => ({ name: l.name, type: l.type, isPlaceholderName: l.isPlaceholderName, createdAt: args.now })))
+    .values(args.locations.map((l) => ({ name: l.name, type: l.type, cexKind: cexKindFor(l.type, l.cexKind), isPlaceholderName: l.isPlaceholderName,
+      createdAt: args.now })))
     .returning();
   for (const loc of created) {
     await recordChange(tx, { at: args.now, actorUserId: args.actorUserId, entity: 'location', entityId: loc.id, action: 'create', before: null,
-      after: { name: loc.name, type: loc.type, isPlaceholderName: loc.isPlaceholderName } });
+      after: { name: loc.name, type: loc.type, cexKind: loc.cexKind, isPlaceholderName: loc.isPlaceholderName } });
   }
 }

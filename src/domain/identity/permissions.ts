@@ -33,6 +33,8 @@ const MATRIX: Record<Permission, Row> = {
   'balances.view': { purchaser: 'stock', ...ANY_STAFF_OWN },
   'tasks.work': { purchaser: 'yes' },
   'tasks.cancel': ADMIN_ONLY,
+  'tasks.assign': ADMIN_ONLY,
+  'tasks.overview': CHIEF,
   'min_stock.set': { purchaser: 'yes' },
   'catalog.manage': ADMIN_ONLY,
   'catalog.quick_add': { purchaser: 'yes' },
@@ -110,6 +112,8 @@ const MATRIX: Record<Permission, Row> = {
   'hr.docs.upload': CHIEF_OR_MANAGER,
   'hr.docs.view': CHIEF_OR_IP,
   'hr.mvd.mark': CHIEF_OR_IP,
+  'sales.customers.manage': CHIEF,
+  'sales.prices.manage': ADMIN_ONLY,
 };
 
 /** Шаги утверждений: автор не делает шагов своего утверждения (ТЗ:170), даже учредитель. */

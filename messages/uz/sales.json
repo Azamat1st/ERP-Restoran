@@ -1,0 +1,53 @@
+{
+  "customers": {
+    "activate": "Yoqish",
+    "add": "Xaridor qoʻshish",
+    "deactivate": "Oʻchirish",
+    "edit": "Oʻzgartirish",
+    "editTitle": "Xaridorni oʻzgartirish",
+    "empty": "Xaridorlar yoʻq",
+    "f": {
+      "inn": "STIR",
+      "name": "Nomi",
+      "note": "Izoh",
+      "paymentDays": "Toʻlov muddati, kun",
+      "phone": "Telefon"
+    },
+    "inactive": "Oʻchirilgan",
+    "inn": "STIR {inn}",
+    "newTitle": "Yangi xaridor",
+    "noInn": "STIR yoʻq",
+    "paymentDays": "Toʻlov muddati: {days} kun",
+    "prices": "Narxlar",
+    "requisites": "Rekvizitlar",
+    "save": "Saqlash",
+    "saved": "Saqlandi"
+  },
+  "err": {
+    "duplicateProduct": "Tovar ikki marta koʻrsatilgan",
+    "innInvalid": "STIR — faqat raqamlar, 9 tadan 14 tagacha",
+    "innTaken": "Bunday STIRli xaridor allaqachon bor",
+    "nameTaken": "Bunday nomli xaridor allaqachon bor",
+    "pastPrice": "Boshlanish sanasi bugundan oldin boʻlmasin",
+    "productMissing": "Tovar topilmadi"
+  },
+  "prices": {
+    "addProduct": "+ Tovar",
+    "approve": "Narxlarni tasdiqlash",
+    "approved": "Narxlar tasdiqlandi",
+    "empty": "Hozircha narxlar yoʻq",
+    "emptyEdit": "Hozircha narxlar yoʻq. Tovar va narx qoʻshing",
+    "fillPurchase": "Xarid narxlarini qoʻyish",
+    "last": "Oʻzgartirildi {date} · {name}",
+    "noPurchase": "Xarid narxi yoʻq",
+    "price": "Narx",
+    "purchase": "Xarid narxi {amount}",
+    "readOnly": "Narxlarni taʼsischi tasdiqlaydi",
+    "remove": "Olib tashlash",
+    "removed": "Sotuvdan olingan",
+    "title": "Narxlar: {name}",
+    "upcoming": "{date} dan: {amount}",
+    "upcomingRemoved": "{date} dan: sotuvdan olingan",
+    "validFrom": "Amal qiladi"
+  }
+}

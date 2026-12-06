@@ -49,7 +49,11 @@
   },
   "net_stock": {
     "hint": "Qoldiqlar, tovarlar, minimumlar va ombor hisobotlari",
-    "what": "Omborlardagi qoldiqlar, tovarlar va minimumlar. Koʻrinadigan narsani yorliqlar almashtiradi."
+    "what": "Omborlardagi qoldiqlar, tovarlar va minimumlar. Koʻrinadigan narsani yorliqlar almashtiradi.",
+    "btn": {
+      "recipes": "Retseptlar: ishlab chiqarish sexi nima chiqaradi va nimadan.",
+      "stock_months": "Tovar boʻyicha oyni yopish: yopilgan oy yozuvlari faqat ruxsat bilan oʻzgaradi."
+    }
   },
   "net_purchasing": {
     "hint": "Xaridlar, buyurtmalar, yetkazib beruvchilar va narxlar",
@@ -58,6 +62,24 @@
       "requests": "Buyurtmalar: nuqtalar nimani soʻragan.",
       "payment_requests": "Toʻlov arizalari: yetkazuvchiga yoki xarajat uchun toʻlash soʻrovlari. Qaysilari qaror kutayotgani shu yerda koʻrinadi."
     }
+  },
+  "net_customers": {
+    "btn": {
+      "activate": "Yoqish: xaridorga yana joʻnatish mumkin.",
+      "add-customer": "Xaridor qoʻshish: nomi, STIR, telefon va toʻlov muddati.",
+      "approve-prices": "Narxlarni tasdiqlash: tanlangan sanadan narxlarni yozish. Oldingi joʻnatmalar oʻzgarmaydi.",
+      "fill-purchase": "Xarid narxlarini qoʻyish: boʻsh narxlarni tovarning xarid narxi bilan toʻldirish.",
+      "prices": "Narxlar: bu xaridorga qaysi narxda joʻnatamiz."
+    },
+    "hint": "Ombor va doʻkondan kimga tovar joʻnatamiz va qaysi narxda",
+    "label": {
+      "activate": "Yoqish",
+      "add-customer": "Xaridor qoʻshish",
+      "approve-prices": "Narxlarni tasdiqlash",
+      "fill-purchase": "Xarid narxlarini qoʻyish",
+      "prices": "Narxlar"
+    },
+    "what": "Xaridorlar — tarmoq tovar sotadiganlar. Har birining STIR, toʻlov muddati va oʻz narxlari bor. Narxlarni taʼsischi tasdiqlaydi."
   },
   "net_control": {
     "hint": "Ogohlantirishlar, jurnal va xodimlar takliflari",
@@ -256,6 +278,7 @@
       "return": "Qaytarish: tovarni orqaga yuborish.",
       "inventory": "Inventarizatsiya: qoldiqlarni qayta sanash va farqni yozish.",
       "issue": "Berish: tovarni xodimga yoki sexga berish.",
+      "produce": "Ishlab chiqarish: xodimga berish, chiqarish va sex amallari — boʻlaklash yoki retseptli chiqarish.",
       "save": "Saqlash: kiritganingizni eslab qoladi.",
       "cancel": "Bekor qilish: saqlamasdan yopadi.",
       "add": "Qoʻshish: roʻyxatga yangi yozuv kiritadi.",
@@ -318,6 +341,7 @@
       "remove": "Olib tashlash: yuborishdan oldin shu qator yoki rasmni oʻchirish.",
       "recount-submit": "Qayta sanashni tasdiqlash: yangi raqamlarni eskilari oʻrniga yozish.",
       "not-received": "Kelmadi: bu tovar olib kelinmaganini belgilash.",
+      "not-worked-day": "Ishlamadik: bu kuni nuqta ishlamaganini belgilash.",
       "more": "Yana: qolgan bandlarni koʻrsatish.",
       "change": "Almashtirish: boshqa qiymat yoki boshqa rasmni tanlash.",
       "confirm-pin": "PIN-kodni tasdiqlash: xodim oʻz kodini kiritib, yozuvga rozilik beradi.",
@@ -363,6 +387,8 @@
       "qty-add-piece": "Yana bitta: miqdorga bitta dona qoʻshish.",
       "create-new": "Yaratish: shu nom bilan yangi yozuv ochish.",
       "create-request": "Arizani yuborish: toʻlov arizasini tasdiqlash uchun yuborish.",
+      "day-total-fix": "Yakunni tuzatish: kunning naqd puli va kartasini sabab bilan oʻzgartirish. Avvalgi summalar tarixda qoladi.",
+      "day-total-submit": "Yakunni topshirish: kun tushumini — naqd pul va kartani yozish. Kun hisoboti topshirilgan boʻladi.",
       "mark-sent": "Bankka yuborildi: toʻlov bankka topshirilganini belgilash.",
       "set-rate": "Stavkani belgilash: xodimning yangi stavkasini yozish.",
       "transfer-from-first": "1-sanadan koʻchirish: xodimni oy boshidan boshqa nuqtaga oʻtkazish.",
@@ -454,6 +480,7 @@
       "remove": "Olib tashlash|Rasmni olib tashlash",
       "recount-submit": "Qayta sanashni tasdiqlash",
       "not-received": "Kelmadi",
+      "not-worked-day": "Ishlamadik",
       "more": "Yana",
       "change": "Almashtirish",
       "confirm-pin": "PIN-kodni tasdiqlash",
@@ -499,6 +526,8 @@
       "qty-add-piece": "Yana bitta",
       "create-new": "«*» yaratish",
       "create-request": "Arizani yuborish",
+      "day-total-fix": "Yakunni tuzatish",
+      "day-total-submit": "Yakunni topshirish",
       "mark-sent": "Bankka yuborildi",
       "set-rate": "Stavkani belgilash",
       "transfer-from-first": "1-sanadan koʻchirish",

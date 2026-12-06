@@ -20,6 +20,7 @@
   "payroll": "Ish haqi loyihasi",
   "stock": "Omborlar va tovarlar",
   "purchasing": "Xaridlar va buyurtmalar",
+  "customers": "Xaridorlar",
   "control": "Operatsiyalar nazorati",
   "locations": "Restoran sozlamalari",
   "access": "Ruxsatlar",
@@ -37,6 +38,9 @@
   "warehouseRequests": "Ombor buyurtmalari",
   "shipRequests": "Joʻnatish buyurtmalari",
   "output": "Ishlab chiqarish",
+  "cutting": "Boʻlaklash",
+  "production": "Retseptli chiqarish",
+  "recipes": "Retseptlar",
   "stockDocs": "Qoldiq va hujjatlar",
   "purchaseRequests": "Xarid buyurtmalari",
   "timesheet": "Tabel",
@@ -64,7 +68,9 @@
     "plan": "Tushum rejasi",
     "settings": "Sozlamalar",
     "debts": "Yetkazib beruvchi qarzi",
-    "paymentRequests": "Toʻlov arizalari"
+    "paymentRequests": "Toʻlov arizalari",
+    "recipes": "Retseptlar",
+    "stockMonths": "Oyni yopish"
   },
   "group": {
     "home": "Bosh sahifa",
@@ -98,6 +104,8 @@
     "pickupCash": "Kassani olish",
     "pick": "Buyurtmani yigʻish",
     "output": "Ishlab chiqarish",
+    "cutting": "Boʻlaklash",
+    "production": "Retseptli chiqarish",
     "newPurchase": "Yangi xarid"
   },
   "task": {

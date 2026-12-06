@@ -1,5 +1,6 @@
+import { sql } from 'drizzle-orm';
 import {
-  type AnyPgColumn, bigserial, boolean, date, index, integer, jsonb, pgTable, primaryKey, text, unique, uuid,
+  type AnyPgColumn, bigserial, boolean, check, date, index, integer, jsonb, pgTable, primaryKey, smallint, text, unique, uuid,
 } from 'drizzle-orm/pg-core';
 import type { DocKind, DocStatus, DocType } from '../../domain/platform/types';
 import { locations, products, suppliers } from './catalog';
@@ -7,6 +8,7 @@ import { money, pk, qty, ts } from './columns';
 import { files } from './files';
 import { users, workers } from './identity';
 import { requestLines, requests } from './movement';
+import { customers } from './sales';
 
 /** Шапка документа. Триггер разрешает менять только status, current_revision, accepted_at, cancelled_at; DELETE запрещён. */
 export const documents = pgTable(
@@ -39,6 +41,8 @@ export const documents = pgTable(
     /** Оплата закупки (таск 14): `advance` — из подотчёта, `debt` — в долг; у прочих документов null. Шапка: 9-е и 10-е поле. */
     paymentMethod: text('payment_method').$type<'advance' | 'debt'>(),
     paymentLegalEntityId: uuid('payment_legal_entity_id'),
+    /** Покупатель отгрузки `sale` (круг 3, САЛОМ); у прочих документов null. Не в шапке и не в изменяемых — неизменяема. */
+    customerId: uuid('customer_id').references((): AnyPgColumn => customers.id),
     dueAt: ts('due_at'),
     photoFlag: text('photo_flag').$type<'ok' | 'far' | 'unknown'>(),
     withoutTask: boolean('without_task').notNull().default(false),
@@ -85,9 +89,12 @@ export const documentLines = pgTable(
     priceConfirmed: boolean('price_confirmed').notNull().default(false),
     notReceived: boolean('not_received').notNull().default(false),
     note: text('note'),
+    /** Знак строки у видов с правилом `line` (разделка, выпуск по рецепту): −1 сырьё, +1 результат (круг 3). */
+    direction: smallint('direction'),
     createdAt: ts('created_at').notNull(),
   },
-  (t) => [index('document_lines_product_idx').on(t.productId), index('document_lines_document_idx').on(t.documentId, t.revision)],
+  (t) => [index('document_lines_product_idx').on(t.productId), index('document_lines_document_idx').on(t.documentId, t.revision),
+    check('document_lines_direction_valid', sql`${t.direction} IN (-1, 1)`)],
 );
 
 /** ⊘ Фото документа по версиям. */

@@ -25,3 +25,4 @@ export * from './bank';
 export * from './founders';
 export * from './payrollOfficial';
 export * from './bankRecon';
+export * from './sales';

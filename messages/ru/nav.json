@@ -20,6 +20,7 @@
   "payroll": "Зарплатный проект",
   "stock": "Склады и товары",
   "purchasing": "Закупки и заявки",
+  "customers": "Покупатели",
   "control": "Контроль операций",
   "locations": "Рестораны и настройки",
   "access": "Доступы",
@@ -37,6 +38,9 @@
   "warehouseRequests": "Заявки склада",
   "shipRequests": "Заявки на отгрузку",
   "output": "Выпуск",
+  "cutting": "Разделка",
+  "production": "Выпуск по рецепту",
+  "recipes": "Рецепты",
   "stockDocs": "Остатки и документы",
   "purchaseRequests": "Заявки на закупку",
   "timesheet": "Табель",
@@ -64,7 +68,9 @@
     "plan": "План выручки",
     "settings": "Настройки",
     "debts": "Долги поставщикам",
-    "paymentRequests": "Заявки на оплату"
+    "paymentRequests": "Заявки на оплату",
+    "recipes": "Рецепты",
+    "stockMonths": "Закрытие месяца"
   },
   "group": {
     "home": "Главная",
@@ -98,6 +104,8 @@
     "pickupCash": "Снять кассу",
     "pick": "Собрать заявку",
     "output": "Выпуск",
+    "cutting": "Разделка",
+    "production": "Выпуск по рецепту",
     "newPurchase": "Новая закупка"
   },
   "task": {

@@ -4,7 +4,7 @@
 // владелец экрана переключает флаг одной строкой, когда страница слита.
 import type { Permission } from '@/domain/identity/types';
 import type { WorkspaceKind } from '@/domain/identity/types';
-import type { Role } from '@/domain/platform/types';
+import type { CexKind, Role } from '@/domain/platform/types';
 import type { IconName } from '@/ui/kit/Icon';
 
 export type NavTab = { id: string; labelKey: string; href: string; ready?: boolean };
@@ -25,6 +25,8 @@ export type NavRecord = {
   /** Кто видит: роли (пусто — все роли пространства) и право `can()`; учредитель проходит право всегда. */
   roles?: readonly Role[];
   perm?: Permission;
+  /** Только в цехе этого вида (`locations.cex_kind`); в остальных местах и в цехе другого вида пункта нет. */
+  cexKind?: CexKind;
 };
 
 const ADMIN_ONLY: readonly Role[] = ['admin'];
@@ -48,14 +50,16 @@ export const NAV_ITEMS: readonly NavRecord[] = [
   item({ id: 'net_accounts', labelKey: 'nav.accounts', icon: 'arrow-left-right', href: '/a/money/accounts', match: ['/a/money/accounts'], taskSource: 'money.approvals', ready: true, roles: NETWORK_MONEY }),
   item({ id: 'net_acquiring', labelKey: 'nav.acquiring', icon: 'card', href: '/a/money/acquiring', match: ['/a/money/acquiring'], taskSource: 'bank.week_close', ready: true, roles: NETWORK_MONEY }),
   item({ id: 'net_payroll', labelKey: 'nav.payroll', icon: 'users', href: '/a/payroll', match: ['/a/payroll'], ready: true, taskSource: 'payroll.sheet', roles: NETWORK_MONEY }),
-  item({ id: 'net_stock', labelKey: 'nav.stock', icon: 'warehouse', href: '/a/reports/balances', match: ['/a/reports/balances', '/a/directory/products', '/a/directory/min-stock', '/a/reports?group=goods'], ready: true, roles: NETWORK_MONEY,
+  item({ id: 'net_stock', labelKey: 'nav.stock', icon: 'warehouse', href: '/a/reports/balances', match: ['/a/reports/balances', '/a/directory/products', '/a/directory/min-stock', '/a/reports?group=goods', '/a/directory/recipes', '/a/stock-months'], ready: true, roles: NETWORK_MONEY,
     tabs: [{ id: 'balances', labelKey: 'nav.tab.balances', href: '/a/reports/balances' }, { id: 'products', labelKey: 'nav.tab.products', href: '/a/directory/products' },
-      { id: 'min_stock', labelKey: 'nav.tab.minStock', href: '/a/directory/min-stock' }, { id: 'reports', labelKey: 'nav.tab.reports', href: '/a/reports?group=goods' }] }),
+      { id: 'min_stock', labelKey: 'nav.tab.minStock', href: '/a/directory/min-stock' }, { id: 'reports', labelKey: 'nav.tab.reports', href: '/a/reports?group=goods' },
+      { id: 'recipes', labelKey: 'nav.tab.recipes', href: '/a/directory/recipes', ready: false }, { id: 'stock_months', labelKey: 'nav.tab.stockMonths', href: '/a/stock-months', ready: false }] }),
   item({ id: 'net_purchasing', labelKey: 'nav.purchasing', icon: 'shopping-cart', href: '/a/reports/purchases', match: ['/a/reports/purchases', '/a/reports/requests', '/a/directory/suppliers', '/a/reports/price_history', '/a/reports/purchasers', '/a/money/advances', '/a/money/debts', '/a/money/requests'], ready: true, roles: NETWORK_MONEY, taskSource: 'payables.advance',
     tabs: [{ id: 'purchases', labelKey: 'nav.tab.purchases', href: '/a/reports/purchases' }, { id: 'requests', labelKey: 'nav.tab.requests', href: '/a/reports/requests' },
       { id: 'suppliers', labelKey: 'nav.tab.suppliers', href: '/a/directory/suppliers' }, { id: 'prices', labelKey: 'nav.tab.prices', href: '/a/reports/price_history' },
       { id: 'purchasers', labelKey: 'nav.tab.purchasers', href: '/a/reports/purchasers' }, { id: 'advances', labelKey: 'nav.tab.advances', href: '/a/money/advances' },
       { id: 'debts', labelKey: 'nav.tab.debts', href: '/a/money/debts' }, { id: 'payment_requests', labelKey: 'nav.tab.paymentRequests', href: '/a/money/requests' }] }),
+  item({ id: 'net_customers', labelKey: 'nav.customers', icon: 'handshake', href: '/a/customers', match: ['/a/customers'], ready: true, roles: NETWORK_MONEY }),
   item({ id: 'net_control', labelKey: 'nav.control', icon: 'shield', href: '/a/alerts', match: ['/a/alerts', '/a/journal', '/a/suggestions'], ready: true, roles: NETWORK_MONEY, taskSource: 'alerts.open',
     tabs: [{ id: 'alerts', labelKey: 'nav.tab.alerts', href: '/a/alerts' }, { id: 'journal', labelKey: 'nav.tab.journal', href: '/a/journal' }, { id: 'suggestions', labelKey: 'nav.tab.suggestions', href: '/a/suggestions' }] }),
   item({ id: 'net_locations', labelKey: 'nav.locations', icon: 'building', href: '/a/directory/locations', match: ['/a/directory/locations', '/a/directory/revenue-plan', '/a/settings'], ready: true, roles: ADMIN_ONLY, perm: 'settings.manage',
@@ -106,6 +110,10 @@ export const NAV_ITEMS: readonly NavRecord[] = [
   // Основной склад и цех
   item({ id: 'wh_home', labelKey: 'nav.shipRequests', icon: 'clipboard', href: '/l', match: ['/l?', '/l/pick'], ready: true, roles: STOCK_POINT }),
   item({ id: 'wh_output', labelKey: 'nav.output', icon: 'factory', href: '/l/output', match: ['/l/output'], ready: true, roles: ['admin', 'cex_receiver'], perm: 'output.create' }),
+  // Разделка — мясной цех, выпуск по рецепту и рецепты — производственный (круг 3, A1 1.4). Права и экраны заводят таски 03 и 06.
+  item({ id: 'wh_cutting', labelKey: 'nav.cutting', icon: 'scissors', href: '/l/cutting', match: ['/l/cutting'], ready: false, roles: ['admin', 'cex_receiver'], cexKind: 'meat' }),
+  item({ id: 'wh_production', labelKey: 'nav.production', icon: 'factory', href: '/l/production', match: ['/l/production'], ready: false, roles: ['admin', 'cex_receiver'], cexKind: 'production' }),
+  item({ id: 'wh_recipes', labelKey: 'nav.recipes', icon: 'chef-hat', href: '/l/recipes', match: ['/l/recipes'], ready: false, roles: ['admin', 'cex_receiver'], cexKind: 'production' }),
   item({ id: 'wh_day', labelKey: 'nav.daily', icon: 'clipboard', href: '/l/day', match: ['/l/day'], ready: true, roles: STOCK_POINT }),
   item({ id: 'wh_suppliers', labelKey: 'nav.supplierReport', icon: 'file', href: '/l/suppliers', match: ['/l/suppliers'], ready: true, roles: STOCK_POINT }),
   item({ id: 'wh_stock', labelKey: 'nav.stockDocs', icon: 'warehouse', href: '/l/stock', match: ['/l/stock', '/history'], ready: true, roles: STOCK_POINT, perm: 'balances.view',
@@ -119,6 +127,8 @@ export const NAV_BY_ID: ReadonlyMap<string, NavRecord> = new Map(NAV_ITEMS.map((
 export type NavGroupDef = { titleKey?: string; ids: readonly string[] };
 
 export type ActionRowDef = { labelKey: string; href: string; icon: IconName };
+/** Строка действия цеха по виду: встаёт вместо `action`, только когда пункт `navId` виден (готов и разрешён). */
+export type CexActionRowDef = ActionRowDef & { navId: string };
 
 export type WorkspaceLayout = {
   /** Подпись места в переключателе, если оно не точка. */
@@ -129,6 +139,7 @@ export type WorkspaceLayout = {
   /** Плитки главной по порядку (id пунктов). */
   tiles: readonly string[];
   action: ActionRowDef | null;
+  actionByCexKind?: Readonly<Partial<Record<CexKind, CexActionRowDef>>>;
   /** Свой адрес истории: тогда третий пункт внизу — «История», иначе «Разделы». */
   historyHref?: string;
   /** Подписи пунктов в этом пространстве вместо общих. */
@@ -139,7 +150,7 @@ const NET_GROUPS: readonly NavGroupDef[] = [
   { titleKey: 'nav.group.home', ids: ['net_map', 'net_overview'] },
   { titleKey: 'nav.group.reports', ids: ['net_daily', 'net_reports', 'net_report_log', 'net_compare'] },
   { titleKey: 'nav.group.finance', ids: ['net_income', 'net_expenses', 'net_money_flow', 'net_accounts', 'net_acquiring'] },
-  { titleKey: 'nav.group.projects', ids: ['net_payroll', 'net_stock', 'net_purchasing', 'net_control', 'net_locations', 'net_access'] },
+  { titleKey: 'nav.group.projects', ids: ['net_payroll', 'net_stock', 'net_purchasing', 'net_customers', 'net_control', 'net_locations', 'net_access'] },
 ];
 const POINT_GROUPS: readonly NavGroupDef[] = [
   { ids: ['pt_overview', 'pt_report', 'pt_expenses', 'pt_cash_book', 'pt_transfers', 'pt_report_log', 'pt_staff', 'pt_stock', 'pt_debts', 'pt_requests_wh', 'pt_requests_cex'] },
@@ -175,8 +186,12 @@ export const WORKSPACE_LAYOUT: Readonly<Record<WorkspaceKind, WorkspaceLayout>> 
     labels: { pt_overview: 'nav.overview.market', pt_stock: 'nav.marketStock' } },
   warehouse: { switcherKey: 'nav.switcher.warehouse', groups: STOCK_GROUPS([]), home: 'wh_home', tiles: STOCK_TILES,
     action: { labelKey: 'nav.action.pick', href: '/l', icon: 'clipboard' } },
-  cex: { switcherKey: 'nav.switcher.cex', groups: STOCK_GROUPS(['wh_output']), home: 'wh_home', tiles: STOCK_TILES,
-    action: { labelKey: 'nav.action.output', href: '/l/output', icon: 'factory' } },
+  cex: { switcherKey: 'nav.switcher.cex', groups: STOCK_GROUPS(['wh_output', 'wh_cutting', 'wh_production', 'wh_recipes']), home: 'wh_home', tiles: STOCK_TILES,
+    action: { labelKey: 'nav.action.output', href: '/l/output', icon: 'factory' },
+    actionByCexKind: {
+      meat: { labelKey: 'nav.action.cutting', href: '/l/cutting', icon: 'scissors', navId: 'wh_cutting' },
+      production: { labelKey: 'nav.action.production', href: '/l/production', icon: 'factory', navId: 'wh_production' },
+    } },
   purchasing: {
     switcherKey: 'nav.switcher.purchasing',
     groups: [{ ids: ['pur_home', 'pur_advance', 'pur_min_stock', 'pur_suppliers', 'pur_stock', 'pur_requests'] }],

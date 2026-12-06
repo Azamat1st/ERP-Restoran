@@ -295,6 +295,13 @@
       "when": 1796549605146,
       "tag": "0041_money_integrity_guards",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796579023782,
+      "tag": "0044_solid_shatterstar",
+      "breakpoints": true
     }
   ]
 }

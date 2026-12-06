@@ -63,7 +63,7 @@ describe('navFor: состав пространств равен картинк�
 
   // [вид, роль мира, значение act_as у учредителя, сколько пунктов]
   const CASES: [WorkspaceKind, keyof World['ctx'], number][] = [
-    ['network', 'admin', 17], ['accounting', 'chief', 14], ['ip_bank', 'ipacc', 7], ['cash', 'cashman', 4], ['restaurant', 'rest1', 11],
+    ['network', 'admin', 18], ['accounting', 'chief', 15], ['ip_bank', 'ipacc', 7], ['cash', 'cashman', 4], ['restaurant', 'rest1', 11],
     ['market', 'market', 11], ['purchasing', 'purchaser', 6], ['warehouse', 'warehouse', 6], ['cex', 'cex', 7],
   ];
 
@@ -84,6 +84,34 @@ describe('navFor: состав пространств равен картинк�
     expect(navFor('network', new Set(navForCtx(rest, 'restaurant').allowed), { includeNotReady: true }).items).toHaveLength(0);
     const wh = await buildCtx(w.ctx.warehouse.actor, clock.now(), null);
     expect(navFor('cex', new Set(navForCtx(wh, 'warehouse').allowed), { includeNotReady: true }).items.map((i) => i.id)).not.toContain('wh_output');
+  });
+
+  it('цех по виду: разделка — только у мясного, выпуск по рецепту и рецепты — у производственного; прежние пункты на обоих', async () => {
+    const ctx = await buildCtx(w.ctx.cex.actor, clock.now(), null);
+    const idsOf = (cexKind: 'meat' | 'production' | null) => {
+      const nav = navForCtx(ctx, 'cex', cexKind);
+      return navFor(nav.kind, new Set(nav.allowed), { includeNotReady: true, cexKind: nav.cexKind }).items.map((i) => i.id);
+    };
+    const meat = idsOf('meat');
+    const production = idsOf('production');
+    expect(meat).toContain('wh_cutting');
+    expect(meat).not.toEqual(expect.arrayContaining(['wh_production']));
+    expect(meat).not.toContain('wh_recipes');
+    expect(production).toEqual(expect.arrayContaining(['wh_production', 'wh_recipes']));
+    expect(production).not.toContain('wh_cutting');
+    for (const ids of [meat, production]) expect(ids).toEqual(expect.arrayContaining(['wh_home', 'wh_output', 'wh_day', 'wh_stock', 'wh_requests']));
+    expect(idsOf(null)).toHaveLength(7);
+    const wh = await buildCtx(w.ctx.warehouse.actor, clock.now(), null);
+    expect(navForCtx(wh, 'warehouse', 'meat').allowed).not.toContain('wh_cutting');
+  });
+
+  it('строка действия цеха меняется по виду, только когда пункт готов; до того — прежний «Выпуск»', async () => {
+    const ctx = await buildCtx(w.ctx.cex.actor, clock.now(), null);
+    const meat = navForCtx(ctx, 'cex', 'meat');
+    expect(navFor('cex', new Set(meat.allowed), { cexKind: 'meat' }).actionRow?.href).toBe('/l/output');
+    expect(navFor('cex', new Set(meat.allowed), { cexKind: 'meat', includeNotReady: true }).actionRow?.href).toBe('/l/cutting');
+    const production = navForCtx(ctx, 'cex', 'production');
+    expect(navFor('cex', new Set(production.allowed), { cexKind: 'production', includeNotReady: true }).actionRow?.href).toBe('/l/production');
   });
 
   it('гл. бухгалтер не видит карту проектов, рестораны и доступы — они только у учредителя', async () => {
