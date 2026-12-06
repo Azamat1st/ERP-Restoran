@@ -21,15 +21,17 @@ const INVENTORY: PointOperation = { href: '/l/inventory', labelKey: 'movement.in
 const MARKET_INVENTORY: PointOperation = { href: '/l/inventory', labelKey: 'movement.inventory.marketButton' };
 const MARKET_RECEIVED: PointOperation = { href: '/l/stock?view=received', labelKey: 'movement.home.op.received' };
 const CUTTING: PointOperation = { href: '/l/cutting', labelKey: 'common.docType.cutting', cexKind: 'meat', navId: 'wh_cutting' };
+/** Отгрузка покупателю (решение 19 части A2B): склад и Маркет; на главной — пункт листа «Отгрузка» после прежних (Общее решение 13). */
+const SALE: PointOperation = { href: '/l/sale', labelKey: 'sales.op.sale' };
 const PRODUCTION: PointOperation = { href: '/l/production', labelKey: 'common.docType.production', cexKind: 'production', navId: 'wh_production' };
 
 export const POINT_OPERATIONS: Record<LocationType, PointOperation[]> = {
-  warehouse: [SHIP_WITHOUT, ISSUE, UNPLANNED, REQUEST, SUPPLIER_RETURN, WRITE_OFF, INVENTORY, STOCK, MY_REQUESTS],
+  warehouse: [SHIP_WITHOUT, ISSUE, UNPLANNED, REQUEST, SUPPLIER_RETURN, WRITE_OFF, INVENTORY, STOCK, MY_REQUESTS, SALE],
   cex: [ISSUE, OUTPUT, CUTTING, PRODUCTION, SHIP_WITHOUT, UNPLANNED, REQUEST, RETURN, SUPPLIER_RETURN, WRITE_OFF, INVENTORY, STOCK, MY_REQUESTS],
   restaurant: [REQUEST, UNPLANNED, RETURN, { ...SHIP_WITHOUT, labelKey: 'movement.home.op.shipToPoint' }, WRITE_OFF,
     { href: '/l/stock', labelKey: 'movement.home.op.received' }, MY_REQUESTS],
   market: [REQUEST, UNPLANNED, RETURN, { ...SHIP_WITHOUT, labelKey: 'movement.home.op.shipToPoint' }, WRITE_OFF,
-    MARKET_RECEIVED, STOCK, MARKET_INVENTORY, MY_REQUESTS],
+    MARKET_RECEIVED, STOCK, MARKET_INVENTORY, MY_REQUESTS, SALE],
 };
 
 export type OperationOptions = { includeNotReady?: boolean };

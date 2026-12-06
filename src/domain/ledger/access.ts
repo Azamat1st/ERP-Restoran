@@ -7,7 +7,7 @@ import { isRecountWindowOpen, type RecountWindowState } from '@/domain/receiving
 type DocRow = typeof documents.$inferSelect;
 const INCOMING_TYPES: DocType[] = ['purchase', 'transfer'];
 const NOT_ACCEPTED: DocStatus[] = ['ordered', 'in_transit'];
-const FROM_IS_LOCATION: DocType[] = ['transfer', 'supplier_return', 'issue', 'write_off'];
+const FROM_IS_LOCATION: DocType[] = ['transfer', 'supplier_return', 'issue', 'write_off', 'sale'];
 const TO_IS_LOCATION: DocType[] = ['purchase', 'receipt', 'output'];
 
 /** «Откуда»-точка: явная или, у расходных видов, сама точка документа. */

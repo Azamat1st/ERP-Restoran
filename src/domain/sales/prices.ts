@@ -53,18 +53,19 @@ export async function setCustomerPrices(ctx: Ctx, input: z.input<typeof setSchem
   if (!parsed.success) return validationError(parsed.error);
   const v = parsed.data;
   const productIds = v.lines.map((l) => l.productId);
-  if (new Set(productIds).size !== productIds.length) return fieldError('lines', 'sales.err.duplicateProduct');
   const { timezone } = await getSettings();
-  if (v.validFrom < localDateIn(ctx.now, timezone)) return fieldError('validFrom', 'sales.err.pastPrice');
   return withTx(async (tx) => {
     const [customer] = await tx.select({ id: customers.id }).from(customers).where(eq(customers.id, v.customerId)).for('update');
     if (!customer) return err('NOT_FOUND');
+    // Повтор ключа отвечает прежним результатом раньше проверок ввода: вчерашнее «Утвердить» сегодня — replayed, а не pastPrice (ревью 07).
     const [prior] = await tx.select({ approvedBy: customerPrices.approvedBy }).from(customerPrices).where(eq(customerPrices.batchKey, v.idempotencyKey)).limit(1);
     if (prior) {
       if (prior.approvedBy !== ctx.actor.userId) return err('CONFLICT', 'ledger.idempotencyKeyTaken');
       const [{ count }] = await tx.select({ count: sql<number>`count(*)::int` }).from(customerPrices).where(eq(customerPrices.batchKey, v.idempotencyKey));
       return { ok: true as const, data: { count }, replayed: true };
     }
+    if (new Set(productIds).size !== productIds.length) return fieldError('lines', 'sales.err.duplicateProduct');
+    if (v.validFrom < localDateIn(ctx.now, timezone)) return fieldError('validFrom', 'sales.err.pastPrice');
     const known = await tx.select({ id: products.id }).from(products).where(inArray(products.id, productIds));
     if (known.length !== productIds.length) return fieldError('lines', 'sales.err.productMissing');
     await tx.insert(customerPrices).values(v.lines.map((l) => ({
@@ -108,6 +109,8 @@ function linesOf(rows: PriceRow[], names: Map<Id, { name: string; baseUnit: Base
 
 /** Экран цен: учредитель и гл. бухгалтер видят; правит и видит закупочную только учредитель. */
 export async function getCustomerPrices(ctx: Ctx, input: { customerId: Id }): Promise<Result<CustomerPrices>> {
+  // Своё право, не через getCustomer: точке-источнику отгрузки список покупателей открыт, цены — нет (ревью 07).
+  if (!can(ctx.actor, 'sales.customers.manage')) return err('FORBIDDEN');
   const customer = await getCustomer(ctx, { id: input?.customerId });
   if (!customer.ok) return customer;
   const { timezone } = await getSettings();

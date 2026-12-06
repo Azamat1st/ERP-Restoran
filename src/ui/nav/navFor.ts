@@ -27,7 +27,7 @@ export type BottomLink = { id: 'home' | 'tasks' | 'history' | 'sections' | 'prof
 /** Экраны операций точки не пункты меню, но у них свои объяснения: `help.<id>.what` и `help.<id>.btn.*`. */
 export const OPERATION_HELP: readonly (readonly [string, string])[] = [
   ['/l/receive', 'op_receive'], ['/l/ship', 'op_ship'], ['/l/issue', 'op_issue'], ['/l/output', 'op_output'], ['/l/write-off', 'op_write_off'],
-  ['/l/supplier-return', 'op_supplier_return'], ['/l/inventory', 'op_inventory'], ['/l/requests/new', 'op_request'], ['/l/cutting', 'op_cutting'],
+  ['/l/supplier-return', 'op_supplier_return'], ['/l/inventory', 'op_inventory'], ['/l/requests/new', 'op_request'], ['/l/cutting', 'op_cutting'], ['/l/sale', 'op_sale'],
 ];
 const operationHelpId = (pathname: string): string | null =>
   OPERATION_HELP.find(([prefix]) => pathname === prefix || pathname.startsWith(`${prefix}/`))?.[1] ?? null;

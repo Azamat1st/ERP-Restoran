@@ -659,6 +659,18 @@
     "what": "Qabul qilish: nima va qancha olib kelinganini belgilaysiz. Avval tovarni sanang, keyin «Qabul qilish»ni bosing.",
     "hint": "Qabul qilish"
   },
+  "op_sale": {
+    "what": "Xaridorga joʻnatma: xaridor va tovarlarni tanlang. Narx — taʼsischi bugun uchun tasdiqlagan narx. Xaridor tovarni qabul qilgach, yuk xati surati bilan qabulni kiriting.",
+    "hint": "Xaridorga joʻnatma",
+    "label": {
+      "accept-sale": "Qabulni kiritish",
+      "sale": "Xaridorga"
+    },
+    "btn": {
+      "accept-sale": "Qabulni kiritish: xaridor amalda qancha qabul qilgani va imzolangan yuk xati surati. Qabul qilinmagani qoldiqqa qaytadi, qabul qilingani xaridor qarziga yoziladi.",
+      "sale": "Xaridorga: tovarni taʼsischi tasdiqlagan narxlarda xaridorga joʻnatish."
+    }
+  },
   "op_ship": {
     "what": "Joʻnatish: tovarni boshqa nuqtaga yuborasiz. Qayerga va nimani tanlab, tasdiqlang.",
     "hint": "Joʻnatish"

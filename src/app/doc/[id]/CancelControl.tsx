@@ -9,9 +9,10 @@ import { FieldError } from '@/ui/kit/FieldError';
 import { FormStatus } from '@/ui/kit/FormStatus';
 import { useSubmit } from '@/ui/kit/submit';
 import { INPUT, SECONDARY_BUTTON } from '@/ui/kit/tone';
+import { cancelSaleAction } from '@/app/l/sale/actions';
 import { cancelInventoryAction, cancelRecordAction, cancelTransferAction } from './actions';
 
-export type CancelKind = 'record' | 'transfer' | 'inventory';
+export type CancelKind = 'record' | 'transfer' | 'inventory' | 'sale';
 
 type Props = {
   documentId: Id;
@@ -23,7 +24,9 @@ type Props = {
   reasonRequired: boolean;
 };
 
-const ACTIONS = { record: cancelRecordAction, transfer: cancelTransferAction, inventory: cancelInventoryAction } as const;
+const ACTIONS = { record: cancelRecordAction, transfer: cancelTransferAction, inventory: cancelInventoryAction, sale: cancelSaleAction } as const;
+/** Подпись кнопки: отгрузка покупателю отменяется той же «Отменить отгрузку», что и отгрузка в точку. */
+const LABEL_KEY: Record<CancelKind, 'record' | 'transfer' | 'inventory'> = { record: 'record', transfer: 'transfer', inventory: 'inventory', sale: 'transfer' };
 
 /**
  * Единая отмена документа (U-27, X4): кнопка → одно подтверждение с последствием → действие домена. Право решает домен;
@@ -38,7 +41,7 @@ export function CancelControl({ documentId, kind, number, typeLabel, reasonRequi
   const { state, submit, retry, fieldError } = useSubmit(send, { onDone: () => { setOpen(false); router.refresh(); } });
   const missingReason = reasonRequired && reason.trim().length === 0;
   const title = kind === 'inventory' ? t('titleInventory', { number }) : t('titleRecord', { type: typeLabel, number });
-  const label = t(kind);
+  const label = t(LABEL_KEY[kind]);
 
   return (
     <div className="space-y-3 print:hidden">

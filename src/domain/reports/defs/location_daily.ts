@@ -36,7 +36,7 @@ function dailyBase(args: QueryArgs, s: Settings): SQL {
   return sql`SELECT * FROM (
     SELECT (sm.location_id::text || ':' || sm.product_id::text) AS row_id, (l.name || ':' || p.name) AS sort_key, l.name AS location, p.name AS product,
       p.base_unit AS unit, ${begin}::float8 AS begin_qty, coalesce(${byType(['receipt'])}, 0)::float8 AS received_qty,
-      coalesce(${produced}, 0)::float8 AS output_qty, (0 - coalesce(${byType(['transfer'])}, 0))::float8 AS shipped_qty,
+      coalesce(${produced}, 0)::float8 AS output_qty, (0 - coalesce(${byType(['transfer', 'sale'])}, 0))::float8 AS shipped_qty,
       (0 - coalesce(${byType(['write_off'])}, 0))::float8 AS written_off_qty,
       coalesce(${other}, 0)::float8 AS other_qty, ${end}::float8 AS end_qty,
       count(*) FILTER (WHERE ${inPeriod}) AS moves

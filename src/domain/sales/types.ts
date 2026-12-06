@@ -39,3 +39,49 @@ export type CustomerPrices = {
   /** Только при `canEdit`: активные товары с закупочной. */
   products: CustomerPriceProduct[] | null;
 };
+
+/** Откуда отгружают покупателю (решение 15 части A2B): основной склад и Маркет; цех и ресторан — FORBIDDEN по типу точки. */
+export const SALE_SOURCE_TYPES = ['warehouse', 'market'] as const;
+/** Строк в одной отгрузке покупателю. */
+export const SALE_LINES_MAX = 50;
+/** Причина исправления и отмены — не короче. */
+export const SALE_REASON_MIN = 3;
+
+/** Строка отгрузки: количество в единице ввода (`unit` — упаковка или базовая единица, как в прочих формах склада). */
+export type SaleLineInput = { productId: Id; qty: number; unit?: string | null; pieces?: number | null };
+/** Строка приёмки и исправления: количество в базовой единице товара, не больше отгруженного. */
+export type SaleQtyLine = { productId: Id; qty: number; pieces?: number | null };
+
+export type CreateSaleInput = {
+  idempotencyKey: string; customerId: Id; lines: SaleLineInput[]; carrierText?: string | null; note?: string | null;
+  overdraftConfirmed: boolean; clientCreatedAt: IsoDateTime;
+};
+export type AcceptSaleInput = {
+  idempotencyKey: string; documentId: Id; expectedRevision: number; acceptedOn: LocalDate; lines: SaleQtyLine[];
+  photoFileId: Id | null; clientCreatedAt: IsoDateTime;
+};
+export type CorrectSaleInput = {
+  idempotencyKey: string; documentId: Id; expectedRevision: number; lines: SaleQtyLine[]; reason: string; closedEditId?: Id | null;
+};
+export type CancelSaleInput = { documentId: Id; reason: string; closedEditId?: Id | null };
+
+/** Покупатель для выбора на экране отгрузки (без реквизитов и цен). */
+export type SaleCustomerOption = { id: Id; name: string };
+
+/** Строка карточки: отгружено (ревизия 1) и принято (текущая ревизия после приёмки); цена и сумма — только при `seesMoney`. */
+export type SaleLine = {
+  productId: Id; productName: string; unit: BaseUnit; shipped: number; accepted: number | null; price: Money | null; sum: Money | null;
+};
+
+export type SaleView = {
+  id: Id; number: number; status: 'in_transit' | 'received' | 'received_with_discrepancy' | 'cancelled'; revision: number;
+  location: { id: Id; name: string }; customer: { id: Id; name: string; inn: string | null };
+  createdAt: IsoDateTime; shippedOn: LocalDate; acceptedOn: LocalDate | null; today: LocalDate;
+  carrierText: string | null; note: string | null;
+  lines: SaleLine[];
+  /** Сумма принятого (после приёмки) или отгруженного (до неё); null — роль без денег товара. */
+  total: Money | null;
+  /** Долг по этой отгрузке и срок оплаты — только `sales.debts.view` (учредитель, гл. бухгалтер). */
+  debt: { amount: Money; dueDate: LocalDate | null } | null;
+  actions: { accept: boolean; correct: boolean; cancel: boolean };
+};

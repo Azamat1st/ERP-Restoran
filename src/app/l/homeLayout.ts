@@ -55,7 +55,8 @@ function restaurantTiles(type: 'restaurant' | 'market'): HomeTile[] {
     RECEIVE(),
     direct(type, 'requests', 'movement.home.tile.requests', 'shopping-cart', '/l/requests'),
     direct(type, 'writeOff', 'movement.writeOff.title', 'trash', '/l/write-off'),
-    { id: 'ship', labelKey: 'movement.home.tile.ship', icon: 'transfer', sheet: [entry(type, '/l/ship?kind=return'), entry(type, '/l/ship?kind=without_request')] },
+    { id: 'ship', labelKey: 'movement.home.tile.ship', icon: 'transfer', sheet: [entry(type, '/l/ship?kind=return'), entry(type, '/l/ship?kind=without_request'),
+      ...(type === 'market' ? [entry(type, '/l/sale')] : [])] },
     type === 'market' ? marketStockTile() : { id: 'stock', labelKey: 'nav.myStock', icon: 'warehouse', href: op(type, '/l/stock').href },
   ];
 }
@@ -66,11 +67,17 @@ function marketStockTile(): HomeTile {
     sheet: [entry('market', '/l/stock?view=received'), entry('market', '/l/stock'), entry('market', '/l/inventory')] };
 }
 
+/** Склад: плитка «Отгрузка» стала листом; первым — прежняя отгрузка в точку с прежней подписью, затем «Покупателю» (Общее решение 13). */
+function warehouseShipTile(): HomeTile {
+  return { id: 'ship', labelKey: 'movement.home.tile.ship', icon: 'transfer',
+    sheet: [entry('warehouse', '/l/ship?kind=without_request'), entry('warehouse', '/l/sale')] };
+}
+
 function stockTiles(type: 'warehouse' | 'cex', cexKind: CexKind | null, options: OperationOptions): HomeTile[] {
   const hasReturnSheet = type === 'cex';
   return [
     RECEIVE(),
-    direct(type, 'ship', 'movement.home.tile.ship', 'transfer', '/l/ship?kind=without_request'),
+    type === 'warehouse' ? warehouseShipTile() : direct(type, 'ship', 'movement.home.tile.ship', 'transfer', '/l/ship?kind=without_request'),
     produceTile(type, cexKind, options),
     direct(type, 'writeOff', 'movement.writeOff.title', 'trash', '/l/write-off'),
     hasReturnSheet

@@ -24,12 +24,26 @@
     "saved": "Saqlandi"
   },
   "err": {
+    "acceptedOn": "Qabul sanasi — joʻnatilgan kundan bugungacha",
+    "adminCancels": "Qabul qilingan joʻnatmani faqat Taʼsischi bekor qiladi",
+    "customerInactive": "Xaridor oʻchirilgan",
     "duplicateProduct": "Tovar ikki marta koʻrsatilgan",
     "innInvalid": "STIR — faqat raqamlar, 9 tadan 14 tagacha",
     "innTaken": "Bunday STIRli xaridor allaqachon bor",
     "nameTaken": "Bunday nomli xaridor allaqachon bor",
+    "noLines": "Mahsulot qoʻshing",
+    "noPrice": "Tasdiqlangan narx yoʻq — Taʼsischidan soʻrang",
+    "notShipped": "Bu mahsulot joʻnatmada yoʻq",
+    "overShipped": "Joʻnatilganidan koʻp",
     "pastPrice": "Boshlanish sanasi bugundan oldin boʻlmasin",
-    "productMissing": "Tovar topilmadi"
+    "photoNotYours": "Rasmni siz yuklamagansiz",
+    "photoRequired": "Imzolangan nakladnoy rasmi kerak",
+    "productMissing": "Tovar topilmadi",
+    "reasonShort": "Sabab — kamida 3 harf",
+    "staleRevision": "Hujjat allaqachon oʻzgargan — sahifani yangilang"
+  },
+  "op": {
+    "sale": "Xaridorga"
   },
   "prices": {
     "addProduct": "+ Tovar",
@@ -49,5 +63,41 @@
     "upcoming": "{date} dan: {amount}",
     "upcomingRemoved": "{date} dan: sotuvdan olingan",
     "validFrom": "Amal qiladi"
+  },
+  "task": {
+    "accept": "Qabulni kiriting: nakladnoy № {number}, {customer}"
+  },
+  "ui": {
+    "accept": {
+      "acceptedOn": "Xaridor qabul qilgan kun",
+      "photo": "Imzolangan yuk xati surati",
+      "shipped": "Joʻnatildi: {qty}",
+      "submit": "Qabulni kiritish",
+      "taken": "Qabul qilindi",
+      "title": "Xaridor qabuli"
+    },
+    "block": {
+      "accept": "Qabulni kiritish",
+      "accepted": "Qabul qilindi",
+      "acceptedOn": "Xaridor qabul qilgan kun: {date}",
+      "awaiting": "Xaridor qabulini kutmoqda",
+      "customer": "Xaridor",
+      "debt": "Xaridor qarzi: {amount}",
+      "debtDue": "Xaridor qarzi: {amount}, {date} gacha toʻlash",
+      "debtNone": "Qarz yoʻq",
+      "shipped": "Joʻnatildi",
+      "sum": "Summa",
+      "total": "Jami: {amount}"
+    },
+    "sale": {
+      "carrier": "Kim olib boradi",
+      "customer": "Xaridor",
+      "noCustomers": "Xaridorlar yoʻq — ularni bosh buxgalter qoʻshadi",
+      "noPrice": "Tasdiqlangan narx yoʻq: {products}. Taʼsischidan soʻrang",
+      "note": "Izoh",
+      "remove": "Olib tashlash",
+      "submit": "Joʻnatish",
+      "title": "Xaridorga joʻnatma"
+    }
   }
 }

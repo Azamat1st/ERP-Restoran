@@ -36,6 +36,15 @@ describe('главная точки: каждая операция operationsFor
     expect(homeTiles('restaurant').find((t) => t.id === 'stock')).toMatchObject({ href: '/l/stock', labelKey: 'nav.myStock' });
   });
 
+  it('отгрузка покупателю: у склада плитка «Отгрузка» — лист, первым прежняя отгрузка в точку; у Маркета «Покупателю» — после прежних', () => {
+    expect(homeTiles('warehouse').find((t) => t.id === 'ship')?.sheet?.map((e) => [e.href, e.labelKey])).toEqual([
+      ['/l/ship?kind=without_request', 'movement.home.op.shipWithout'], ['/l/sale', 'sales.op.sale']]);
+    expect(homeTiles('market').find((t) => t.id === 'ship')?.sheet?.map((e) => e.href)).toEqual([
+      '/l/ship?kind=return', '/l/ship?kind=without_request', '/l/sale']);
+    expect(homeTiles('cex').find((t) => t.id === 'ship')).toMatchObject({ href: '/l/ship?kind=without_request' });
+    expect(homeTiles('restaurant').find((t) => t.id === 'ship')?.sheet?.map((e) => e.href)).not.toContain('/l/sale');
+  });
+
   it('цех по виду (когда экраны готовы): «Выдача» становится листом «Производство», первым пунктом — прежняя выдача', () => {
     const ALL = { includeNotReady: true };
     const sheetOf = (kind: 'meat' | 'production') => homeTiles('cex', kind, ALL).find((t) => t.id === 'produce')?.sheet?.map((e) => e.href);

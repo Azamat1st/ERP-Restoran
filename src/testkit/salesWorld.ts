@@ -15,11 +15,12 @@ export type SalesWorld = { customerId: Id; prices: { rice: Money; water: Money }
 export async function addSalesWorld(w: World): Promise<SalesWorld> {
   const { getDb } = await import('@/db/client');
   const { customerPrices, customers } = await import('@/db/schema');
-  const now = new Date();
+  const { normName } = await import('@/domain/catalog');
+  const now = w.ctx.admin.now; // часы мира (w.setNow), не часы машины
   const adminId = w.ctx.admin.actor.userId;
   return getDb().transaction(async (tx) => {
     const [customer] = await tx.insert(customers).values({
-      name: SALES_WORLD_CUSTOMER.name, nameNorm: SALES_WORLD_CUSTOMER.name.toLowerCase(), inn: SALES_WORLD_CUSTOMER.inn,
+      name: SALES_WORLD_CUSTOMER.name, nameNorm: normName(SALES_WORLD_CUSTOMER.name), inn: SALES_WORLD_CUSTOMER.inn,
       paymentDays: SALES_WORLD_CUSTOMER.paymentDays, idempotencyKey: 'sales-world-customer', createdBy: adminId, createdAt: now,
     }).returning({ id: customers.id });
     await tx.insert(customerPrices).values([

@@ -32,7 +32,7 @@ export const BASE_UNITS = ['kg', 'l', 'pcs'] as const;
 export type BaseUnit = (typeof BASE_UNITS)[number];
 
 export const DOC_TYPES = [
-  'purchase', 'receipt', 'transfer', 'supplier_return', 'issue', 'output', 'write_off', 'inventory', 'cutting', 'production',
+  'purchase', 'receipt', 'transfer', 'supplier_return', 'issue', 'output', 'write_off', 'inventory', 'cutting', 'production', 'sale',
 ] as const;
 export type DocType = (typeof DOC_TYPES)[number];
 

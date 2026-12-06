@@ -20,6 +20,8 @@ export type DocumentDraft = {
   type: DocType; kind: DocKind; status: DocStatus;
   locationId: Id; fromLocationId?: Id | null; toLocationId?: Id | null; supplierId?: Id | null;
   sourceDocumentId?: Id | null; requestId?: Id | null; workerId?: Id | null;
+  /** Покупатель отгрузки покупателю (вид sale, модуль sales); у прочих видов пусто. Неизменяемая колонка шапки. */
+  customerId?: Id | null;
   carrier?: Carrier;
   invoiceNumber?: string | null; receiptTotal?: Money | null; noReceipt?: boolean; totalMismatchReason?: string | null;
   reasonCode?: string | null; reasonText?: string | null; deliveryDate?: LocalDate | null; deliveryNote?: string | null;

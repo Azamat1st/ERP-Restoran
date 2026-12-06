@@ -9,6 +9,7 @@ import { can } from '@/domain/identity/permissions';
 import { uniqueViolation } from '@/domain/identity/idempotency';
 import { err, ok, validationError, withTx, type Tx } from '@/domain/platform';
 import type { Ctx, Id, Result } from '@/domain/platform/types';
+import { saleSourceOf } from './source';
 import { CUSTOMER_NAME_MAX, CUSTOMER_PAYMENT_DAYS_DEFAULT, CUSTOMER_PAYMENT_DAYS_MAX, type Customer, type CustomerInput } from './types';
 
 type Row = typeof customers.$inferSelect;
@@ -59,10 +60,15 @@ function takenFrom(error: unknown): Result<never> | null {
   return unique.constraint === 'customers_inn_uq' ? fieldError('inn', 'sales.err.innTaken') : fieldError('name', 'sales.err.nameTaken');
 }
 
+/**
+ * Список покупателей: справочник — гл. бухгалтер и учредитель; точке-источнику отгрузки (`sale.create`, склад и Маркет) — только
+ * действующие покупатели для выбора. Цены покупателя этим не открываются (`getCustomerPrices` — своё право).
+ */
 export async function listCustomers(ctx: Ctx, input: { activeOnly?: boolean } = {}): Promise<Result<Customer[]>> {
-  if (!can(ctx.actor, 'sales.customers.manage')) return forbidden();
+  const manage = can(ctx.actor, 'sales.customers.manage');
+  if (!manage && !(await saleSourceOf(ctx))) return forbidden();
   const query = getDb().select().from(customers);
-  const rows = await (input?.activeOnly ? query.where(eq(customers.isActive, true)) : query).orderBy(asc(customers.name));
+  const rows = await (input?.activeOnly || !manage ? query.where(eq(customers.isActive, true)) : query).orderBy(asc(customers.name));
   return ok(rows.map(toCustomer));
 }
 
@@ -95,10 +101,18 @@ export async function createCustomer(ctx: Ctx, input: CustomerInput & { idempote
       return ok({ id: row.id });
     });
   } catch (error) {
-    const taken = uniqueViolation(error)?.constraint === 'customers_idempotency_key_unique' ? null : takenFrom(error);
+    // Два одновременных запроса с одним ключом: второй упирается в уникальный ключ — тому же автору прежний покупатель, чужому CONFLICT.
+    if (uniqueViolation(error)?.constraint === 'customers_idempotency_key_unique') return priorByKey(ctx, idempotencyKey);
+    const taken = takenFrom(error);
     if (taken) return taken;
     throw error;
   }
+}
+
+async function priorByKey(ctx: Ctx, idempotencyKey: string): Promise<Result<{ id: Id }>> {
+  const [prior] = await getDb().select({ id: customers.id, createdBy: customers.createdBy }).from(customers).where(eq(customers.idempotencyKey, idempotencyKey));
+  if (!prior) return err('CONFLICT', 'ledger.idempotencyKeyTaken');
+  return prior.createdBy === ctx.actor.userId ? { ok: true as const, data: { id: prior.id }, replayed: true } : err('CONFLICT', 'ledger.idempotencyKeyTaken');
 }
 
 /** Правка реквизитов: переданные поля меняются, `null` очищает необязательное поле. */

@@ -17,7 +17,7 @@ type DocRow = typeof documents.$inferSelect;
  */
 const MOVEMENT_RULE: Record<DocType, 1 | -1 | 0 | 'diff' | 'line'> = {
   purchase: 0, receipt: 1, transfer: -1, supplier_return: -1, issue: -1, output: 1, write_off: -1, inventory: 'diff',
-  cutting: 'line', production: 'line',
+  cutting: 'line', production: 'line', sale: -1,
 };
 
 /** Событие «движения записаны»: по нему исправление понимает, что документ двигал остаток. */
@@ -67,7 +67,7 @@ export async function createDocument(tx: Tx, ctx: Ctx, draft: DocumentDraft): Pr
   const [row] = await tx.insert(documents).values({
     type: draft.type, kind: draft.kind ?? null, number, status: draft.status, currentRevision: 1,
     locationId: draft.locationId, fromLocationId: draft.fromLocationId ?? null, toLocationId: draft.toLocationId ?? null,
-    supplierId: draft.supplierId ?? null, sourceDocumentId: draft.sourceDocumentId ?? null, requestId: draft.requestId ?? null,
+    supplierId: draft.supplierId ?? null, customerId: draft.customerId ?? null, sourceDocumentId: draft.sourceDocumentId ?? null, requestId: draft.requestId ?? null,
     authorUserId: ctx.actor.userId, workerId: draft.workerId ?? null, ...carrierColumns(draft.carrier),
     invoiceNumber: draft.invoiceNumber ?? null, receiptTotal: draft.receiptTotal ?? null, noReceipt: draft.noReceipt ?? false,
     totalMismatchReason: draft.totalMismatchReason ?? null, reasonCode: draft.reasonCode ?? null, reasonText: draft.reasonText ?? null,

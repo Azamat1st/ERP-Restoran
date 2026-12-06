@@ -17,6 +17,8 @@ const STOCK_POINTS_OWN: Row = { cex_receiver: 'own', warehouse_receiver: 'own' }
 const ADMIN_ONLY: Row = {};
 const CHIEF: Row = { chief_accountant: 'yes' };
 const CHIEF_OR_IP: Row = { chief_accountant: 'yes', ip_accountant: 'le' };
+/** Отгрузка покупателю: приёмщик склада и управляющий (Маркет); тип точки сверяет команда. */
+const SALE_SOURCE_OWN: Row = { warehouse_receiver: 'own', point_manager: 'own' };
 const CHIEF_OR_MANAGER: Row = { chief_accountant: 'yes', point_manager: 'own' };
 const NEW_ROLES_YES: Row = { chief_accountant: 'yes', ip_accountant: 'yes', cash_manager: 'yes' };
 
@@ -117,6 +119,10 @@ const MATRIX: Record<Permission, Row> = {
   'hr.mvd.mark': CHIEF_OR_IP,
   'sales.customers.manage': CHIEF,
   'sales.prices.manage': ADMIN_ONLY,
+  'sale.create': SALE_SOURCE_OWN, // склад и Маркет (`SALE_SOURCE_TYPES`) сверяет команда, как тип точки
+  'sale.accept': SALE_SOURCE_OWN, // точка-источник документа
+  'sale.correct': CHIEF,
+  'sales.debts.view': CHIEF,
   'stock.month.close': ADMIN_ONLY,
   'stock.month.request_edit': ANY_STAFF_OWN, // просьба по документу своей точки; решает учредитель (`cash.report.closed_edit`)
 };

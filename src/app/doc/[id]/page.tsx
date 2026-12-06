@@ -17,6 +17,7 @@ import { PurchaseAct } from '@/app/p/_doc/PurchaseAct';
 import { seesMoney } from '@/domain/ledger/access';
 import { PurchaseControls } from '@/app/p/_doc/PurchaseControls';
 import { type TransferRights, transferRights } from './correction';
+import { SaleBlock } from './SaleBlock';
 import { ReceivingBlock } from './ReceivingBlock';
 import { AdvanceLine } from './AdvanceLine';
 import { PurchasePaymentBlock } from '@/ui/debts/PurchasePaymentBlock';
@@ -74,6 +75,7 @@ export default async function DocumentPage({ params, searchParams }: { params: P
           <AdvanceLine ctx={ctx} doc={doc} />
           <PurchasePaymentBlock ctx={ctx} doc={doc} />
           <ReceivingBlock ctx={ctx} doc={doc} locked={stockEdit.locked} />
+          <SaleBlock ctx={ctx} doc={doc} locked={stockEdit.locked} />
           <CuttingBlock ctx={ctx} doc={doc} />
           {cancel && <div className="mt-6"><CancelControl documentId={doc.id} kind={cancel.kind} number={doc.number} typeLabel={t(`common.docType.${doc.type}`)}
             reasonRequired={cancel.reasonRequired} /></div>}

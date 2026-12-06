@@ -15,7 +15,7 @@ export const ownLocationScope = (actor: Actor): ReportScope | null =>
 export const authorScope = (actor: Actor): ReportScope | null => (actor.role === 'admin' ? null : { authorUserId: actor.userId });
 
 /** Метка «исправлен» у документа `d`: ревизии после первой; у инвентаризации ревизию 2 пишет завершение — исправление с 3-й (как marks.revised). */
-export const REVISED_SQL = sql`d.current_revision > CASE WHEN d.type = 'inventory' THEN 2 ELSE 1 END`;
+export const REVISED_SQL = sql`d.current_revision > CASE WHEN d.type IN ('inventory', 'sale') THEN 2 ELSE 1 END`;
 
 export const title = (id: ReportId) => `reports.title.${id}`;
 export const col = (id: string, type: ColumnType, extra: Partial<ColumnDef> = {}): ColumnDef => ({ id, labelKey: `reports.col.${id}`, type, ...extra });

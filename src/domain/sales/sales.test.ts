@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from '@/db/client';
 import { changeLog } from '@/db/schema';
 import { withTx } from '@/domain/platform';
 import { makeWorld, resetDb, type World } from '@/testkit';
-import { addSalesWorld, SALES_WORLD_PRICES } from '@/testkit/salesWorld';
+import { normName } from '@/domain/catalog';
+import { addSalesWorld, SALES_WORLD_CUSTOMER, SALES_WORLD_PRICES } from '@/testkit/salesWorld';
 import { createCustomer, customerPricesAt, getCustomer, getCustomerPrices, listCustomers, setCustomerActive, setCustomerPrices, updateCustomer } from './index';
 
 // Часы мира: 10.12.2026 12:00 в Ташкенте (пояс мира) — «сегодня» = 2026-12-10.
@@ -42,7 +43,8 @@ describe('справочник покупателей', () => {
     if (!created.ok) throw new Error('setup');
     expect(await updateCustomer(w.ctx[role], { id: created.data.id, paymentDays: 3 })).toMatchObject({ ok: false, error: { code: 'FORBIDDEN' } });
     expect(await setCustomerActive(w.ctx[role], { id: created.data.id, active: false })).toMatchObject({ ok: false, error: { code: 'FORBIDDEN' } });
-    expect(await listCustomers(w.ctx[role], {})).toMatchObject({ ok: false, error: { code: 'FORBIDDEN' } });
+    // склад и Маркет — точки-источники отгрузки (таск 08): им список действующих покупателей открыт, справочник — нет
+    if (role !== 'market' && role !== 'warehouse') expect(await listCustomers(w.ctx[role], {})).toMatchObject({ ok: false, error: { code: 'FORBIDDEN' } });
   });
 
   it('повтор ключа тем же автором — тот же покупатель; чужим автором — CONFLICT', async () => {
@@ -134,5 +136,34 @@ describe('цены покупателю', () => {
     expect(admin.ok && admin.data.canEdit).toBe(true);
     expect(admin.ok && admin.data.products?.map((p) => p.name)).toContain('Молоко');
     expect(await getCustomerPrices(w.ctx.rest1, { customerId })).toMatchObject({ ok: false, error: { code: 'FORBIDDEN' } });
+  });
+});
+
+describe('условия ревью 07', () => {
+  it('повтор «Утвердить цены» тем же ключом — replayed раньше проверок даты и дублей', async () => {
+    const { customerId } = await addSalesWorld(w);
+    const k = randomUUID();
+    const lines = [{ productId: w.products.rice, price: 20_000 }];
+    expect(await setCustomerPrices(w.ctx.admin, { idempotencyKey: k, customerId, validFrom: TODAY, lines })).toMatchObject({ ok: true, data: { count: 1 } });
+    w.setNow(new Date('2026-12-11T07:00:00Z')); // назавтра дата начала уже «в прошлом»
+    expect(await setCustomerPrices(w.ctx.admin, { idempotencyKey: k, customerId, validFrom: TODAY, lines })).toMatchObject({ ok: true, replayed: true, data: { count: 1 } });
+    expect(await setCustomerPrices(w.ctx.admin, { idempotencyKey: k, customerId, validFrom: TODAY, lines: [...lines, ...lines] }))
+      .toMatchObject({ ok: true, replayed: true });
+  });
+
+  it('два одновременных createCustomer с одним ключом — оба ok, один покупатель', async () => {
+    const k = randomUUID();
+    const [a, b] = await Promise.all([1, 2].map(() => createCustomer(w.ctx.chief, { idempotencyKey: k, name: '[демо] Одновременный' })));
+    expect(a.ok && b.ok).toBe(true);
+    expect(a.ok && b.ok && a.data.id === b.data.id).toBe(true);
+    expect((await listCustomers(w.ctx.chief, {})).ok && (await listCustomers(w.ctx.chief, {}))).toMatchObject({ data: [{ name: '[демо] Одновременный' }] });
+  });
+
+  it('мир покупателей датирован часами мира, имя-ключ — доменным normName', async () => {
+    w.setNow(new Date('2026-12-01T05:00:00Z'));
+    await addSalesWorld(w);
+    const [row] = (await getDb().execute(sql`SELECT created_at, name_norm FROM customers`)).rows as { created_at: Date; name_norm: string }[];
+    expect(new Date(row.created_at).toISOString()).toBe('2026-12-01T05:00:00.000Z');
+    expect(row.name_norm).toBe(normName(SALES_WORLD_CUSTOMER.name));
   });
 });

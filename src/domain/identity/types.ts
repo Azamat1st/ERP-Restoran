@@ -30,6 +30,8 @@ export const PERMISSIONS = [
   'hr.docs.upload', 'hr.docs.view', 'hr.mvd.mark',
   // покупатели (третий круг, САЛОМ): справочник — гл. бухгалтер, цены — только учредитель
   'sales.customers.manage', 'sales.prices.manage',
+  // отгрузка покупателю: склад и Маркет (тип точки сверяет команда), исправление — гл. бухгалтер; долг покупателя видит гл. бухгалтер
+  'sale.create', 'sale.accept', 'sale.correct', 'sales.debts.view',
   // закрытый месяц по товару (третий круг, R12): закрывает учредитель, просит сотрудник точки документа
   'stock.month.close', 'stock.month.request_edit',
 ] as const;
