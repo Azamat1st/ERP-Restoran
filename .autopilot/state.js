@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/azamat/.codex/skills/autopilot",
   "startedAt": "2026-12-05T21:19:45+05:00",
-  "updatedAt": "2026-12-06T08:11:03+05:00",
+  "updatedAt": "2026-12-06T08:23:21+05:00",
   "finishedAt": null,
   "stages": [
     {
@@ -49,13 +49,13 @@ window.STATE =
       "id": "build",
       "status": "active",
       "startedAt": "2026-12-06T00:21:57+05:00",
-      "note": "21 из 33 тасков готовы"
+      "note": "22 из 33 тасков готовы"
     },
     {
       "id": "review",
       "status": "active",
       "startedAt": "2026-12-06T00:39:20+05:00",
-      "note": "проверено 22 из 33"
+      "note": "проверено 23 из 33"
     },
     {
       "id": "final",
@@ -1597,9 +1597,9 @@ window.STATE =
       "status": "in-progress",
       "retries": 0,
       "repairs": 0,
-      "handoffs": 0,
+      "handoffs": 1,
       "startedAt": "2026-12-06T08:09:17+05:00",
-      "agent": "t20-payment-requests"
+      "agent": "t20b-payment-requests"
     },
     {
       "id": "21",
@@ -1780,10 +1780,15 @@ window.STATE =
         "src/domain/payroll/hr/",
         "src/app/employee/[id]/ (блоки «Документы», «Трудовой договор», «МВД»)"
       ],
-      "status": "pending",
+      "status": "in-progress",
       "retries": 0,
-      "repairs": 0,
-      "handoffs": 0
+      "repairs": 1,
+      "handoffs": 1,
+      "agent": "t24b-hr-hardening",
+      "review": {
+        "main": "no blocking; MVD button writes today instead of the actual date; bodySizeLimit global → repair (t24b)",
+        "risk": "no blocking; PDF inline, upload race, bodySizeLimit for all actions → repair (t24b)"
+      }
     },
     {
       "id": "25",
@@ -1806,7 +1811,7 @@ window.STATE =
         "src/app/ip/income/",
         "src/app/ip/expenses/"
       ],
-      "status": "in-progress",
+      "status": "done",
       "retries": 0,
       "repairs": 1,
       "handoffs": 1,
@@ -1814,8 +1819,56 @@ window.STATE =
       "agent": "t25b-income-repair",
       "review": {
         "main": "no blocking; tolerance constant vs setting, audience test type, daily link params → repair (t25b, queued)",
-        "risk": "BLOCKING: income article not checked on server (system / other point) → repair (t25b, queued)"
-      }
+        "risk": "BLOCKING: income article not checked on server (system / other point) → repair (t25b, queued) → repaired (t25b) → re-review: closed"
+      },
+      "finishedAt": "2026-12-06T08:23:21+05:00",
+      "commit": "20e5d0c",
+      "tests": {
+        "passed": 1281,
+        "failed": 0,
+        "note": "e2e после починки — в полном прогоне таска 20"
+      },
+      "files": [
+        "src/domain/reports/defs/incomes.ts",
+        "src/domain/reports/defs/expenses.ts",
+        "src/domain/reports/defs/rent.ts",
+        "src/domain/reports/defs/incomeExpenseSql.ts",
+        "src/domain/money/incomeExpense.ts",
+        "src/domain/money/incomeExpense.test.ts",
+        "src/domain/money/movements.ts",
+        "src/domain/money/register.ts",
+        "src/domain/money/index.ts",
+        "src/domain/cash/lines.ts",
+        "src/domain/cash/types.ts",
+        "src/domain/cash/read.ts",
+        "src/domain/cash/shift.test.ts",
+        "src/domain/cash/close.ts",
+        "src/domain/cash/control/revise.ts",
+        "src/db/schema/cash.ts",
+        "drizzle/0031_ordinary_satana.sql",
+        "drizzle/meta/0031_snapshot.json",
+        "src/app/l/report/model.ts",
+        "src/app/l/report/Extras.tsx",
+        "src/app/a/money/income/page.tsx",
+        "src/app/a/money/expenses/page.tsx",
+        "src/app/a/money/expenses/GeneralShares.tsx",
+        "src/app/l/expenses",
+        "src/app/ip/income",
+        "src/app/ip/expenses",
+        "src/domain/alerts/audience.test.ts",
+        "messages/ru/incomes.json",
+        "messages/uz/incomes.json",
+        "e2e/income-expenses.spec.ts",
+        "drizzle/meta/_journal.json",
+        "src/domain/reports/registry.ts",
+        "src/domain/reports/defs/moneyPending.ts",
+        "src/domain/reports/money-foundation.test.ts",
+        "src/ui/nav/registry.ts",
+        "messages/ru/reports.json",
+        "messages/uz/reports.json",
+        "messages/ru/cash.json",
+        "messages/uz/cash.json"
+      ]
     },
     {
       "id": "26",
@@ -1964,10 +2017,12 @@ window.STATE =
         "src/app/sw.js/",
         "офлайн-ветка src/app/l/report/"
       ],
-      "status": "pending",
+      "status": "in-progress",
       "retries": 0,
       "repairs": 0,
-      "handoffs": 0
+      "handoffs": 0,
+      "startedAt": "2026-12-06T08:18:32+05:00",
+      "agent": "t31-shift-offline"
     },
     {
       "id": "32",
@@ -3124,6 +3179,20 @@ window.STATE =
       "where": "e2e/support/db.ts",
       "what": "старые e2e проходят за счёт триггера erp_e2e, помечающего знакомство просмотренным; слой знакомства в старых сценариях не проверяется (сценарий с enableTourFor — в критериях таска 32)",
       "at": "2026-12-06T08:06:14+05:00"
+    },
+    {
+      "ticket": "24",
+      "axis": "risk",
+      "where": "payroll/hr runHrDocumentsCheck; files storePhoto",
+      "what": "N+1 запросов на сотрудника в часовой проверке; файл с паспортом остаётся на диске без строки files, если транзакция упала после writeFile",
+      "at": "2026-12-06T08:18:32+05:00"
+    },
+    {
+      "ticket": "25",
+      "axis": "i18n",
+      "where": "money/incomeExpense secondSource",
+      "what": "названия видов источников дубля («Смена», «Документ», «Выписка», «Выплата») зашиты по-русски в данных тревоги",
+      "at": "2026-12-06T08:23:21+05:00"
     }
   ],
   "reviewers": {

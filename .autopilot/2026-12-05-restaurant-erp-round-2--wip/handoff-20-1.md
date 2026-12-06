@@ -1,0 +1,6 @@
+СДЕЛАНО: домен заявок (создание, порог из настроек paymentRequestFounderMin, шаги, «отправлено в банк», оплата строкой выписки, отмена с откатом долга), календарь 14 дней, источник payables.pay, три пункта «Из ревью 17», экраны сети/ИП/точки/закупщика, календарь, карточка /ip, меню, ru/uz. Тесты таска 14/14 зелёные.
+НЕ СДЕЛАНО: e2e-спек (заявка -> утверждение -> «отправлено в банк» -> календарь, phone и desktop); полный npm run test:e2e; проверка экранов глазами; тест count = list на всех ролях частично (есть для chief/ipacc/ipacc2/admin).
+ФАЙЛЫ: src/domain/payables/requests/{types,commands,read,register,requests.test}.ts; src/db/schema/paymentRequests.ts; drizzle/0034_same_pandemic.sql(+snapshot); src/ui/payRequests/*; app/{a/money/requests,ip/requests,p/requests,l/debts,a/money/flow,ip}; ledger.ts (reconcileAllocations, reversePaymentBySource), pay.ts (settled), alerts (onlyResponsible).
+РЕШЕНИЯ: payables.pay — perRowGroup: шаги утверждения decide, «отправить в банк» do (по spec). Возврат «returned» без повторной отправки (автор создаёт новую). Отмена выдачи из кассы (money doc) не подключена: reversePaymentBySource экспортирован для неё.
+ТУПИКИ: нет.
+ДАЛЬШЕ: e2e по образцу e2e/journal-alerts.spec.ts (pgrep перед запуском), затем полный test:e2e и build.

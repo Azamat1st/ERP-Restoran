@@ -814,3 +814,11 @@ id». E2E: смена на `phone`, зарплата на `desktop` и `phone`, 
 
 - Next вырезает заголовки `rsc` и `next-router-prefetch` до proxy, поэтому RSC-предзагрузки /a/* из боковой панели desktop сносили cookie `act_as`. Теперь `src/proxy.ts` считает предзагрузкой запрос с `Sec-Fetch-Dest: empty` и cookie не трогает; полная загрузка /a/* (`Sec-Fetch-Dest: document`) снимает act_as, как раньше.
 - Клиентский переход на /a/* снимает act_as в `NetworkReturn` (src/ui/identity/NetworkReturn.tsx, в макете /a) через `leaveActingAction` (src/ui/identity/actions.ts); на /a/act-as не снимает. Снятие act_as — два места: proxy (полная загрузка) и NetworkReturn (клиентский переход).
+
+### Таск 25 закоммичен (20e5d0c) — доходы и расходы
+
+- Отчёты `incomes`, `expenses`, `rent` в реестре (moneyKind 'finance'; управляющий — своя точка, бухгалтер по ИП — свои ИП; у ИП в доходах только безнал). Общий SQL — `defs/incomeExpenseSql.ts`; «расход ≠ перемещение» — по виду движения (`flowPnlSql`).
+- Домен (`@/domain/money`): `allocateByRevenue(total, revenues): Share[]` (остаток копеек — точке с наибольшей выручкой), `getGeneralExpenseShares(ctx, { month })`, `checkExpenseDuplicate(tx, sys, { movementIds })` — зовётся из `postMoneyMovements`, `checkOtherIncome(tx, sys, { month? })`.
+- Тревоги (владелец money): `expense_duplicate` («Это дубль» отменяет второй денежный документ; для смены, выписки и выплаты — отказ с подсказкой исправить у владельца), `other_income_missing` (допуск — настройка `otherIncomeTolerancePct`; статья, заведённая после месяца, тревоги не даёт); задача `money.otherIncomeCheck` раз в час.
+- Касса M-16: `cash_move.incomeArticleId` (колонка `shift_lines.income_article_id`, миграция 0031) обязателен у «прочего дохода»; сервер отклоняет системные статьи, статьи чужой точки и «Аренду (доход)» (`cash.err.rentNotInCash`, `incomeArticleNotAllowed`) — и при сдаче, и при исправлении смены.
+- Экраны: `/a/money/income` (Отчёт, Аренда, Статьи), `/a/money/expenses` (Отчёт, Общие по точкам, Статьи и шаблоны), `/l/expenses`, `/ip/income`, `/ip/expenses`. Ссылка источника смены — `/a/money/daily?location=&period_from=&period_to=`.
