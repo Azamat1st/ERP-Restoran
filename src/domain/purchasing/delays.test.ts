@@ -1,12 +1,12 @@
 // Перенос обещанной даты заказа поставщику (R26, R27): права, проверки даты, повтор ключа, тревога not_received с датой в ключе.
 import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { listAlerts } from '@/domain/alerts';
+import { listAlerts, raise } from '@/domain/alerts';
 import { withTx } from '@/domain/platform';
 import type { Ctx } from '@/domain/platform/types';
-import { runOverdueCheck } from '@/domain/receiving';
+import { confirmReceipt, getBlindSheet, runOverdueCheck } from '@/domain/receiving';
 import { makeWorld, resetDb, type World } from '@/testkit';
-import { getDeliveryDates, reportDeliveryDelay, submitPurchase, type PurchaseInput } from './index';
+import { cancelPurchase, getDeliveryDates, reportDeliveryDelay, submitPurchase, type PurchaseInput } from './index';
 
 let w: World;
 const T0 = new Date('2026-12-05T06:00:00Z'); // заказ обещан на 5 декабря
@@ -72,5 +72,59 @@ describe('reportDeliveryDelay', () => {
     w.setNow(AFTER_8TH);
     expect(code(await delay(w.ctx.purchaser, id, null, { reasonCode: 'supplier_late' }))).toBe('OK');
     expect((await notReceived()).map((a) => a.status).sort()).toEqual(['auto_closed', 'open']);
+  });
+
+  it('the not_received key is unique per shift: X → Y → X raises again after the new overdue', async () => {
+    const id = data(await submitPurchase(w.ctx.purchaser, orderInput())).documentId;
+    data(await delay(w.ctx.purchaser, id, '2026-12-08'));
+    expect((await check(AFTER_8TH)).raised).toBe(1);
+    // Часы назад: дата X снова станет обещанной — ключ с датой совпал бы с уже закрытой тревогой, и новая просрочка не поднялась бы.
+    const minutesAfterT0 = (m: number) => new Date(T0.getTime() + m * 60_000);
+    w.setNow(minutesAfterT0(1));
+    data(await delay(w.ctx.purchaser, id, '2026-12-10'));
+    w.setNow(minutesAfterT0(2));
+    data(await delay(w.ctx.purchaser, id, '2026-12-08'));
+    expect((await notReceived()).map((a) => a.status)).toEqual(['auto_closed']);
+    expect((await check(AFTER_8TH)).raised).toBe(1);
+    expect((await notReceived()).map((a) => a.status).sort()).toEqual(['auto_closed', 'open']);
+  });
+
+  it('a shift and the acceptance close every open not_received of the order, whatever its key', async () => {
+    const id = data(await submitPurchase(w.ctx.purchaser, orderInput()));
+    const documentId = id.documentId;
+    // Тревога с ключом прежнего вида (дата в ключе) — так их поднимала проверка до ключа по переносу.
+    const legacy = (date: string) => withTx((tx) => raise(tx, { type: 'not_received', dedupeKey: `not_received:${documentId}:${date}`, at: AFTER_5TH,
+      locationId: w.loc.rest1, documentId, data: { dueAt: AFTER_5TH.toISOString(), stage: 'count' } }));
+    await legacy('2026-12-07');
+    expect((await check(AFTER_5TH)).raised).toBe(1);
+    w.setNow(AFTER_5TH);
+    data(await delay(w.ctx.purchaser, documentId, '2026-12-08'));
+    expect((await notReceived()).map((a) => a.status)).toEqual(['auto_closed', 'auto_closed']);
+    await legacy('2026-12-08');
+    expect((await check(AFTER_8TH)).raised).toBe(1);
+    w.setNow(AFTER_8TH);
+    const sheet = data(await getBlindSheet(w.ctx.rest1, { documentId }));
+    data(await confirmReceipt(w.ctx.rest1, { idempotencyKey: randomUUID(), documentId, photoIds: [], clientCreatedAt: AFTER_8TH.toISOString(),
+      lines: sheet.lines.map((l) => ({ lineId: l.lineId, productId: l.productId, qty: 20 })) }));
+    expect((await notReceived()).every((a) => a.status === 'auto_closed')).toBe(true);
+  });
+
+  it('a double tap with the same key replays under the order lock, not VALIDATION delayDate', async () => {
+    const id = data(await submitPurchase(w.ctx.purchaser, orderInput())).documentId;
+    const idempotencyKey = randomUUID();
+    const both = await Promise.all([delay(w.ctx.purchaser, id, '2026-12-08', { idempotencyKey }), delay(w.ctx.purchaser, id, '2026-12-08', { idempotencyKey })]);
+    expect(both.map(code)).toEqual(['OK', 'OK']);
+    expect(both.filter((r) => (r as { replayed?: boolean }).replayed)).toHaveLength(1);
+  });
+
+  it('a shift of an accepted or a cancelled order is CONFLICT delayClosed', async () => {
+    const accepted = data(await submitPurchase(w.ctx.purchaser, orderInput())).documentId;
+    const sheet = data(await getBlindSheet(w.ctx.rest1, { documentId: accepted }));
+    data(await confirmReceipt(w.ctx.rest1, { idempotencyKey: randomUUID(), documentId: accepted, photoIds: [], clientCreatedAt: T0.toISOString(),
+      lines: sheet.lines.map((l) => ({ lineId: l.lineId, productId: l.productId, qty: 20 })) }));
+    expect(await delay(w.ctx.purchaser, accepted, '2026-12-08')).toMatchObject({ ok: false, error: { code: 'CONFLICT', messageKey: 'purchasing.err.delayClosed' } });
+    const cancelled = data(await submitPurchase(w.ctx.purchaser, orderInput())).documentId;
+    data(await cancelPurchase(w.ctx.purchaser, { documentId: cancelled, reason: 'поставщик отказал' }));
+    expect(await delay(w.ctx.admin, cancelled, '2026-12-08')).toMatchObject({ ok: false, error: { code: 'CONFLICT', messageKey: 'purchasing.err.delayClosed' } });
   });
 });

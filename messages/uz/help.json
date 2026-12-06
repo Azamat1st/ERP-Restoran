@@ -324,6 +324,7 @@
       "issue": "Berish: tovarni xodimga yoki sexga berish.",
       "produce": "Ishlab chiqarish: xodimga berish, chiqarish va sex amallari — boʻlaklash yoki retseptli chiqarish.",
       "save": "Saqlash: kiritganingizni eslab qoladi.",
+      "saveReasons": "Sabablarni saqlash: ruxsatdan tashqari har bir qatorning sababini eslab qoladi. Sababsiz taʼsischi farqni hal qila olmaydi.",
       "cancel": "Bekor qilish: saqlamasdan yopadi.",
       "add": "Qoʻshish: roʻyxatga yangi yozuv kiritadi.",
       "back": "Orqaga: oldingi ekranga qaytaradi.",
@@ -467,6 +468,7 @@
     },
     "label": {
       "save": "Saqlash",
+      "saveReasons": "Sabablarni saqlash",
       "cancel": "Bekor qilish",
       "add": "Qoʻshish|Qoʻshish",
       "back": "Orqaga",

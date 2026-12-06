@@ -18,6 +18,7 @@ import { findDuplicate, priceRefs } from './refs';
 import { asInput, kindRuleErrors, purchaseSchema, type ParsedPurchase } from './schema';
 import { notifyRequestPurchased } from '@/domain/movement/progress';
 import { allocate, applyAllocation, grownTasks, readAllocation, roundQty, sumByTask, type TaskAllocation } from './allocation';
+import { isAuthorOrFounder } from './owner';
 import { lockTasks } from './tasks';
 import { BLOCK, taskLeftQty, type PurchaseInput, type PurchaseWarnings, type SubmitPurchaseResult, type TaskRow } from './types';
 import { computePurchaseWarnings, lineBaseQty } from './warnings';
@@ -225,11 +226,10 @@ export { prepare as preparePurchase };
 const docSchema = z.object({ documentId: z.uuid('errors.field.invalid') });
 
 /** Своя закупка до приёмки; после приёмки — FORBIDDEN (исправление админом — таск 07). */
-async function lockOwn(tx: Tx, ctx: Ctx, documentId: Id, allowAdmin: boolean) {
+async function lockOwn(tx: Tx, ctx: Ctx, documentId: Id) {
   const doc = await lockDocument(tx, documentId);
   if (doc.type !== 'purchase') return err('NOT_FOUND');
-  const mine = doc.author.userId === ctx.actor.userId;
-  if (!mine && !(allowAdmin && ctx.actor.role === 'admin')) return err('FORBIDDEN');
+  if (!isAuthorOrFounder(ctx.actor, doc.author.userId)) return err('FORBIDDEN');
   if (doc.status === 'cancelled') return err('CONFLICT', 'ledger.statusChanged', { meta: { status: doc.status } });
   if (!NOT_ACCEPTED.includes(doc.status)) return err('FORBIDDEN', 'purchasing.err.alreadyReceived');
   return ok(doc);
@@ -355,7 +355,7 @@ export async function cancelPurchase(ctx: Ctx, input: { documentId: Id; reason: 
   const parsed = docSchema.extend({ reason: z.string().trim().min(1, 'errors.field.required').max(500) }).safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
   return catchFailure(() => withTx(async (tx) => {
-    const own = await lockOwn(tx, ctx, parsed.data.documentId, true);
+    const own = await lockOwn(tx, ctx, parsed.data.documentId);
     if (!own.ok) return own;
     await cancelPurchaseInTx(tx, ctx, own.data, parsed.data.reason);
     await autoClose(tx, { dedupeKey: `purchase_duplicate:${own.data.id}`, reasonKey: own.data.author.userId === ctx.actor.userId ? 'purchasing.alert.cancelledByAuthor' : 'purchasing.alert.cancelledByAdmin', at: ctx.now });

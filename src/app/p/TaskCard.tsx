@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import type { Id, Locale } from '@/domain/platform/types';
-import type { TaskRow } from '@/domain/purchasing/types';
+import { taskCoveredQty, type TaskRow } from '@/domain/purchasing/types';
 import { formatDate, formatQty } from '@/i18n/format';
 import { OverflowMenu } from '@/ui/kit/OverflowMenu';
 import { SECONDARY_BUTTON } from '@/ui/kit/tone';
@@ -25,7 +25,7 @@ export function TaskCard({ task, meId, selected = false, selectable = true, onTo
   const [error, setError] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
   const takenByOther = task.takenBy !== null && task.takenBy.userId !== meId;
-  const canClose = !readOnly && !takenByOther && task.purchasedQty - task.shortQty > 0 && task.leftQty > 0;
+  const canClose = !readOnly && !takenByOther && taskCoveredQty(task) > 0 && task.leftQty > 0;
 
   async function run(action: typeof takeTaskAction) {
     setBusy(true);

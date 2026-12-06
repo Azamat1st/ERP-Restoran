@@ -6,6 +6,7 @@ import type { Ctx, Locale } from '@/domain/platform/types';
 import { getDeliveryDates } from '@/domain/purchasing';
 import { formatDate, formatDateTime } from '@/i18n/format';
 import { Tag } from '@/ui/kit/Tag';
+import { TONE_CLASSES } from '@/ui/kit/tone';
 import { ShiftDeliveryControl } from './ShiftDeliveryControl';
 
 /**
@@ -15,10 +16,19 @@ import { ShiftDeliveryControl } from './ShiftDeliveryControl';
 export async function DeliveryDatesBlock({ ctx, doc }: { ctx: Ctx; doc: DocumentView }) {
   if (doc.type !== 'purchase' || doc.kind !== 'supplier_order') return null;
   const r = await getDeliveryDates(ctx, { documentId: doc.id });
-  if (!r.ok || !r.data) return null;
-  const dates = r.data;
-  const [t, tr, locale, settings] = await Promise.all([getTranslations('purchasing.ui.dates'), getTranslations('purchasing.delay.reason'),
-    getLocale() as Promise<Locale>, getSettings()]);
+  if (r.ok && !r.data) return null;
+  const [t, tr, tAll, locale, settings] = await Promise.all([getTranslations('purchasing.ui.dates'), getTranslations('purchasing.delay.reason'),
+    getTranslations(), getLocale() as Promise<Locale>, getSettings()]);
+  // Сбой чтения не прячет блок: заказ поставщику без «Сроков» выглядел бы как заказ без обещанной даты.
+  if (!r.ok) {
+    return (
+      <section className="mt-5 space-y-3" data-testid="delivery-dates">
+        <h2 className="text-h2">{t('title')}</h2>
+        <p role="alert" className={`rounded-card border p-3 text-body ${TONE_CLASSES.bad}`}>{tAll(r.error.messageKey)}</p>
+      </section>
+    );
+  }
+  const dates = r.data!;
   return (
     <section className="mt-5 space-y-3" data-testid="delivery-dates">
       <h2 className="text-h2">{t('title')}</h2>

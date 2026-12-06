@@ -14,7 +14,17 @@
     "nothingToRecount": "Hammasi ruxsat doirasida — qayta sanash shart emas",
     "recountOnlyOut": "Faqat ruxsatdan tashqari qatorlar qayta sanaladi",
     "discrepancyClosed": "Farq allaqachon hal qilingan",
-    "staleRevision": "Hujjat allaqachon oʻzgartirilgan — sahifani yangilang"
+    "staleRevision": "Hujjat allaqachon oʻzgartirilgan — sahifani yangilang",
+    "reasonLine": "Sababni faqat ruxsatdan tashqari qatorda tanlash mumkin",
+    "reasonsMissing": "Avval ruxsatdan tashqari har bir qator uchun sababni tanlang"
+  },
+  "reason": {
+    "short_weight": "Kam tortilgan",
+    "not_delivered": "Olib kelinmadi",
+    "damaged": "Buzilgan",
+    "wrong_item": "Boshqa mahsulot",
+    "expired": "Muddati oʻtgan",
+    "other": "Boshqa"
   },
   "alert": {
     "stage": {
@@ -91,6 +101,16 @@
       "received": "Keldi: {qty}",
       "total": "Nakladnoy boʻyicha jami",
       "submit": "Nakladnoyni saqlash"
+    },
+    "reasons": {
+      "chosen": "Sabab: {reason}",
+      "comment": "Sababga izoh",
+      "commentRequired": "Izoh — «Boshqa» uchun majburiy",
+      "commentShown": "Izoh: {comment}",
+      "legend": "Farq sababi",
+      "pick": "Sababni tanlang",
+      "save": "Sabablarni saqlash",
+      "saved": "Sabablar saqlandi"
     },
     "result": {
       "title": "Natija № {number}",

@@ -9,7 +9,7 @@ import { catchFailure, fail } from '@/domain/ledger/failure';
 import { err, ok, recordEntityEvent, validationError, withTx, type Tx } from '@/domain/platform';
 import { TASK_STATUSES, type Ctx, type Id, type Qty, type Result, type SysCtx, type TaskStatus } from '@/domain/platform/types';
 import { roundQty } from './allocation';
-import { taskLeftQty, type TaskOrigin, type TaskRow } from './types';
+import { taskCoveredQty, taskLeftQty, type TaskOrigin, type TaskRow } from './types';
 
 const uuid = z.uuid('errors.field.invalid');
 const OPEN: TaskStatus[] = ['open', 'in_progress'];
@@ -130,7 +130,7 @@ export async function closeTaskRemainder(ctx: Ctx, input: { taskId: Id; reason: 
     if (!OPEN.includes(row.status)) fail('CONFLICT', 'purchasing.task.closed', { status: row.status });
     if (row.assignedTo && row.assignedTo !== me) fail('CONFLICT', 'purchasing.task.assignedToOther', { to: row.assignedTo });
     if (row.takenBy && row.takenBy !== me) fail('CONFLICT', 'purchasing.task.takenByOther', { by: row.takenBy });
-    if (roundQty(Number(row.purchasedQty) - Number(row.shortQty)) <= 0) fail('CONFLICT', 'purchasing.task.nothingBought');
+    if (taskCoveredQty({ purchasedQty: Number(row.purchasedQty), shortQty: Number(row.shortQty) }) <= 0) fail('CONFLICT', 'purchasing.task.nothingBought');
     const left = taskLeftQty({ qty: Number(row.qty), purchasedQty: Number(row.purchasedQty), shortQty: Number(row.shortQty), waivedQty: Number(row.waivedQty) });
     await tx.update(purchaseTasks).set({ waivedQty: roundQty(Number(row.waivedQty) + left), status: 'done', closedAt: ctx.now }).where(eq(purchaseTasks.id, row.id));
     await recordEntityEvent(tx, ctx, { entity: 'task', entityId: row.id, kind: 'remainder_closed', fromStatus: row.status, toStatus: 'done',

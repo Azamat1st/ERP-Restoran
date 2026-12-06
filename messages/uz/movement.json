@@ -121,7 +121,8 @@
     "asked": "Soʻralgan: {qty} {unit}",
     "neededBy": "Kerak sana",
     "neededByHint": "Boʻsh qoldirsa boʻladi",
-    "neededByShort": "{date} gacha"
+    "neededByShort": "{date} gacha",
+    "overdueAnswer": "Xaridorning kechikish haqidagi javobi — {name}, {at}: {text}"
   },
   "pick": {
     "title": "Soʻrov № {number} ni yigʻish",

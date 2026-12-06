@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { getDb } from '@/db/client';
 import { purchaseTasks, requestLines } from '@/db/schema';
 import { notify } from '@/domain/alerts';
-import { activeUsersOfRole } from '@/domain/identity';
+import { activeUsersOfRole } from '@/domain/identity/users';
 import { can } from '@/domain/identity/permissions';
 import { catchFailure, fail } from '@/domain/ledger/failure';
 import { err, ok, recordEntityEvent, validationError, withTx, type Tx } from '@/domain/platform';

@@ -13,6 +13,7 @@ import type { Ctx, Id, LocalDate, Result } from '@/domain/platform/types';
 import { closeNotReceived } from '@/domain/receiving/notReceived';
 import { AWAITING_RECEIPT_STATUSES } from '@/domain/reports/awaiting';
 import { promisedDateSql } from './delaySql';
+import { isAuthorOrFounder } from './owner';
 import { DELAY_REASONS, type DelayReason, type DeliveryDates } from './types';
 
 const uuid = z.uuid('errors.field.invalid');
@@ -39,12 +40,13 @@ export async function reportDeliveryDelay(ctx: Ctx, input: ReportDeliveryDelayIn
   if (d.reasonCode === 'other' && !reasonText) return invalid({ reasonText: 'errors.field.required' });
   const today = localDateIn(ctx.now, (await getSettings()).timezone);
   return catchFailure(() => withTx(async (tx) => {
-    const replayed = await replayDelay(tx, ctx, d.idempotencyKey);
-    if (replayed) return replayed;
     const [doc] = await tx.select({ id: documents.id, type: documents.type, kind: documents.kind, status: documents.status, author: documents.authorUserId,
       deliveryDate: documents.deliveryDate }).from(documents).where(eq(documents.id, d.documentId)).for('update');
     if (!doc) fail('NOT_FOUND');
-    if (doc.author !== ctx.actor.userId && ctx.actor.role !== 'admin') return err('FORBIDDEN');
+    // Повтор — под блокировкой заказа: второе нажатие ждёт первое и видит его запись, а не «та же дата».
+    const replayed = await replayDelay(tx, ctx, d.idempotencyKey);
+    if (replayed) return replayed;
+    if (!isAuthorOrFounder(ctx.actor, doc.author)) return err('FORBIDDEN');
     const awaiting = (AWAITING_RECEIPT_STATUSES as readonly string[]).includes(doc.status);
     if (doc.type !== 'purchase' || doc.kind !== 'supplier_order' || !awaiting || !doc.deliveryDate) return err('CONFLICT', 'purchasing.err.delayClosed');
     const { rows } = await tx.execute<{ d: string }>(sql`SELECT ${promisedDateSql(sql`${doc.id}::uuid`)} AS d`);
@@ -79,7 +81,7 @@ export async function getDeliveryDates(ctx: Ctx, input: { documentId: Id }): Pro
   ]);
   const promisedDate = rows[0]?.d ?? doc.deliveryDate;
   const awaiting = (AWAITING_RECEIPT_STATUSES as readonly string[]).includes(doc.status);
-  const mine = doc.authorUserId === ctx.actor.userId || ctx.actor.role === 'admin';
+  const mine = isAuthorOrFounder(ctx.actor, doc.authorUserId);
   return ok({ promisedDate, overdue: awaiting && promisedDate < localDateIn(ctx.now, settings.timezone),
     delays: delays.map((r) => ({ ...r, reasonCode: r.reasonCode as DelayReason, at: r.at.toISOString() })),
     canShift: awaiting && mine && can(ctx.actor, 'purchase.create') });

@@ -9,9 +9,12 @@ import { can } from '@/domain/identity/permissions';
 import { isBlindFor } from '@/domain/ledger/access';
 import { catchFailure } from '@/domain/ledger/failure';
 import { cancelTasksForRequestLines, createTasks } from '@/domain/purchasing/tasks';
+import { taskCoveredQty } from '@/domain/purchasing/types';
 import { err, ok, recordEntityEvent, nextNumber, validationError, withTx, type Tx } from '@/domain/platform';
 import { recountWindowFor } from '@/domain/receiving/window';
 import type { Ctx, Id, RequestStatus, Result, TaskStatus } from '@/domain/platform/types';
+import { explanationsByKey } from '@/domain/alerts';
+import { requestOverdueKey } from './overdueKey';
 import { baseQty, EPS, invalid, loadLocations, loadProducts, optionalText, reasonSchema, round3, uuid } from './common';
 import { REASON_MIN, REQUEST_LINES_MAX, type CreateRequestInput, type CreateRequestResult, type RequestLineState, type RequestSource,
   type RequestView } from './types';
@@ -45,10 +48,12 @@ export async function createRequest(ctx: Ctx, input: CreateRequestInput): Promis
   const urgentReason = d.urgent ? d.urgentReason : null;
   if (d.urgent && (!urgentReason || urgentReason.length < REASON_MIN)) return invalid({ urgentReason: 'movement.err.urgentReason' });
   const neededBy = d.neededBy ?? null;
-  if (neededBy && neededBy < localDateIn(ctx.now, (await getSettings()).timezone)) return invalid({ neededBy: 'movement.err.neededByPast' });
+  const today = localDateIn(ctx.now, (await getSettings()).timezone);
   return catchFailure(() => withTx(async (tx) => {
+    // Повтор того же ключа — до проверки даты: дата могла пройти после первой отправки, ответ всё равно прежний.
     const replayed = await replayRequest(tx, ctx, d.idempotencyKey);
     if (replayed) return replayed;
+    if (neededBy && neededBy < today) return invalid({ neededBy: 'movement.err.neededByPast' });
     const prods = await loadProducts(tx, d.lines.map((l) => l.productId));
     const locs = await loadLocations(tx, [loc, ...[...prods.values()].map((p) => p.supplyLocationId ?? '')]);
     if (!locs.get(loc)?.isActive) return err('FORBIDDEN');
@@ -180,7 +185,7 @@ export async function requestStatuses(tx: Tx, requestIds: Id[]): Promise<Map<Id,
     if (!f) continue;
     const status = effectiveStatus(f);
     out.set(id, { status, totalLines: f.lines.length, doneLines: f.lines.filter(lineDone).length,
-      lines: Object.fromEntries(f.lines.map((l) => [l.id, { state: lineState(l, status), doneQty: l.sourceId ? l.shipped : round3(Math.max(0, (l.task?.purchasedQty ?? 0) - (l.task?.shortQty ?? 0))) }])) });
+      lines: Object.fromEntries(f.lines.map((l) => [l.id, { state: lineState(l, status), doneQty: l.sourceId ? l.shipped : taskCoveredQty({ purchasedQty: l.task?.purchasedQty ?? 0, shortQty: l.task?.shortQty }) }])) });
   }
   return out;
 }
@@ -201,12 +206,12 @@ const isSource = (ctx: Ctx, f: RequestFacts) => Boolean(ctx.actingLocationId) &&
 const owedBy = (ctx: Ctx, f: RequestFacts) => f.lines.filter((l) => l.sourceId !== null && l.sourceId === ctx.actingLocationId && !lineFinished(l));
 const nothingDone = (f: RequestFacts) => !f.lines.some(lineStarted);
 
-function toView(ctx: Ctx, f: RequestFacts, blind: Set<Id>): RequestView {
+function toView(ctx: Ctx, f: RequestFacts, blind: Set<Id>, explanations: RequestView['explanations']): RequestView {
   const status = effectiveStatus(f);
   const open = status === 'submitted' || status === 'in_progress';
   return { id: f.row.id, number: f.row.number, status, locationId: f.row.locationId, locationName: f.locationName, authorName: f.authorName,
     urgent: f.row.urgent, urgentReason: f.row.urgentReason, note: f.row.note, closedReason: f.row.closedReason, createdAt: f.row.createdAt.toISOString(),
-    neededBy: f.row.neededBy,
+    neededBy: f.row.neededBy, explanations,
     canCancel: status === 'submitted' && nothingDone(f) && isOwnPoint(ctx, f), canClose: open && (isOwnPoint(ctx, f) || owedBy(ctx, f).length > 0),
     lines: f.lines.map((l) => ({ id: l.id, productId: l.productId, productName: l.productName, unit: l.unit, qty: l.qty,
       shippedQty: blind.has(l.id) ? null : l.shipped,
@@ -224,7 +229,7 @@ export async function getRequest(ctx: Ctx, input: { requestId: Id }): Promise<Re
     const f = await readRequest(tx, parsed.data.requestId);
     if (!f) return err('NOT_FOUND');
     if (ctx.actor.role !== 'admin' && !isOwnPoint(ctx, f) && !isSource(ctx, f)) return err('FORBIDDEN');
-    return ok(toView(ctx, f, await blindLineIds(tx, ctx, f)));
+    return ok(toView(ctx, f, await blindLineIds(tx, ctx, f), await explanationsByKey(tx, requestOverdueKey(f.row.id))));
   });
 }
 

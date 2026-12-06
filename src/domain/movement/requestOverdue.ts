@@ -5,12 +5,19 @@ import { getSettings } from '@/domain/catalog/settings';
 import type { Tx } from '@/domain/platform';
 import { dayEndSql } from '@/domain/platform/businessDaySql';
 import type { Id, SysCtx } from '@/domain/platform/types';
+import { REQUEST_OVERDUE_KEY_PREFIX } from './overdueKey';
 import { requestStatuses } from './requests';
 
-export const REQUEST_OVERDUE_KEY_PREFIX = 'request_overdue:';
+export { REQUEST_OVERDUE_KEY_PREFIX } from './overdueKey';
 const OPEN_STATUSES = new Set(['submitted', 'in_progress']);
 const FINISHED_LINE_STATES = new Set(['received', 'purchased', 'closed']);
 const toDate = (v: unknown) => (v instanceof Date ? v : new Date(String(v)));
+/**
+ * Сколько дней после конца «Нужно к» заявка ещё попадает в проход. Открытая заявка получает тревогу в первом же проходе
+ * (раз в 15 минут) и дальше выбирается только через свою тревогу; окно — запас на простой сервера. Завершённая заявка
+ * (статус выводится при чтении, колонка его не знает) выпадает из прохода по окну — выборка не растёт с историей.
+ */
+const LATE_WINDOW_DAYS = 7;
 
 type Late = { id: Id; number: number; location_id: Id; location_name: string; due: Date | string };
 
@@ -28,14 +35,16 @@ async function responsibleOf(tx: Tx, requestId: Id): Promise<{ userId: Id; name:
   return { userId, name: u?.full_name ?? '' };
 }
 
-/** Внутренняя (registerJob `movement.requestOverdueCheck`): поднять просрочку по открытым заявкам, закрыть по завершённым. */
-export async function runRequestOverdueCheck(tx: Tx, sys: SysCtx): Promise<{ raised: number }> {
+/** Внутренняя (registerJob `movement.requestOverdueCheck`): поднять просрочку по открытым заявкам, закрыть по завершённым; checked — сколько заявок в проходе. */
+export async function runRequestOverdueCheck(tx: Tx, sys: SysCtx): Promise<{ raised: number; checked: number }> {
   const tz = (await getSettings()).timezone;
   const { rows: late } = await tx.execute<Late>(sql`
     SELECT r.id::text AS id, r.number, r.location_id::text AS location_id, l.name AS location_name, ${dayEndSql(sql`r.needed_by`, tz)} AS due
     FROM requests r JOIN locations l ON l.id = r.location_id
     WHERE r.needed_by IS NOT NULL AND r.status NOT IN ('closed', 'cancelled', 'done')
-      AND ${dayEndSql(sql`r.needed_by`, tz)} <= ${sys.now.toISOString()}::timestamptz`);
+      AND ${dayEndSql(sql`r.needed_by`, tz)} <= ${sys.now.toISOString()}::timestamptz
+      AND ${dayEndSql(sql`r.needed_by`, tz)} > ${sys.now.toISOString()}::timestamptz - make_interval(days => ${LATE_WINDOW_DAYS}::int)
+      AND NOT EXISTS (SELECT 1 FROM alerts ro_a WHERE ro_a.dedupe_key = ${REQUEST_OVERDUE_KEY_PREFIX} || r.id::text)`);
   const { rows: open } = await tx.execute<{ dedupe_key: string }>(sql`
     SELECT dedupe_key FROM alerts WHERE type = 'request_overdue' AND status IN ('open', 'waiting_explanation')`);
   const openIds = open.map((a) => a.dedupe_key.slice(REQUEST_OVERDUE_KEY_PREFIX.length));
@@ -59,5 +68,5 @@ export async function runRequestOverdueCheck(tx: Tx, sys: SysCtx): Promise<{ rai
     if (status && OPEN_STATUSES.has(status)) continue;
     await autoClose(tx, { dedupeKey: `${REQUEST_OVERDUE_KEY_PREFIX}${id}`, reasonKey: 'movement.alert.requestFinished', at: sys.now });
   }
-  return { raised };
+  return { raised, checked: late.length };
 }

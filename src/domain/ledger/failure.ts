@@ -14,12 +14,23 @@ export function fail(code: ErrorCode, messageKey: string = ERROR_MESSAGE_KEYS[co
   throw new DomainFailure({ code, messageKey, ...(meta ? { meta } : {}) });
 }
 
+/**
+ * Отказ домена — и из другой копии модуля: Next даёт instrumentation и обработчикам запросов разные копии, а обработчик
+ * тревоги из реестра на globalThis бросает DomainFailure своей копии — instanceof его не узнал бы, и отказ стал бы поломкой.
+ */
+function isDomainFailure(error: unknown): error is DomainFailure {
+  if (error instanceof DomainFailure) return true;
+  if (!(error instanceof Error) || error.name !== 'DomainFailure') return false;
+  const e = (error as { error?: unknown }).error;
+  return typeof e === 'object' && e !== null && typeof (e as DomainError).code === 'string' && typeof (e as DomainError).messageKey === 'string';
+}
+
 /** Выполняет fn; DomainFailure становится Result с ошибкой, остальные исключения (поломки) уходят дальше. */
 export async function catchFailure<T>(fn: () => Promise<Result<T>>): Promise<Result<T>> {
   try {
     return await fn();
   } catch (error) {
-    if (error instanceof DomainFailure) return { ok: false, error: error.error };
+    if (isDomainFailure(error)) return { ok: false, error: error.error };
     throw error;
   }
 }

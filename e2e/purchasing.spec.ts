@@ -171,7 +171,7 @@ test('заказ поставщику → экран «Отправить пос
   await pick(page, seed.dairy).click();
   await page.getByLabel('Куда').selectOption({ label: seed.rest1 });
   const tomorrow = new Date(Date.now() + DAY).toISOString().slice(0, 10);
-  await page.getByLabel('Дата доставки').fill(tomorrow);
+  await page.getByLabel('Обещано поставщиком').fill(tomorrow);
   await page.getByLabel('Пометка доставки').fill('утро');
   await pick(page, seed.milk).click();
   await page.locator('input[name="qty-0"]').fill('20');

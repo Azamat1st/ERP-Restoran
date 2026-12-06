@@ -7,7 +7,7 @@ import type { Tx } from '@/domain/platform';
 import type { Id, SysCtx } from '@/domain/platform/types';
 import { toLocationSql } from '@/domain/ledger/access';
 import { AWAITING_RECEIPT_STATUSES, AWAITING_RECEIPT_TYPES } from '@/domain/reports/awaiting';
-import { shiftedDateSql } from '@/domain/purchasing/delaySql';
+import { shiftIdSql } from '@/domain/purchasing/delaySql';
 import { dueSql } from './awaiting';
 import { notReceivedKey } from './notReceived';
 
@@ -31,12 +31,12 @@ export async function runOverdueCheck(tx: Tx, sys: SysCtx): Promise<{ raised: nu
   const hours = s.thresholds.receiveDeadlineHours;
   const due = dueSql(s.timezone, hours);
   const late = await tx.select({ id: documents.id, number: documents.number, author: documents.authorUserId, dest: sql<string | null>`${toLocationSql()}`, due,
-    shifted: shiftedDateSql(sql`${documents.id}`) })
+    shiftId: shiftIdSql(sql`${documents.id}`) })
     .from(documents).where(and(inArray(documents.status, [...AWAITING_RECEIPT_STATUSES]), inArray(documents.type, [...AWAITING_RECEIPT_TYPES]),
       sql`${due} < ${sys.now.toISOString()}::timestamptz`));
   let raised = 0;
   for (const d of late) {
-    raised += await raiseOverdue(tx, sys, { dedupeKey: notReceivedKey(d.id, d.shifted), documentId: d.id, number: d.number, authorUserId: d.author,
+    raised += await raiseOverdue(tx, sys, { dedupeKey: notReceivedKey(d.id, d.shiftId), documentId: d.id, number: d.number, authorUserId: d.author,
       locationId: d.dest, dueAt: toDate(d.due), stage: 'count' });
   }
   const invoiceLimit = new Date(sys.now.getTime() - hours * MS_PER_HOUR);

@@ -138,6 +138,8 @@
     "from": "Qayerdan",
     "unsigned": "Yukchi imzosiz",
     "reason": "Sabab",
+    "reasonComment": "Sababga izoh",
+    "reasons": "Farq sabablari",
     "urgent": "Shoshilinch",
     "shipped": "Joʻnatilgan yoki sotib olingan",
     "lineState": "Qator holati",

@@ -62,6 +62,11 @@ async function RequestDetail({ ctx, id, backHref, at, t, locale }: { ctx: Ctx; i
         {r.neededBy && <p className="text-body font-semibold">{t('movement.request.neededBy')}: {formatDate(r.neededBy)}</p>}
         {r.note && <p className="text-body">{r.note}</p>}
         {r.closedReason && <p className="text-body text-ink-muted">{t('movement.request.closedReason', { reason: r.closedReason })}</p>}
+        {r.explanations.map((e) => (
+          <p key={e.at} className={`rounded-card border p-3 text-body ${TONE_CLASSES.neutral}`}>
+            {t('movement.request.overdueAnswer', { name: e.authorName, at: at(e.at), text: e.text })}
+          </p>
+        ))}
         <ul className="space-y-3">
           {r.lines.map((l) => (
             <li key={l.id} className="space-y-1 rounded-card border border-line bg-white p-3">

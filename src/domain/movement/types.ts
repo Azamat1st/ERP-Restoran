@@ -26,6 +26,8 @@ export type CreateRequestResult = { requestId: Id; number: number; routes: { sou
 export type RequestView = { id: Id; number: number; status: RequestStatus; locationId: Id; locationName: string; authorName: string;
   urgent: boolean; urgentReason: string | null; note: string | null; closedReason: string | null; createdAt: IsoDateTime; neededBy: LocalDate | null;
   canCancel: boolean; canClose: boolean;
+  /** Ответы закупщика на «Спросить» по просрочке «Нужно к» (request_overdue): кто, что, когда. */
+  explanations: { authorName: string; text: string; at: IsoDateTime }[];
   lines: { id: Id; productId: Id; productName: string; unit: BaseUnit; qty: Qty;
     /** null — принимающей стороне, пока по строке есть слепая для неё отгрузка (§4, D06): экран показывает только состояние строки. */
     shippedQty: Qty | null; source: RequestSource; state: RequestLineState }[] };

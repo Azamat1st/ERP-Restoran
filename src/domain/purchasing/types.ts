@@ -62,6 +62,10 @@ export function taskLeftQty(t: { qty: Qty; purchasedQty: Qty; shortQty?: Qty | n
   const left = Number(t.qty) - Number(t.purchasedQty) + Number(t.shortQty ?? 0) - Number(t.waivedQty ?? 0);
   return Math.max(0, Math.round(left * 1000) / 1000);
 }
+/** «Покрыто» задачи — куплено минус недостача приёмки (R29): одна формула для «Не докупать», доски и doneQty заявки. */
+export function taskCoveredQty(t: { purchasedQty: Qty; shortQty?: Qty | null }): Qty {
+  return Math.max(0, Math.round((Number(t.purchasedQty) - Number(t.shortQty ?? 0)) * 1000) / 1000);
+}
 export type PurchaseWarnings = {
   lines: { index: number;
     priceGrowth?: { lastPrice: Money | null; lastDate: LocalDate | null; avgPrice: Money | null; pct: number };

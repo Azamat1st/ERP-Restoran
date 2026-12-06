@@ -121,7 +121,8 @@
     "asked": "Просили {qty} {unit}",
     "neededBy": "Нужно к",
     "neededByHint": "Можно оставить пустым",
-    "neededByShort": "к {date}"
+    "neededByShort": "к {date}",
+    "overdueAnswer": "Ответ закупщика о задержке — {name}, {at}: {text}"
   },
   "pick": {
     "title": "Сборка заявки № {number}",

@@ -10,6 +10,7 @@ import { ok, recordEntityEvent, validationError, withTx, type Result, type Tx } 
 import type { Ctx, Id } from '@/domain/platform/types';
 import { toLocationOf } from '@/domain/ledger/access';
 import { AWAITING, type DocRow, latestReceiptFor, mustDoc } from './queries';
+import { assertReasonsComplete } from './reasons';
 import { comparisonOf } from './reconcile';
 import { uuid } from './schemas';
 import type { Comparison, DiscrepancyResolution } from './types';
@@ -20,6 +21,7 @@ export async function resolveDiscrepancy(tx: Tx, ctx: Ctx, args: { discrepancyId
   const [d] = await tx.select().from(discrepancies).where(eq(discrepancies.id, args.discrepancyId)).for('update');
   if (!d) fail('NOT_FOUND');
   if (d.status !== 'open') fail('CONFLICT', 'receiving.err.discrepancyClosed', { status: d.status });
+  await assertReasonsComplete(tx, ctx, d);
   await tx.update(discrepancies).set({ status: 'resolved', resolution: args.resolution, employeeUserId: args.employeeUserId, comment: args.comment,
     resolvedBy: ctx.actor.userId, resolvedAt: ctx.now }).where(eq(discrepancies.id, d.id));
   await recordEntityEvent(tx, ctx, { entity: 'discrepancy', entityId: d.id, kind: 'resolved', fromStatus: 'open', toStatus: 'resolved',

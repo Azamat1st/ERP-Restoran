@@ -5,15 +5,18 @@ import { autoClose, notify, raise } from '@/domain/alerts';
 import { getSettings } from '@/domain/catalog/settings';
 import { fail, transition } from '@/domain/ledger';
 import { seesMoney } from '@/domain/ledger/access';
+import { can } from '@/domain/identity/permissions';
 import { recordEntityEvent, type Tx } from '@/domain/platform';
 import type { Ctx, DocStatus, Id, Money } from '@/domain/platform/types';
 import { getLinePrice, getValuationPrice } from '@/domain/purchasing/prices';
+import { syncReceiptShortfall } from '@/domain/purchasing/shortfall';
 import {
   AWAITING, currentLines, docRow, type DocRow, latestInvoice, type Invoice, type LineRow, needsInvoice, partyOf, productsByIds,
   type ProductInfo, recountKey,
 } from './queries';
 import { isWithinTolerance, roundQty, type ToleranceThresholds } from './tolerance';
 import type { Comparison, ComparisonLine, ComparisonLineFull, ComparisonStatus } from './types';
+import { latestReasons } from './reasonsRead';
 import { isRecountWindowOpen } from './window';
 
 export type ReconcileMode = 'confirm' | 'invoice' | 'recount' | 'correction';
@@ -151,11 +154,15 @@ export async function reconcile(tx: Tx, ctx: Ctx, args: { receipt: DocRow; mode:
   for (const old of previous) await supersede(tx, ctx, old, discrepancyId, reasonKey);
   await setIncomingStatus(tx, ctx, s.incoming, status === 'discrepancy' ? 'received_with_discrepancy' : 'received', s.receipt.id);
   if (status === 'discrepancy' && discrepancyId) await raiseAlert(tx, ctx, s, lines, discrepancyId, args.mode === 'recount' ? 2 : 1);
-  return present(tx, ctx, s, lines, status, discrepancyId, totals(lines), settings.timezone);
+  // R29: недостача закупки — в «осталось купить» задач (только разница; пересчёт в окне её поправит, а не задвоит).
+  if (s.incoming.type === 'purchase') {
+    await syncReceiptShortfall(tx, ctx, { incomingDocumentId: s.incoming.id, receivedByProduct: new Map(lines.map((l) => [l.productId, l.received])) });
+  }
+  return present(tx, ctx, s, lines, status, discrepancyId, totals(lines), settings.timezone, status === 'discrepancy');
 }
 
 async function present(tx: Tx, ctx: Ctx, s: State, lines: Omit<Line, 'price'>[], status: ComparisonStatus, discrepancyId: Id | null,
-  t: { shortage: Money; surplus: Money }, timezone: string): Promise<Comparison> {
+  t: { shortage: Money; surplus: Money }, timezone: string, open: boolean): Promise<Comparison> {
   const money = seesMoney(ctx.actor);
   const recounted = (await recountKey(tx, s.receipt.id)) !== null;
   const recountPending = isRecountWindowOpen({ receipt: s.receipt, discrepancy: status === 'discrepancy', recounted, now: ctx.now, timeZone: timezone });
@@ -165,7 +172,10 @@ async function present(tx: Tx, ctx: Ctx, s: State, lines: Omit<Line, 'price'>[],
     lines: lines.map((l) => (masked && !l.withinTolerance ? maskedLine(l) : visibleLine(l, money))),
     shortageValue: money ? t.shortage : null, surplusValue: money ? t.surplus : null,
     canRecount: recountPending && ctx.actor.role !== 'purchaser', recounted, discrepancyId, masked,
-    isBlind: s.receipt.isBlind !== false };
+    isBlind: s.receipt.isBlind !== false,
+    // R31: причины — после сравнения и не по строкам под маской (ADR 0004); ставит точка приёмки или учредитель.
+    reasons: masked ? null : await latestReasons(tx, s.receipt.id),
+    canSetReasons: open && status === 'discrepancy' && !masked && can(ctx.actor, 'receipt.confirm', { locationId: s.receipt.locationId }) };
 }
 
 function visibleLine(l: Omit<Line, 'price'>, money: boolean): ComparisonLine {
@@ -190,7 +200,7 @@ export async function comparisonOf(tx: Tx, ctx: Ctx, receipt: DocRow): Promise<C
   const valueOf = new Map(stored.map((l) => [l.productId, l.value === null ? null : Number(l.value)]));
   const withValues = lines.map((l) => ({ ...l, value: diverged(l) ? (valueOf.get(l.productId) ?? null) : 0 }));
   const t = disc ? { shortage: Number(disc.shortageValue ?? 0), surplus: Number(disc.surplusValue ?? 0) } : { shortage: 0, surplus: 0 };
-  return present(tx, ctx, s, withValues, statusOf(lines), disc?.id ?? null, t, settings.timezone);
+  return present(tx, ctx, s, withValues, statusOf(lines), disc?.id ?? null, t, settings.timezone, disc?.status === 'open');
 }
 
 export { currentLines };

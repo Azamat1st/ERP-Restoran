@@ -138,7 +138,7 @@ test('заказ поставщику: форма → проверка → «О�
   await page.getByPlaceholder(COMMON.picker.searchSupplier).fill('Молочная');
   await page.getByRole('button', { name: 'Молочная ферма', exact: true }).click();
   await page.getByLabel('Куда').selectOption({ label: 'Склад' });
-  await page.getByLabel('Дата доставки').fill(new Date(Date.now() + DAY).toISOString().slice(0, 10));
+  await page.getByLabel('Обещано поставщиком').fill(new Date(Date.now() + DAY).toISOString().slice(0, 10));
   await page.getByPlaceholder(COMMON.picker.searchProduct).fill('Молоко');
   await page.getByRole('button', { name: 'Молоко', exact: true }).click();
   await page.locator('input[name="qty-0"]').fill('5');

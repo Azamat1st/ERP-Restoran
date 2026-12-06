@@ -8,4 +8,5 @@ export { getInvoiceSheet, submitInvoice } from './invoice';
 export { correctReceipt, recomputeForIncoming, recount } from './recount';
 export { runOverdueCheck } from './overdue';
 export { getComparison, getIncomingComparison, resolveDiscrepancy } from './resolve';
+export { setDiscrepancyReasons } from './reasons';
 export { findOpenInventoryDiscrepancy, recordInventoryDifferences, supersedeInventoryDifferences, type InventoryDifferenceLine } from './inventory';
