@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/azamat/.codex/skills/autopilot",
   "startedAt": "2026-12-05T21:19:45+05:00",
-  "updatedAt": "2026-12-06T09:15:42+05:00",
+  "updatedAt": "2026-12-06T09:44:15+05:00",
   "finishedAt": null,
   "stages": [
     {
@@ -1766,12 +1766,20 @@ window.STATE =
         "src/app/a/money/accounts/ (вкладки «Счета и выписки», «Правила разноса»)",
         "messages/*/bank.json"
       ],
-      "status": "in-progress",
+      "status": "done",
       "retries": 0,
-      "repairs": 0,
+      "repairs": 1,
       "handoffs": 1,
-      "agent": "t23b-bank-finish",
-      "startedAt": "2026-12-06T08:59:24+05:00"
+      "agent": "t23c-bank-repair",
+      "startedAt": "2026-12-06T08:59:24+05:00",
+      "review": {
+        "main": "BLOCKING: M-57 special flows not on screen; M-54 statuses Разнесено/Исключено not visible → t23c",
+        "risk": "BLOCKING: upload route reads body before role check; identical lines in one file collapse silently → t23c",
+        "main2": "repair re-review: no blocking",
+        "risk2": "repair re-review: no blocking"
+      },
+      "commit": "e61b66c",
+      "finishedAt": "2026-12-06T09:44:15+05:00"
     },
     {
       "id": "24",
@@ -3289,6 +3297,48 @@ window.STATE =
       "where": "payables/requests createPaymentRequest planAllocation",
       "what": "явные накладные в заявке проверяются по поставщику и ИП, но не по области автора: закупщик, угадавший id чужой накладной того же поставщика, может привязать её (сумм не видит, привязка видна утверждающим)",
       "at": "2026-12-06T09:15:42+05:00"
+    },
+    {
+      "ticket": "23",
+      "axis": "risk",
+      "where": "bank decide transfer links.pairAccountId",
+      "what": "ручной перевод проводит парную ногу на счёт другого ИП без проверки прав на ИП пары (для своих ИП допустимо; подтверждение гл. бухгалтером не требуется)",
+      "at": "2026-12-06T09:27:28+05:00"
+    },
+    {
+      "ticket": "23",
+      "axis": "design",
+      "where": "bank rules",
+      "what": "правила разноса общие (M-55): любой бух. по ИП правит и отключает правила, автопроводящие строки всех ИП; журнал — change_log",
+      "at": "2026-12-06T09:27:28+05:00"
+    },
+    {
+      "ticket": "23",
+      "axis": "design",
+      "where": "bank uploadStatement",
+      "what": "файл выписки не хранится в files — только sha256 в bank_statements.file_sha",
+      "at": "2026-12-06T09:27:28+05:00"
+    },
+    {
+      "ticket": "23",
+      "axis": "risk",
+      "where": "bank parseXlsx declaredUnpackedBytes",
+      "what": "предел распаковки xlsx — по заявленным размерам оглавления zip; поддельное оглавление обходит его (вход ограничен 8 МБ)",
+      "at": "2026-12-06T09:44:15+05:00"
+    },
+    {
+      "ticket": "23",
+      "axis": "flow",
+      "where": "bank balance",
+      "what": "счёт без начального остатка в ERP всегда даёт account_balance_mismatch; строки «Разобрать» дают тревогу до разноса",
+      "at": "2026-12-06T09:44:15+05:00"
+    },
+    {
+      "ticket": "23",
+      "axis": "tests",
+      "where": "verify-23 (оркестратор)",
+      "what": "один прогон полного vitest дал 1 красный без имени (скрипт хранил только хвост вывода), повтор на том же коде — 1358/1358; вероятно флак receiving.test.ts:274",
+      "at": "2026-12-06T09:44:15+05:00"
     }
   ],
   "reviewers": {
