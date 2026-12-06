@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/azamat/.codex/skills/autopilot",
   "startedAt": "2026-12-05T21:19:45+05:00",
-  "updatedAt": "2026-12-06T10:29:11+05:00",
+  "updatedAt": "2026-12-06T10:42:58+05:00",
   "finishedAt": null,
   "stages": [
     {
@@ -1907,7 +1907,7 @@ window.STATE =
         "src/app/a/money/acquiring/ (вкладки «Сверки», «Неделя банка»)",
         "src/app/ip/acquiring/ (те же вкладки)"
       ],
-      "status": "in-progress",
+      "status": "done",
       "retries": 0,
       "repairs": 1,
       "handoffs": 0,
@@ -1915,8 +1915,10 @@ window.STATE =
       "startedAt": "2026-12-06T09:44:29+05:00",
       "review": {
         "main": "no blocking; final week close without confirmation",
-        "risk": "BLOCKING: closed bank_week not enforced for cash and daily reports → t26b"
-      }
+        "risk": "re-review: no blocking"
+      },
+      "commit": "10edfe9",
+      "finishedAt": "2026-12-06T10:42:58+05:00"
     },
     {
       "id": "27",
@@ -1965,7 +1967,7 @@ window.STATE =
         "src/app/ip/payroll/ (с вкладкой «Реестр выплат»)",
         "src/domain/reports/defs/ (official_pay_register)"
       ],
-      "status": "review",
+      "status": "done",
       "retries": 0,
       "repairs": 1,
       "handoffs": 0,
@@ -1974,7 +1976,9 @@ window.STATE =
       "review": {
         "main": "no blocking; re-upload of an older file is a silent replay",
         "risk": "re-review: no blocking"
-      }
+      },
+      "commit": "10edfe9",
+      "finishedAt": "2026-12-06T10:42:58+05:00"
     },
     {
       "id": "29",
@@ -3415,6 +3419,27 @@ window.STATE =
       "where": "src/domain/money/approvals.ts",
       "what": "Вопрос заказчику: выше порога получатель-учредитель ставит вторую подпись своей выплаты («оба учредителя»), открыть её не может — подтвердить такое прочтение.",
       "at": "2026-12-06T10:24:09+05:00"
+    },
+    {
+      "ticket": "26",
+      "axis": "risk",
+      "where": "src/domain/money/movements.ts (checkPeriods)",
+      "what": "С разрешением учредителя (closedEditId) строки без locationId, но с businessDate не проверяются ни на разрешение, ни на неделю банка; у правок смены таких строк нет, но проверку стоит сделать строгой. Сохранённая сверка недели после такой правки не пересчитывается и тревоги не даёт (видно при пересверке и в журнале разрешений).",
+      "at": "2026-12-06T10:38:46+05:00"
+    },
+    {
+      "ticket": "26",
+      "axis": "risk",
+      "where": "card_recon_mismatch",
+      "what": "Тревогу видят гл. бухгалтер и учредитель; бухгалтер по ИП — нет (legalEntityId в data не пишется).",
+      "at": "2026-12-06T10:38:46+05:00"
+    },
+    {
+      "ticket": "26",
+      "axis": "main",
+      "where": "src/domain/bank/recon/recon.test.ts",
+      "what": "Запрет записи в закрытую неделю проверен через postMoneyMovements/reverseMoneyMovements с источником shift; сам submitShift за закрытую неделю не прогонялся. Повтор финального закрытия отдаёт reportsClosed: 0 — исходное число нигде не хранится.",
+      "at": "2026-12-06T10:38:46+05:00"
     }
   ],
   "reviewers": {
