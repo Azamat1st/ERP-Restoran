@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/azamat/.codex/skills/autopilot",
   "startedAt": "2026-12-05T21:19:45+05:00",
-  "updatedAt": "2026-12-06T05:21:11+05:00",
+  "updatedAt": "2026-12-06T06:26:19+05:00",
   "finishedAt": null,
   "stages": [
     {
@@ -49,13 +49,13 @@ window.STATE =
       "id": "build",
       "status": "active",
       "startedAt": "2026-12-06T00:21:57+05:00",
-      "note": "13 из 33 тасков готовы"
+      "note": "14 из 33 тасков готовы"
     },
     {
       "id": "review",
       "status": "active",
       "startedAt": "2026-12-06T00:39:20+05:00",
-      "note": "проверено 14 из 33"
+      "note": "проверено 15 из 33"
     },
     {
       "id": "final",
@@ -1089,12 +1089,65 @@ window.STATE =
         "src/domain/reports/defs/ (location_daily, supplier_receipts)",
         "листы выбора"
       ],
-      "status": "in-progress",
+      "status": "done",
       "retries": 0,
       "repairs": 0,
       "handoffs": 2,
       "agent": "t13c-point-homes",
-      "startedAt": "2026-12-06T03:07:28+05:00"
+      "startedAt": "2026-12-06T03:07:28+05:00",
+      "finishedAt": "2026-12-06T06:26:19+05:00",
+      "commit": "4dd7edb",
+      "tests": {
+        "passed": 1143,
+        "failed": 0
+      },
+      "files": [
+        "src/ui/kit/todayLimit.ts",
+        "src/ui/kit/todayLimit.test.ts",
+        "src/ui/kit/TodayList.tsx",
+        "src/ui/kit/Tile.tsx",
+        "src/app/l/homeLayout.ts",
+        "src/app/l/homeLayout.test.ts",
+        "src/app/l/PointTiles.tsx",
+        "src/app/l/page.tsx",
+        "src/app/l/day",
+        "src/app/l/suppliers",
+        "src/app/tasks/page.tsx",
+        "src/domain/reports/defs/location_daily.ts",
+        "src/domain/reports/defs/supplier_receipts.ts",
+        "src/domain/reports/pointReports.test.ts",
+        "src/domain/reports/tasks.ts",
+        "src/domain/receiving/register.ts",
+        "src/domain/alerts/register.ts",
+        "src/domain/alerts/notifications.ts",
+        "src/domain/alerts/tasksSource.test.ts",
+        "src/proxy.ts",
+        "src/proxy.test.ts",
+        "messages/ru/movement.json",
+        "messages/uz/movement.json",
+        "e2e/home-viewport.spec.ts",
+        "e2e/support/ui.ts",
+        "e2e/act-as.spec.ts",
+        "e2e/cex-ops.spec.ts",
+        "e2e/inventory.spec.ts",
+        "e2e/language.spec.ts",
+        "e2e/movement.spec.ts",
+        "e2e/network-day.spec.ts",
+        "e2e/receiving.spec.ts",
+        "e2e/screens.spec.ts",
+        "src/ui/nav/RoleHome.tsx",
+        "messages/uz/reports.json",
+        "messages/uz/nav.json",
+        "messages/ru/reports.json",
+        "src/ui/kit/forbidden-classes.exceptions.ts",
+        "src/ui/nav/registry.ts",
+        "src/domain/reports/money-foundation.test.ts",
+        "src/domain/reports/registry.ts",
+        "src/domain/reports/defs/moneyPending.ts"
+      ],
+      "review": {
+        "main": "findings, no blocking → 3 criteria to ticket 33"
+      }
     },
     {
       "id": "14",
@@ -1117,11 +1170,11 @@ window.STATE =
         "src/app/p/advance/",
         "drizzle/ (жетон + custom-триггер 0005)"
       ],
-      "status": "in-progress",
+      "status": "review",
       "retries": 0,
       "repairs": 0,
-      "handoffs": 0,
-      "agent": "t14-purchaser-advance",
+      "handoffs": 2,
+      "agent": "t14c-purchaser-advance",
       "startedAt": "2026-12-06T05:07:51+05:00"
     },
     {
@@ -1144,10 +1197,12 @@ window.STATE =
         "src/app/l/report-log/",
         "печать отчёта дня (на каркасе таска 11)"
       ],
-      "status": "pending",
+      "status": "in-progress",
       "retries": 0,
       "repairs": 0,
-      "handoffs": 0
+      "handoffs": 1,
+      "startedAt": "2026-12-06T05:35:14+05:00",
+      "agent": "t15b-cash-control"
     },
     {
       "id": "16",
@@ -1289,10 +1344,12 @@ window.STATE =
         "src/app/a/payroll/ (вкладка «Выплаты»)",
         "src/app/employee/[id]/ («Выдать аванс»)"
       ],
-      "status": "pending",
+      "status": "in-progress",
       "retries": 0,
       "repairs": 0,
-      "handoffs": 0
+      "handoffs": 1,
+      "startedAt": "2026-12-06T05:56:01+05:00",
+      "agent": "t19b-payroll-payouts"
     },
     {
       "id": "20",
@@ -2480,6 +2537,83 @@ window.STATE =
       "where": "src/domain/payroll/sheet/export.ts",
       "what": "нет явного теста «имя с = в csv и xlsx» для neutralizeFormula",
       "at": "2026-12-06T05:17:10+05:00"
+    },
+    {
+      "ticket": "14",
+      "axis": "executor",
+      "where": "src/domain/ledger/{documents,types}.ts",
+      "what": "правки вне зоны таска — нужны для 10 полей шапки; принято",
+      "at": "2026-12-06T05:23:19+05:00"
+    },
+    {
+      "ticket": "14",
+      "axis": "executor",
+      "where": "payables.advance",
+      "what": "источник не покрыт общим тестом count = list — поручено t14b",
+      "at": "2026-12-06T05:23:19+05:00"
+    },
+    {
+      "ticket": "14",
+      "axis": "executor",
+      "where": "/a/money/advances",
+      "what": "экрана выдачи подотчёта гл. бухгалтеру не было — поручено t14b",
+      "at": "2026-12-06T05:23:19+05:00"
+    },
+    {
+      "ticket": "14",
+      "axis": "plan",
+      "where": "tickets/14",
+      "what": "таск потребовал три контекста: грубая нарезка Фазы 4 (сервер подотчёта + форма закупки + два экрана + отчёт + офлайн e2e в одном таске)",
+      "at": "2026-12-06T05:29:34+05:00"
+    },
+    {
+      "ticket": "15",
+      "axis": "executor",
+      "where": "cash/control/revise.ts",
+      "what": "правка сданного отчёта не меняет недостачу смены (решение исполнителя; отдельная корректировка) — для отчёта",
+      "at": "2026-12-06T05:44:57+05:00"
+    },
+    {
+      "ticket": "15",
+      "axis": "executor",
+      "where": "cash/control/revise.ts",
+      "what": "тревоги cash_refund и payroll_advance_over_limit при правке отчёта заново не поднимаются",
+      "at": "2026-12-06T05:44:57+05:00"
+    },
+    {
+      "ticket": "15",
+      "axis": "executor",
+      "where": "M-25",
+      "what": "«Ждёт отправки» сервер не знает — показан статус draft",
+      "at": "2026-12-06T05:44:57+05:00"
+    },
+    {
+      "ticket": "15",
+      "axis": "executor",
+      "where": "money-foundation.test.ts",
+      "what": "список BUILT правят три таска параллельно (13, 14, 15) — собирать при коммите",
+      "at": "2026-12-06T05:44:57+05:00"
+    },
+    {
+      "ticket": "19",
+      "axis": "executor",
+      "where": "src/db/schema/money.ts",
+      "what": "таск 19 добавил money_docs.employee_id и payroll_month — правка таблицы денежного ядра; проверить на ревью",
+      "at": "2026-12-06T06:15:48+05:00"
+    },
+    {
+      "ticket": "19",
+      "axis": "executor",
+      "where": "payroll_advance_over_limit",
+      "what": "после решения новая тревога за тот же месяц не заводится (ключ занят)",
+      "at": "2026-12-06T06:15:48+05:00"
+    },
+    {
+      "ticket": "19",
+      "axis": "executor",
+      "where": "decideDismissal",
+      "what": "«Простить» списывает весь долг, «оставить» ничего не пишет; статус «рассчитан» и отключение учётки не сделаны",
+      "at": "2026-12-06T06:15:48+05:00"
     }
   ],
   "reviewers": {

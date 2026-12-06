@@ -691,3 +691,56 @@ id». E2E: смена на `phone`, зарплата на `desktop` и `phone`, 
   - строки `payroll.sheet:adjustment:<id>:<step>` в «Задачах».
 - Server actions: `setSheetStatusAction`, `addAdjustmentAction`, `decideAdjustmentAction` (`src/ui/payroll/sheetActions.ts`).
 - Таск 19: кнопка «Закрыт» и статусы `paid → closed` завязаны на выплаты; `payroll_payouts` пишет таск 19.
+
+### Из таска 14, передача 1 (сервер подотчёта; экраны — во второй передаче)
+
+- Миграции: 0023 (`advances`, `advance_limits`, `documents.payment_method`, `documents.payment_legal_entity_id`), 0024 custom (триггер `documents`: шапка 10 полей, новые меняются только с `current_revision` +1). **Следующая свободная — 0025.**
+- `@/domain/payables`: `issueAdvance`, `decideAdvanceIssue`, `confirmAdvanceReceived`, `returnAdvanceRemainder` (сумма 0 = «Отчитаться» при остатке ≤ 0), `confirmAdvanceReturn`, `checkAdvance` (перерасход → выдача advance_issue «компания должна закупщику», `compensationDocId`), `setAdvanceLimit`; чтение `getMyAdvance`, `advanceSnapshotIn`, `advanceBalanceOf`, `advanceLimitOf`.
+- Внутренние для закупки: `recordPurchaseSettlement` (подотчёт → `goods_payment` на месте «подотчёт»; для `debt` пока ничего — **долг поставщику заводит таск 17 в этой же функции**), `reversePurchaseSettlement` (правка и отмена закупки).
+- Закупка: `paymentMethod?: 'advance' | 'debt'`, `legalEntityId?`; умолчания — своя закупка = подотчёт, заказ = долг, ИП от поставщика (`defaultLegalEntityId`). Формат записи outbox не менялся.
+- Bootstrap: необязательные `advance: { balance, limit, asOf } | null`, `legalEntities`.
+- Источник задач `payables.advance`, тревога `advance_overdue`, задача `payables.advanceOverdueCheck`; модуль `payables` подключён в `init.ts`.
+- Окно сумм подотчёта — по `issuedAt` следующей выдачи (не по `receivedAt`).
+- Выдача подотчёта — своя команда; касса таска 11 не тронута.
+
+### Из таска 14, передача 2 (экраны подотчёта; проверка — в третьем контексте)
+
+- Экраны: `/p/advance` («Ежедневный отчёт» закупщика), `/a/money/advances` (гл. бухгалтер и учредитель), карточка «В подотчёте» (`data-testid="advance-card"`) на `/p`.
+- Actions: `p/advance/actions.ts` — `receiveAdvanceAction`, `returnAdvanceAction` (0 = «Отчитаться»); `a/money/advances/actions.ts` — `issueAdvanceAction`, `decideAdvanceAction`, `acceptReturnAction`, `checkAdvanceAction`, `setLimitAction`.
+- Домен: `listAdvances(ctx)`, `listPurchasers(ctx)`, `MyAdvance.returnPending`.
+- Отчёт `advances` (группа debts; учредитель, гл. бухгалтер, закупщик; у закупщика область `authorUserId`); заготовка `advances` из `defs/moneyPending.ts` убрана.
+- Меню: `pur_advance` — `ready: true`, источник `payables.advance`; новый пункт `net_advances` в «Финансах».
+- Форма закупки: секция «Оплата» (`PaymentSection`); `Header.paymentMethod`, `Header.legalEntityId`; старый снимок черновика — через `withPayment`.
+
+### Из таска 15, передача 1 (домен контроля кассы; экраны — во второй передаче)
+
+- Миграции: 0025 (`daily_report_events`), 0026 custom (триггер «только вставка»). **Следующая свободная — 0027.** Коммит строго после таска 14 (0023/0024).
+- `@/domain/cash`:
+  - команды `checkDailyReport(ctx, { reportId })`, `requestReportFix(ctx, { reportId, comment })`, `requestReportEdit(ctx, { idempotencyKey, reportId, reason }) → { requestId }`, `decideClosedEdit`, `reviseReport(ctx, { idempotencyKey, shiftId, reason, lines, diffComment?, closedEditId? })`, `runCashCheck(ctx, { idempotencyKey, target: { kind: 'point', locationId } | { kind: 'manager', userId }, counted, witnessUserId? })`;
+  - чтение `listReportEvents(ctx, { reportId })`, `currentLinesAsInput(tx, shiftId, revision)`;
+  - внутренние `reportOverdueCheck(sys)`, `scanZGaps(tx, sys, shiftId)`, `registerControl()`.
+- «Попросить правку» — событие `fix_requested` (checked → submitted), нового статуса нет. Ревизия закрытого возвращает отчёт в `submitted`. Правка не меняет недостачу смены (`cashctl.err.changesShortage`).
+- Отчёт `daily_reports` («Журнал отчётов»): учредитель, гл. бухгалтер, управляющий (своя точка); заготовка из `moneyPending.ts` убрана.
+- Тревоги `report_overdue`, `z_report_gap`; `cash_discrepancy` получила `auditId` (у проверки нет кнопок «Списать/Удержать»). Задача `cash.reportOverdueCheck` (5 мин). Источники задач `cash.report_check` (гл. бухгалтер), `cash.report_fix` (управляющий).
+
+### Из таска 19, передача 1 (домен выплат и увольнения; экраны — во второй передаче)
+
+- Миграция 0027: `employee_dismissals`; колонки `payroll_payouts`, `employee_debt_entries.effective_month`, `money_docs.employee_id`, `money_docs.payroll_month`. **Следующая свободная — 0028.** Коммит после тасков 14 (0023/0024) и 15 (0025/0026).
+- `@/domain/payroll`: `payCash(ctx, { idempotencyKey, locationId | null, month, employeeIds? })`, `cancelPayout(ctx, { payoutId, reason })`, `markSignatureReceived(ctx, { payoutId })`, `listPayouts(ctx, { month?, employeeId?, limit? })`, `prepareDismissal`, `decideDismissal`.
+- `issueFromMainCash` (таск 11) принимает `purpose: 'salary_advance'` с `employeeId`, `month`, `acknowledged?`.
+- Внутренние: `dismissEmployeeInternal(tx, ctx, { employeeId, reason, comment, idempotencyKey, date })` (её зовёт действие тревоги `dead_soul`), `applyDismissal`, `checkSalaryAdvance`, `raiseAdvanceOverLimit`, `deductAdvanceOverLimit`, `moveSheet(tx, ctx, sheetId, to, reason)` в `sheet/status.ts`.
+- `addEmployeeDebtInternal` — необязательный `effectiveMonth`; остальная сигнатура прежняя (её зовёт таск 17).
+- Выплата зарплаты наличными — документ `main_cash_issue` с flow `salary_payout` на каждого сотрудника, без доп. утверждения (ведомость утверждена). Зачёт `offset` пишется при переходе ведомости в `paid`.
+- Ведомость: `approved → paid → closed`; `approved → closed` больше нельзя; отмена выплаты возвращает `paid → approved`.
+- Тревога `payroll_advance_over_limit`: ключ `payroll_advance_over_limit:<employeeId>:<month>`.
+
+### Таск 13 закоммичен (4dd7edb) — главные точек
+
+- Главная точки `src/app/l/page.tsx`: переключатель, чёрная карточка (ресторан/Маркет «Ждут приёмки: N» → `/tasks?source=receiving.await`; склад/цех «Собрать заявок: N» → `/tasks?source=movement.pick`), строка действия, «Сегодня» ≤ `TODAY_LIMIT`, до 8 плиток (`homeLayout.ts`, `PointTiles.tsx`), листы выбора на `Sheet`. Меню — `navForCtx(ctx, location.type)`.
+- `TODAY_LIMIT` — `src/ui/kit/todayLimit.ts` (не клиентский файл; серверные страницы берут его отсюда).
+- `<Tile>` принимает `href?` или `onClick?` (плитка-кнопка).
+- `receiving.await` строится из `listAwaitingReceipt`: ссылка, `dueAt`, `overdue`, этап; `TaskRow.dueAt`; `/tasks` рисует `DueTimer`.
+- Отчёты `location_daily` («Ежедневный отчёт» склада и цеха) и `supplier_receipts` («Отчёт поставщиков»), без денег; страницы `/l/day`, `/l/suppliers`; пункты `wh_day`, `wh_suppliers` готовы.
+- «Задачи» тревог: отбор — SQL `visibleAlertsCondition`; строки с `group` по `canResolveAlert` (`perRowGroup`); у админа вне сети адрес остаётся в `/tasks`. `inNetworkWorkspace(ctx)` в `alerts/notifications.ts`.
+- `isPrefetchRequest(request)` в `src/proxy.ts`.
+- e2e-помощники: `tapTile`, `tapAction`, `awaitingRow` в `e2e/support/ui.ts`.
