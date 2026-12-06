@@ -761,3 +761,18 @@ id». E2E: смена на `phone`, зарплата на `desktop` и `phone`, 
 - Повтор `reviseReport` по ключу: сначала права по точке и автор, потом ответ повтора.
 - Меню: `net_daily` (ready, `taskSource: 'cash.report_check'`), `net_report_log`, `pt_report_log` (ready), `pt_report` (`taskSource: 'cash.report_fix'`). В сети не осталось неготовых пунктов — `nav.test.ts` это допускает.
 - Миграции 0025, 0026 закоммичены; следующая свободная после таска 19 (0027) — 0028.
+
+### Из таска 17, передача 1 (домен долгов поставщикам; экраны — во второй передаче)
+
+- Миграции 0028 (`supplier_debt_entries`, `debt_allocations`, `inter_entity_debts`), 0029 custom (только вставка). **Следующая свободная — 0030.** Коммит после таска 19 (0027).
+- Команды `@/domain/payables`: `paySupplierFromMainCash(ctx, { idempotencyKey, supplierId, legalEntityId, amount, allocations? })`, `postOpeningSupplierDebt(ctx, { idempotencyKey, supplierId, legalEntityId?, amount, invoiceNumber?, dueDate?, businessDate? })`, `getSupplierDebts(ctx, { supplierId? })`.
+- Внутренние: `applyBankPayment(tx, ctx, { lineId, supplierId, legalEntityId, amount, allocations? })` (её зовёт импорт выписки — таск 23/26), `recordPurchaseDebt`, `reversePurchaseDebt`, `recordSupplierInvoice(tx, sys, { receiptId, invoiceTotal, invoiceNumber? })`, `recordExpenseOnCredit`, `syncShiftExpensesOnCredit` (одна строка в `cash/close.ts`), `recordSupplierClaim`, `recordSupplierReturn(tx, ctx, { documentId, amount? })`, `checkSupplierDebts(now)`.
+- Правило: долг по накладной = запись + поправки − распределения; платёж больше долга → отдельная предоплата; претензия и возврат — свободный кредит (гасит накладные этой закупки первыми); оплаты распределяются «старые первыми» (M.3.5). Закупка со способом `NULL` долга не заводит.
+- Тревоги `prepayment_open`, `supplier_debt_overdue` (через `alerts.open`, отдельного источника задач нет); задача `payables.debtDueCheck` (сутки). Права `debts.view`, `debts.pay`, `debts.opening`.
+- «Вина закупщика» в тревоге приёмки без карточки сотрудника у закупщика → VALIDATION `debts.err.createEmployeeCard` (M-47).
+
+### Таск 16 закоммичен (585dc3b) — экраны операций точки
+
+- Экраны точки (приёмка, сборка, отгрузки, выдача, выпуск, списание, возврат, инвентаризация, заявки, остатки) — на классах D·Nur, вне списка исключений теста классов. Адреса и команды не менялись.
+- Приёмка: в `LineEditor` заметка и фото — под кнопкой «Ещё» (`receiving.ui.sheet.more`), открыты сами, если уже заполнены. Инвентаризация: отмена — `Sheet` с причиной, завершение — `ConfirmSheet`.
+- Переименования: `movement.{output,writeOff,supplierReturn}.submit` — «Записать выпуск / списание / возврат»; `movement.home.op.shipToPoint` — «Отгрузка без заявки»; `common.docKind.opening` — «Начальные остатки»; `receiving.ui.sheet.confirm` — «Подтвердить подсчёт». e2e ищут кнопки по этим текстам.

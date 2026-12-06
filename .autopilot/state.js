@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/azamat/.codex/skills/autopilot",
   "startedAt": "2026-12-05T21:19:45+05:00",
-  "updatedAt": "2026-12-06T06:54:51+05:00",
+  "updatedAt": "2026-12-06T07:01:06+05:00",
   "finishedAt": null,
   "stages": [
     {
@@ -49,13 +49,13 @@ window.STATE =
       "id": "build",
       "status": "active",
       "startedAt": "2026-12-06T00:21:57+05:00",
-      "note": "16 из 33 тасков готовы"
+      "note": "17 из 33 тасков готовы"
     },
     {
       "id": "review",
       "status": "active",
       "startedAt": "2026-12-06T00:39:20+05:00",
-      "note": "проверено 20 из 33"
+      "note": "проверено 19 из 33"
     },
     {
       "id": "final",
@@ -1310,12 +1310,54 @@ window.STATE =
         "экраны операций точки в src/app/l/ (приёмка, сборка, отгрузки, выдача, выпуск, списание, возврат, инвентаризация, заявки)",
         "src/ui/receiving/"
       ],
-      "status": "review",
+      "status": "done",
       "retries": 0,
       "repairs": 0,
       "handoffs": 0,
       "startedAt": "2026-12-06T06:28:28+05:00",
-      "agent": "t16-point-screens"
+      "agent": "t16-point-screens",
+      "finishedAt": "2026-12-06T07:01:06+05:00",
+      "commit": "585dc3b",
+      "tests": {
+        "passed": 1174,
+        "failed": 0
+      },
+      "files": [
+        "src/app/l/_ship/CarrierStep.tsx",
+        "src/app/l/_ship/OverdraftConfirm.tsx",
+        "src/app/l/_ship/Shipped.tsx",
+        "src/app/l/inventory/CancelPanel.tsx",
+        "src/app/l/inventory/Result.tsx",
+        "src/app/l/inventory/Sheet.tsx",
+        "src/app/l/issue/IssueForm.tsx",
+        "src/app/l/issue/Posted.tsx",
+        "src/app/l/issue/lines.tsx",
+        "src/app/l/pick/[requestId]/PickFlow.tsx",
+        "src/app/l/receive/InvoiceForm.tsx",
+        "src/app/l/receive/ReceiveError.tsx",
+        "src/app/l/receive/ResultView.tsx",
+        "src/app/l/receive/lines.tsx",
+        "src/app/l/receive/[documentId]/BlindSheetForm.tsx",
+        "src/app/l/receive/unplanned/UnplannedForm.tsx",
+        "src/app/l/requests/page.tsx",
+        "src/app/l/requests/RequestControls.tsx",
+        "src/app/l/requests/new/RequestForm.tsx",
+        "src/app/l/ship/ShipForm.tsx",
+        "src/app/l/stock/page.tsx",
+        "src/app/l/write-off/StockOpForm.tsx",
+        "src/ui/receiving/ComparisonTable.tsx",
+        "src/ui/receiving/PhotoField.tsx",
+        "messages/ru/receiving.json",
+        "messages/uz/receiving.json",
+        "messages/ru/movement.json",
+        "messages/uz/movement.json",
+        "messages/ru/common.json",
+        "messages/uz/common.json",
+        "src/ui/kit/forbidden-classes.exceptions.ts"
+      ],
+      "review": {
+        "main": "findings, no blocking → 3 criteria to ticket 33"
+      }
     },
     {
       "id": "17",
@@ -1338,9 +1380,9 @@ window.STATE =
       "status": "in-progress",
       "retries": 0,
       "repairs": 0,
-      "handoffs": 0,
+      "handoffs": 1,
       "startedAt": "2026-12-06T06:46:38+05:00",
-      "agent": "t17-supplier-debts"
+      "agent": "t17b-supplier-debts"
     },
     {
       "id": "18",
@@ -2819,6 +2861,27 @@ window.STATE =
       "where": "U-28, U-32",
       "what": "новых e2e нет; раскрытие «Ещё» на строке приёмки не проверяется",
       "at": "2026-12-06T06:54:25+05:00"
+    },
+    {
+      "ticket": "17",
+      "axis": "executor",
+      "where": "receiving/resolve.ts",
+      "what": "«Вина закупщика» без карточки сотрудника теперь VALIDATION (M-47) — меняет поведение первого круга",
+      "at": "2026-12-06T07:00:42+05:00"
+    },
+    {
+      "ticket": "17",
+      "axis": "executor",
+      "where": "paySupplierFromMainCash",
+      "what": "оплата долга наличными из главной кассы — только гл. бухгалтер, без утверждения учредителя; проверить по spec на ревью",
+      "at": "2026-12-06T07:00:42+05:00"
+    },
+    {
+      "ticket": "17",
+      "axis": "executor",
+      "where": "payables/debts",
+      "what": "оплата долга из подотчёта не сделана",
+      "at": "2026-12-06T07:00:42+05:00"
     }
   ],
   "reviewers": {
