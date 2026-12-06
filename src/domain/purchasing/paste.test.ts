@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pasteLine, parsePaste, type PasteProduct } from './paste';
+import { formPrice, pasteLine, parsePaste, type PasteProduct } from './paste';
 
 // Ожидаемые числа разобраны вручную по решению 10 части C: «Товар | Количество | Цена [| Сумма]», рубли → копейки.
 const P: Record<string, PasteProduct> = {
@@ -19,7 +19,7 @@ describe('parsePaste — таблица из буфера', () => {
     const r = parse('Товар\tКол-во\tЦена\nРис\t1 250,5\t40,50\r\n');
     expect(r.headerSkipped).toBe(true);
     expect(r.rows.map((x) => x.name)).toEqual(['Рис']);
-    expect(pasteLine(r.rows[0], P.rice)).toEqual({ qtyText: '1250,5', qty: 1250.5, price: 4050, errors: {} });
+    expect(pasteLine(r.rows[0], P.rice)).toEqual({ qtyText: '1250,5', qty: 1250.5, price: 4050, pricePasted: true, errors: {} });
   });
 
   it('без заголовка первая строка — данные; точка тоже десятичная; пустые строки пропускаются', () => {
@@ -40,8 +40,8 @@ describe('parsePaste — таблица из буфера', () => {
 
   it('у «шт» только целое; ошибки количества и цены — ключи перевода, строка остаётся', () => {
     const r = parse('Яйца\t2,5\t10\nРис\tмного\t-5\nРис\t\t40');
-    expect(pasteLine(r.rows[0], P.eggs)).toEqual({ qtyText: '2,5', qty: null, price: 1000, errors: { qty: 'errors.field.integer' } });
-    expect(pasteLine(r.rows[1], P.rice)).toEqual({ qtyText: 'много', qty: null, price: null, errors: { qty: 'errors.field.number', price: 'errors.field.negative' } });
+    expect(pasteLine(r.rows[0], P.eggs)).toEqual({ qtyText: '2,5', qty: null, price: 1000, pricePasted: true, errors: { qty: 'errors.field.integer' } });
+    expect(pasteLine(r.rows[1], P.rice)).toEqual({ qtyText: 'много', qty: null, price: null, pricePasted: true, errors: { qty: 'errors.field.number', price: 'errors.field.negative' } });
     expect(pasteLine(r.rows[2], P.rice)).toMatchObject({ qty: null, price: 4000, errors: { qty: 'errors.field.required' } });
   });
 
@@ -79,5 +79,27 @@ describe('parsePaste — сопоставление с товарами', () => 
     const many = Array.from({ length: 7 }, (_, i): PasteProduct => ({ id: `s${i}`, name: `Соус ${i}`, baseUnit: 'l' }));
     expect(parsePaste('Соус\t1\t1', many, { room: 50 }).rows[0].match).toEqual({ status: 'choose', candidates: ['s0', 's1', 's2', 's3', 's4'] });
     expect(matchOf('Кинза')).toEqual({ status: 'notFound' });
+  });
+});
+
+describe('formPrice — какую цену дать строке в форме', () => {
+  const PREVIOUS = 3900;
+  const lineOf = (text: string) => { const r = parse(text); return pasteLine(r.rows[0], P.rice); };
+
+  it('ошибка цены во вставке («12,345») — цена пустая, прошлая цена поставщика не подставляется', () => {
+    const line = lineOf('Рис\t10\t12,345');
+    expect(line.errors.price).toBe('errors.field.number');
+    expect(formPrice(line, PREVIOUS)).toBeNull();
+  });
+
+  it('ошибка суммы при пустой цене — тоже пусто', () => {
+    expect(formPrice(lineOf('Рис\t10\t\tабв'), PREVIOUS)).toBeNull();
+  });
+
+  it('цена или сумма во вставке — она; цены во вставке не было совсем — прошлая', () => {
+    expect(formPrice(lineOf('Рис\t10\t40,50'), PREVIOUS)).toBe(4050);
+    expect(formPrice(lineOf('Рис\t10\t\t500'), PREVIOUS)).toBe(5000);
+    expect(formPrice(lineOf('Рис\t10'), PREVIOUS)).toBe(PREVIOUS);
+    expect(formPrice(lineOf('Рис\t10'), null)).toBeNull();
   });
 });

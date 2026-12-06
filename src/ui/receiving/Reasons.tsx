@@ -54,7 +54,7 @@ export function LineReason({ line, draft }: { line: ComparisonLine; draft: Reaso
   );
 }
 
-/** Под списком: комментарий («Другое» — обязательно) и «Сохранить причины»; у смотрящего — только сохранённый комментарий. */
+/** Под списком: комментарий (только при «Другое», обязателен) и «Сохранить причины»; у смотрящего — только сохранённый комментарий. */
 export function ReasonsFooter({ comparison, draft }: { comparison: Comparison; draft: ReasonDraft }) {
   const t = useTranslations('receiving.ui.reasons');
   const commentId = useId();
@@ -62,7 +62,7 @@ export function ReasonsFooter({ comparison, draft }: { comparison: Comparison; d
   const needsComment = out.some((l) => draft.chosen[l.productId] === 'other');
   // Ключ повтора не нужен: тот же набор причин домен повторно не пишет.
   const send = () => setDiscrepancyReasonsAction({ discrepancyId: comparison.discrepancyId ?? '',
-    lines: out.map((l) => ({ productId: l.productId, reasonCode: draft.chosen[l.productId] })), comment: draft.comment.trim() || null });
+    lines: out.map((l) => ({ productId: l.productId, reasonCode: draft.chosen[l.productId] })), comment: needsComment ? draft.comment.trim() || null : null });
   const { state, submit, retry, fieldError } = useSubmit(send);
   if (!draft.editable) {
     return comparison.reasons?.comment ? <p className="text-body">{t('commentShown', { comment: comparison.reasons.comment })}</p> : null;
@@ -70,12 +70,15 @@ export function ReasonsFooter({ comparison, draft }: { comparison: Comparison; d
   const ready = out.length > 0 && (!needsComment || draft.comment.trim() !== '');
   return (
     <div className="space-y-3">
-      <div>
-        <label htmlFor={commentId} className="mb-1 block text-body font-medium">{t(needsComment ? 'commentRequired' : 'comment')}</label>
-        <input id={commentId} name="reasonComment" maxLength={MAX_COMMENT} value={draft.comment} className={INPUT}
-          aria-invalid={Boolean(fieldError('comment'))} onChange={(e) => draft.setComment(e.target.value)} />
-        <FieldError messageKey={fieldError('comment')} />
-      </div>
+      {/* Поле открывает «Другое» (решение 3 части C): без него домен комментарий не хранит, и введённый текст молча пропал бы. */}
+      {needsComment && (
+        <div>
+          <label htmlFor={commentId} className="mb-1 block text-body font-medium">{t('commentRequired')}</label>
+          <input id={commentId} name="reasonComment" maxLength={MAX_COMMENT} value={draft.comment} className={INPUT}
+            aria-invalid={Boolean(fieldError('comment'))} onChange={(e) => draft.setComment(e.target.value)} />
+          <FieldError messageKey={fieldError('comment')} />
+        </div>
+      )}
       <FieldError messageKey={fieldError('lines')} />
       <button type="button" className={PRIMARY_BUTTON} disabled={!ready || state.kind === 'sending'} onClick={() => void submit()}>{t('save')}</button>
       {state.kind === 'done' && <p role="status" className="text-body font-semibold">{t('saved')}</p>}

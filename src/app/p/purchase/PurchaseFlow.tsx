@@ -6,6 +6,7 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import type { Product, Supplier } from '@/domain/catalog/types';
 import type { BaseUnit, DomainError, Id } from '@/domain/platform/types';
 import type { PurchaseBootstrap, PurchaseWarnings, SubmitPurchaseResult } from '@/domain/purchasing/types';
+import { formPrice } from '@/domain/purchasing/paste';
 import { computePurchaseWarnings } from '@/domain/purchasing/warnings';
 import { ProductPicker } from '@/ui/kit/ProductPicker';
 import { Screen } from '@/ui/kit/Screen';
@@ -85,7 +86,7 @@ export function PurchaseFlow({ bootstrap, kind, taskIds, supplierId, edit, timeZ
     : [...ls, newLine(product.id, priceFor(bootstrap, kind, header.supplierId, product.id))]));
   /** «Вставить из таблицы» (R39): строки дописываются в эту же форму, дальше обычный путь и `sendPurchase`; цены нет — как у «+ Товар». */
   const addPasted = (pasted: PastedLine[]) => setLines((ls) => [...ls, ...pasted.map((p) =>
-    newLine(p.productId, p.price ?? priceFor(bootstrap, kind, header.supplierId, p.productId), { qty: { text: p.qtyText, unit: null } }))].slice(0, MAX_LINES));
+    newLine(p.productId, formPrice(p, priceFor(bootstrap, kind, header.supplierId, p.productId)), { qty: { text: p.qtyText, unit: null } }))].slice(0, MAX_LINES));
   function pickSupplier(id: Id | null) {
     setHeader((h) => ({ ...h, supplierId: id }));
     if (id && kind === 'supplier_order') setLines((ls) => ls.map((l) => (l.price === null ? { ...l, price: priceFor(bootstrap, kind, id, l.productId) } : l)));

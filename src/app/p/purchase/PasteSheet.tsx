@@ -11,7 +11,7 @@ import { Sheet } from '@/ui/kit/Sheet';
 import { Tag } from '@/ui/kit/Tag';
 import { INPUT, PRIMARY_BUTTON, SECONDARY_BUTTON, type Tone } from '@/ui/kit/tone';
 
-export type PastedLine = { productId: Id; qtyText: string; price: Money | null };
+export type PastedLine = { productId: Id; qtyText: string; price: Money | null; pricePasted: boolean };
 /** Решение пользователя по строке: выбранный вручную товар или «пропустить». */
 type Pick = Id | 'skip';
 type RowStatus = PasteRow['match']['status'] | 'picked' | 'skip';
@@ -38,7 +38,7 @@ export function PasteSheet({ open, onClose, products, room, currencySymbol, onAd
     const product = byId.get(chosen[i] ?? '');
     if (!product) return [];
     const line = pasteLine(row, product);
-    return [{ productId: product.id, qtyText: line.qtyText, price: line.price }];
+    return [{ productId: product.id, qtyText: line.qtyText, price: line.price, pricePasted: line.pricePasted }];
   });
 
   function parse() {
@@ -68,6 +68,7 @@ export function PasteSheet({ open, onClose, products, room, currencySymbol, onAd
           <textarea name="paste" className={INPUT} rows={5} value={text} data-autofocus onChange={(e) => setText(e.target.value)} />
         </label>
         <button type="button" className={SECONDARY_BUTTON} disabled={text.trim() === ''} onClick={parse}>{t('paste.parse')}</button>
+        {result?.headerSkipped && <p className="text-body text-ink-muted">{t('paste.headerSkipped')}</p>}
         {result && rows.length === 0 && <p className="text-body text-ink-muted">{t('paste.empty')}</p>}
         {result && result.overflow > 0 && <p className="text-body text-red-text">{t('paste.overflow', { count: result.overflow, max: room })}</p>}
         <ul className="space-y-3">

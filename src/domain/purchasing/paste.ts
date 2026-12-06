@@ -25,7 +25,8 @@ export type PasteRow = {
   match: PasteMatch;
 };
 export type PasteResult = { rows: PasteRow[]; headerSkipped: boolean; overflow: number };
-export type PasteLine = { qtyText: string; qty: number | null; price: Money | null; errors: { qty?: string; price?: string } };
+/** pricePasted — во вставке была цена или сумма (в том числе с ошибкой): тогда прошлая цена поставщика не подставляется. */
+export type PasteLine = { qtyText: string; qty: number | null; price: Money | null; pricePasted: boolean; errors: { qty?: string; price?: string } };
 
 const SPACES = /\s/g;
 const NUMBER = /^-?\d+([.,]\d+)?$/;
@@ -103,5 +104,14 @@ export function pasteLine(row: PasteRow, product: PasteProduct): PasteLine {
   const errors: PasteLine['errors'] = {};
   if (!parsed.ok) errors.qty = parsed.messageKey;
   if (row.priceError) errors.price = row.priceError;
-  return { qtyText: row.qtyText, qty, price: row.price ?? fromSum, errors };
+  const pricePasted = row.price !== null || row.sum !== null || row.priceError !== null;
+  return { qtyText: row.qtyText, qty, price: row.price ?? fromSum, pricePasted, errors };
+}
+
+/**
+ * Цена строки в форме: из вставки; `previous` (прошлая цена поставщика) — только когда цены во вставке не было совсем.
+ * Цена с ошибкой даёт пустую цену: её ловит проверка формы, а правдоподобная чужая цена прошла бы незамеченной.
+ */
+export function formPrice(line: Pick<PasteLine, 'price' | 'pricePasted'>, previous: Money | null): Money | null {
+  return line.pricePasted ? line.price : previous;
 }

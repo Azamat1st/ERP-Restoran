@@ -146,6 +146,7 @@
       "errPrice": "Narx: {error}",
       "errQty": "Miqdor: {error}",
       "field": "Jadval qatorlari",
+      "headerSkipped": "Birinchi qator — sarlavha, oʻtkazib yuborildi",
       "hint": "Jadvaldan «Tovar», «Miqdor», «Narx» ustunlarini (yoki toʻrtinchi ustun «Summa»ni) nusxalab, shu yerga qoʻying.",
       "left": "Tovarni tanlang yoki qatorni oʻtkazing, qoldi: {count}",
       "open": "Jadvaldan qoʻyish",
