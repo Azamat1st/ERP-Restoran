@@ -10,7 +10,7 @@ import { confirmMoneyDoc, requireApproval, transitionMoneyDoc } from '@/domain/m
 import { err, ok, validationError, withTx } from '@/domain/platform';
 import type { Ctx, Id, Money, Result } from '@/domain/platform/types';
 import { closeHeldIfCleared } from './held';
-import { kopecks, lockTransfer, reasonText, uuid, type DocRow, type TransferKind, type TransferRow } from './shared';
+import { kopecks, lockTill, lockTransfer, reasonText, uuid, type DocRow, type TransferKind, type TransferRow } from './shared';
 
 const confirmSchema = z.object({ docId: uuid, countedByReceiver: kopecks.nullish() });
 const rejectSchema = z.object({ docId: uuid, reason: reasonText });
@@ -66,6 +66,7 @@ export async function confirmCashTransfer(ctx: Ctx, input: z.input<typeof confir
     if (!canAct(ctx, doc, row.kind)) return err('FORBIDDEN');
     if (doc.status !== 'awaiting_counterparty') return err('CONFLICT', 'money.err.docTransition');
     if (row.kind === 'handover' && a.countedByReceiver == null) return err('VALIDATION', 'transfers.err.countRequired');
+    if (row.kind === 'pickup' && doc.locationId) await lockTill(tx, doc.locationId, ctx.now); // порядок: документ → касса
     const done = await confirmMoneyDoc(tx, ctx, { docId: doc.id, allowOverdraft: row.kind === 'pickup' });
     let shortage = 0;
     if (row.kind === 'handover') {

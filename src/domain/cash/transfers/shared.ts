@@ -3,7 +3,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { cashTransfers, moneyDocs, moneyMovements } from '@/db/schema';
 import { fail } from '@/domain/ledger/failure';
-import { ensurePlace } from '@/domain/money';
+import { ensurePlace, MONEY_LOCK_NAMESPACE } from '@/domain/money';
 import type { Tx } from '@/domain/platform';
 import type { Ctx, Id, Money } from '@/domain/platform/types';
 
@@ -39,4 +39,21 @@ export async function transferByDocKey(tx: Tx, ctx: Ctx, idempotencyKey: string)
   if (!doc) return null;
   const [row] = await tx.select().from(cashTransfers).where(eq(cashTransfers.moneyDocId, doc.id));
   return row ? { docId: doc.id, number: doc.number, row } : null;
+}
+
+/**
+ * Блокировка кассы точки на время транзакции: тот же ключ, под которым запись движений блокирует места (`MONEY_LOCK_NAMESPACE`).
+ * Два снятия одной кассы идут по очереди и второе видит первое, а не одну и ту же книгу. Порядок: документ (FOR UPDATE) → касса.
+ */
+export async function lockTill(tx: Tx, locationId: Id, now: Date): Promise<Id> {
+  const placeId = await ensurePlace(tx, { kind: 'point_till', locationId }, now);
+  await tx.execute(sql`select pg_advisory_xact_lock(${MONEY_LOCK_NAMESPACE}, hashtext(${placeId}))`);
+  return placeId;
+}
+
+/** Снятие этой кассы, которое уже создано и ждёт подтверждения управляющего: деньги из кассы ещё не ушли, но «выведены» дважды быть не должны. */
+export async function openPickupFrom(tx: Tx, tillPlaceId: Id): Promise<Id | null> {
+  const [row] = await tx.select({ id: moneyDocs.id }).from(moneyDocs)
+    .where(and(eq(moneyDocs.type, 'cash_pickup'), eq(moneyDocs.status, 'awaiting_counterparty'), eq(moneyDocs.fromPlaceId, tillPlaceId))).limit(1);
+  return row?.id ?? null;
 }

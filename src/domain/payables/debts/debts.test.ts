@@ -16,7 +16,9 @@ import { mainPlace, placeBalance } from '@/domain/cash/transfers/shared';
 import { advanceBalanceOf } from '../advances/balance';
 import { alerts, employees, employeeDebtEntries } from '@/db/schema';
 import { canSeeAlert } from '@/domain/alerts/audience';
-import { confirmReceipt, getBlindSheet } from '@/domain/receiving';
+import { confirmReceipt, correctReceipt, getBlindSheet, submitInvoice } from '@/domain/receiving';
+import { getDocument } from '@/domain/ledger';
+import { freeCredits } from './ledger';
 
 let w: World;
 const k = () => crypto.randomUUID();
@@ -302,3 +304,48 @@ describe('тревога просрочки, вина закупщика, сле
     expect(await rowsOf(w.ctx.rest1)).toHaveLength(1);
   });
 });
+
+describe('долг следует за исправлением приёмки (таск 34, ревью 17)', () => {
+  /** Заказ поставщику «Долг» на 200 ₽, приёмка и накладная на ту же сумму, полная оплата из главной кассы. Возвращает приёмку. */
+  async function paidInvoice(): Promise<{ receiptId: string; invoiceEntryId: string }> {
+    const order = must(await submitPurchase(w.ctx.purchaser, { idempotencyKey: k(), kind: 'supplier_order', supplierId: w.suppliers.meatYard, toLocationId: w.loc.rest1,
+      invoiceNumber: null, noReceipt: false, receiptTotal: null, totalMismatchReason: null, deliveryDate: '2026-12-05', deliveryNote: null, paymentMethod: 'debt', legalEntityId: LE.ip1,
+      lines: [{ productId: w.products.rice, qty: 20, pricePerUnit: 1_000 }], photos: [], clientCreatedAt: w.ctx.purchaser.now.toISOString() })) as { documentId: string };
+    const sheet = must(await getBlindSheet(w.ctx.rest1, { documentId: order.documentId }));
+    const received = must(await confirmReceipt(w.ctx.rest1, { idempotencyKey: k(), documentId: order.documentId, photoIds: [], clientCreatedAt: w.ctx.rest1.now.toISOString(),
+      lines: sheet.lines.map((l) => ({ lineId: l.lineId, productId: l.productId, qty: 20 })) })) as { receiptId: string };
+    must(await submitInvoice(w.ctx.rest1, { receiptId: received.receiptId, invoiceNumber: 'Н-1', photoIds: [await fakePhoto(w.ctx.rest1, { purpose: 'invoice' })], invoiceTotal: 20_000,
+      lines: [{ productId: w.products.rice, incomingLineId: null, invoiceQty: 20, invoicePrice: 1_000 }] }));
+    const [row] = await rowsOf(w.ctx.chief);
+    must(await pay(w.ctx.chief, { idempotencyKey: k(), supplierId: w.suppliers.meatYard, legalEntityId: LE.ip1, amount: 20_000 }));
+    return { receiptId: received.receiptId, invoiceEntryId: row.entryId };
+  }
+  const fix = async (receiptId: string, invoiceTotal: number) => {
+    const revision = (must(await getDocument(w.ctx.admin, { id: receiptId })) as { revision: number }).revision;
+    return correctReceipt(w.ctx.admin, { idempotencyKey: k(), receiptId, expectedRevision: revision, invoiceTotal, reason: 'накладная исправлена',
+      lines: [{ lineId: null, productId: w.products.rice, qty: 20 }] });
+  };
+  const freeOf = async () => withTx(async (tx) => (await freeCredits(tx, w.suppliers.meatYard)).reduce((s, c) => s + c.free, 0));
+
+  it('накладная уменьшилась ниже оплаченного: поправка на разницу, лишнее возвращается в свободный кредит поставщика, а не теряется', async () => {
+    const { receiptId } = await paidInvoice();
+    expect(await freeOf()).toBe(0);
+    must(await fix(receiptId, 15_000));
+    expect(await rowsOf(w.ctx.chief)).toHaveLength(0); // накладная закрыта оплаченной частью
+    expect(await freeOf()).toBe(5_000);
+    const corrections = await getDb().select().from(supplierDebtEntries).where(eq(supplierDebtEntries.kind, 'correction'));
+    expect(corrections.map((c) => c.amountDelta).sort((a, b) => a - b)).toEqual([-5_000, 0]); // 0 — поправка номера при приёмке накладной
+  });
+
+  it('накладная выросла: поправка вверх, свободный кредит гасит прибавку, остаток долга — разница; повтор той же суммы ничего не меняет', async () => {
+    const { receiptId } = await paidInvoice();
+    must(await fix(receiptId, 15_000));
+    must(await fix(receiptId, 27_000));
+    const [row] = await rowsOf(w.ctx.chief);
+    expect(row).toMatchObject({ amount: 27_000, paid: 20_000, remaining: 7_000 });
+    expect(await freeOf()).toBe(0);
+    must(await fix(receiptId, 27_000));
+    expect((await rowsOf(w.ctx.chief))[0]).toMatchObject({ amount: 27_000, remaining: 7_000 });
+  });
+});
+

@@ -17,11 +17,17 @@ export const sheetLocationOf = (tx: Tx, args: { employeeId: Id; month: string })
 /** Документы выдачи, которые ещё не завершены и не отклонены: движений у них пока нет, но деньги уже обещаны. */
 const OPEN_ADVANCE_STATUSES = ['draft', 'awaiting_counterparty', 'awaiting_approval', 'approved'] as const;
 
+/** Пространство advisory-блокировок «выданное сотруднику за месяц» (7002–7005 заняты деньгами, одобрениями и разрешениями). */
+const ADVANCE_LOCK_NAMESPACE = 7006;
+
 /**
  * Выдано зарплатных авансов за месяц, копейки: проведённые движения плюс открытые предложения (ждут утверждения),
  * иначе три предложения по 40% до утверждения проходят порог без тревоги. Завершённый документ уже в движениях и второй раз не считается.
+ * Читается под блокировкой сотрудника и месяца до конца транзакции: две точки, выдающие аванс одному сотруднику одновременно, идут по очереди
+ * и вторая видит первую, а не обе — старую сумму (ревью 08). Порядок: документ → сотрудник-месяц → места движений.
  */
 export async function monthAdvanceTotal(tx: Tx, employeeId: Id, month: string): Promise<Money> {
+  await tx.execute(sql`select pg_advisory_xact_lock(${ADVANCE_LOCK_NAMESPACE}, hashtext(${`${employeeId}:${month}`}))`);
   const [moved] = await tx.select({ sum: sql<string>`coalesce(sum(-${moneyMovements.amountDelta}), 0)` }).from(moneyMovements)
     .where(and(eq(moneyMovements.employeeId, employeeId), eq(moneyMovements.payrollMonth, month), eq(moneyMovements.flow, 'salary_advance')));
   const [open] = await tx.select({ sum: sql<string>`coalesce(sum(${moneyDocs.amount}), 0)` }).from(moneyDocs)

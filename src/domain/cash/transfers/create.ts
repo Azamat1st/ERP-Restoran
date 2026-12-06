@@ -4,11 +4,11 @@ import { z } from 'zod';
 import { cashTransfers, locations, moneyDocs } from '@/db/schema';
 import { can } from '@/domain/identity/permissions';
 import { catchFailure, fail } from '@/domain/ledger/failure';
-import { createMoneyDoc, ensurePlace } from '@/domain/money';
+import { createMoneyDoc } from '@/domain/money';
 import { err, ok, validationError, withTx } from '@/domain/platform';
 import type { Ctx, Id, Money, Result } from '@/domain/platform/types';
 import { loadPoint, tillBalance } from '../shared';
-import { key, kopecks, mainPlace, managerPlace, placeBalance, transferByDocKey, uuid } from './shared';
+import { key, kopecks, lockTill, mainPlace, managerPlace, openPickupFrom, placeBalance, transferByDocKey, uuid } from './shared';
 
 export type CreatedTransfer = { docId: Id; number: number; replayed: boolean };
 /** Сторона, считавшая слепо, узнаёт книгу и разницу только после записи своего пересчёта. */
@@ -27,10 +27,13 @@ export async function createCashPickup(ctx: Ctx, input: z.input<typeof pickupSch
     if (again) return ok<BlindResult>({ docId: again.docId, number: again.number, replayed: true, counted: again.row.countedBySender ?? 0, expected: again.row.expectedBook ?? 0, diff: again.row.diff ?? 0 });
     const point = await loadPoint(tx, a.locationId);
     if (!point) return err('NOT_FOUND', 'cash.err.pointNotFound');
+    // касса точки под блокировкой: книга читается после чужого снятия, а второе снятие, пока первое не подтверждено, не создаётся
+    const till = await lockTill(tx, a.locationId, ctx.now);
+    if (await openPickupFrom(tx, till)) return err('CONFLICT', 'transfers.err.pickupOpen');
     const expected = await tillBalance(tx, a.locationId, ctx.now);
     const diff = a.counted - expected;
     const created = await createMoneyDoc(tx, ctx, { type: 'cash_pickup', status: 'awaiting_counterparty', locationId: a.locationId,
-      fromPlaceId: await ensurePlace(tx, { kind: 'point_till', locationId: a.locationId }, ctx.now), toPlaceId: await managerPlace(tx, ctx.actor.userId, ctx.now),
+      fromPlaceId: till, toPlaceId: await managerPlace(tx, ctx.actor.userId, ctx.now),
       amount: a.counted, idempotencyKey: a.idempotencyKey });
     if (created.replayed) fail('CONFLICT', 'ledger.idempotencyKeyTaken');
     await tx.insert(cashTransfers).values({ moneyDocId: created.id, kind: 'pickup', countedBySender: a.counted, expectedBook: expected, diff,

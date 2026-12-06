@@ -71,7 +71,12 @@ beforeEach(async () => {
   const shiftId = await submitCardDay();
   const [{ id: registerId }] = await getDb().select({ id: cashRegisters.id }).from(cashRegisters).limit(1);
   await getDb().insert(zReports).values({ shiftId, revision: 1, cashRegisterId: registerId, checksCount: CHECKS, photoFileId: randomUUID(), createdAt: NOW });
-  await getDb().update(shifts).set({ diff: DIFF }).where(eq(shifts.id, shiftId));
+  // разницу сданной смены в жизни меняет только исправление; тесту нужна «чужая» цифра, поэтому защиту (0041) на одну строку снимаем
+  await getDb().transaction(async (tx) => {
+    await tx.execute(sql`alter table shifts disable trigger shifts_money_guard`);
+    await tx.update(shifts).set({ diff: DIFF }).where(eq(shifts.id, shiftId));
+    await tx.execute(sql`alter table shifts enable trigger shifts_money_guard`);
+  });
   await postRest2();
   await hireCook();
   must(await setRevenuePlan(w.ctx.admin, { idempotencyKey: randomUUID(), locationId: w.loc.rest1, month: '2026-12', amount: CARD * monthDays }));

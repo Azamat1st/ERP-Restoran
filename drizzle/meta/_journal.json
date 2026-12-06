@@ -288,6 +288,13 @@
       "when": 1796532896925,
       "tag": "0040_card_recon_append_only",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796549605146,
+      "tag": "0041_money_integrity_guards",
+      "breakpoints": true
     }
   ]
 }

@@ -8,6 +8,7 @@
     "articleReceiptRequired": "Xarajat uchun modda va chek surati kerak",
     "payeeRequired": "Oluvchini tanlang",
     "countRequired": "Necha pul sanaganingizni kiriting",
+    "pickupOpen": "Bu kassadan yechish allaqachon tasdiqlanishini kutmoqda — tasdiqlanishini yoki bekor qilinishini kuting",
     "overHand": "Qoʻlingizda bu summadan kam pul bor",
     "expenseDisabled": "Bu kassadan xarajat hozir mavjud emas"
   },
@@ -130,6 +131,7 @@
       "shortage_write_off": "Kamomad hisobdan chiqarildi",
       "founder_payout": "Taʼsischiga toʻlov",
       "opening": "Boshlangʻich qoldiq",
+      "shift_change": "Smena boshidagi maydalagan pul",
       "correction": "Tuzatish",
       "cash_surplus": "Kassa ortiqchasi",
       "refund": "Qaytarish"

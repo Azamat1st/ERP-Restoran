@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from '@/db/client';
-import { moneyMovements, payrollSheetLines, viewLog } from '@/db/schema';
+import { moneyMovements, payrollAdjustments, payrollSheetLines, viewLog } from '@/db/schema';
 import { ensurePlace } from '@/domain/money';
 import { MONEY_WORLD_LEGAL_ENTITY_IDS } from '@/testkit/moneyWorld';
 import { makeWorld, resetDb, type World } from '@/testkit';
@@ -317,5 +317,22 @@ describe('выгрузка: защита от формул, фильтры эк�
     const wbPay = new ExcelJS.Workbook();
     await wbPay.xlsx.load(must(await exportPayrollSheet(w.ctx.rest1, { ...base, format: 'xlsx' })).bytes as unknown as ArrayBuffer);
     expect((wbPay.worksheets[0].getRow(1).values as string[]).filter(Boolean)).toEqual(toPay.split(';'));
+  });
+});
+
+describe('поправки ведомости: база держит сумму, вид, автора, сотрудника и месяц (таск 34, ревью 12)', () => {
+  const RESTRICT = { cause: { code: '23001' } };
+
+  it('UPDATE запрещённого поля и возврат статуса назад — ошибка базы; DELETE — тоже', async () => {
+    await sampleWorld();
+    const db = getDb();
+    const [row] = await db.select().from(payrollAdjustments);
+    for (const patch of [{ amount: 1 }, { kind: 'fine' as const }, { authorUserId: w.ctx.admin.actor.userId }, { employeeId: randomUUID() }, { month: '2026-11' }, { reason: 'иначе' }]) {
+      await expect(db.update(payrollAdjustments).set(patch).where(eq(payrollAdjustments.id, row.id))).rejects.toMatchObject(RESTRICT);
+    }
+    await expect(db.update(payrollAdjustments).set({ status: 'pending' }).where(eq(payrollAdjustments.id, row.id))).rejects.toMatchObject(RESTRICT);
+    await expect(db.delete(payrollAdjustments).where(eq(payrollAdjustments.id, row.id))).rejects.toMatchObject(RESTRICT);
+    const [after] = await db.select().from(payrollAdjustments).where(eq(payrollAdjustments.id, row.id));
+    expect(after).toEqual(row);
   });
 });

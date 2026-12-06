@@ -114,6 +114,33 @@ export async function writeAllocations(tx: Tx, a: { paymentEntryId: Id; paymentL
   if (rows.length > 0) await tx.insert(interEntityDebts).values(rows);
 }
 
+/**
+ * Накладная стала меньше уже распределённого на неё (исправление приёмки, ревью 17): лишнее снимается с распределений, новые платежи первыми,
+ * и возвращается в свободный кредит поставщика — деньги заплачены, и они гасят следующие накладные, а не теряются. Платёж другого ИП
+ * в той же доле гасит и внутренний долг между ИП. Возвращает снятую сумму.
+ */
+export async function releaseOverAllocated(tx: Tx, a: { invoiceEntryId: Id; at: Date }): Promise<Money> {
+  const [inv] = await invoiceStates(tx, sql`e.id = ${a.invoiceEntryId}::uuid`);
+  if (!inv || inv.paid <= inv.amount) return 0;
+  let excess = inv.paid - Math.max(inv.amount, 0);
+  const net = (await tx.execute(sql`select al.payment_entry_id, sum(al.amount) as amount, p.legal_entity_id from debt_allocations al
+    join supplier_debt_entries p on p.id = al.payment_entry_id where al.invoice_entry_id = ${a.invoiceEntryId}::uuid
+    group by al.payment_entry_id, p.legal_entity_id having sum(al.amount) > 0 order by max(al.created_at) desc, al.payment_entry_id desc`)) as unknown as Rows;
+  const released = excess;
+  for (const row of net.rows) {
+    if (excess <= 0) break;
+    const part = Math.min(num(row.amount), excess);
+    const paymentId = row.payment_entry_id as Id;
+    await tx.insert(debtAllocations).values({ paymentEntryId: paymentId, invoiceEntryId: a.invoiceEntryId, amount: -part, createdAt: a.at });
+    const payerEntity = (row.legal_entity_id as Id) ?? null;
+    if (payerEntity && inv.legalEntityId && payerEntity !== inv.legalEntityId) {
+      await tx.insert(interEntityDebts).values({ payerLegalEntityId: payerEntity, debtorLegalEntityId: inv.legalEntityId, amountDelta: -part, sourceEntryId: paymentId, createdAt: a.at });
+    }
+    excess -= part;
+  }
+  return released - excess;
+}
+
 /** Новая накладная берёт свободный кредит поставщика (предоплату, претензию, возврат) — старые первыми; погашенная предоплата закрывает тревогу. */
 export async function applyFreeCredits(tx: Tx, a: { invoiceEntryId: Id; at: Date }): Promise<void> {
   const [inv] = await invoiceStates(tx, sql`e.id = ${a.invoiceEntryId}::uuid`);

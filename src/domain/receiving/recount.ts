@@ -1,5 +1,8 @@
 // Пересчёт принимающим (история 50), исправление приёмки админом и пересчёт сверки после исправления входящего (§7).
+import { desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
+import { receiptInvoices } from '@/db/schema';
+import { recordSupplierInvoice } from '@/domain/payables/debts/internal';
 import { getSettings } from '@/domain/catalog/settings';
 import { can } from '@/domain/identity/permissions';
 import { catchFailure, fail, lockDocument, reviseDocument } from '@/domain/ledger';
@@ -14,7 +17,9 @@ import type { Comparison, ReceiptLineInput, RecountLineInput } from './types';
 
 const recountSchema = z.object({ idempotencyKey: keySchema, receiptId: uuid, lines: z.array(z.object(qtyFields)).min(1).max(200) });
 const correctSchema = z.object({ idempotencyKey: keySchema, receiptId: uuid, expectedRevision: z.number().int().min(1),
-  lines: z.array(receiptLineSchema).min(1).max(200), reason: z.string().trim().min(1, 'errors.field.required').max(500) });
+  lines: z.array(receiptLineSchema).min(1).max(200), reason: z.string().trim().min(1, 'errors.field.required').max(500),
+  /** Новая сумма накладной (копейки); без неё накладная и долг по ней не трогаются. */
+  invoiceTotal: z.number().int().min(0).max(1e13).optional() });
 
 /** Входящий и приёмка под блокировкой: сначала входящий, потом приёмка (порядок блокировок ledger). */
 async function lockReceipt(tx: Tx, receiptId: Id): Promise<{ receipt: DocRow; incoming: DocRow }> {
@@ -53,12 +58,21 @@ export async function recount(ctx: Ctx, input: { idempotencyKey: string; receipt
   }));
 }
 
+/** Новая сумма накладной: новая запись накладной (журнал только на вставку) и поправка долга поставщику на разницу с прежней суммой. */
+async function correctInvoiceTotal(tx: Tx, ctx: Ctx, args: { receiptId: Id; revision: number; invoiceTotal: number }): Promise<void> {
+  const [last] = await tx.select().from(receiptInvoices).where(eq(receiptInvoices.receiptId, args.receiptId)).orderBy(desc(receiptInvoices.revision)).limit(1);
+  if (!last) fail('CONFLICT', 'receiving.err.invoiceFirst', { status: 'no_invoice' });
+  await tx.insert(receiptInvoices).values({ receiptId: args.receiptId, revision: args.revision, invoiceNumber: last.invoiceNumber, invoiceTotal: args.invoiceTotal,
+    createdBy: ctx.actor.userId, createdAt: ctx.now });
+  await recordSupplierInvoice(tx, ctx, { receiptId: args.receiptId, invoiceTotal: args.invoiceTotal, invoiceNumber: last.invoiceNumber, revision: args.revision });
+}
+
 /**
  * Команда админа: исправление приёмки с причиной; прежнее расхождение superseded, сверка заново.
  * expectedRevision — версия, на которой открыта форма (иначе CONFLICT «обновите страницу»); тот же ключ — прежний ответ (replayed).
  */
 export async function correctReceipt(ctx: Ctx, input: { idempotencyKey: string; receiptId: Id; expectedRevision: number; lines: ReceiptLineInput[];
-  reason: string }): Promise<Result<{ comparison: Comparison }>> {
+  reason: string; invoiceTotal?: number }): Promise<Result<{ comparison: Comparison }>> {
   if (ctx.actor.role !== 'admin' || !can(ctx.actor, 'document.admin_fix')) return { ok: false, error: { code: 'FORBIDDEN', messageKey: 'errors.forbidden' } };
   const parsed = correctSchema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
@@ -72,6 +86,7 @@ export async function correctReceipt(ctx: Ctx, input: { idempotencyKey: string; 
     if (receipt.currentRevision !== p.expectedRevision) fail('CONFLICT', STALE_REVISION, { revision: receipt.currentRevision });
     const lines = buildLines(await productsByIds(tx, p.lines.map((l) => l.productId)), p.lines);
     await reviseDocument(tx, ctx, { documentId: receipt.id, lines, reason: p.reason, eventData: { correctionKey: p.idempotencyKey } });
+    if (p.invoiceTotal !== undefined) await correctInvoiceTotal(tx, ctx, { receiptId: receipt.id, revision: receipt.currentRevision + 1, invoiceTotal: p.invoiceTotal });
     return ok({ comparison: await reconcile(tx, ctx, { receipt: await mustDoc(tx, receipt.id), mode: 'correction' }) });
   }));
 }

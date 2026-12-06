@@ -6,7 +6,7 @@ import { businessDateOf } from '@/domain/money';
 import { getValuationPrice } from '@/domain/purchasing/prices';
 import type { Tx } from '@/domain/platform';
 import type { Ctx, Id, Money, SysCtx } from '@/domain/platform/types';
-import { addEntry, applyFreeCredits, invoiceStates, lockSupplier, planAllocation, reverseBySource, writeAllocations, type Allocation } from './ledger';
+import { addEntry, applyFreeCredits, invoiceStates, lockSupplier, planAllocation, releaseOverAllocated, reverseBySource, writeAllocations, type Allocation } from './ledger';
 
 const userOf = (ctx: Ctx | SysCtx): Id | null => ('actor' in ctx ? ctx.actor.userId : null);
 
@@ -36,7 +36,9 @@ export async function reversePurchaseDebt(tx: Tx, ctx: Ctx, a: { documentId: Id;
  * Накладная приёмки заказа: бумажная сумма заменяет сумму закупки — поправкой на разницу; номер и срок ложатся на ту же накладную.
  * Закупки «Долг» нет (оплачено подотчётом) — долга не возникает.
  */
-export async function recordSupplierInvoice(tx: Tx, sys: Ctx | SysCtx, a: { receiptId: Id; invoiceTotal: Money | null; invoiceNumber?: string | null; dueDate?: string | null }): Promise<void> {
+export async function recordSupplierInvoice(tx: Tx, sys: Ctx | SysCtx, a: { receiptId: Id; invoiceTotal: Money | null; invoiceNumber?: string | null; dueDate?: string | null;
+  /** Версия приёмки, в которой накладная внесена или исправлена: каждая версия — своя поправка (ключ записи), повтор той же версии — прежняя запись. */
+  revision?: number }): Promise<void> {
   const [receipt] = await tx.select({ source: documents.sourceDocumentId }).from(documents).where(eq(documents.id, a.receiptId));
   if (!receipt?.source) return;
   const [head] = await tx.select().from(supplierDebtEntries).where(and(eq(supplierDebtEntries.sourceKind, 'purchase'), eq(supplierDebtEntries.sourceId, receipt.source),
@@ -46,9 +48,11 @@ export async function recordSupplierInvoice(tx: Tx, sys: Ctx | SysCtx, a: { rece
   const [state] = await invoiceStates(tx, sql`e.id = ${head.id}::uuid`);
   const delta = a.invoiceTotal === null ? 0 : a.invoiceTotal - state.amount;
   const added = await addEntry(tx, { supplierId: head.supplierId, legalEntityId: head.legalEntityId, locationId: head.locationId, kind: 'correction', amountDelta: delta,
-    documentId: head.documentId, sourceKind: 'receipt', sourceId: a.receiptId, invoiceEntryId: head.id, invoiceNumber: a.invoiceNumber ?? null, dueDate: a.dueDate ?? null,
-    at: sys.now, userId: userOf(sys) });
-  if (added.created && delta > 0) await applyFreeCredits(tx, { invoiceEntryId: head.id, at: sys.now });
+    documentId: head.documentId, sourceKind: 'receipt', sourceId: a.receiptId, revision: a.revision, invoiceEntryId: head.id, invoiceNumber: a.invoiceNumber ?? null,
+    dueDate: a.dueDate ?? null, at: sys.now, userId: userOf(sys) });
+  if (!added.created) return;
+  if (delta > 0) await applyFreeCredits(tx, { invoiceEntryId: head.id, at: sys.now });
+  if (delta < 0) await releaseOverAllocated(tx, { invoiceEntryId: head.id, at: sys.now });
 }
 
 /** Расход «в долг» из смены: накладная-запись по поставщику в точке смены. */

@@ -443,3 +443,24 @@ describe('фото Z и чека, строки после пересчёта', (
     expect(await alertTypes()).toEqual([]);
   });
 });
+
+describe('смена после сдачи: база держит статус, ожидаемое и разницу (таск 34, ревью 08)', () => {
+  const RESTRICT = { cause: { code: '23001' } };
+
+  it('статус не откатывается и не меняется иначе как open → submitted; нерабочая смена статус не меняет', async () => {
+    const { shiftId } = await runShift(10_000_00, 60_000_00, revenue());
+    await expect(db().update(shifts).set({ status: 'open' }).where(eq(shifts.id, shiftId))).rejects.toMatchObject(RESTRICT);
+    await expect(db().update(shifts).set({ status: 'not_worked' }).where(eq(shifts.id, shiftId))).rejects.toMatchObject(RESTRICT);
+    const [row] = await db().select({ status: shifts.status }).from(shifts).where(eq(shifts.id, shiftId));
+    expect(row.status).toBe('submitted');
+  });
+
+  it('ожидаемое и разница после сдачи не меняются запросом, а исправлением (ревизия +1) — меняются', async () => {
+    const { shiftId } = await runShift(10_000_00, 60_000_00, revenue());
+    await expect(db().update(shifts).set({ expectedClosing: 1 }).where(eq(shifts.id, shiftId))).rejects.toMatchObject(RESTRICT);
+    await expect(db().update(shifts).set({ diff: 777 }).where(eq(shifts.id, shiftId))).rejects.toMatchObject(RESTRICT);
+    await db().update(shifts).set({ currentRevision: sql`${shifts.currentRevision} + 1`, expectedClosing: 5, diff: 6 }).where(eq(shifts.id, shiftId));
+    const [row] = await db().select({ expected: shifts.expectedClosing, diff: shifts.diff }).from(shifts).where(eq(shifts.id, shiftId));
+    expect(row).toEqual({ expected: 5, diff: 6 });
+  });
+});

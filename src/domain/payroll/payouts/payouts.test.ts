@@ -13,7 +13,7 @@ import { makeWorld, resetDb, type World } from '@/testkit';
 import { MONEY_WORLD_LEGAL_ENTITY_IDS as LE } from '@/testkit/moneyWorld';
 import { addEmployeeDebt, decideEmployeeRequest, employeeDebtBalance, recordTimesheet, submitEmployee, transferEmployee } from '../index';
 import { getPayrollScreen, setSheetStatus } from '../sheet';
-import { cancelPayout, decideDismissal, deductAdvanceOverLimit, dismissEmployeeInternal, listPayouts, markSignatureReceived, payCash, prepareDismissal } from './index';
+import { cancelPayout, decideDismissal, deductAdvanceOverLimit, dismissEmployeeInternal, listPayouts, markSignatureReceived, monthAdvanceTotal, payCash, prepareDismissal } from './index';
 
 let w: World;
 const MONTH = '2026-12';
@@ -332,5 +332,47 @@ describe('увольнение и окончательный расчёт (M-84)
     expect(await withTx((tx) => dismissEmployeeInternal(tx, w.ctx.admin, args))).toEqual({ applied: false });
     const [e] = await getDb().select().from(employees).where(eq(employees.id, id));
     expect(e).toMatchObject({ status: 'dismissed', dismissalReason: 'dead_soul' });
+  });
+});
+
+describe('целостность выплат и авансов (таск 34, ревью 08 и 19)', () => {
+  const RESTRICT = { cause: { code: '23001' } };
+
+  it('база не даёт переписать сумму, сотрудника, канал и денежный документ выплаты; отмена и подпись — один раз и только законным путём', async () => {
+    const id = await hire('day', 1_500_00, 'Иван Петров', '+7 900 111-00-01');
+    await worked(id, 4);
+    await fund(50_000_00);
+    await approveSheet();
+    const paid = must(await payCash(w.ctx.chief, { idempotencyKey: key(), locationId: w.loc.rest1, month: MONTH }));
+    const { payoutId } = paid.payouts[0];
+    const db = getDb();
+    for (const patch of [{ amount: 1 }, { employeeId: randomUUID() }, { channel: 'card' as const }, { moneyDocId: randomUUID() }, { month: '2026-11' }]) {
+      await expect(db.update(payrollPayouts).set(patch).where(eq(payrollPayouts.id, payoutId))).rejects.toMatchObject(RESTRICT);
+    }
+    await expect(db.delete(payrollPayouts).where(eq(payrollPayouts.id, payoutId))).rejects.toMatchObject(RESTRICT);
+    must(await markSignatureReceived(w.ctx.chief, { payoutId }));
+    await expect(db.update(payrollPayouts).set({ signatureReceivedAt: new Date('2026-01-01T00:00:00Z') }).where(eq(payrollPayouts.id, payoutId))).rejects.toMatchObject(RESTRICT);
+    must(await cancelPayout(w.ctx.chief, { payoutId, reason: 'ошибка' }));
+    await expect(db.update(payrollPayouts).set({ status: 'active' }).where(eq(payrollPayouts.id, payoutId))).rejects.toMatchObject(RESTRICT);
+  });
+
+  it('аванс за месяц читается под блокировкой сотрудника и месяца: вторая проверка ждёт первую и видит её выдачу', async () => {
+    const employeeId = randomUUID();
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((r) => { release = r; });
+    let locked: () => void = () => undefined;
+    const lockedFlag = new Promise<void>((r) => { locked = r; });
+    const first = withTx(async (tx) => { await monthAdvanceTotal(tx, employeeId, MONTH); locked(); await held; });
+    await lockedFlag;
+    let finished = false;
+    const second = withTx((tx) => monthAdvanceTotal(tx, employeeId, MONTH)).then((v) => { finished = true; return v; });
+    await new Promise((r) => setTimeout(r, 400));
+    expect(finished).toBe(false);
+    release();
+    await first;
+    expect(await second).toBe(0);
+    // другой месяц того же сотрудника не ждёт
+    const other = withTx(async (tx) => { await monthAdvanceTotal(tx, employeeId, '2026-11'); });
+    await expect(other).resolves.toBeUndefined();
   });
 });

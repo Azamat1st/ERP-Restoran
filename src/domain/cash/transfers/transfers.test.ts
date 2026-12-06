@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from '@/db/client';
-import { alerts, bankAccounts, dailyReports, locations, moneyDocs, shifts } from '@/db/schema';
+import { alerts, bankAccounts, cashTransfers, dailyReports, locations, moneyDocs, shifts } from '@/db/schema';
 import { act as actOnAlert, getAlert, listAlerts } from '@/domain/alerts';
 import { updateSettings } from '@/domain/catalog';
 import { ensurePlace, postOpeningBalance, upsertExpenseArticle } from '@/domain/money';
@@ -12,7 +12,7 @@ import { fakePhoto, makeWorld, resetDb, type World } from '@/testkit';
 import { confirmCashTransfer, createCashHandover, createCashPickup, decideMainCashIssue, decideTransferShortage, getCashBook, getCashSummary, getExpenseForm, getPickupForm, issueFromMainCash,
   listTransfers, recordCashAudit, recordManagerExpense, rejectCashTransfer } from './index';
 import { pickupDueRows } from './register';
-import { mainPlace, managerPlace, placeBalance } from './shared';
+import { lockTill, mainPlace, managerPlace, placeBalance } from './shared';
 
 let w: World;
 const NOW = new Date('2026-12-05T08:00:00Z');
@@ -230,5 +230,43 @@ describe('книга и отчёт point_cash', () => {
     must(await createCashPickup(w.ctx.cashman2, { idempotencyKey: key(), locationId: w.loc.rest1, counted: 100_000 }));
     const after = rows(await runReport(w.ctx.cashman2, { reportId: 'point_cash', filters: {} }));
     expect(after[0].closing).toBe(100_000);
+  });
+});
+
+describe('целостность передач (таск 34, ревью 11)', () => {
+  const RESTRICT = { cause: { code: '23001' } };
+  const rowOf = async (docId: string) => (await getDb().select().from(cashTransfers).where(eq(cashTransfers.moneyDocId, docId)))[0];
+
+  it('база не даёт переписать насчитанное отправителем, книгу, вид и документ; отметка получателя пишется один раз', async () => {
+    const made = await pickedUp(90_000);
+    const row = await rowOf(made.docId);
+    for (const patch of [{ countedBySender: 1 }, { expectedBook: 1 }, { kind: 'recount' as const }, { moneyDocId: randomUUID() }, { leftForChange: 5 }]) {
+      await expect(getDb().update(cashTransfers).set(patch).where(eq(cashTransfers.id, row.id))).rejects.toMatchObject(RESTRICT);
+    }
+    await expect(getDb().delete(cashTransfers).where(eq(cashTransfers.id, row.id))).rejects.toMatchObject(RESTRICT);
+    await getDb().update(cashTransfers).set({ countedByReceiver: 90_000 }).where(eq(cashTransfers.id, row.id));
+    await expect(getDb().update(cashTransfers).set({ countedByReceiver: 1 }).where(eq(cashTransfers.id, row.id))).rejects.toMatchObject(RESTRICT);
+    expect((await rowOf(made.docId)).countedBySender).toBe(90_000);
+  });
+
+  it('второе снятие той же кассы, пока первое не подтверждено, — CONFLICT: остаток не выводится дважды', async () => {
+    must(await createCashPickup(w.ctx.cashman, { idempotencyKey: key(), locationId: w.loc.rest1, counted: 100_000 }));
+    expect(code(await createCashPickup(w.ctx.cashman2, { idempotencyKey: key(), locationId: w.loc.rest1, counted: 100_000 }))).toBe('CONFLICT');
+  });
+
+  it('создание снятия берёт блокировку кассы точки: пока её держит другая транзакция, снятие ждёт и после — видит чужое', async () => {
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((r) => { release = r; });
+    let locked: () => void = () => undefined;
+    const lockedFlag = new Promise<void>((r) => { locked = r; });
+    const holder = withTx(async (tx) => { await lockTill(tx, w.loc.rest1, NOW); locked(); await held; return 'done'; });
+    await lockedFlag;
+    let finished = false;
+    const second = createCashPickup(w.ctx.cashman, { idempotencyKey: key(), locationId: w.loc.rest1, counted: 100_000 }).then((r) => { finished = true; return r; });
+    await new Promise((r) => setTimeout(r, 400));
+    expect(finished).toBe(false);
+    release();
+    await holder;
+    expect(code(await second)).toBe('OK');
   });
 });
