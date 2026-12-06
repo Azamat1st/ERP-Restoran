@@ -15,9 +15,11 @@ import { DueDateControl } from './DueDateControl';
 export async function PurchasePaymentBlock({ ctx, doc }: { ctx: Ctx; doc: DocumentView }) {
   if (doc.type !== 'purchase') return null;
   const r = await getPurchasePayment(ctx, { documentId: doc.id });
-  if ((!r.ok && r.error.code === 'FORBIDDEN') || (r.ok && !r.data)) return null;
+  if (!r.ok && r.error.code === 'FORBIDDEN') return null;
+  const p = r.ok ? r.data : undefined; // null — способ не задан, undefined — сбой чтения
+  if (p === null) return null;
   const [t, locale, settings] = await Promise.all([getTranslations('debts.ui.payment'), getLocale() as Promise<Locale>, getSettings()]);
-  if (!r.ok) {
+  if (!p) {
     return (
       <section className="mt-5 space-y-2" data-testid="purchase-payment">
         <h2 className="text-h2">{t('title')}</h2>
@@ -25,8 +27,6 @@ export async function PurchasePaymentBlock({ ctx, doc }: { ctx: Ctx; doc: Docume
       </section>
     );
   }
-  const p = r.data;
-  if (!p) return null;
   const money = (v: number) => formatMoney(v, { locale, symbol: settings.currencySymbol });
   const rows: Array<[string, string]> = [
     [t('method'), t(`methodValue.${p.method}`)],
@@ -50,7 +50,7 @@ export async function PurchasePaymentBlock({ ctx, doc }: { ctx: Ctx; doc: Docume
         ))}
       </dl>
       {p.canChangeDue && p.invoiceEntryId && (
-        <DueDateControl invoiceEntryId={p.invoiceEntryId} dueDate={p.dueDate} variant="button" />
+        <DueDateControl invoiceEntryId={p.invoiceEntryId} invoiceDate={p.invoiceDate ?? undefined} dueDate={p.dueDate} variant="button" />
       )}
     </section>
   );

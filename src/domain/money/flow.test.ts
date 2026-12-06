@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from '@/db/client';
 import { withTx } from '@/domain/platform';
 import { makeWorld, resetDb, type World } from '@/testkit';
-import { commissionOf, ddsSectionSql, ensurePlace, flowPnlSql, MONEY_FLOW_RULE, MONEY_FLOWS, moneyBalanceSql, postMoneyMovements } from './index';
+import { commissionOf, ddsSectionSql, ensurePlace, externalFlowSql, flowPnlSql, MONEY_FLOW_RULE, MONEY_FLOWS, moneyBalanceSql, postMoneyMovements } from './index';
 
 // Ожидание — строки таблицы M.3.3 спецификации, переписанные руками: (раздел ДДС | null, раздел ОПиУ | null, знак значения ОПиУ).
 const SPEC_TABLE: Record<string, [string | null, string | null, 1 | -1 | 0]> = {
@@ -36,6 +36,16 @@ describe('MONEY_FLOW_RULE: таблица M.3.3', () => {
       expect(MONEY_FLOW_RULE[flow]).toMatchObject({ dds: null, pnl: null, balanced: true });
     }
     expect(MONEY_FLOW_RULE.founder_payout.pnl).toBeNull();
+  });
+
+  it('приход и уход денег (отчёт за период): перемещения, комиссия, недостача до решения, начальный остаток и корректировка не входят', async () => {
+    // Ожидание переписано руками из решения 1.4 части D+E, а не выведено из таблицы.
+    const NOT_EXTERNAL = ['transfer', 'advance_issue', 'advance_return', 'commission', 'shortage_pending', 'shortage_write_off', 'opening', 'correction'];
+    const res = await getDb().execute<{ flow: string; ext: boolean }>(sql`
+      select f.flow, ${externalFlowSql(sql`f.flow`)} as ext from unnest(${`{${MONEY_FLOWS.join(',')}}`}::text[]) as f(flow)`);
+    const external = res.rows.filter((r) => r.ext).map((r) => r.flow).sort();
+    expect(external).toEqual(MONEY_FLOWS.filter((f) => !NOT_EXTERNAL.includes(f)).sort());
+    expect(external).toEqual(expect.arrayContaining(['revenue_cash', 'expense', 'goods_payment', 'founder_deposit', 'salom_payment', 'tax_payroll']));
   });
 
   it('комиссия округляется до копейки один раз', () => {

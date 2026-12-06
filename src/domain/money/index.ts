@@ -4,7 +4,7 @@
 export * from './types';
 export { moneyScope, scopeCoversLegalEntity, scopeCoversLocation, type MoneyScope } from './scope';
 export {
-  commissionOf, ddsSectionSql, flowPnlSql, FREE_NEGATIVE_PLACES, MONEY_FLOW_RULE, moneyBalanceSql, NO_NEGATIVE_PLACES, type FlowRule,
+  commissionOf, ddsSectionSql, externalFlowSql, flowPnlSql, FREE_NEGATIVE_PLACES, MONEY_FLOW_RULE, moneyBalanceSql, NO_NEGATIVE_PLACES, type FlowRule,
 } from './flow';
 export { ensurePlace, placeKeyOf } from './places';
 export { MONEY_LOCK_NAMESPACE, postMoneyMovements, reverseMoneyMovements, type PostMovementsArgs } from './movements';

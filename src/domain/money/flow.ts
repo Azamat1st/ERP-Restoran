@@ -90,6 +90,19 @@ export function ddsSectionSql(flowExpr: SQL | string): SQL {
   return sql`(case ${flow} ${sql.join(cases, sql` `)} else null end)`;
 }
 
+/** Разделы ДДС, которые не приход и не уход денег: начальный остаток и корректировка без вида. */
+const NOT_EXTERNAL_DDS: readonly (DdsSection | null)[] = [null, 'opening', 'correction'];
+
+/**
+ * Вид — настоящий приход или уход денег (отчёт за период, «Уже учтён в ERP»): раздел ДДС есть и это не начальный остаток и не корректировка.
+ * Перемещения (`transfer`, `advance_issue`, `advance_return`), комиссия и недостача до решения — `false`. Выводится из `MONEY_FLOW_RULE`.
+ */
+export function externalFlowSql(flowExpr: SQL | string): SQL {
+  const flow = typeof flowExpr === 'string' ? sql.raw(flowExpr) : flowExpr;
+  const flows = flowsWhere((r) => !NOT_EXTERNAL_DDS.includes(r.dds)).map((f) => sql.raw(`'${f}'`));
+  return sql`(${flow} in (${sql.join(flows, sql`, `)}))`;
+}
+
 /** Остаток места на момент: SUM(amount_delta) по движениям до `atExpr` включительно (SQL-фрагмент, алиасы `mv_`). */
 export function moneyBalanceSql(placeIdExpr: SQL | string, atExpr: SQL | string): SQL {
   const place = typeof placeIdExpr === 'string' ? sql.raw(placeIdExpr) : placeIdExpr;

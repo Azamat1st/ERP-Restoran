@@ -50,7 +50,8 @@
     "location_daily": "Ежедневный отчёт точки",
     "supplier_receipts": "Отчёт поставщиков",
     "cutting": "Разделка",
-    "market_revisions": "Ревизии Маркета"
+    "market_revisions": "Ревизии Маркета",
+    "period_summary": "Отчёт за период"
   },
   "col": {
     "at": "Время",
@@ -66,6 +67,13 @@
     "partsQty": "Части",
     "payPaid": "Оплачено",
     "payRemaining": "Остаток",
+    "moneyIn": "Приход денег",
+    "moneyOut": "Уход денег",
+    "turnover": "Оборот",
+    "netFlow": "Чистый поток",
+    "reportsSubmitted": "Отчёты сданы",
+    "reportsPartial": "Отчёты неполные",
+    "reportsMissing": "Нет отчёта",
     "payTotal": "Итог",
     "periodFrom": "Период с",
     "periodRevenue": "Выручка за период",
@@ -410,6 +418,10 @@
     "to_sort": "Разобрать",
     "possible_duplicate": "Возможный дубль",
     "excluded": "Исключена"
+  },
+  "preset": {
+    "prevMonth": "Прошлый месяц",
+    "prevWeek": "Прошлая неделя"
   },
   "requestStatus": {
     "submitted": "Подана",

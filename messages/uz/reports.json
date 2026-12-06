@@ -50,7 +50,8 @@
     "location_daily": "Nuqtaning kunlik hisoboti",
     "supplier_receipts": "Yetkazib beruvchilar hisoboti",
     "cutting": "Boʻlish",
-    "market_revisions": "Market reviziyalari"
+    "market_revisions": "Market reviziyalari",
+    "period_summary": "Davr hisoboti"
   },
   "col": {
     "at": "Vaqt",
@@ -66,6 +67,13 @@
     "partsQty": "Qismlar",
     "payPaid": "Toʻlangan",
     "payRemaining": "Qoldiq",
+    "moneyIn": "Pul kirimi",
+    "moneyOut": "Pul chiqimi",
+    "turnover": "Aylanma",
+    "netFlow": "Sof pul harakati",
+    "reportsSubmitted": "Hisobotlar topshirilgan",
+    "reportsPartial": "Hisobotlar toʻliq emas",
+    "reportsMissing": "Hisobot yoʻq",
     "payTotal": "Jami",
     "periodFrom": "Davr boshi",
     "periodRevenue": "Davr tushumi",
@@ -410,6 +418,10 @@
     "to_sort": "Saralash kerak",
     "possible_duplicate": "Ehtimoliy dublikat",
     "excluded": "Chiqarilgan"
+  },
+  "preset": {
+    "prevMonth": "Oʻtgan oy",
+    "prevWeek": "Oʻtgan hafta"
   },
   "requestStatus": {
     "submitted": "Topshirilgan",

@@ -35,6 +35,8 @@ export const REPORT_IDS = [
   'cutting',
   // третий круг: ревизии Маркета (R16)
   'market_revisions',
+  // третий круг: отчёт за период (R40)
+  'period_summary',
 ] as const;
 export type ReportId = (typeof REPORT_IDS)[number];
 
@@ -65,11 +67,13 @@ export type ReportQuery = {
 
 /** listed — показывать ли отчёт в списке /a/reports (по умолчанию да); доступ решает access, список его не сужает. */
 export type ReportDefinition = { id: ReportId; titleKey: string; group?: ReportGroup; columns: ColumnDef[]; filters: FilterDef[];
-  access: (actor: Actor) => boolean; scope: (actor: Actor) => ReportScope | null; query?: ReportQuery; listed?: (actor: Actor) => boolean };
+  access: (actor: Actor) => boolean; scope: (actor: Actor) => ReportScope | null; query?: ReportQuery; listed?: (actor: Actor) => boolean;
+  /** Кнопки «Прошлая неделя» / «Прошлый месяц» над таблицей (R44); у прочих отчётов не ставится. */
+  periodPresets?: true };
 
 export type ReportPage = { columns: ColumnDef[]; rows: Row[]; totals: Row | null; nextCursor: string | null };
 /** Что видит экран о доступном отчёте: без функций, можно передать в браузер. */
-export type ReportMeta = { id: ReportId; titleKey: string; columns: ColumnDef[]; filters: FilterDef[] };
+export type ReportMeta = { id: ReportId; titleKey: string; columns: ColumnDef[]; filters: FilterDef[]; periodPresets?: true };
 
 export type Badges = { notifications: number; openAlerts: number; tasks: number; explanations: number;
   awaitingReceipt: number; toPick: number; newSuggestions: number };

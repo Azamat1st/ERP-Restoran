@@ -15,6 +15,7 @@ import { min_stock } from './defs/min_stock';
 import { my_history } from './defs/my_history';
 import { my_purchases } from './defs/my_purchases';
 import { my_requests } from './defs/my_requests';
+import { period_summary } from './defs/period_summary';
 import { pluses_minuses } from './defs/pluses_minuses';
 import { price_history } from './defs/price_history';
 import { products } from './defs/products';
@@ -91,6 +92,7 @@ export const REPORTS: Record<ReportId, ReportDefinition> = {
   my_history,
   my_purchases,
   my_requests,
+  period_summary,
   pluses_minuses,
   price_history,
   products,

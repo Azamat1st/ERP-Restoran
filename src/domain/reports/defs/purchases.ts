@@ -54,21 +54,41 @@ export function settingsReport(spec: { base: (args: QueryArgs, s: Settings) => S
   };
 }
 
-/** Закупки по фильтрам; authorUserId — область «Мои закупки» (фильтр обязателен в самом запросе). */
-export function purchasesBase({ filters: f, scope }: QueryArgs, s: Settings): SQL {
+/**
+ * Сумма закупки — одно правило на журнал закупок и отчёт за период: Σ round(количество × цена) по строкам действующей ревизии.
+ * Скалярный подзапрос к документу `alias` (алиасы `psum_`); цены нет — строка даёт 0.
+ */
+export const purchaseSumSql = (alias = 'd'): SQL => {
+  const d = sql.raw(alias.replace(/[^a-z0-9_]/gi, ''));
+  return sql`(SELECT coalesce(sum(round(psum_dl.qty * coalesce(psum_dl.price_per_unit, 0))), 0) FROM document_lines psum_dl
+    WHERE psum_dl.document_id = ${d}.id AND psum_dl.revision = ${d}.current_revision)`;
+};
+
+/** Метки без «Требуется сверка»: ей нужна оплата закупки (LATERAL `pp`), которую «Мои закупки» не считают. */
+const FLAGS_WITHOUT_PAYMENT: Record<string, SQL> = Object.fromEntries(Object.entries(FLAG_SQL).filter(([id]) => id !== 'needsReconcile'));
+
+/**
+ * Закупки по фильтрам; authorUserId — область «Мои закупки» (фильтр обязателен в самом запросе).
+ * `payment: false` — без «Итог / Оплачено / Остаток» и метки сверки: LATERAL `purchasePaymentSql` не считается (колонки `pay_*` пусты).
+ */
+export function purchasesBase({ filters: f, scope }: QueryArgs, s: Settings, opts: { payment: boolean } = { payment: true }): SQL {
   const period = range(f.period);
+  const flagSql = opts.payment ? FLAG_SQL : FLAGS_WITHOUT_PAYMENT;
   const flag = str(f.flag);
   const lines = sql`FROM document_lines dl WHERE dl.document_id = d.id AND dl.revision = d.current_revision`;
-  const flags = sql.join(Object.entries(FLAG_SQL).map(([id, cond]) => sql`CASE WHEN ${cond} THEN ${id} END`), sql`, `);
+  const flags = sql.join(Object.entries(flagSql).map(([id, cond]) => sql`CASE WHEN ${cond} THEN ${id} END`), sql`, `);
+  const pay = opts.payment
+    ? sql`pp.total::float8 AS pay_total, pp.paid::float8 AS pay_paid, pp.remaining::float8 AS pay_remaining`
+    : sql`NULL::float8 AS pay_total, NULL::float8 AS pay_paid, NULL::float8 AS pay_remaining`;
   return sql`
     SELECT d.id::text AS row_id, ${newestFirst(sql`d.created_at`)} AS sort_key, ${localDayTextSql(sql`d.created_at`, s.timezone)} AS day,
       d.created_at, d.number, d.kind, u.full_name AS purchaser, sp.name AS supplier, l.name AS to_name, d.status, d.receipt_total::float8 AS receipt_total,
-      (SELECT count(*) ${lines})::int AS line_count, (SELECT coalesce(sum(round(dl.qty * coalesce(dl.price_per_unit, 0))), 0) ${lines})::float8 AS sum,
+      (SELECT count(*) ${lines})::int AS line_count, ${purchaseSumSql('d')}::float8 AS sum,
       array_remove(ARRAY[${flags}]::text[], NULL) AS flags,
-      pp.total::float8 AS pay_total, pp.paid::float8 AS pay_paid, pp.remaining::float8 AS pay_remaining, ${promisedDateSql(sql`d.id`)} AS promised
+      ${pay}, ${promisedDateSql(sql`d.id`)} AS promised
     FROM documents d LEFT JOIN users u ON u.id = d.author_user_id LEFT JOIN suppliers sp ON sp.id = d.supplier_id
     LEFT JOIN locations l ON l.id = ${toLocationSql('d')}
-    LEFT JOIN LATERAL ${purchasePaymentSql(sql`d.id`)} pp ON true
+    ${opts.payment ? sql`LEFT JOIN LATERAL ${purchasePaymentSql(sql`d.id`)} pp ON true` : sql``}
     ${where([
       sql`d.type = 'purchase'`,
       scope?.authorUserId && sql`d.author_user_id = ${scope.authorUserId}::uuid`,
@@ -77,7 +97,7 @@ export function purchasesBase({ filters: f, scope }: QueryArgs, s: Settings): SQ
       str(f.supplier) && sql`d.supplier_id = ${f.supplier}::uuid`,
       str(f.person) && sql`d.author_user_id = ${f.person}::uuid`,
       str(f.status) && sql`d.status = ${f.status}`,
-      flag && FLAG_SQL[flag] && FLAG_SQL[flag],
+      flag && flagSql[flag] && flagSql[flag],
       advanceCondition(f.advance),
       searchCondition(f.search),
     ])}`;

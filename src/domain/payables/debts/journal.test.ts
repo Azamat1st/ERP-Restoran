@@ -10,7 +10,8 @@ import { cancelPurchase, correctPurchase, getPurchaseBootstrap, submitPurchase }
 import { exportReport, runReport } from '@/domain/reports';
 import { fakePhoto, makeWorld, resetDb, type World } from '@/testkit';
 import { purchasesCountText } from '../advances/purchasesCount';
-import { advanceTotalsOf, applyBankPayment, confirmAdvanceReceived, getPurchaseAdvance, getPurchasePayment, getSupplierDebts, issueAdvance, setInvoiceDueDate } from '../index';
+import { advanceTotalsOf, applyBankPayment, confirmAdvanceReceived, getPurchaseAdvance, getPurchasePayment, getSupplierDebts, issueAdvance, reversePaymentBySource,
+  setInvoiceDueDate } from '../index';
 
 let w: World;
 const k = () => crypto.randomUUID();
@@ -43,11 +44,13 @@ const buy = async (o: Buy, ctx: Ctx = w.ctx.purchaser) => must(await submitPurch
 const correct = async (documentId: string, o: Buy) => must(await correctPurchase(w.ctx.purchaser, { documentId, purchase: await purchaseInput(o), reason: 'правка суммы' }));
 const invoiceOf = async (documentId: string) =>
   String((await one(sql`select id from supplier_debt_entries where kind = 'invoice' and document_id = ${documentId}::uuid order by revision desc limit 1`)).id);
-/** Оплата по накладной закупки (как строка выписки, разнесённая на эту накладную). */
+/** Оплата по накладной закупки (как строка выписки, разнесённая на эту накладную); возвращает id строки выписки. */
 async function pay(documentId: string, amount: number) {
   const invoiceEntryId = await invoiceOf(documentId);
-  await db().transaction((tx) => applyBankPayment(tx as never, w.ctx.chief, { lineId: k(), supplierId: w.suppliers.meatYard, legalEntityId: null, amount,
+  const lineId = k();
+  await db().transaction((tx) => applyBankPayment(tx as never, w.ctx.chief, { lineId, supplierId: w.suppliers.meatYard, legalEntityId: null, amount,
     allocations: [{ invoiceEntryId, amount }] }));
+  return lineId;
 }
 async function rows(ctx: Ctx, reportId: 'purchases' | 'my_purchases' | 'advances', filters: Record<string, unknown> = {}) {
   const r = await runReport(ctx, { reportId, filters });
@@ -98,12 +101,21 @@ describe('итог / оплачено / остаток (R36)', () => {
   it('блок «Оплата» карточки: учредитель, гл. бухгалтер и автор; управляющий — FORBIDDEN; кнопка срока — только бухгалтеру и учредителю', async () => {
     const pd = await buy({ total: 100_000, method: 'debt' });
     await pay(pd, 30_000);
+    const invoiceDate = String((await one(sql`select business_date::text as d from supplier_debt_entries where id = ${await invoiceOf(pd)}::uuid`)).d);
     expect(must(await getPurchasePayment(w.ctx.chief, { documentId: pd }))).toMatchObject({ method: 'debt', total: 100_000, paid: 30_000, remaining: 70_000,
-      invoiceEntryId: await invoiceOf(pd), canChangeDue: true });
+      invoiceEntryId: await invoiceOf(pd), invoiceDate, canChangeDue: true });
     expect(must(await getPurchasePayment(w.ctx.purchaser, { documentId: pd }))).toMatchObject({ remaining: 70_000, canChangeDue: false });
     expect(errOf(await getPurchasePayment(w.ctx.rest1, { documentId: pd }))?.code).toBe('FORBIDDEN');
     expect(errOf(await getPurchasePayment(w.ctx.purchaser2, { documentId: pd }))?.code).toBe('FORBIDDEN');
     expect(errOf(await getPurchasePayment(w.ctx.chief, { documentId: 'nope' }))?.code).toBe('VALIDATION');
+  });
+
+  it('роль без денег товара по id не отличает закупку от прочего: один ответ на любой id (ревью 14)', async () => {
+    const pd = await buy({ total: 100_000, method: 'debt' });
+    for (const ctx of [w.ctx.rest1, w.ctx.cashman, w.ctx.ipacc]) {
+      expect(errOf(await getPurchasePayment(ctx, { documentId: pd }))?.code).toBe('FORBIDDEN');
+      expect(errOf(await getPurchasePayment(ctx, { documentId: k() }))?.code).toBe('FORBIDDEN');
+    }
   });
 });
 
@@ -123,6 +135,21 @@ describe('«Требуется сверка» (В8)', () => {
     expect((await rowOf(changed))?.flags).toContain('needsReconcile');
     expect((await rowOf(clean))?.flags).not.toContain('needsReconcile');
     expect(await ids(w.ctx.chief, 'purchases', { flag: 'needsReconcile' })).toEqual([partial, changed].sort());
+  });
+
+  it('оплату отменили, закупку исправили, оплатили заново полностью — метки нет (ревью 14)', async () => {
+    const p = await buy({ total: 100_000, method: 'debt' });
+    later(1);
+    const line = await pay(p, 100_000);
+    later(1);
+    await db().transaction((tx) => reversePaymentBySource(tx as never, { sourceKind: 'bank_line', sourceId: line, at: w.ctx.chief.now }));
+    later(2);
+    await correct(p, { total: 80_000, method: 'debt' });
+    later(3);
+    await pay(p, 80_000);
+    expect(await rowOf(p)).toMatchObject({ total: 80_000, paid: 80_000, remaining: 0 });
+    expect((await rowOf(p))?.flags ?? []).not.toContain('needsReconcile');
+    expect(must(await getPurchasePayment(w.ctx.chief, { documentId: p }))?.needsReconcile).toBe(false);
   });
 });
 

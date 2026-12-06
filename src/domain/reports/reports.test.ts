@@ -32,7 +32,7 @@ const SPEC_IDS = ['journal', 'balances', 'received', 'pluses_minuses', 'purchase
   'daily_reports', 'cash_book', 'cash_transfers', 'point_cash', 'money_flow', 'pnl', 'incomes', 'expenses', 'rent',
   'supplier_debts', 'inter_entity_debts', 'payment_requests', 'advances', 'bank_lines', 'card_reconciliation',
   'founder_payouts', 'cash_discrepancies', 'payroll_fot', 'payroll_payouts', 'official_pay_register', 'employee_debts',
-  'locations_compare', 'location_daily', 'supplier_receipts', 'cutting', 'market_revisions'];
+  'locations_compare', 'location_daily', 'supplier_receipts', 'cutting', 'market_revisions', 'period_summary'];
 
 function lookup(messages: Record<string, unknown>, key: string): unknown {
   return key.split('.').reduce<unknown>((node, part) => (node && typeof node === 'object' ? (node as Record<string, unknown>)[part] : undefined), messages);

@@ -5,7 +5,8 @@ import { NoAccess } from '@/ui/kit/NoAccess';
 import { Screen } from '@/ui/kit/Screen';
 import { SectionTabs } from '@/ui/nav/SectionTabs';
 import { DataTable } from '@/ui/table/DataTable';
-import { queryToFilters } from '@/ui/table/query';
+import { PeriodPresets } from '@/ui/table/PeriodPresets';
+import { filtersToQuery, queryToFilters } from '@/ui/table/query';
 
 const isReportId = (id: string): id is ReportId => (REPORT_IDS as readonly string[]).includes(id);
 
@@ -23,10 +24,13 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
     if (meta.error.code === 'FORBIDDEN') return <NoAccess />;
     notFound();
   }
+  const presetFilter = meta.data.periodPresets ? meta.data.filters.find((f) => f.type === 'period') : undefined;
   return (
     <Screen titleKey={meta.data.titleKey} backHref="/a/reports">
       <SectionTabs />
-      <DataTable reportId={reportId} initialFilters={initialFilters} />
+      {presetFilter && <PeriodPresets now={ctx.now} filterId={presetFilter.id} />}
+      {/* key по фильтрам адреса: кнопка периода ведёт на тот же маршрут, состояние таблицы обязано сброситься. */}
+      <DataTable key={filtersToQuery(initialFilters).toString()} reportId={reportId} initialFilters={initialFilters} />
     </Screen>
   );
 }

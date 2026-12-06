@@ -36,6 +36,13 @@ export async function recordPurchaseDebt(tx: Tx, ctx: Ctx, s: { documentId: Id; 
   if (entry.created) await applyFreeCredits(tx, { invoiceEntryId: entry.id, at: ctx.now });
 }
 
+/** Накладная-запись развёрнута правкой или отменой источника: у неё есть поправка `reverse:<id>` (её пишет `reverseBySource`). */
+async function isReversed(tx: Tx, invoiceEntryId: Id): Promise<boolean> {
+  const res = (await tx.execute(sql`select 1 from supplier_debt_entries where kind = 'correction' and invoice_entry_id = ${invoiceEntryId}::uuid
+    and source_id = ${`reverse:${invoiceEntryId}`} limit 1`)) as unknown as { rows: unknown[] };
+  return res.rows.length > 0;
+}
+
 /** Откат долга прошлой версии закупки (правка и отмена). */
 export async function reversePurchaseDebt(tx: Tx, ctx: Ctx, a: { documentId: Id; revision: number }): Promise<void> {
   await reverseBySource(tx, { sourceKind: 'purchase', sourceIds: [a.documentId], revision: a.revision, at: ctx.now, userId: userOf(ctx) });
@@ -43,16 +50,19 @@ export async function reversePurchaseDebt(tx: Tx, ctx: Ctx, a: { documentId: Id;
 
 /**
  * Накладная приёмки заказа: бумажная сумма заменяет сумму закупки — поправкой на разницу; номер и срок ложатся на ту же накладную.
- * Закупки «Долг» нет (оплачено подотчётом) — долга не возникает.
+ * Закупки «Долг» нет (оплачено подотчётом) — долга не возникает. Закупку перевели на «Подотчёт» или отменили — её накладная развёрнута
+ * (`reverseBySource`), и поправка «бумага − 0» воскресила бы долг: такую накладную не трогаем (ревью 14).
  */
 export async function recordSupplierInvoice(tx: Tx, sys: Ctx | SysCtx, a: { receiptId: Id; invoiceTotal: Money | null; invoiceNumber?: string | null; dueDate?: string | null;
   /** Версия приёмки, в которой накладная внесена или исправлена: каждая версия — своя поправка (ключ записи), повтор той же версии — прежняя запись. */
   revision?: number }): Promise<void> {
   const [receipt] = await tx.select({ source: documents.sourceDocumentId }).from(documents).where(eq(documents.id, a.receiptId));
   if (!receipt?.source) return;
+  const [purchase] = await tx.select({ method: documents.paymentMethod }).from(documents).where(eq(documents.id, receipt.source));
+  if (purchase?.method === 'advance') return;
   const [head] = await tx.select().from(supplierDebtEntries).where(and(eq(supplierDebtEntries.sourceKind, 'purchase'), eq(supplierDebtEntries.sourceId, receipt.source),
     eq(supplierDebtEntries.kind, 'invoice'))).orderBy(desc(supplierDebtEntries.revision)).limit(1);
-  if (!head) return;
+  if (!head || (await isReversed(tx, head.id))) return;
   await lockSupplier(tx, head.supplierId);
   const [state] = await invoiceStates(tx, sql`e.id = ${head.id}::uuid`);
   const delta = a.invoiceTotal === null ? 0 : a.invoiceTotal - state.amount;

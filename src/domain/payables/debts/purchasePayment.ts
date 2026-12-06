@@ -10,13 +10,15 @@ import { spentFromAdvanceSql } from '../advances/links';
 import { invoiceAmountSql, invoicePaidSql, invoiceStates } from './ledger';
 
 export type PurchasePaymentFigures = { method: 'advance' | 'debt'; total: Money; paid: Money; remaining: Money; needsReconcile: boolean; invoiceEntryId: Id | null };
-export type PurchasePayment = PurchasePaymentFigures & { dueDate: LocalDate | null; canChangeDue: boolean };
+/** `invoiceDate` — день накладной: раньше него срок оплаты не ставится (`debts.err.dueBeforeInvoice`), лист срока проверяет это и на экране. */
+export type PurchasePayment = PurchasePaymentFigures & { invoiceDate: LocalDate | null; dueDate: LocalDate | null; canChangeDue: boolean };
 
 /**
  * Для `LEFT JOIN LATERAL ${purchasePaymentSql(sql`d.id`)} pp ON true`: `method`, `total`, `paid`, `remaining`, `needs_reconcile`, `invoice_entry_id` (накладная текущей ревизии).
  * Долг — накладные-записи закупки по всем ревизиям: итог = Σ (запись + поправки), оплачено = Σ распределений (с претензиями и возвратами), арифметика `invoiceStates`.
  * Подотчёт — потрачено (та же формула, что у выдачи): итог = оплачено, остаток 0. Способ NULL (старые закупки) — пусто.
- * Сверка (В8): долг, и оплачено > 0 и ≠ итогу, или итог сейчас не тот, что был в момент первой оплаты (правка суммы после начала оплаты). Алиасы — `pp_`.
+ * Сверка (В8): долг, и оплачено > 0 и ≠ итогу, или итог сейчас не тот, что был в момент первой оплаты (правка суммы после начала оплаты).
+ * Момент первой оплаты — среди платежей, которые сейчас лежат на накладных закупки (чистая сумма распределений > 0): отменённая оплата метку не держит. Алиасы — `pp_`.
  */
 export function purchasePaymentSql(docIdExpr: SQL): SQL {
   const invoices = sql`SELECT pp_e.id FROM supplier_debt_entries pp_e WHERE pp_e.kind = 'invoice' AND pp_e.source_kind = 'purchase' AND pp_e.document_id = pp_d.id`;
@@ -32,7 +34,9 @@ export function purchasePaymentSql(docIdExpr: SQL): SQL {
     CROSS JOIN LATERAL (SELECT ${spentFromAdvanceSql(sql`pp_d.id`, 'goods_payment')} AS spent) pp_s
     CROSS JOIN LATERAL (SELECT pp_a.at, (SELECT coalesce(sum(pp_x.amount_delta), 0) FROM supplier_debt_entries pp_x
         WHERE pp_x.created_at <= pp_a.at AND (pp_x.id IN (${invoices}) OR (pp_x.kind = 'correction' AND pp_x.invoice_entry_id IN (${invoices})))) AS total_then
-      FROM (SELECT min(pp_al.created_at) AS at FROM debt_allocations pp_al WHERE pp_al.amount > 0 AND pp_al.invoice_entry_id IN (${invoices})) pp_a) pp_f
+      FROM (SELECT min(pp_al.created_at) AS at FROM debt_allocations pp_al WHERE pp_al.amount > 0 AND pp_al.invoice_entry_id IN (${invoices})
+        AND pp_al.payment_entry_id IN (SELECT pp_n.payment_entry_id FROM debt_allocations pp_n WHERE pp_n.invoice_entry_id IN (${invoices})
+          GROUP BY pp_n.payment_entry_id HAVING sum(pp_n.amount) > 0)) pp_a) pp_f
     WHERE pp_d.id = ${docIdExpr})`;
 }
 
@@ -51,19 +55,20 @@ const DOC_ID = z.object({ documentId: z.uuid('errors.field.invalid') });
 
 /**
  * Блок «Оплата» карточки закупки: итог, оплачено, остаток, срок оплаты. Видят те, кто платит поставщикам (учредитель, гл. бухгалтер), и автор;
- * остальным FORBIDDEN. «Изменить срок» — по праву `debts.due_date`, пока по накладной есть остаток.
+ * остальным FORBIDDEN. Роль без денег товара получает FORBIDDEN на любой id — до чтения документа, чтобы по ответу не отличить закупку от прочего. «Изменить срок» — по праву `debts.due_date`, пока по накладной есть остаток.
  */
 export async function getPurchasePayment(ctx: Ctx, input: { documentId: Id }): Promise<Result<PurchasePayment | null>> {
   const parsed = DOC_ID.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
+  if (!seesMoney(ctx.actor)) return err('FORBIDDEN');
   return withTx(async (tx) => {
     const [doc] = await tx.select({ type: documents.type, author: documents.authorUserId }).from(documents).where(eq(documents.id, parsed.data.documentId));
     if (!doc || doc.type !== 'purchase') return err('NOT_FOUND');
-    if (!seesMoney(ctx.actor) || (doc.author !== ctx.actor.userId && !can(ctx.actor, 'debts.pay'))) return err('FORBIDDEN');
+    if (doc.author !== ctx.actor.userId && !can(ctx.actor, 'debts.pay')) return err('FORBIDDEN');
     const figures = await purchasePaymentOf(tx, parsed.data.documentId);
     if (!figures) return ok(null);
     const [invoice] = figures.invoiceEntryId ? await invoiceStates(tx, sql`e.id = ${figures.invoiceEntryId}::uuid`) : [];
-    return ok({ ...figures, dueDate: (invoice?.dueDate as LocalDate | null | undefined) ?? null,
+    return ok({ ...figures, invoiceDate: (invoice?.businessDate as LocalDate | undefined) ?? null, dueDate: (invoice?.dueDate as LocalDate | null | undefined) ?? null,
       canChangeDue: figures.method === 'debt' && !!invoice && invoice.remaining > 0 && can(ctx.actor, 'debts.due_date') });
   });
 }

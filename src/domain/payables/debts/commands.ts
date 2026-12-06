@@ -7,7 +7,7 @@ import { catchFailure, fail } from '@/domain/ledger/failure';
 import { businessDateOf } from '@/domain/money';
 import { err, ok, validationError, withTx, type Tx } from '@/domain/platform';
 import type { Ctx, Id, Result } from '@/domain/platform/types';
-import { addEntry, applyFreeCredits, invoiceStates, lockSupplier, type Allocation } from './ledger';
+import { addEntry, applyFreeCredits, entryDedupeKey, invoiceStates, lockSupplier, type Allocation } from './ledger';
 import { applyPayment, type PaymentResult } from './pay';
 
 const uuid = z.uuid('errors.field.invalid');
@@ -57,8 +57,8 @@ export async function setInvoiceDueDate(ctx: Ctx, input: z.input<typeof dueSchem
     const [head] = await tx.select({ supplierId: supplierDebtEntries.supplierId }).from(supplierDebtEntries).where(eq(supplierDebtEntries.id, a.invoiceEntryId));
     if (!head) fail('NOT_FOUND');
     await lockSupplier(tx, head.supplierId);
-    const [prior] = await tx.select({ by: supplierDebtEntries.createdBy }).from(supplierDebtEntries)
-      .where(eq(supplierDebtEntries.dedupeKey, `correction:due_date:${a.idempotencyKey}:1`));
+    const cause = { kind: 'correction', sourceKind: 'due_date', sourceId: a.idempotencyKey } as const;
+    const [prior] = await tx.select({ by: supplierDebtEntries.createdBy }).from(supplierDebtEntries).where(eq(supplierDebtEntries.dedupeKey, entryDedupeKey(cause)));
     if (prior) {
       if (prior.by !== ctx.actor.userId) fail('CONFLICT', 'ledger.idempotencyKeyTaken');
       return ok<{ replayed: boolean }>({ replayed: true });
@@ -68,8 +68,8 @@ export async function setInvoiceDueDate(ctx: Ctx, input: z.input<typeof dueSchem
     if (invoice.remaining <= 0) fail('CONFLICT', 'debts.err.invoicePaid');
     const check = await tx.execute(sql`select ${a.dueDate}::date < business_date::date as early from supplier_debt_entries where id = ${invoice.id}::uuid`);
     if ((check.rows[0] as { early: boolean }).early) fail('VALIDATION', 'debts.err.dueBeforeInvoice', { fields: { dueDate: 'debts.err.dueBeforeInvoice' } });
-    await addEntry(tx, { supplierId: invoice.supplierId, legalEntityId: invoice.legalEntityId, locationId: invoice.locationId, kind: 'correction', amountDelta: 0,
-      documentId: invoice.documentId, sourceKind: 'due_date', sourceId: a.idempotencyKey, invoiceEntryId: invoice.id, dueDate: a.dueDate, at: ctx.now, userId: ctx.actor.userId });
+    await addEntry(tx, { ...cause, supplierId: invoice.supplierId, legalEntityId: invoice.legalEntityId, locationId: invoice.locationId, amountDelta: 0,
+      documentId: invoice.documentId, invoiceEntryId: invoice.id, dueDate: a.dueDate, at: ctx.now, userId: ctx.actor.userId });
     return ok<{ replayed: boolean }>({ replayed: false });
   }));
 }

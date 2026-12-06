@@ -12,8 +12,16 @@
     "what": "Nuqtalarning kunlik hisobotlari. Bu yerda hisobotni tekshirasiz va qaysi nuqtalar hali topshirmaganini koʻrasiz."
   },
   "net_reports": {
+    "btn": {
+      "prev-month": "Oʻtgan oy: oʻtgan oyning birinchi kunidan oxirgi kunigacha boʻlgan davr.",
+      "prev-week": "Oʻtgan hafta: oʻtgan haftaning dushanbasidan yakshanbasigacha boʻlgan davr."
+    },
     "hint": "Rahbarlar uchun guruhlangan hisobotlar",
-    "what": "Rahbarlar uchun guruhlarga boʻlingan hisobotlar. Guruhni, keyin hisobotni tanlang va davrni belgilang."
+    "label": {
+      "prev-month": "Oʻtgan oy",
+      "prev-week": "Oʻtgan hafta"
+    },
+    "what": "Rahbarlar uchun guruhlarga boʻlingan hisobotlar. Guruhni, keyin hisobotni tanlang va davrni belgilang. Aylanma — pul kirimi + chiqimi, sof pul harakati — kirim − chiqim; ichki oʻtkazmalar kirmaydi."
   },
   "net_report_log": {
     "hint": "Filtrli kun hisobotlari arxivi",

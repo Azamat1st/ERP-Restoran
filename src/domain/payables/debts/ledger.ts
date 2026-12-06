@@ -27,10 +27,14 @@ export async function lockSupplier(tx: Tx, supplierId: Id): Promise<{ paymentDel
   return { paymentDelayDays: s.days, name: s.name, defaultLegalEntityId: s.le };
 }
 
+/** Ключ причины записи книги (`dedupe_key`): по нему `addEntry` узнаёт повтор, а команды — уже записанное (повтор ключа идемпотентности). */
+export const entryDedupeKey = (a: Pick<EntryArgs, 'kind' | 'sourceKind' | 'sourceId' | 'revision'>): string =>
+  `${a.kind}:${a.sourceKind}:${a.sourceId}:${a.revision ?? 1}`;
+
 /** Запись книги; повтор того же ключа причины — прежняя запись (`created: false`). */
 export async function addEntry(tx: Tx, a: EntryArgs): Promise<{ id: Id; created: boolean }> {
   const revision = a.revision ?? 1;
-  const dedupeKey = `${a.kind}:${a.sourceKind}:${a.sourceId}:${revision}`;
+  const dedupeKey = entryDedupeKey(a);
   const [row] = await tx.insert(supplierDebtEntries).values({ supplierId: a.supplierId, legalEntityId: a.legalEntityId ?? null, locationId: a.locationId ?? null, kind: a.kind,
     amountDelta: a.amountDelta, documentId: a.documentId ?? null, sourceKind: a.sourceKind, sourceId: a.sourceId, revision, invoiceEntryId: a.invoiceEntryId ?? null,
     invoiceNumber: a.invoiceNumber ?? null, dueDate: a.dueDate ?? null, businessDate: a.businessDate ?? (await businessDateOf(tx, a.at)), dedupeKey,

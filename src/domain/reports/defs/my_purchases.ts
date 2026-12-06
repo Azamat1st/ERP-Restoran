@@ -13,7 +13,8 @@ export const my_purchases: ReportDefinition = {
   filters: [SEARCH, PERIOD, statusFilter(DOC_STATUSES, 'common.docStatus'), ADVANCE_FILTER],
   query: settingsReport({
     // Без области автора отчёт пуст: чужие закупки не уходят ни при каком сбое области.
-    base: (args, s) => purchasesBase(args.scope?.authorUserId ? args : { ...args, scope: { authorUserId: '00000000-0000-0000-0000-000000000000' } }, s),
+    // Денег расчётов в строке нет и метка «Требуется сверка» не нужна — оплату закупки (LATERAL) не считаем.
+    base: (args, s) => purchasesBase(args.scope?.authorUserId ? args : { ...args, scope: { authorUserId: '00000000-0000-0000-0000-000000000000' } }, s, { payment: false }),
     toRow: (r) => ({ ...purchaseRow('datetime')(r), doc: docLink(r.row_id, r.number) }),
   }),
 };

@@ -4,7 +4,7 @@ import { getDb } from '@/db/client';
 import { debtAllocations, discrepancies, interEntityDebts, supplierDebtEntries, suppliers } from '@/db/schema';
 import { postOpeningBalance } from '@/domain/money';
 import { onDiscrepancyAction } from '@/domain/receiving/resolve';
-import { submitPurchase } from '@/domain/purchasing';
+import { correctPurchase, submitPurchase } from '@/domain/purchasing';
 import { fakePhoto, makeWorld, resetDb, type World } from '@/testkit';
 import { MONEY_WORLD_LEGAL_ENTITY_IDS as LE } from '@/testkit/moneyWorld';
 import { checkSupplierDebts } from './register';
@@ -349,3 +349,20 @@ describe('долг следует за исправлением приёмки (
   });
 });
 
+describe('накладная приёмки после перевода закупки на «Подотчёт» (ревью 14)', () => {
+  it('бумажная сумма не воскрешает развёрнутый долг: открытых накладных в книге нет', async () => {
+    const input = (method: 'debt' | 'advance') => ({ idempotencyKey: k(), kind: 'supplier_order' as const, supplierId: w.suppliers.meatYard, toLocationId: w.loc.rest1,
+      invoiceNumber: null, noReceipt: false, receiptTotal: null, totalMismatchReason: null, deliveryDate: '2026-12-05', deliveryNote: null, paymentMethod: method, legalEntityId: LE.ip1,
+      lines: [{ productId: w.products.rice, qty: 20, pricePerUnit: 1_000 }], photos: [], clientCreatedAt: w.ctx.purchaser.now.toISOString() });
+    const order = must(await submitPurchase(w.ctx.purchaser, input('debt'))) as { documentId: string };
+    expect((await rowsOf(w.ctx.chief)).map((r) => r.remaining)).toEqual([20_000]);
+    must(await correctPurchase(w.ctx.purchaser, { documentId: order.documentId, purchase: input('advance'), reason: 'оплачено подотчётом' }));
+    expect((await rowsOf(w.ctx.chief)).filter((r) => r.remaining > 0)).toEqual([]);
+    const sheet = must(await getBlindSheet(w.ctx.rest1, { documentId: order.documentId }));
+    const received = must(await confirmReceipt(w.ctx.rest1, { idempotencyKey: k(), documentId: order.documentId, photoIds: [], clientCreatedAt: w.ctx.rest1.now.toISOString(),
+      lines: sheet.lines.map((l) => ({ lineId: l.lineId, productId: l.productId, qty: 20 })) })) as { receiptId: string };
+    must(await submitInvoice(w.ctx.rest1, { receiptId: received.receiptId, invoiceNumber: 'Н-1', photoIds: [await fakePhoto(w.ctx.rest1, { purpose: 'invoice' })], invoiceTotal: 21_000,
+      lines: [{ productId: w.products.rice, incomingLineId: null, invoiceQty: 20, invoicePrice: 1_050 }] }));
+    expect((await rowsOf(w.ctx.chief)).filter((r) => r.remaining > 0)).toEqual([]);
+  });
+});
