@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/azamat/.codex/skills/autopilot",
   "startedAt": "2026-12-05T21:19:45+05:00",
-  "updatedAt": "2026-12-06T09:44:15+05:00",
+  "updatedAt": "2026-12-06T10:29:11+05:00",
   "finishedAt": null,
   "stages": [
     {
@@ -1907,10 +1907,16 @@ window.STATE =
         "src/app/a/money/acquiring/ (вкладки «Сверки», «Неделя банка»)",
         "src/app/ip/acquiring/ (те же вкладки)"
       ],
-      "status": "pending",
+      "status": "in-progress",
       "retries": 0,
-      "repairs": 0,
-      "handoffs": 0
+      "repairs": 1,
+      "handoffs": 0,
+      "agent": "t26b-recon-repair",
+      "startedAt": "2026-12-06T09:44:29+05:00",
+      "review": {
+        "main": "no blocking; final week close without confirmation",
+        "risk": "BLOCKING: closed bank_week not enforced for cash and daily reports → t26b"
+      }
     },
     {
       "id": "27",
@@ -1928,10 +1934,18 @@ window.STATE =
         "src/domain/money/founders/",
         "src/app/a/money/flow/ (вкладки «Выплаты учредителям», «Плановые платежи»)"
       ],
-      "status": "pending",
+      "status": "done",
       "retries": 0,
-      "repairs": 0,
-      "handoffs": 0
+      "repairs": 1,
+      "handoffs": 1,
+      "agent": "t27c-founders-repair",
+      "startedAt": "2026-12-06T09:44:29+05:00",
+      "review": {
+        "main": "no blocking; planned payment settled without amount check",
+        "risk": "re-review: no blocking"
+      },
+      "commit": "089408c",
+      "finishedAt": "2026-12-06T10:29:11+05:00"
     },
     {
       "id": "28",
@@ -1951,10 +1965,16 @@ window.STATE =
         "src/app/ip/payroll/ (с вкладкой «Реестр выплат»)",
         "src/domain/reports/defs/ (official_pay_register)"
       ],
-      "status": "pending",
+      "status": "review",
       "retries": 0,
-      "repairs": 0,
-      "handoffs": 0
+      "repairs": 1,
+      "handoffs": 0,
+      "agent": "t28b-official-repair",
+      "startedAt": "2026-12-06T09:44:29+05:00",
+      "review": {
+        "main": "no blocking; re-upload of an older file is a silent replay",
+        "risk": "re-review: no blocking"
+      }
     },
     {
       "id": "29",
@@ -3339,6 +3359,62 @@ window.STATE =
       "where": "verify-23 (оркестратор)",
       "what": "один прогон полного vitest дал 1 красный без имени (скрипт хранил только хвост вывода), повтор на том же коде — 1358/1358; вероятно флак receiving.test.ts:274",
       "at": "2026-12-06T09:44:15+05:00"
+    },
+    {
+      "ticket": "28",
+      "axis": "design",
+      "where": "payroll/official import",
+      "what": "файл 1С не хранится в files — только sha256 по ИП и месяцу; образец — шаблон ERP «[демо]», адаптер под настоящий файл 1С заказчика заменит parse.ts",
+      "at": "2026-12-06T10:10:42+05:00"
+    },
+    {
+      "ticket": "26/28",
+      "axis": "process",
+      "where": "drizzle/0039_white_shaman.sql",
+      "what": "одна миграция на таблицы двух тасков (26 сгенерировал, 28 опёрся на неё); снимок 0039 опирается на 0038 таска 27 — коммит по порядку: 27, затем 26 и 28 вместе",
+      "at": "2026-12-06T10:10:42+05:00"
+    },
+    {
+      "ticket": "28",
+      "axis": "risk",
+      "where": "src/domain/payroll/official/import.ts",
+      "what": "Действующий файл — по created_at desc, id desc; created_at берётся из ctx.now до advisory-блокировки, при равном времени порядок по uuid случаен: действующим может стать не последний загруженный (окно — миллисекунды; тест с фиксированными часами может мигать). Лечится временем после блокировки или монотонным номером.",
+      "at": "2026-12-06T10:20:49+05:00"
+    },
+    {
+      "ticket": "28",
+      "axis": "risk",
+      "where": "src/domain/payroll/official/import.ts (confirmReplace)",
+      "what": "Подтверждённая замена, где «на карту» у уже выплаченного упало ниже cardPaid, поднимает «к выдаче» до полного toPay; видно в diff.decreased, но отдельного предупреждения «уже выплачено» нет.",
+      "at": "2026-12-06T10:20:49+05:00"
+    },
+    {
+      "ticket": "27",
+      "axis": "risk",
+      "where": "src/domain/money/founders/payouts.ts",
+      "what": "«Подписать некому» проверяется только при создании: если после создания деактивировать учредителя, выплата выше порога застревает — отказ тоже требует подписи, отмены нет. Нужна отмена админом или гл. бухгалтером с записью в журнал.",
+      "at": "2026-12-06T10:24:09+05:00"
+    },
+    {
+      "ticket": "27",
+      "axis": "risk",
+      "where": "src/domain/money/founders/payouts.ts (createFounderPayout)",
+      "what": "Проверка состава подписантов стоит до повтора ключа: повтор после смены состава учредителей получает отказ вместо прежнего результата, человек может создать вторую выплату новым ключом (подписи всё равно нужны). Лечится переносом проверки повтора ключа выше unsignableReason.",
+      "at": "2026-12-06T10:24:09+05:00"
+    },
+    {
+      "ticket": "27",
+      "axis": "main",
+      "where": "M.3.4 / выплаты учредителям",
+      "what": "Вопрос заказчику: автор-учредитель при пустой роли гл. бухгалтера не может создать выплату выше порога (автор не подписывает свою, а двух других нет) — принять или дать исключение.",
+      "at": "2026-12-06T10:24:09+05:00"
+    },
+    {
+      "ticket": "27",
+      "axis": "risk",
+      "where": "src/domain/money/approvals.ts",
+      "what": "Вопрос заказчику: выше порога получатель-учредитель ставит вторую подпись своей выплаты («оба учредителя»), открыть её не может — подтвердить такое прочтение.",
+      "at": "2026-12-06T10:24:09+05:00"
     }
   ],
   "reviewers": {

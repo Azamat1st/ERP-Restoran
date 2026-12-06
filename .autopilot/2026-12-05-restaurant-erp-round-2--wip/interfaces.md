@@ -862,3 +862,11 @@ id». E2E: смена на `phone`, зарплата на `desktop` и `phone`, 
 - Тревоги: `payment_without_request`, `account_balance_mismatch` (шапка и остаток ERP: `erpBalance`, `erpDiff`), `statement_missing` (`statement_missing:<accountId>:<weekStart>`, задача `bank.statementMissingCheck` час). Источник «Задач» `bank.statement_due` (ip_bank, do).
 - `POST /api/bank/statements` (multipart; право до чтения тела) — в список route handlers CLAUDE.md при доводке памяти. Экраны `/ip/accounts` и `/a/money/accounts?tab=statements|lines|rules&status=…`.
 - Книга долгов (`payables/debts/pay.ts`): повтор источника после обращённого платежа пишет новую ревизию (иначе после отмены оплаченной заявки и повторного разноса долг не закрывался); обычный повтор — прежний платёж.
+
+### Таск 27 закоммичен (089408c) — учредители: выплаты и плановые платежи
+
+- Таблица `planned_payments` (0038, схема `src/db/schema/founders.ts`). Выплата учредителю — денежный документ с утверждением `founder_payout`.
+- `@/domain/money/founders`: `createFounderPayout` (отказ до создания документа: `founders.err.soleFounder`, `founders.err.noSigners`), `decideFounderPayout` / `decideFounderPayoutInternal`, `founderAlertKey`; `createPlannedPayment`, `cancelPlannedPayment`, `listPlannedPayments`, `listSettleCandidates`, `settlePlannedPayment(ctx,{id,bankLineId,confirmDifference?})` (расхождение суммы — VALIDATION `founders.err.amountDiffers`, `meta {planned,line}`); `getFounderOverview`; чистые `splitOf`, `takeableOf`.
+- Утверждения (`money/approvals.ts`): для `founder_payout` не действуют `chiefVacant` и `soleFounder`; получатель не открывает свою выплату (`approve`), но выше порога ставит вторую подпись (`second_approve`). Окно календаря — `CALENDAR_DAYS` из `@/domain/payables`, своей константы нет.
+- Тревога `closed_period_edit` (M-65) — `founders/closedEditAlert.ts` (`raiseClosedPeriodEdit`, `closeClosedPeriodEditAlert`); точка подключения одна — `requestClosedEdit`; решение кнопкой — `decideClosedEditInternal` (экспорт `@/domain/money`).
+- Отчёт `founder_payouts` (снят с заготовок). Экраны: `/a/money/flow?tab=founders|planned`, блок плановых платежей в календаре.
