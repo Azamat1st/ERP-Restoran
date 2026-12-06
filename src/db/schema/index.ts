@@ -21,3 +21,4 @@ export * from './supplierDebts';
 export * from './tours';
 export * from './hr';
 export * from './paymentRequests';
+export * from './bank';

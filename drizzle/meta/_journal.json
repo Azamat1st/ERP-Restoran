@@ -246,6 +246,27 @@
       "when": 1796526790989,
       "tag": "0034_same_pandemic",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796529677387,
+      "tag": "0035_first_miek",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796529680228,
+      "tag": "0036_bank_append_only",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796530319223,
+      "tag": "0037_careless_frog_thor",
+      "breakpoints": true
     }
   ]
 }

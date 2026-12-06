@@ -1,0 +1,136 @@
+{
+  "tab": {
+    "statements": "Счета и выписки",
+    "lines": "Строки к разбору",
+    "rules": "Правила разноса"
+  },
+  "upload": {
+    "title": "Загрузить выписку",
+    "hint": "Файл 1С (.txt) или Excel (.xlsx) по шаблону. ИП и счёт определятся сами.",
+    "pickAccount": "Выберите счёт",
+    "submit": "Загрузить",
+    "done": "Добавлено строк: {added}, уже были: {skipped}.",
+    "replayed": "Этот файл уже загружен — ничего не добавлено.",
+    "gap": "Нет выписки за {from} — {to}."
+  },
+  "statements": {
+    "empty": "Выписок пока нет"
+  },
+  "lines": {
+    "empty": "Все строки разобраны"
+  },
+  "status": {
+    "posted": "Разнесено",
+    "suggested": "Предложено",
+    "to_sort": "Разобрать",
+    "possible_duplicate": "Возможный дубль",
+    "excluded": "Исключено"
+  },
+  "line": {
+    "confirm": "Подтвердить",
+    "same": "Тот же",
+    "different": "Разные",
+    "article": "Статья расходов",
+    "saveRule": "Запомнить правило",
+    "expense": "Расход",
+    "exclude": "Исключить",
+    "failed": "Не получилось: проверьте сумму, получателя и ИНН заявки",
+    "incomeArticle": "Статья дохода",
+    "income": "Прочий доход",
+    "kind": "Вид строки",
+    "post": "Разнести",
+    "employee": "Сотрудник (официальный)",
+    "noOfficial": "Нет официальных сотрудников этого ИП",
+    "pickRequest": "Какая заявка",
+    "suggestedRequest": "Предложена заявка № {number}: {payee}, {amount}",
+    "suggestedSupplier": "Предложен поставщик: {name}"
+  },
+  "rules": {
+    "add": "Новое правило",
+    "inn": "ИНН",
+    "payee": "Получатель",
+    "words": "Слова из назначения через запятую",
+    "save": "Сохранить",
+    "apply": "Применить к неразобранным",
+    "applied": "Разнесено строк: {count}",
+    "flowExpense": "Расход",
+    "flowIncome": "Поступление",
+    "flow": "Вид"
+  },
+  "alert": {
+    "linked": "Строка связана с заявкой",
+    "field": {
+      "date": "Дата",
+      "amount": "Сумма",
+      "payee": "Получатель",
+      "inn": "ИНН",
+      "purpose": "Назначение",
+      "entity": "ИП",
+      "reason": "Причина",
+      "account": "Счёт",
+      "period": "Период",
+      "diff": "Разница",
+      "opening": "Начало",
+      "closing": "Конец",
+      "erpBalance": "Остаток в ERP",
+      "erpDiff": "Разница с банком"
+    },
+    "converged": "Остаток сошёлся",
+    "statementLoaded": "Выписка загружена"
+  },
+  "err": {
+    "notStatement": "Это не выписка 1С",
+    "noAccountSection": "В файле нет раздела счёта",
+    "badHeader": "Не удалось прочитать шапку выписки",
+    "badDocument": "Не удалось прочитать платёж",
+    "severalAccounts": "В файле несколько счетов",
+    "notXlsx": "Не удалось открыть Excel",
+    "tooManyRows": "Слишком большой файл: не больше 20 000 строк",
+    "badRow": "Не удалось прочитать строку",
+    "empty": "В файле нет строк",
+    "accountRequired": "Выберите счёт",
+    "accountUnknown": "Счёт не найден или чужой",
+    "requestCancelled": "Заявка отменена",
+    "requestNotPayable": "Заявка не готова к оплате",
+    "requestMismatch": "Сумма, получатель или ИНН не совпадают с заявкой",
+    "supplierRequired": "Выберите поставщика",
+    "flowDirection": "Этот вид не подходит к направлению платежа",
+    "employeeRequired": "Выберите сотрудника",
+    "alreadyDecided": "Строка уже разнесена",
+    "nothingToConfirm": "Нечего подтверждать",
+    "ruleEmpty": "Укажите ИНН, получателя или слова",
+    "advanceOfficialOnly": "Аванс с карты — только официальному сотруднику этого ИП",
+    "incomeArticleRequired": "Выберите статью дохода"
+  },
+  "task": {
+    "statementDue": "Загрузить выписку · {entity} · {bank} ··{last4} · {period}"
+  },
+  "reason": {
+    "pair": "Перевод между своими ИП",
+    "ownInn": "Свой ИНН",
+    "sameAsPrevious": "«Тот же» — повтор строки",
+    "manual": "Исключено вручную"
+  },
+  "filter": {
+    "label": "Статус строки",
+    "open": "К разбору"
+  },
+  "gaps": {
+    "title": "Нет выписки за",
+    "item": "{account}: {from} — {to}"
+  },
+  "flowKind": {
+    "expense": "Расход со статьёй",
+    "debt_payment": "Оплата долга",
+    "salary_advance": "Аванс с карты",
+    "salary_payout": "Зарплата по ведомости",
+    "founder_payout": "Выплата учредителю",
+    "tax_payroll": "Налог ИП с ФОТ",
+    "tax_other": "Налог ИП прочий",
+    "bank_fee": "Комиссия банка",
+    "transfer": "Снятие наличных",
+    "other_income": "Прочий доход",
+    "founder_deposit": "Взнос учредителя",
+    "salom_payment": "Оплата от САЛОМа"
+  }
+}

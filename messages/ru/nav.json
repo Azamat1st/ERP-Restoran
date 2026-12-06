@@ -128,6 +128,7 @@
       "cash_handover_due": "Сдать деньги",
       "payroll_sheet": "Ведомость",
       "payables_advance": "Подотчёт",
+      "bank_statement_due": "Загрузить выписку",
       "payables_pay": "Заявки на оплату"
     },
     "markAllRead": "Прочитать все",

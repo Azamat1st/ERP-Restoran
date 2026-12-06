@@ -1,0 +1,4 @@
+ALTER TABLE "bank_line_decisions" ADD COLUMN "income_article_id" uuid;--> statement-breakpoint
+ALTER TABLE "bank_rules" ADD COLUMN "income_article_id" uuid;--> statement-breakpoint
+ALTER TABLE "bank_line_decisions" ADD CONSTRAINT "bank_line_decisions_income_article_id_income_articles_id_fk" FOREIGN KEY ("income_article_id") REFERENCES "public"."income_articles"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "bank_rules" ADD CONSTRAINT "bank_rules_income_article_id_income_articles_id_fk" FOREIGN KEY ("income_article_id") REFERENCES "public"."income_articles"("id") ON DELETE no action ON UPDATE no action;

@@ -1,0 +1,136 @@
+{
+  "tab": {
+    "statements": "Hisoblar va ko‘chirmalar",
+    "lines": "Saralanadigan qatorlar",
+    "rules": "Taqsimlash qoidalari"
+  },
+  "upload": {
+    "title": "Ko‘chirmani yuklash",
+    "hint": "1C fayli (.txt) yoki shablon bo‘yicha Excel (.xlsx). YaTT va hisob o‘zi aniqlanadi.",
+    "pickAccount": "Hisobni tanlang",
+    "submit": "Yuklash",
+    "done": "Qo‘shilgan qatorlar: {added}, avval bor edi: {skipped}.",
+    "replayed": "Bu fayl avval yuklangan — hech narsa qo‘shilmadi.",
+    "gap": "{from} — {to} uchun ko‘chirma yo‘q."
+  },
+  "statements": {
+    "empty": "Hozircha ko‘chirmalar yo‘q"
+  },
+  "lines": {
+    "empty": "Hamma qatorlar saralangan"
+  },
+  "status": {
+    "posted": "Taqsimlangan",
+    "suggested": "Taklif qilingan",
+    "to_sort": "Saralash kerak",
+    "possible_duplicate": "Ehtimoliy takror",
+    "excluded": "Chiqarilgan"
+  },
+  "line": {
+    "confirm": "Tasdiqlash",
+    "same": "Bir xil",
+    "different": "Boshqa-boshqa",
+    "article": "Xarajat moddasi",
+    "saveRule": "Qoidani eslab qolish",
+    "expense": "Xarajat",
+    "exclude": "Chiqarish",
+    "failed": "Bo‘lmadi: ariza summasi, oluvchi va INN ni tekshiring",
+    "incomeArticle": "Daromad moddasi",
+    "income": "Boshqa daromad",
+    "kind": "Qator turi",
+    "post": "Taqsimlash",
+    "employee": "Xodim (rasmiy)",
+    "noOfficial": "Bu IPning rasmiy xodimlari yo‘q",
+    "pickRequest": "Qaysi so‘rov",
+    "suggestedRequest": "So‘rov № {number} taklif qilindi: {payee}, {amount}",
+    "suggestedSupplier": "Yetkazib beruvchi taklif qilindi: {name}"
+  },
+  "rules": {
+    "add": "Yangi qoida",
+    "inn": "INN",
+    "payee": "Oluvchi",
+    "words": "To‘lov maqsadidagi so‘zlar, vergul bilan",
+    "save": "Saqlash",
+    "apply": "Saralanmaganlarga qo‘llash",
+    "applied": "Taqsimlangan qatorlar: {count}",
+    "flowExpense": "Xarajat",
+    "flowIncome": "Tushum",
+    "flow": "Turi"
+  },
+  "alert": {
+    "linked": "Qator ariza bilan bog‘landi",
+    "field": {
+      "date": "Sana",
+      "amount": "Summa",
+      "payee": "Oluvchi",
+      "inn": "INN",
+      "purpose": "To‘lov maqsadi",
+      "entity": "YaTT",
+      "reason": "Sabab",
+      "account": "Hisob",
+      "period": "Davr",
+      "diff": "Farq",
+      "opening": "Boshi",
+      "closing": "Oxiri",
+      "erpBalance": "ERP dagi qoldiq",
+      "erpDiff": "Bank bilan farq"
+    },
+    "converged": "Qoldiq mos tushdi",
+    "statementLoaded": "Ko‘chirma yuklandi"
+  },
+  "err": {
+    "notStatement": "Bu 1C ko‘chirmasi emas",
+    "noAccountSection": "Faylda hisob bo‘limi yo‘q",
+    "badHeader": "Ko‘chirma sarlavhasini o‘qib bo‘lmadi",
+    "badDocument": "To‘lovni o‘qib bo‘lmadi",
+    "severalAccounts": "Faylda bir nechta hisob bor",
+    "notXlsx": "Excel ochilmadi",
+    "tooManyRows": "Fayl juda katta: 20 000 qatordan oshmasin",
+    "badRow": "Qatorni o‘qib bo‘lmadi",
+    "empty": "Faylda qatorlar yo‘q",
+    "accountRequired": "Hisobni tanlang",
+    "accountUnknown": "Hisob topilmadi yoki boshqaniki",
+    "requestCancelled": "Ariza bekor qilingan",
+    "requestNotPayable": "Ariza to‘lovga tayyor emas",
+    "requestMismatch": "Summa, oluvchi yoki INN ariza bilan mos emas",
+    "supplierRequired": "Yetkazib beruvchini tanlang",
+    "flowDirection": "Bu tur to‘lov yo‘nalishiga mos emas",
+    "employeeRequired": "Xodimni tanlang",
+    "alreadyDecided": "Qator allaqachon taqsimlangan",
+    "nothingToConfirm": "Tasdiqlaydigan narsa yo‘q",
+    "ruleEmpty": "INN, oluvchi yoki so‘zlarni kiriting",
+    "advanceOfficialOnly": "Kartadan avans — faqat shu YaTT ning rasmiy xodimiga",
+    "incomeArticleRequired": "Daromad moddasini tanlang"
+  },
+  "task": {
+    "statementDue": "Ko‘chirmani yuklang · {entity} · {bank} ··{last4} · {period}"
+  },
+  "reason": {
+    "pair": "O‘z IPlari orasidagi o‘tkazma",
+    "ownInn": "O‘z INN",
+    "sameAsPrevious": "«O‘sha» — qator takrori",
+    "manual": "Qo‘lda chiqarildi"
+  },
+  "filter": {
+    "label": "Qator holati",
+    "open": "Ko‘rib chiqish uchun"
+  },
+  "gaps": {
+    "title": "Quyidagi davr uchun ko‘chirma yo‘q",
+    "item": "{account}: {from} — {to}"
+  },
+  "flowKind": {
+    "expense": "Maqola bo‘yicha xarajat",
+    "debt_payment": "Qarzni to‘lash",
+    "salary_advance": "Kartadan avans",
+    "salary_payout": "Qaydnoma bo‘yicha oylik",
+    "founder_payout": "Ta’sischiga to‘lov",
+    "tax_payroll": "IP solig‘i (ish haqi fondidan)",
+    "tax_other": "IP solig‘i (boshqa)",
+    "bank_fee": "Bank komissiyasi",
+    "transfer": "Naqd pul yechish",
+    "other_income": "Boshqa daromad",
+    "founder_deposit": "Ta’sischi hissasi",
+    "salom_payment": "SALOMdan to‘lov"
+  }
+}

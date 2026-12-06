@@ -128,6 +128,7 @@
       "cash_handover_due": "Pulni topshirish",
       "payroll_sheet": "Qaydnoma",
       "payables_advance": "Hisobdorlik",
+      "bank_statement_due": "Ko‘chirmani yuklash",
       "payables_pay": "To'lov arizalari"
     },
     "markAllRead": "Hammasini o'qish",

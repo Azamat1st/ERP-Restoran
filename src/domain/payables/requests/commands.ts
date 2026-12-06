@@ -10,6 +10,7 @@ import { err, nextNumber, ok, recordEntityEvent, validationError, withTx, type T
 import type { Ctx, Id, Result } from '@/domain/platform/types';
 import { applyBankPayment } from '../debts/commands';
 import { planAllocation, reversePaymentBySource } from '../debts/ledger';
+import { releaseBankLine } from '@/domain/bank/release';
 import type { PaymentRequestStatus } from './types';
 
 const uuid = z.uuid('errors.field.invalid');
@@ -146,6 +147,8 @@ export async function cancelPaymentRequest(ctx: Ctx, input: z.input<typeof cance
     if (row.status === 'paid' ? !isChief : !(isAuthor || isChief)) return err('FORBIDDEN');
     if (row.status !== 'paid' && !EDITABLE.includes(row.status) && row.status !== 'sent') return err('CONFLICT', 'payRequests.err.closed');
     if (row.status === 'paid' && row.paidLineId) await reversePaymentBySource(tx, { sourceKind: 'bank_line', sourceId: row.paidLineId, at: ctx.now, userId: ctx.actor.userId });
+    // отмена откатывает долг, но не банк: связь строки выписки с отменённой заявкой снимается (строка снова к разносу)
+    if (row.status === 'paid' && row.paidLineId) await releaseBankLine(tx, { lineId: row.paidLineId, userId: ctx.actor.userId, at: ctx.now, reason: 'requestCancelled' });
     await setStatus(tx, row.id, 'cancelled');
     await recordEntityEvent(tx, ctx, { entity: 'payment_request', entityId: row.id, kind: 'cancelled', fromStatus: row.status, toStatus: 'cancelled', reason: a.reason });
     return ok<StatusData>({ status: 'cancelled' as const });

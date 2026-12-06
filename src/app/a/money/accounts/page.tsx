@@ -6,6 +6,7 @@ import { listBankAccounts } from '@/domain/money';
 import type { Locale } from '@/domain/platform/types';
 import { formatDateTime, formatMoney } from '@/i18n/format';
 import { TransferList } from '@/app/cash/TransferList';
+import { BankBody, parseBankTab, parseLineFilter } from '@/ui/bank/BankScreen';
 import { currentCtx } from '@/ui/identity/server';
 import { KpiCard } from '@/ui/kit/KpiCard';
 import { ListCard } from '@/ui/kit/ListCard';
@@ -16,16 +17,22 @@ import { AuditForm, IssueDecision, IssueForm, ShortageButtons } from './MainCash
 type Step = 'check' | 'approve' | 'second_approve';
 
 /** «Счета и переводы» сети: вкладки «Главная касса» (остаток, деньги у менеджеров, пересчёт, выдачи) и «Передачи» (все акты, недостачи). */
-export default async function AccountsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+export default async function AccountsPage({ searchParams }: { searchParams: Promise<{ tab?: string; status?: string }> }) {
   const ctx = await currentCtx();
   if (!ctx) return null;
-  const [{ tab: tabParam }, t, locale, settings] = await Promise.all([searchParams, getTranslations('transfers'), getLocale(), getSettings()]);
-  const tab = tabParam === 'transfers' ? 'transfers' : 'main';
+  const [{ tab: tabParam, status }, t, locale, settings] = await Promise.all([searchParams, getTranslations('transfers'), getLocale(), getSettings()]);
+  const tb = await getTranslations('bank');
+  const bankTab = tabParam === 'statements' || tabParam === 'lines' || tabParam === 'rules' ? parseBankTab(tabParam) : null;
+  const tab = bankTab ?? (tabParam === 'transfers' ? 'transfers' : 'main');
   const money = (v: number) => formatMoney(v, { locale: locale as Locale, symbol: settings.currencySymbol });
   const tabs = [
     { id: 'main', label: t('main.tabMain'), href: '/a/money/accounts?tab=main' },
     { id: 'transfers', label: t('main.tabTransfers'), href: '/a/money/accounts?tab=transfers' },
+    { id: 'statements', label: tb('tab.statements'), href: '/a/money/accounts?tab=statements' },
+    { id: 'lines', label: tb('tab.lines'), href: '/a/money/accounts?tab=lines' },
+    { id: 'rules', label: tb('tab.rules'), href: '/a/money/accounts?tab=rules' },
   ];
+  if (bankTab) return <Screen titleKey="nav.accounts" tabs={{ items: tabs, activeId: tab }}><BankBody ctx={ctx} tab={bankTab} filter={parseLineFilter(status)} basePath="/a/money/accounts" /></Screen>;
   const [main, managers, open, all] = await Promise.all([getMainCash(ctx), listManagerCash(ctx), listTransfers(ctx, { onlyOpen: true }), listTransfers(ctx, { limit: 100 })]);
   if (!main.ok || !all.ok) return <NoAccess />;
   if (tab === 'transfers') {

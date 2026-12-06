@@ -66,7 +66,7 @@ export const NAV_ITEMS: readonly NavRecord[] = [
 
   // Банк ИП
   item({ id: 'ip_overview', labelKey: 'nav.overview.ip', icon: 'layout', href: '/ip', match: ['/ip?'], ready: true, roles: ['ip_accountant'] }),
-  item({ id: 'ip_accounts', labelKey: 'nav.accounts', icon: 'arrow-left-right', href: '/ip/accounts', match: ['/ip/accounts'], ready: false, roles: ['ip_accountant'] }),
+  item({ id: 'ip_accounts', labelKey: 'nav.accounts', icon: 'arrow-left-right', href: '/ip/accounts', match: ['/ip/accounts'], ready: true, roles: ['ip_accountant'] }),
   item({ id: 'ip_requests', labelKey: 'nav.paymentRequests', icon: 'coins', href: '/ip/requests', match: ['/ip/requests'], ready: true, roles: ['ip_accountant'] }),
   item({ id: 'ip_income', labelKey: 'nav.income', icon: 'arrow-down-right', href: '/ip/income', match: ['/ip/income'], ready: true, roles: ['ip_accountant'] }),
   item({ id: 'ip_expenses', labelKey: 'nav.expenses', icon: 'receipt', href: '/ip/expenses', match: ['/ip/expenses'], ready: true, roles: ['ip_accountant'] }),

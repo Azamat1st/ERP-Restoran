@@ -1,0 +1,78 @@
+import { getLocale, getTranslations } from 'next-intl/server';
+import { countBankLines, listBankRules, listBankLines, listStatementGaps, listStatements, type BankLineStatus } from '@/domain/bank';
+import { listEmployees } from '@/domain/payroll';
+import { getSettings } from '@/domain/catalog';
+import { listBankAccounts, listExpenseArticles, listIncomeArticles } from '@/domain/money';
+import type { Ctx, Locale } from '@/domain/platform/types';
+import { formatMoney } from '@/i18n/format';
+import { EmptyState } from '@/ui/kit/EmptyState';
+import { ListCard } from '@/ui/kit/ListCard';
+import { Tabs } from '@/ui/kit/Tabs';
+import { NoAccess } from '@/ui/kit/NoAccess';
+import { LineActions, RuleForm, UploadForm } from './BankForms';
+
+export type BankTab = 'statements' | 'lines' | 'rules';
+export const parseBankTab = (v?: string): BankTab => (v === 'lines' || v === 'rules' ? v : 'statements');
+
+/** Фильтр строк: `open` — всё, что ждёт решения; остальное — пять статусов M-54. */
+export const LINE_FILTERS = ['open', 'to_sort', 'suggested', 'possible_duplicate', 'posted', 'excluded'] as const;
+export type LineFilter = (typeof LINE_FILTERS)[number];
+export const parseLineFilter = (v?: string): LineFilter => (LINE_FILTERS as readonly string[]).includes(v ?? '') ? (v as LineFilter) : 'open';
+const OPEN_STATUSES: BankLineStatus[] = ['suggested', 'to_sort', 'possible_duplicate'];
+
+/** Содержимое вкладок «Счета и выписки», «Строки к разбору», «Правила разноса» — общее для `/ip/accounts` и `/a/money/accounts`. */
+export async function BankBody({ ctx, tab, filter = 'open', basePath }: { ctx: Ctx; tab: BankTab; filter?: LineFilter; basePath: string }) {
+  const [t, locale, settings] = await Promise.all([getTranslations('bank'), getLocale(), getSettings()]);
+  const money = (v: number | null) => (v === null ? '—' : formatMoney(v, { locale: locale as Locale, symbol: settings.currencySymbol }));
+  const [accounts, articles, incomes] = await Promise.all([listBankAccounts(ctx, { activeOnly: true }), listExpenseArticles(ctx), listIncomeArticles(ctx, { activeOnly: true })]);
+  const articleOptions = articles.ok ? articles.data.filter((a) => a.isActive !== false).map((a) => ({ id: a.id, label: a.name })) : [];
+  const incomeOptions = incomes.ok ? incomes.data.map((a) => ({ id: a.id, label: a.name })) : [];
+  if (tab === 'statements') {
+    const [st, gaps] = await Promise.all([listStatements(ctx), listStatementGaps(ctx)]);
+    if (!st.ok || !accounts.ok) return <NoAccess />;
+    return (
+      <div className="flex flex-col gap-4">
+        <UploadForm accounts={accounts.data.map((a) => ({ id: a.id, label: `${a.bank} ${a.accountNumber}` }))} />
+        {gaps.ok && gaps.data.length > 0 && (
+          <section className="flex flex-col gap-2" data-testid="statement-gaps">
+            <h2 className="text-h2">{t('gaps.title')}</h2>
+            {gaps.data.map((g) => <ListCard key={`${g.accountNumber}-${g.from}`} title={t('gaps.item', { account: `${g.bank} ${g.accountNumber}`, from: g.from, to: g.to })} meta="" />)}
+          </section>
+        )}
+        {st.data.length === 0 && <EmptyState titleKey="bank.statements.empty" />}
+        {st.data.map((s) => <ListCard key={s.id} title={`${s.bank} ${s.accountNumber}`} meta={`${s.periodFrom} — ${s.periodTo}`} value={money(s.closing)} />)}
+      </div>
+    );
+  }
+  if (tab === 'lines') {
+    const statuses = filter === 'open' ? OPEN_STATUSES : [filter];
+    const [lines, counts, people] = await Promise.all([listBankLines(ctx, { statuses }), countBankLines(ctx), listEmployees(ctx)]);
+    if (!lines.ok || !counts.ok) return <NoAccess />;
+    const employees = people.ok ? people.data.filter((e) => e.employment === 'official' && e.status === 'active').map((e) => ({ id: e.id, label: e.fullName, entityId: e.employerLegalEntityId })) : [];
+    const countOf = (f: LineFilter) => (f === 'open' ? OPEN_STATUSES.reduce((n, x) => n + counts.data[x], 0) : counts.data[f]);
+    const filterTabs = LINE_FILTERS.map((f) => ({ id: f, label: t(f === 'open' ? 'filter.open' : `status.${f}`), href: `${basePath}?tab=lines&status=${f}`, count: countOf(f), tourId: `line-filter-${f}` }));
+    return (
+      <div className="flex flex-col gap-4" data-testid="bank-lines">
+        <Tabs tabs={filterTabs} activeId={filter} />
+        {lines.data.length === 0 && <EmptyState titleKey="bank.lines.empty" />}
+        {lines.data.map((l) => (
+          <div key={l.id} className="space-y-2" data-testid={`bank-line-${l.status}`}>
+            <ListCard title={`${l.counterpartyName ?? '—'} · ${l.date}`}
+              meta={[t(`status.${l.status}`), l.status === 'excluded' && l.note ? t(`reason.${l.note}`) : null, l.status === 'posted' && l.flow ? t(`flowKind.${l.flow}`) : null, l.purpose].filter(Boolean).join(' · ')}
+              value={`${l.direction === 'out' ? '−' : '+'}${money(l.amount)}`} />
+            {OPEN_STATUSES.includes(l.status) && <LineActions lineId={l.id} status={l.status} direction={l.direction} legalEntityId={l.legalEntityId} articles={articleOptions} incomeArticles={incomeOptions}
+              employees={employees} suggestion={l.suggestion ? { ...l.suggestion, requests: l.suggestion.requests.map((q) => ({ id: q.id, number: q.number, payee: q.payee, amountText: money(q.amount) })) } : null} canSaveRule />}
+          </div>
+        ))}
+      </div>
+    );
+  }
+  const rules = await listBankRules(ctx);
+  if (!rules.ok) return <NoAccess />;
+  return (
+    <div className="flex flex-col gap-4" data-testid="bank-rules">
+      <RuleForm articles={articleOptions} incomeArticles={incomeOptions} />
+      {rules.data.map((r) => <ListCard key={r.id} title={[r.matchInn, r.matchPayee, r.matchWords].filter(Boolean).join(' · ')} meta={`${t(`flowKind.${r.flow}`)} · #${r.priority}`} />)}
+    </div>
+  );
+}
