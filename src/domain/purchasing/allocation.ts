@@ -47,13 +47,23 @@ export function grownTasks(before: TaskAllocation, after: TaskAllocation): Id[] 
 const isEntry = (a: unknown): a is TaskAllocation[number] => typeof a === 'object' && a !== null
   && typeof (a as { taskId?: unknown }).taskId === 'string' && typeof (a as { qty?: unknown }).qty === 'number';
 
+const allocationOf = (data: unknown): TaskAllocation => {
+  const raw = (data as { taskAllocation?: unknown } | null)?.taskAllocation;
+  return Array.isArray(raw) ? raw.filter(isEntry) : [];
+};
+const versionEvents = (documentId: Id) => and(eq(documentEvents.documentId, documentId), inArray(documentEvents.kind, ['created', 'revised']));
+
 /** Раскладка текущей версии: последнее событие created / revised документа. */
 export async function readAllocation(tx: Tx, documentId: Id): Promise<TaskAllocation> {
-  const [ev] = await tx.select({ data: documentEvents.data }).from(documentEvents)
-    .where(and(eq(documentEvents.documentId, documentId), inArray(documentEvents.kind, ['created', 'revised'])))
+  const [ev] = await tx.select({ data: documentEvents.data }).from(documentEvents).where(versionEvents(documentId))
     .orderBy(desc(documentEvents.id)).limit(1);
-  const raw = (ev?.data as { taskAllocation?: unknown } | null)?.taskAllocation;
-  return Array.isArray(raw) ? raw.filter(isEntry) : [];
+  return allocationOf(ev?.data);
+}
+
+/** Задачи раскладки документа во всех его версиях: исправление могло убрать задачу из раскладки, а её прежние записи остаются. */
+export async function allocationTaskIdsEver(tx: Tx, documentId: Id): Promise<Id[]> {
+  const rows = await tx.select({ data: documentEvents.data }).from(documentEvents).where(versionEvents(documentId));
+  return [...new Set(rows.flatMap((r) => allocationOf(r.data).map((a) => a.taskId)))];
 }
 
 /** Внутренняя: задачам (уже под блокировкой) — разница «после − до»; отменённые задачи не трогаются. */

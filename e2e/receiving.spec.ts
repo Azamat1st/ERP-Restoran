@@ -15,6 +15,7 @@ test.describe.configure({ mode: 'serial', timeout: 90_000 });
 const DAY = 86_400_000;
 const ru = (ns: string) => JSON.parse(readFileSync(`messages/ru/${ns}.json`, 'utf8'));
 const UI = ru('receiving').ui;
+const REASON = ru('receiving').reason as Record<string, string>;
 const ALERT = ru('alerts');
 const DRAFT = ru('common').draft;
 const CAPTURE = ru('files').capture as Record<string, string>;
@@ -175,7 +176,12 @@ test('№ 2: закупка → слепая приёмка на складе с
   await expect(page.locator('main')).not.toContainText(UI.table.expected);
   await expect(page.locator('main')).not.toContainText(UI.table.value);
 
+  // R31.1: учредителю маска окна пересчёта не действует — сначала причина на карточке документа, потом решение.
   await signIn(page, 'admin');
+  await page.goto(`/doc/${seed.selfId}`);
+  await page.getByRole('button', { name: REASON.short_weight }).click();
+  await page.getByRole('button', { name: UI.reasons.save }).click();
+  await expect(page.getByText(UI.reasons.saved)).toBeVisible();
   await page.goto('/a/alerts');
   const discrepancy = card(page, 'receipt_discrepancy');
   await expect(discrepancy.getByRole('button', { name: ALERT.action.supplier_claim })).toBeVisible();

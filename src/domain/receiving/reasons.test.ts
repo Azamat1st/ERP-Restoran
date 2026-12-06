@@ -67,6 +67,19 @@ describe('setDiscrepancyReasons (R31)', () => {
     expect(await reasonEvents(d)).toHaveLength(1);
   });
 
+  it('комментарий — из ввода как есть: пустое поле при «Другое» — VALIDATION; без «Другое» комментарий пуст в сравнении и отчёте', async () => {
+    const { receiptId } = await receivedShort();
+    const d = (await recountRice(w.ctx.rest1, receiptId)).discrepancyId!;
+    const rice = (reasonCode: 'other' | 'short_weight') => [{ productId: w.products.rice, reasonCode }];
+    data(await setDiscrepancyReasons(w.ctx.rest1, { discrepancyId: d, lines: rice('other'), comment: 'рассыпали' }));
+    expect(code(await setDiscrepancyReasons(w.ctx.rest1, { discrepancyId: d, lines: rice('other'), comment: '' }))).toBe('VALIDATION:errors.validation');
+    // Чип сменили с «Другое» на «Недовес», старый текст остался в поле — в карточку и отчёт он не попадает.
+    data(await setDiscrepancyReasons(w.ctx.rest1, { discrepancyId: d, lines: rice('short_weight'), comment: 'рассыпали' }));
+    expect(data(await getComparison(w.ctx.rest1, { receiptId })).reasons).toEqual({ lines: { [w.products.rice]: 'short_weight' }, comment: null });
+    const open = data(await runReport(w.ctx.admin, { reportId: 'discrepancies', filters: {} })).rows.find((r) => r.status === 'open');
+    expect(open).toMatchObject({ reasons: ['short_weight'], reasonComment: null });
+  });
+
   it('учредитель ставит причины и в окне; причины переживают пересчёт; прежнее расхождение — CONFLICT', async () => {
     const { receiptId, first } = await receivedShort();
     const line = { productId: w.products.rice, reasonCode: 'not_delivered' as const };
@@ -86,6 +99,15 @@ describe('решение по расхождению требует причин
     expect(code(await act(w.ctx.admin, { alertId: alerts[0].id, actionId: 'write_off', comment: 'ок' }))).toBe('VALIDATION:receiving.err.reasonsMissing');
     data(await setDiscrepancyReasons(w.ctx.rest1, { discrepancyId: after.discrepancyId!, lines: [{ productId: w.products.rice, reasonCode: 'short_weight' }] }));
     expect(code(await act(w.ctx.admin, { alertId: alerts[0].id, actionId: 'write_off', comment: 'ок' }))).toBe('OK');
+  });
+
+  it('в окне пересчёта учредителю маска не действует: без причин — VALIDATION reasonsMissing; с причиной — решение проходит', async () => {
+    const { first } = await receivedShort();
+    expect(first.masked).toBe(true);
+    const [alert] = data(await listAlerts(w.ctx.admin, { type: ['receipt_discrepancy'], status: ['open'] })).items;
+    expect(code(await act(w.ctx.admin, { alertId: alert.id, actionId: 'write_off', comment: 'ок' }))).toBe('VALIDATION:receiving.err.reasonsMissing');
+    data(await setDiscrepancyReasons(w.ctx.admin, { discrepancyId: first.discrepancyId!, lines: [{ productId: w.products.rice, reasonCode: 'not_delivered' }] }));
+    expect(code(await act(w.ctx.admin, { alertId: alert.id, actionId: 'write_off', comment: 'ок' }))).toBe('OK');
   });
 });
 

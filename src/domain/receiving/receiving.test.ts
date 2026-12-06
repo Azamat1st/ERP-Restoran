@@ -12,7 +12,7 @@ import { correctPurchaseAfterReceipt } from '@/domain/purchasing/purchases';
 import { fakePhoto, makeWorld, resetDb, type World } from '@/testkit';
 import {
   confirmReceipt, correctReceipt, getBlindSheet, getComparison, getIncomingComparison, isWithinTolerance, listAwaitingReceipt, receiveUnplanned, recount,
-  runOverdueCheck, submitInvoice, type BlindSheet, type ReceiptLineInput,
+  runOverdueCheck, setDiscrepancyReasons, submitInvoice, type BlindSheet, type ReceiptLineInput,
 } from './index';
 
 let w: World;
@@ -378,6 +378,9 @@ describe('решение админа и исправления после пр�
     // у закупщика есть карточка зарплаты: «вина закупщика» теперь пишет его долг (M-47), без карточки — VALIDATION (тест в payables/debts)
     await getDb().insert(employees).values({ fullName: 'Закупщик', position: 'Закупщик', employment: 'unofficial', status: 'active', userId: w.ctx.purchaser.actor.userId,
       createdByUserId: w.ctx.admin.actor.userId, createdAt: w.ctx.admin.now });
+    // R31.1: учредителю маска окна пересчёта не действует — без причины он не решает.
+    const [open] = await discOf(id);
+    data(await setDiscrepancyReasons(w.ctx.admin, { discrepancyId: open.id, lines: [{ productId: w.products.rice, reasonCode: 'short_weight' }] }));
     data(await act(w.ctx.admin, { alertId: alert.id, actionId: 'purchaser_fault', employeeUserId: w.ctx.purchaser.actor.userId, comment: 'недовес' }));
     expect(await discOf(id)).toMatchObject([{ status: 'resolved', resolution: 'employee_fault', employeeUserId: w.ctx.purchaser.actor.userId,
       resolvedBy: w.ctx.admin.actor.userId, comment: 'недовес' }]);

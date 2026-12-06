@@ -161,13 +161,19 @@ export async function reconcile(tx: Tx, ctx: Ctx, args: { receipt: DocRow; mode:
   return present(tx, ctx, s, lines, status, discrepancyId, totals(lines), settings.timezone, status === 'discrepancy');
 }
 
+/**
+ * D06: до пересчёта принимающая сторона не видит, сколько ожидалось, — иначе пересчёт перестаёт быть слепым. Админ и автор входящего видят всё.
+ * Одно правило маски: по нему режутся строки сравнения и решается, нужны ли причины тому, кто решает расхождение (R31.1).
+ */
+export const isMaskedFor = (ctx: Ctx, incoming: Pick<DocRow, 'authorUserId'>, recountPending: boolean) =>
+  recountPending && ctx.actor.role !== 'admin' && ctx.actor.userId !== incoming.authorUserId;
+
 async function present(tx: Tx, ctx: Ctx, s: State, lines: Omit<Line, 'price'>[], status: ComparisonStatus, discrepancyId: Id | null,
   t: { shortage: Money; surplus: Money }, timezone: string, open: boolean): Promise<Comparison> {
   const money = seesMoney(ctx.actor);
   const recounted = (await recountKey(tx, s.receipt.id)) !== null;
   const recountPending = isRecountWindowOpen({ receipt: s.receipt, discrepancy: status === 'discrepancy', recounted, now: ctx.now, timeZone: timezone });
-  // D06: до пересчёта принимающая сторона не видит, сколько ожидалось, — иначе пересчёт перестаёт быть слепым. Админ и автор входящего видят всё.
-  const masked = recountPending && ctx.actor.role !== 'admin' && ctx.actor.userId !== s.incoming.authorUserId;
+  const masked = isMaskedFor(ctx, s.incoming, recountPending);
   return { receiptId: s.receipt.id, incomingDocumentId: s.incoming.id, incomingNumber: s.incoming.number, status,
     lines: lines.map((l) => (masked && !l.withinTolerance ? maskedLine(l) : visibleLine(l, money))),
     shortageValue: money ? t.shortage : null, surplusValue: money ? t.surplus : null,

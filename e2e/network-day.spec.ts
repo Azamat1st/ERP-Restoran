@@ -12,6 +12,7 @@ test.describe.configure({ mode: 'serial', timeout: 120_000 });
 
 const COMMON = msg('ru', 'common');
 const RCV = msg('ru', 'receiving').ui;
+const REASON = msg('ru', 'receiving').reason as Record<string, string>;
 const MV = msg('ru', 'movement');
 const ALERT = msg('ru', 'alerts');
 const DASH = msg('ru', 'dashboard');
@@ -88,6 +89,12 @@ test('админ: тревога «Расхождение при приёмке�
   const card = page.getByRole('article', { name: ALERT.type.receipt_discrepancy });
   await expect(card).toHaveCount(1);
   await expect(card).toContainText(RICE);
+  // R31.1: учредителю маска окна пересчёта не действует — сначала причина на карточке документа (ссылка из тревоги), потом решение.
+  await card.locator('a[href^="/doc/"]').click();
+  await page.getByRole('button', { name: REASON.not_delivered }).click();
+  await page.getByRole('button', { name: RCV.reasons.save }).click();
+  await expect(page.getByText(RCV.reasons.saved)).toBeVisible();
+  await page.goto('/a?preset=today');
   await card.getByRole('button', { name: ALERT.action.supplier_claim }).click();
   await expect(card).toHaveCount(0);
   await page.goto('/a/alerts?status=resolved');

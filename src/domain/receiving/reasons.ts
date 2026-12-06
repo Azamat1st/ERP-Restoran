@@ -10,7 +10,7 @@ import { ok, recordEntityEvent, validationError, withTx, type Result, type Tx } 
 import type { Ctx, Id } from '@/domain/platform/types';
 import { mustDoc, recountKey } from './queries';
 import { latestReasons } from './reasonsRead';
-import { comparisonOf } from './reconcile';
+import { comparisonOf, isMaskedFor } from './reconcile';
 import { uuid } from './schemas';
 import { DISCREPANCY_REASONS, type DiscrepancyReasons, type ReasonLineInput } from './types';
 import { isRecountWindowOpen } from './window';
@@ -28,7 +28,7 @@ export const canSetReasonsAt = (ctx: Ctx, locationId: Id | null) => can(ctx.acto
 
 /**
  * Команда: причины строк вне допуска открытого расхождения приёмки. Новые причины ложатся поверх прежних;
- * «Другое» требует комментария; тот же набор повторно ничего не пишет.
+ * комментарий — из ввода как есть: «Другое» его требует, без «Другое» он пуст; тот же набор повторно ничего не пишет.
  */
 export async function setDiscrepancyReasons(ctx: Ctx, input: { discrepancyId: Id; lines: ReasonLineInput[]; comment?: string | null }): Promise<Result<void>> {
   const parsed = schema.safeParse(input);
@@ -43,9 +43,11 @@ export async function setDiscrepancyReasons(ctx: Ctx, input: { discrepancyId: Id
     const settable = new Set(comparison.masked ? [] : comparison.lines.filter((l) => !l.withinTolerance).map((l) => l.productId));
     if (p.lines.some((l) => !settable.has(l.productId))) fail('VALIDATION', 'receiving.err.reasonLine', { fields: { lines: 'receiving.err.reasonLine' } });
     const prev = await latestReasons(tx, d.receiptId);
-    const next: DiscrepancyReasons = { lines: { ...(prev?.lines ?? {}), ...Object.fromEntries(p.lines.map((l) => [l.productId, l.reasonCode])) },
-      comment: p.comment || prev?.comment || null };
-    if (Object.values(next.lines).includes('other') && !next.comment) fail('VALIDATION', 'errors.validation', { fields: { comment: 'errors.field.required' } });
+    const lines = { ...(prev?.lines ?? {}), ...Object.fromEntries(p.lines.map((l) => [l.productId, l.reasonCode])) };
+    const hasOther = Object.values(lines).includes('other');
+    // Комментарий поясняет «Другое»: прежний не подставляется — иначе он переживал бы очистку поля и смену причины.
+    const next: DiscrepancyReasons = { lines, comment: hasOther ? (p.comment || null) : null };
+    if (hasOther && !next.comment) fail('VALIDATION', 'errors.validation', { fields: { comment: 'errors.field.required' } });
     if (prev && same(prev, next)) return ok(undefined);
     await recordEntityEvent(tx, ctx, { entity: 'discrepancy', entityId: d.id, kind: 'reason_set',
       data: { lines: Object.entries(next.lines).map(([productId, reasonCode]) => ({ productId, reasonCode })), comment: next.comment } });
@@ -53,12 +55,17 @@ export async function setDiscrepancyReasons(ctx: Ctx, input: { discrepancyId: Id
   }));
 }
 
-/** Внутренняя (resolveDiscrepancy): у каждой строки вне допуска есть причина; пока открыто окно пересчёта (маска D06), причины не требуются. */
+/**
+ * Внутренняя (resolveDiscrepancy): у каждой строки вне допуска есть причина. Не требуются причины только у строк, скрытых маской D06
+ * от того, кто решает; учредителю и автору входящего маска не действует — у них проверка и в окне пересчёта.
+ */
 export async function assertReasonsComplete(tx: Tx, ctx: Ctx, d: DiscRow): Promise<void> {
   if (d.source !== 'receipt' || !d.receiptId) return;
   const receipt = await mustDoc(tx, d.receiptId);
-  const [recounted, settings] = await Promise.all([recountKey(tx, receipt.id), getSettings()]);
-  if (isRecountWindowOpen({ receipt, discrepancy: true, recounted: recounted !== null, now: ctx.now, timeZone: settings.timezone })) return;
+  if (!receipt.sourceDocumentId) return;
+  const [incoming, recounted, settings] = await Promise.all([mustDoc(tx, receipt.sourceDocumentId), recountKey(tx, receipt.id), getSettings()]);
+  const recountPending = isRecountWindowOpen({ receipt, discrepancy: true, recounted: recounted !== null, now: ctx.now, timeZone: settings.timezone });
+  if (isMaskedFor(ctx, incoming, recountPending)) return;
   const out = await tx.select({ productId: discrepancyLines.productId }).from(discrepancyLines)
     .where(and(eq(discrepancyLines.discrepancyId, d.id), eq(discrepancyLines.withinTolerance, false)));
   const reasons = await latestReasons(tx, receipt.id);

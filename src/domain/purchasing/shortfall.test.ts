@@ -4,13 +4,15 @@ import { and, eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from '@/db/client';
 import { entityEvents, notifications, purchaseTasks } from '@/db/schema';
+import { getDocument } from '@/domain/ledger';
 import { createRequest } from '@/domain/movement';
 import { requestStatuses } from '@/domain/movement/requests';
-import { withTx } from '@/domain/platform';
+import { recordEntityEvent, withTx } from '@/domain/platform';
 import type { Ctx, Id } from '@/domain/platform/types';
 import { confirmReceipt, getBlindSheet, recount, submitInvoice } from '@/domain/receiving';
 import { fakePhoto, makeWorld, resetDb, type World } from '@/testkit';
 import { submitPurchase, taskLeftQty } from './index';
+import { correctPurchaseAfterReceipt } from './purchases';
 
 let w: World;
 const T0 = new Date('2026-12-04T07:40:00Z');
@@ -94,5 +96,43 @@ describe('syncReceiptShortfall — через приёмку', () => {
     data(await submitInvoice(w.ctx.rest1, { receiptId: r.receiptId, invoiceNumber: 'Н-1', photoIds: [photo], invoiceTotal: null,
       lines: [{ productId: w.products.milk, incomingLineId: null, invoiceQty: 20, invoicePrice: 10000 }] }));
     expect(await taskRow(taskId)).toMatchObject({ shortQty: 2, status: 'open' });
+  });
+
+  it('куплено 60, принято 58, закупку исправили на 58 → осталось 42, а не 44 (исправление проходит через сверку)', async () => {
+    const { taskId } = await requestTask(100);
+    const doc = await buy(taskId, 60);
+    await receive(w.ctx.rest1, doc, 58);
+    expect(await leftOf(taskId)).toBe(42);
+    const lineId = data(await getDocument(w.ctx.admin, { id: doc })).lines[0].id;
+    data(await correctPurchaseAfterReceipt(w.ctx.admin, { idempotencyKey: randomUUID(), documentId: doc, expectedRevision: 1,
+      lines: [{ lineId, qty: 58, pricePerUnit: 10000, pieces: null }], reason: 'на рынке недовесили' }));
+    expect(await taskRow(taskId)).toMatchObject({ purchasedQty: 58, shortQty: 0 });
+    expect(await leftOf(taskId)).toBe(42);
+  });
+
+  it('принято больше купленного → недостачи нет: short_qty = 0, осталось 0, записей недостачи нет', async () => {
+    const { taskId } = await requestTask(10);
+    const doc = await buy(taskId, 10);
+    await receive(w.ctx.rest1, doc, 12);
+    expect(await taskRow(taskId)).toMatchObject({ shortQty: 0, status: 'done' });
+    expect(await leftOf(taskId)).toBe(0);
+    expect(await shortEvents(taskId)).toHaveLength(0);
+  });
+
+  it('прежняя недостача читается только у задач раскладки документа: чужая задача со строкой про этот документ не трогается', async () => {
+    const mine = await requestTask(10);
+    data(await createRequest(w.ctx.rest1, { idempotencyKey: randomUUID(), urgent: false, urgentReason: null, note: null, neededBy: null,
+      lines: [{ productId: w.products.milk, qty: 10 }] }));
+    const other = (await getDb().select().from(purchaseTasks)).find((t) => t.id !== mine.taskId)!;
+    const docMine = await buy(mine.taskId, 10);
+    const docOther = await buy(other.id, 10);
+    await receive(w.ctx.rest1, docOther, 8);
+    expect((await taskRow(other.id)).shortQty).toBe(2);
+    // Строка недостачи у чужой задачи со ссылкой на «мой» документ (раскладка «моего» документа эту задачу не содержит).
+    await withTx((tx) => recordEntityEvent(tx, w.ctx.admin, { entity: 'task', entityId: other.id, kind: 'receipt_shortfall',
+      data: { documentId: docMine, qty: 2, delta: 2 } }));
+    await receive(w.ctx.rest1, docMine, 10);
+    expect((await taskRow(other.id)).shortQty).toBe(2);
+    expect(await shortEvents(other.id)).toHaveLength(2);
   });
 });

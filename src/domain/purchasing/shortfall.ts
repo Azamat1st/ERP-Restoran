@@ -1,20 +1,26 @@
 // R29 (решение 2 части C): недостача приёмки закупки возвращается в «осталось купить» задач. Зовёт только receiving.reconcile —
 // единственная точка, через которую проходят подтверждение, пересчёт, исправление и накладная; пишется только разница с прежним.
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { documents, entityEvents, purchaseTasks } from '@/db/schema';
 import { notify } from '@/domain/alerts';
 import { recordEntityEvent, type Tx } from '@/domain/platform';
 import type { Ctx, Id, Qty } from '@/domain/platform/types';
-import { readAllocation, roundQty, type TaskAllocation } from './allocation';
+import { allocationTaskIdsEver, readAllocation, roundQty, type TaskAllocation } from './allocation';
 import { lockTasks } from './tasks';
 import { taskLeftQty } from './types';
 
 type LockedTask = Awaited<ReturnType<typeof lockTasks>>[number];
 
-/** Прежняя недостача по паре (задача, документ): последнее событие receipt_shortfall задачи с этим documentId. */
+/**
+ * Прежняя недостача по паре (задача, документ): последнее событие receipt_shortfall задачи с этим documentId.
+ * Ищется только у задач раскладки документа (всех её версий) — выборка не растёт с историей чужих задач.
+ */
 async function previousShortfall(tx: Tx, documentId: Id): Promise<Map<Id, Qty>> {
+  const taskIds = await allocationTaskIdsEver(tx, documentId);
+  if (taskIds.length === 0) return new Map();
   const rows = await tx.select({ taskId: entityEvents.entityId, data: entityEvents.data }).from(entityEvents)
-    .where(and(eq(entityEvents.entity, 'task'), eq(entityEvents.kind, 'receipt_shortfall'), sql`${entityEvents.data}->>'documentId' = ${documentId}`))
+    .where(and(eq(entityEvents.entity, 'task'), eq(entityEvents.kind, 'receipt_shortfall'), inArray(entityEvents.entityId, taskIds),
+      sql`${entityEvents.data}->>'documentId' = ${documentId}`))
     .orderBy(desc(entityEvents.id));
   const out = new Map<Id, Qty>();
   for (const r of rows) if (!out.has(r.taskId)) out.set(r.taskId, Number((r.data as { qty?: number } | null)?.qty ?? 0));
