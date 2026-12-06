@@ -30,7 +30,7 @@ export type ShiftFormData = {
   requiredKinds: ShiftKind[]; shifts: ShiftState[];
   refs: {
     registers: { id: Id; name: string }[]; terminals: { id: Id; label: string; pct: number | null }[]; aggregators: { id: Id; name: string; pct: number | null }[];
-    templates: { id: Id; label: string; articleId: Id }[]; articles: { id: Id; name: string; receiptPhotoMin: Money | null }[];
+    templates: { id: Id; label: string; articleId: Id }[]; articles: { id: Id; name: string; systemCode: string | null; receiptPhotoMin: Money | null }[];
     /** Статьи прочего дохода для «прочий доход» в кассе: без «Аренды (доход)» (M-16). */
     incomeArticles: { id: Id; name: string; systemCode: string | null }[];
     suppliers: { id: Id; name: string }[]; employees: { id: Id; fullName: string; hasPin: boolean }[];
@@ -74,7 +74,7 @@ export async function getShiftForm(ctx: Ctx, input: z.input<typeof formSchema>):
     const pins = people.length ? await tx.select({ id: employees.id, workerId: employees.workerId }).from(employees).where(inArray(employees.id, people.map((p) => p.id))) : [];
     const templates = await tx.select({ id: expenseTemplates.id, label: expenseTemplates.label, articleId: expenseTemplates.articleId }).from(expenseTemplates)
       .where(and(eq(expenseTemplates.locationId, point.id), eq(expenseTemplates.isActive, true))).orderBy(asc(expenseTemplates.label));
-    const articles = await tx.select({ id: expenseArticles.id, name: expenseArticles.name, receiptPhotoMin: expenseArticles.receiptPhotoMin }).from(expenseArticles).where(eq(expenseArticles.isActive, true)).orderBy(asc(expenseArticles.name));
+    const articles = await tx.select({ id: expenseArticles.id, name: expenseArticles.name, systemCode: expenseArticles.systemCode, receiptPhotoMin: expenseArticles.receiptPhotoMin }).from(expenseArticles).where(eq(expenseArticles.isActive, true)).orderBy(asc(expenseArticles.name));
     const cashIncomeArticles = await tx.select({ id: incomeArticles.id, name: incomeArticles.name, systemCode: incomeArticles.systemCode }).from(incomeArticles)
       .where(and(eq(incomeArticles.isActive, true), eq(incomeArticles.isRent, false), isNull(incomeArticles.systemCode))).orderBy(asc(incomeArticles.name));
     const supplierRows = await tx.select({ id: suppliers.id, name: suppliers.name }).from(suppliers).where(eq(suppliers.isActive, true)).orderBy(asc(suppliers.name)).limit(MAX_SUPPLIERS);

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { getLocale, getTranslations } from 'next-intl/server';
+import { withArticleLabels } from '@/ui/money/articleName';
 import { getCashSummary, getExpenseForm, getPickupForm, listTransfers } from '@/domain/cash';
 import { getSettings } from '@/domain/catalog';
 import type { Locale } from '@/domain/platform/types';
@@ -16,7 +17,7 @@ import { TransferList } from '../TransferList';
 export default async function CashTransfersPage({ searchParams }: { searchParams: Promise<{ location?: string }> }) {
   const ctx = await currentCtx();
   if (!ctx) return null;
-  const [{ location }, t, locale, settings] = await Promise.all([searchParams, getTranslations('transfers.ui'), getLocale(), getSettings()]);
+  const [{ location }, t, tAll, locale, settings] = await Promise.all([searchParams, getTranslations('transfers.ui'), getTranslations(), getLocale(), getSettings()]);
   const served = ctx.actor.servedLocationIds ?? [];
   const [forms, summary, rows, expense] = await Promise.all([
     Promise.all(served.map((id) => getPickupForm(ctx, { locationId: id }))), getCashSummary(ctx), listTransfers(ctx, {}), getExpenseForm(ctx),
@@ -36,7 +37,7 @@ export default async function CashTransfersPage({ searchParams }: { searchParams
         </nav>
         {current && <PickupForm key={current.locationId} locationId={current.locationId} locationName={current.name} currencySymbol={settings.currencySymbol} />}
         <HandoverForm currencySymbol={settings.currencySymbol} onHandLabel={t('handoverHint', { amount: onHand })} />
-        {expense.ok && <ExpenseForm articles={expense.data.articles} max={expense.data.max} currencySymbol={settings.currencySymbol} />}
+        {expense.ok && <ExpenseForm articles={withArticleLabels(tAll, expense.data.articles)} max={expense.data.max} currencySymbol={settings.currencySymbol} />}
         <h2 className="text-h2">{t('history')}</h2>
         <TransferList rows={rows.data} role={ctx.actor.role} />
       </div>

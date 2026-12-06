@@ -5,6 +5,8 @@ import { localDateIn } from '@/domain/platform';
 import { currentCtx } from '@/ui/identity/server';
 import { SHELL_MARKER } from '@/offline/sw-source';
 import { NoAccess } from '@/ui/kit/NoAccess';
+import { withArticleLabels } from '@/ui/money/articleName';
+import { getTranslations } from 'next-intl/server';
 import { ReportScreen } from './ReportScreen';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -18,15 +20,16 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
   const { date } = await searchParams;
   const settings = await getSettings();
   const today = localDateIn(ctx.now, settings.timezone);
-  const [form, workers] = await Promise.all([
+  const [form, workers, t] = await Promise.all([
     getShiftForm(ctx, { locationId, businessDate: date && DATE.test(date) ? date : today }),
-    listWorkers(ctx, { locationId, active: true }),
+    listWorkers(ctx, { locationId, active: true }), getTranslations(),
   ]);
   if (!form.ok) return <NoAccess />;
+  const refs = { ...form.data.refs, articles: withArticleLabels(t, form.data.refs.articles), incomeArticles: withArticleLabels(t, form.data.refs.incomeArticles) };
   return (
     // Оболочка без сети (M.3.14): service worker кэширует эту страницу, только если в ней есть метка; экран рисует ReportScreen.
     <div {...{ [SHELL_MARKER]: '' }}>
-      <ReportScreen data={form.data} workers={workers.ok ? workers.data.map((w) => ({ id: w.id, fullName: w.fullName })) : []} links={{ today, yesterday: addDays(today, -1) }}
+      <ReportScreen data={{ ...form.data, refs }} workers={workers.ok ? workers.data.map((w) => ({ id: w.id, fullName: w.fullName })) : []} links={{ today, yesterday: addDays(today, -1) }}
         userId={ctx.actor.userId} timeZone={settings.timezone} />
     </div>
   );

@@ -20,10 +20,19 @@ const must = <T>(r: { ok: true; data: T } | { ok: false; error: { code: string; 
 const code = (r: { ok: boolean; error?: { code: string } }) => (r.ok ? 'OK' : r.error!.code);
 const INN = '770000001234';
 
-async function book(rows: (string | number)[][]): Promise<Uint8Array> {
-  const wb = new ExcelJS.Workbook(); const ws = wb.addWorksheet('1С');
-  ws.addRow(['ФИО', 'ИНН сотрудника', 'На карту', 'НДФЛ', 'Взносы']); rows.forEach((r) => ws.addRow(r));
-  return new Uint8Array(await wb.xlsx.writeBuffer());
+// ExcelJS пишет в файл время создания с точностью до секунды: один и тот же «файл» на границе секунды дал бы разные байты и другой sha256 («повтор А» стал бы новым файлом). Поэтому байты одного содержимого собираются один раз.
+const bookCache = new Map<string, Promise<Uint8Array>>();
+function book(rows: (string | number)[][]): Promise<Uint8Array> {
+  const key = JSON.stringify(rows);
+  const cached = bookCache.get(key);
+  if (cached) return cached;
+  const built = (async () => {
+    const wb = new ExcelJS.Workbook(); const ws = wb.addWorksheet('1С');
+    ws.addRow(['ФИО', 'ИНН сотрудника', 'На карту', 'НДФЛ', 'Взносы']); rows.forEach((r) => ws.addRow(r));
+    return new Uint8Array(await wb.xlsx.writeBuffer());
+  })();
+  bookCache.set(key, built);
+  return built;
 }
 const sample = () => book([['[демо] Сотрудник официальный', INN, '8000,00', '1200,00', '2400,00'], ['Иванов Пётр Неизвестный', '', '5000.00', '', ''], ['Иванов Пётр Неизвестный', '', '5000.00', '', '']].slice(0, 2));
 const importIp1 = async (bytes: Uint8Array, ctx = w.ctx.ipacc) => importOfficialPay(ctx, { bytes, legalEntityId: LE.ip1, month: MONTH, fileName: 'zp.xlsx' });

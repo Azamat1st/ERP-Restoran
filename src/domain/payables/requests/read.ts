@@ -99,9 +99,9 @@ export async function listRequestEntities(ctx: Ctx): Promise<Result<{ id: string
 }
 
 /** Статьи расходов для формы заявки: активные; закупщику справочник денег закрыт, поэтому список открыт тому же кругу, что создаёт заявку (как `listRequestEntities`). */
-export async function listRequestArticles(ctx: Ctx): Promise<Result<{ id: string; name: string }[]>> {
+export async function listRequestArticles(ctx: Ctx): Promise<Result<{ id: string; name: string; systemCode: string | null }[]>> {
   if (!can(ctx.actor, 'payment_request.create', { authorUserId: ctx.actor.userId, locationId: ctx.actor.locationId ?? undefined })) return err('FORBIDDEN');
-  return ok(await getDb().select({ id: expenseArticles.id, name: expenseArticles.name }).from(expenseArticles).where(eq(expenseArticles.isActive, true)).orderBy(asc(expenseArticles.name)));
+  return ok(await getDb().select({ id: expenseArticles.id, name: expenseArticles.name, systemCode: expenseArticles.systemCode }).from(expenseArticles).where(eq(expenseArticles.isActive, true)).orderBy(asc(expenseArticles.name)));
 }
 
 /** Файл-счёт заявки читает тот, кто видит саму заявку (та же область, что `requestScope`): утверждающий должен видеть, что утверждает. */

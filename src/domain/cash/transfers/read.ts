@@ -124,12 +124,12 @@ export async function getCashBook(ctx: Ctx, input: { scope: 'manager' | 'point';
   });
 }
 
-export type ExpenseForm = { max: Money; articles: { id: Id; name: string; receiptPhotoMin: Money | null }[] };
+export type ExpenseForm = { max: Money; articles: { id: Id; name: string; systemCode: string | null; receiptPhotoMin: Money | null }[] };
 
 /** Форма «Расход менеджера»: статьи (активные) и порог, выше которого расход уходит на проверку гл. бухгалтера. */
 export async function getExpenseForm(ctx: Ctx): Promise<Result<ExpenseForm>> {
   if (!can(ctx.actor, 'cash.manager_expense')) return err('FORBIDDEN');
-  const [settings, rows] = await Promise.all([getSettings(), withTx((tx) => tx.select({ id: expenseArticles.id, name: expenseArticles.name, receiptPhotoMin: expenseArticles.receiptPhotoMin })
+  const [settings, rows] = await Promise.all([getSettings(), withTx((tx) => tx.select({ id: expenseArticles.id, name: expenseArticles.name, systemCode: expenseArticles.systemCode, receiptPhotoMin: expenseArticles.receiptPhotoMin })
     .from(expenseArticles).where(eq(expenseArticles.isActive, true)).orderBy(expenseArticles.name))]);
   return ok({ max: settings.thresholds.managerExpenseMax, articles: rows });
 }

@@ -5,6 +5,7 @@ import { listIncomeArticles, listLegalEntities } from '@/domain/money';
 import { ActionButton, EntityForm, type FormField } from '@/ui/identity/EntityForm';
 import { currentCtx } from '@/ui/identity/server';
 import { Screen } from '@/ui/kit/Screen';
+import { articleLabel } from '@/ui/money/articleName';
 import { ImportLink } from '@/ui/money/ImportLink';
 import { Tag } from '@/ui/kit/Tag';
 import { EditSheet, RefBlock } from '@/ui/money/RefBlock';
@@ -22,7 +23,7 @@ async function IncomeRefs({ searchParams, tabs }: { searchParams: Promise<Record
   const [articles, locs, entities] = await Promise.all([listIncomeArticles(ctx), listLocations(ctx, {}), listLegalEntities(ctx, { activeOnly: true })]);
   const arts = articles.ok ? articles.data : [];
   const loc = locs.ok ? locs.data : [];
-  const name = (a: { systemCode: string | null; name: string }) => (a.systemCode ? t(`money.refs.systemName.${a.systemCode}`) : a.name);
+  const name = (a: { systemCode: string | null; name: string }) => articleLabel(t, a);
   const f = (k: string) => `money.refs.f.${k}`;
   const none = { value: '', label: t('money.refs.opt.none') };
   const fields: FormField[] = [

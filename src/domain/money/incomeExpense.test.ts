@@ -13,7 +13,7 @@ import { runReport } from '@/domain/reports';
 import { makeWorld, resetDb, type World } from '@/testkit';
 import { MONEY_WORLD_LEGAL_ENTITY_IDS } from '@/testkit/moneyWorld';
 import {
-  allocateByRevenue, checkOtherIncome, ensurePlace, getGeneralExpenseShares, postMoneyMovements, upsertExpenseArticle, upsertIncomeArticle, type MoneyLine,
+  allocateByRevenue, checkOtherIncome, systemArticleId, ensurePlace, getGeneralExpenseShares, postMoneyMovements, upsertExpenseArticle, upsertIncomeArticle, type MoneyLine,
 } from './index';
 
 let w: World;
@@ -286,5 +286,36 @@ describe('отчёты «Доходы» и «Аренда» (M-34)', () => {
     await post('doc', [at(d, { placeId: main, amountDelta: 5_000_00, flow: 'other_income', articleId: rent.data.id })] as MoneyLine[]);
     expect((await rows(w.ctx.chief, 'rent', { month: '2026-12' })).rows[0]).toMatchObject({ amount: 50_000_00 });
     expect((await rows(w.ctx.rest1, 'incomes')).rows.map((r) => r.kind).sort()).toEqual(['cash_surplus', 'revenue']);
+  });
+});
+
+describe('системные статьи в отчётах: имя по словарю локали читающего', () => {
+  const locale = (ctx: Ctx, l: 'ru' | 'uz'): Ctx => ({ ...ctx, actor: { ...ctx.actor, locale: l } });
+  const names = async (reportId: 'expenses' | 'incomes', l: 'ru' | 'uz', kinds?: string[]) =>
+    (await rows(locale(w.ctx.chief, l), reportId)).rows.filter((r) => !kinds || kinds.includes(String(r.kind))).map((r) => r.article).sort();
+  const seed = async () => {
+    const till = await place({ kind: 'point_till', locationId: w.loc.rest1 });
+    const main = await place({ kind: 'main_cash' });
+    const dishes = await withTx((tx) => systemArticleId(tx, 'dishes'));
+    const rentIncome = await withTx((tx) => systemArticleId(tx, 'rent_income'));
+    const other = await upsertIncomeArticle(w.ctx.chief, { idempotencyKey: randomUUID(), name: 'Прочее своё' });
+    if (!other.ok || !dishes || !rentIncome) throw new Error('articles');
+    await post('doc', [at('2026-12-03', { placeId: till, amountDelta: -10_00, flow: 'expense', articleId: dishes, locationId: w.loc.rest1 }),
+      at('2026-12-03', { placeId: till, amountDelta: -20_00, flow: 'expense', articleId: article, locationId: w.loc.rest1 }),
+      at('2026-12-03', { placeId: main, amountDelta: 30_00, flow: 'other_income', articleId: rentIncome }),
+      at('2026-12-03', { placeId: main, amountDelta: 40_00, flow: 'other_income', articleId: other.data.id })] as MoneyLine[]);
+  };
+  it('расходы: системная статья на узбекском и русском — из словаря, своя — как в базе', async () => {
+    await seed();
+    expect(await names('expenses', 'uz')).toEqual(['Idish-tovoq', 'Хозтовары'].sort());
+    expect(await names('expenses', 'ru')).toEqual(['Посуда', 'Хозтовары']);
+  });
+  it('доходы: системная статья «Аренда (доход)» переводится, своя — как в базе', async () => {
+    await seed();
+    const uz = await names('incomes', 'uz', ['other_income']);
+    expect(uz).toContain('Прочее своё');
+    expect(uz).toContain('Ijara (daromad)');
+    expect(uz).not.toContain('Аренда (доход)');
+    expect(await names('incomes', 'ru', ['other_income'])).toContain('Аренда (доход)');
   });
 });

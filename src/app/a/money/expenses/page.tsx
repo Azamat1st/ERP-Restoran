@@ -5,6 +5,7 @@ import { listExpenseArticles, listExpenseTemplates } from '@/domain/money';
 import { ActionButton, EntityForm, type FormField } from '@/ui/identity/EntityForm';
 import { currentCtx } from '@/ui/identity/server';
 import { Screen } from '@/ui/kit/Screen';
+import { articleLabel } from '@/ui/money/articleName';
 import { ImportLink } from '@/ui/money/ImportLink';
 import { Tag } from '@/ui/kit/Tag';
 import { EditSheet, RefBlock } from '@/ui/money/RefBlock';
@@ -27,7 +28,7 @@ async function ExpensesRefs({ searchParams, tabs }: { searchParams: Promise<Sp>;
   const arts = articles.ok ? articles.data : [];
   const tpls = templates.ok ? templates.data : [];
   const loc = locs.ok ? locs.data : [];
-  const artName = (a: { systemCode: string | null; name: string }) => (a.systemCode ? t(`money.refs.systemName.${a.systemCode}`) : a.name);
+  const artName = (a: { systemCode: string | null; name: string }) => articleLabel(t, a);
   const f = (k: string) => `money.refs.f.${k}`;
   const articleFields: FormField[] = [
     { name: 'name', labelKey: f('name'), kind: 'text' },

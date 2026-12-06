@@ -2,7 +2,7 @@
 // без своих списков видов. Подключаются в чужой запрос, внутренние алиасы — `m`, `l`, `le`.
 import { type SQL, sql } from 'drizzle-orm';
 import { getDb } from '@/db/client';
-import { getSettings } from '@/domain/catalog';
+import { getSettings, translator } from '@/domain/catalog';
 import { flowPnlSql } from '@/domain/money/flow';
 import type { QueryArgs, Row } from '../types';
 import { num, str } from '../queries/sql';
@@ -10,6 +10,12 @@ import { locationConditions } from './locationScope';
 
 type Period = { from?: string | null; to?: string | null };
 const periodOf = (v: unknown): Period => (v && typeof v === 'object' ? (v as Period) : {});
+
+/** Имя системной статьи в строках отчёта — по словарю локали читающего (`money.refs.systemName.<code>`), как на экранах справочников; несистемная — имя из базы. Экран и выгрузка берут строки из одного `page`. */
+export async function localizeArticleRows(rows: Row[], args: QueryArgs): Promise<Row[]> {
+  const t = await translator(args.ctx.actor.locale);
+  return rows.map(({ articleCode, ...row }) => (articleCode ? { ...row, article: t(`money.refs.systemName.${articleCode}`) } : row));
+}
 
 /** Строка не обращена и сама не обратная: ревизия документа не удваивает суммы. */
 export const LIVE_ROW = sql`m.reverses_id IS NULL AND NOT EXISTS (SELECT 1 FROM money_movements mr WHERE mr.reverses_id = m.id)`;

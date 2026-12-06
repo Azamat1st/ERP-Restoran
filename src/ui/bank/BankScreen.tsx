@@ -1,4 +1,5 @@
 import { getLocale, getTranslations } from 'next-intl/server';
+import { articleLabel } from '@/ui/money/articleName';
 import { countBankLines, listBankRules, listBankLines, listStatementGaps, listStatements, type BankLineStatus } from '@/domain/bank';
 import { listEmployees } from '@/domain/payroll';
 import { getSettings } from '@/domain/catalog';
@@ -22,11 +23,11 @@ const OPEN_STATUSES: BankLineStatus[] = ['suggested', 'to_sort', 'possible_dupli
 
 /** Содержимое вкладок «Счета и выписки», «Строки к разбору», «Правила разноса» — общее для `/ip/accounts` и `/a/money/accounts`. */
 export async function BankBody({ ctx, tab, filter = 'open', basePath }: { ctx: Ctx; tab: BankTab; filter?: LineFilter; basePath: string }) {
-  const [t, locale, settings] = await Promise.all([getTranslations('bank'), getLocale(), getSettings()]);
+  const [t, tAll, locale, settings] = await Promise.all([getTranslations('bank'), getTranslations(), getLocale(), getSettings()]);
   const money = (v: number | null) => (v === null ? '—' : formatMoney(v, { locale: locale as Locale, symbol: settings.currencySymbol }));
   const [accounts, articles, incomes] = await Promise.all([listBankAccounts(ctx, { activeOnly: true }), listExpenseArticles(ctx), listIncomeArticles(ctx, { activeOnly: true })]);
-  const articleOptions = articles.ok ? articles.data.filter((a) => a.isActive !== false).map((a) => ({ id: a.id, label: a.name })) : [];
-  const incomeOptions = incomes.ok ? incomes.data.map((a) => ({ id: a.id, label: a.name })) : [];
+  const articleOptions = articles.ok ? articles.data.filter((a) => a.isActive !== false).map((a) => ({ id: a.id, label: articleLabel(tAll, a) })) : [];
+  const incomeOptions = incomes.ok ? incomes.data.map((a) => ({ id: a.id, label: articleLabel(tAll, a) })) : [];
   if (tab === 'statements') {
     const [st, gaps] = await Promise.all([listStatements(ctx), listStatementGaps(ctx)]);
     if (!st.ok || !accounts.ok) return <NoAccess />;
