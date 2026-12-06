@@ -110,9 +110,14 @@ export async function recordApproval(tx: Tx, ctx: Ctx, args: RecordApprovalArgs)
   if (state.next !== args.step) fail('CONFLICT', 'money.err.approvalStepOrder', { next: state.next });
   const perm = args.step === 'check' ? 'approval.check' : 'approval.final';
   const scope = { authorUserId: state.authorUserId, locationId: args.locationId ?? undefined, legalEntityId: args.legalEntityId ?? undefined };
-  const { chiefVacant, soleFounder: onlyFounder } = await approvalVacancy(tx, ctx.actor);
+  // выплата учредителю — «выше порога оба учредителя»: пустующая роль гл. бухгалтера ей не помогает, вторую подпись ставит другой человек
+  const vacancy = await approvalVacancy(tx, ctx.actor);
+  const isFounderPayout = args.subject === 'founder_payout';
+  const chiefVacant = vacancy.chiefVacant && !isFounderPayout;
+  const onlyFounder = vacancy.soleFounder && !isFounderPayout;
   const permitted = can(ctx.actor, perm, scope)
-    && (args.step === 'check' || !payeeUserId || can(ctx.actor, 'founder.payout.confirm', { payeeUserId }));
+    && (args.step !== 'approve' || !payeeUserId || can(ctx.actor, 'founder.payout.confirm', { payeeUserId }));
+  // получатель не открывает подтверждение своей выплаты (`approve`), но при двух подписях закрывает её вторым (`second_approve`): «оба» учредителя
   const [stepsByActor] = await tx.select({ n: count() }).from(approvals)
     .where(and(eq(approvals.subject, args.subject), eq(approvals.subjectId, args.subjectId), eq(approvals.kind, 'step'), eq(approvals.actorUserId, ctx.actor.userId)));
   const repeatsOwnStep = stepsByActor.n > 0 && ctx.actor.userId !== state.authorUserId;

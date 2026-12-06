@@ -181,7 +181,9 @@
     "sourceRef": "Qayerdan",
     "amount": "Summa",
     "tenant": "Ijarachi",
-    "premises": "Xona"
+    "premises": "Xona",
+    "payee": "Oluvchi",
+    "paid": "To'langan"
   },
   "filter": {
     "period": "Davr",

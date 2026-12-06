@@ -1,0 +1,110 @@
+{
+  "alert": {
+    "field": {
+      "number": "To'lov raqami",
+      "amount": "Summa",
+      "payee": "Oluvchi",
+      "both": "Ikkala ta'sischi kerak",
+      "step": "Qadam",
+      "kind": "Davr turi",
+      "scope": "Nuqta yoki hudud",
+      "period": "Davr",
+      "reason": "Sabab",
+      "selfApproved": "Ta'sischi o'zi tuzatmoqda"
+    },
+    "payoutRejected": "To'lov rad etildi",
+    "payoutDone": "To'lov tasdiqlandi",
+    "payoutNextStep": "Birinchi imzo bor, ikkinchi ta'sischi kutilmoqda",
+    "closedEditAllowed": "Tuzatishga ruxsat berildi",
+    "closedEditDenied": "Tuzatish rad etildi"
+  },
+  "err": {
+    "accountRequired": "Hisobni tanlang",
+    "accountNotFound": "Hisob topilmadi",
+    "payeeNotFounder": "Oluvchi faol ta'sischi bo'lishi kerak",
+    "alertNoDoc": "Ogohlantirishda hujjat yo'q",
+    "entityNotFound": "YaTT topilmadi",
+    "plannedNotFound": "Reja yozuvi topilmadi",
+    "plannedClosed": "Yozuv allaqachon yopilgan yoki bekor qilingan",
+    "lineNotFound": "Ko'chirma qatori topilmadi",
+    "lineMismatch": "Ko'chirma qatori boshqa YaTT yoki boshqa yo'nalish",
+    "lineUsed": "Bu ko'chirma qatori boshqa yozuvni yopib bo'lgan",
+    "soleFounder": "Faol ta'sischi yagona va to'lovni o'zi oladi — tasdiqlovchi yo'q",
+    "noSigners": "To'lovni imzolaydigan odam yo'q: muallif o'zinikini imzolamaydi, oluvchi tasdiqni ochmaydi. Uni bosh buxgalter yoki boshqa ta'sischi nomidan yarating",
+    "amountDiffers": "Ko'chirma qatori summasi rejadagiga teng emas"
+  },
+  "ui": {
+    "tab": {
+      "payouts": "Ta'sischilarga to'lovlar",
+      "planned": "Rejalashtirilgan to'lovlar"
+    },
+    "newPayout": "Ta'sischiga yangi to'lov",
+    "createPayout": "To'lov yaratish",
+    "threshold": "{amount} va undan yuqori summada ikkala ta'sischining imzosi kerak; undan kam bo'lsa — bittasiniki.",
+    "f": {
+      "payee": "Kimga",
+      "amount": "Summa",
+      "source": "Qayerdan",
+      "account": "Hisob",
+      "comment": "Izoh",
+      "decisionComment": "Qarorga izoh",
+      "direction": "Bu nima",
+      "dueDate": "Muddat",
+      "entity": "YaTT",
+      "title": "Nima uchun",
+      "bankLine": "Ko'chirma qatori",
+      "cancelReason": "Bekor qilish sababi"
+    },
+    "source": {
+      "main_cash": "Asosiy kassa",
+      "bank_account": "YaTT hisobi"
+    },
+    "ytd": "{year}-yilda to'langan",
+    "canTake": "Olish mumkin",
+    "shortfall": "Yetishmaydi",
+    "splitDiff": "50/50 farqi",
+    "behind": "Kamroq olgan: {name}",
+    "even": "To'lovlar teng",
+    "takeableFormula": "Asosiy kassa {main} + menejerlarda {managers} + hisoblar {accounts} − 14 kunlik kalendar {calendar} − kamaymas qoldiq {reserve}",
+    "byMonth": "Oylar bo'yicha",
+    "monthsEmpty": "Bu yil tasdiqlangan to'lovlar yo'q",
+    "payouts": "To'lovlar",
+    "payoutsEmpty": "Hozircha to'lovlar yo'q",
+    "stepOne": "ta'sischi imzosini kutmoqda",
+    "stepBoth": "ikkala ta'sischi kerak, imzolar: {done} / 2",
+    "status": {
+      "draft": "Qoralama",
+      "awaiting_counterparty": "Qabul qiluvchini kutmoqda",
+      "awaiting_approval": "Imzo kutmoqda",
+      "approved": "Tasdiqlangan",
+      "done": "To'langan",
+      "rejected": "Rad etilgan",
+      "cancelled": "Bekor qilingan"
+    },
+    "confirm": "Tasdiqlash",
+    "reject": "Rad etish",
+    "newPlanned": "Yangi rejalashtirilgan to'lov",
+    "createPlanned": "Qo'shish",
+    "direction": {
+      "out": "To'lov",
+      "in": "Tushum"
+    },
+    "overdue": "Muddati o'tgan",
+    "plannedStatus": {
+      "open": "Kutmoqda",
+      "settled": "Ko'chirma qatori bilan yopilgan",
+      "cancelled": "Bekor qilingan"
+    },
+    "plannedTotals": "14 kunlik ochiq va muddati o'tganlar: to'lovlar {out}, tushumlar {in}",
+    "plannedOpen": "Ochiq",
+    "plannedEmpty": "Rejalashtirilgan yozuvlar yo'q",
+    "plannedSettled": "Yopilgan",
+    "settle": "Ko'chirma qatori bilan yopish",
+    "cancelPlanned": "Bekor qilish",
+    "calendarPlanned": "Rejalashtirilgan to'lov va tushumlar",
+    "plannedTag": "Reja",
+    "takeableNote": "Summadan to'lanmagan so'rovlar va oldinga {days} kunlik reja to'lovlari, muddati o'tganlari bilan, ayiriladi.",
+    "settleDiff": "Qator summasi {line} rejadagi {planned} ga teng emas.",
+    "settleWithDiff": "Farq bilan yopish"
+  }
+}

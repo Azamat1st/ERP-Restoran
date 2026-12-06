@@ -8,6 +8,7 @@ import { catchFailure, fail } from '@/domain/ledger/failure';
 import { err, ok, validationError, withTx, type Tx } from '@/domain/platform';
 import type { Ctx, Id, Result } from '@/domain/platform/types';
 import { approvalState, recordApproval, requireApproval } from './approvals';
+import { closeClosedPeriodEditAlert, raiseClosedPeriodEdit } from './founders/closedEditAlert';
 import { findClosedPeriod } from './periods';
 import { MONEY_PERIOD_KINDS, type ApprovalState, type MoneySource } from './types';
 
@@ -37,11 +38,15 @@ export async function requestClosedEdit(ctx: Ctx, input: ClosedEditRequest): Pro
     const before = (await approvalState(tx, 'closed_period_edit', [s.idempotencyKey])).get(s.idempotencyKey);
     const state = await requireApproval(tx, ctx, { subject: 'closed_period_edit', subjectId: s.idempotencyKey, amount: 0, founderMin: 0, steps: ['approve'], data });
     if (before) return { ok: true as const, data: { requestId: s.idempotencyKey, state }, replayed: true };
-    if (ctx.actor.role !== 'admin') return ok({ requestId: s.idempotencyKey, state });
+    const selfApproved = ctx.actor.role === 'admin';
     // учредитель правит сам: разрешение его же просьбы — единственное исключение «автор не решает своё»
-    await tx.insert(approvals).values({ subject: 'closed_period_edit', subjectId: s.idempotencyKey, kind: 'step', step: 'approve', decision: 'approved',
-      actorUserId: ctx.actor.userId, comment: 'founder', at: ctx.now });
-    return ok({ requestId: s.idempotencyKey, state: (await approvalState(tx, 'closed_period_edit', [s.idempotencyKey])).get(s.idempotencyKey) as ApprovalState });
+    if (selfApproved) {
+      await tx.insert(approvals).values({ subject: 'closed_period_edit', subjectId: s.idempotencyKey, kind: 'step', step: 'approve', decision: 'approved',
+        actorUserId: ctx.actor.userId, comment: 'founder', at: ctx.now });
+    }
+    // тревога `closed_period_edit` (M-65) — единственная точка подключения; владелец — founders/closedEditAlert
+    await raiseClosedPeriodEdit(tx, ctx, { requestId: s.idempotencyKey, kind: s.kind, scopeKey: s.scopeKey, periodKey: s.periodKey, reason: s.reason, selfApproved });
+    return ok({ requestId: s.idempotencyKey, state: selfApproved ? (await approvalState(tx, 'closed_period_edit', [s.idempotencyKey])).get(s.idempotencyKey) as ApprovalState : state });
   }));
 }
 
@@ -53,10 +58,17 @@ export async function decideClosedEdit(ctx: Ctx, input: z.input<typeof decideSch
   if (!parsed.success) return validationError(parsed.error);
   if (!can(ctx.actor, 'cash.report.closed_edit')) return err('FORBIDDEN');
   const s = parsed.data;
-  return catchFailure(() => withTx(async (tx) => {
-    const state = await recordApproval(tx, ctx, { subject: 'closed_period_edit', subjectId: s.requestId, step: 'approve', decision: s.decision, comment: s.comment });
-    return ok({ requestId: s.requestId, state });
-  }));
+  return catchFailure(() => withTx(async (tx) => ok(await decideClosedEditInternal(tx, ctx, s))));
+}
+
+/** Решение внутри транзакции (его зовёт и кнопка тревоги `closed_period_edit`): шаг утверждения и закрытие тревоги по просьбе. */
+export async function decideClosedEditInternal(tx: Tx, ctx: Ctx, s: { requestId: Id; decision: 'approved' | 'rejected'; comment?: string | null }): Promise<ClosedEditResult> {
+  const state = await recordApproval(tx, ctx, { subject: 'closed_period_edit', subjectId: s.requestId, step: 'approve', decision: s.decision, comment: s.comment });
+  const [request] = await tx.select({ data: approvals.data }).from(approvals)
+    .where(and(eq(approvals.subject, 'closed_period_edit'), eq(approvals.subjectId, s.requestId), eq(approvals.kind, 'request')));
+  const kind = (request?.data as PeriodData | null)?.kind;
+  if (kind) await closeClosedPeriodEditAlert(tx, ctx, { requestId: s.requestId, kind, decision: s.decision });
+  return { requestId: s.requestId, state };
 }
 
 /** Разрешение годится для строки периода: утверждено, на этот период и ещё не потрачено другим источником. */

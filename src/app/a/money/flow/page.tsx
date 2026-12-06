@@ -11,18 +11,25 @@ import { currentCtx } from '@/ui/identity/server';
 import { ListCard } from '@/ui/kit/ListCard';
 import { Screen } from '@/ui/kit/Screen';
 import { saveOpeningAction } from '../actions';
+import { FoundersTab } from './FoundersTab';
+import { PlannedCalendarBlock } from './PlannedCalendarBlock';
+import { PlannedTab } from './PlannedTab';
 
 /** «Движение денег»: вкладки таска 06 — «Где деньги» и «Начальные остатки». ДДС, календарь, выплаты, кассовые книги — другие таски. */
 export default async function FlowPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const ctx = await currentCtx();
   if (!ctx) return null;
   const [t, sp] = await Promise.all([getTranslations(), searchParams]);
-  const tab = sp.tab === 'opening' ? 'opening' : sp.tab === 'calendar' ? 'calendar' : 'where';
+  const tab = sp.tab === 'opening' ? 'opening' : sp.tab === 'calendar' ? 'calendar' : sp.tab === 'payouts' ? 'payouts' : sp.tab === 'planned' ? 'planned' : 'where';
+  const seesFounders = can(ctx.actor, 'founder.payout.create');
+  const seesPlanned = can(ctx.actor, 'debts.pay');
   const [where, settings] = await Promise.all([getWhereMoney(ctx, {}), getSettings()]);
   const symbol = settings.currencySymbol;
   const tabs = [
     { id: 'where', label: t('money.refs.tab.where'), href: '/a/money/flow?tab=where' },
     { id: 'calendar', label: t('payRequests.tab.calendar'), href: '/a/money/flow?tab=calendar' },
+    ...(seesFounders ? [{ id: 'payouts', label: t('founders.ui.tab.payouts'), href: '/a/money/flow?tab=payouts' }] : []),
+    ...(seesPlanned ? [{ id: 'planned', label: t('founders.ui.tab.planned'), href: '/a/money/flow?tab=planned' }] : []),
     { id: 'opening', label: t('money.refs.tab.opening'), href: '/a/money/flow?tab=opening' },
   ];
   const calendar = tab === 'calendar' ? await getPaymentCalendar(ctx) : null;
@@ -47,6 +54,9 @@ export default async function FlowPage({ searchParams }: { searchParams: Promise
       <div className="space-y-4">
         {form}
         {calendar?.ok && <PaymentCalendar calendar={calendar.data} />}
+        {tab === 'calendar' && seesPlanned && <PlannedCalendarBlock ctx={ctx} />}
+        {tab === 'payouts' && seesFounders && <FoundersTab ctx={ctx} />}
+        {tab === 'planned' && seesPlanned && <PlannedTab ctx={ctx} />}
         {tab !== 'where' ? null : groups.length === 0 ? <p className="text-small text-ink-muted">{t('money.refs.where.empty')}</p> : (
           <div className="flex flex-col gap-2" data-testid="where-money">
             {groups.map((g) => <ListCard key={g.kind} title={t(`money.refs.placeKind.${g.kind}`)} meta={`${g.places.length}`} value={formatMoney(g.total, { locale: ctx.actor.locale, symbol })} />)}

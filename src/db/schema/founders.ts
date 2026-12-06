@@ -1,0 +1,36 @@
+import { index, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { money, pk, ts } from './columns';
+import { bankLines } from './bank';
+import { users } from './identity';
+import { legalEntities } from './moneyRefs';
+
+// Плановые платежи и поступления платёжного календаря (M-66): то, чего нет в данных (налоги ИП, аренда, разовое).
+// Строка гасится связью со строкой выписки (`settled_bank_line_id`); отмена — с причиной. Деньги не двигает.
+export const PLANNED_PAYMENT_DIRECTIONS = ['out', 'in'] as const;
+export type PlannedPaymentDirection = (typeof PLANNED_PAYMENT_DIRECTIONS)[number];
+export const PLANNED_PAYMENT_STATUSES = ['open', 'settled', 'cancelled'] as const;
+export type PlannedPaymentStatus = (typeof PLANNED_PAYMENT_STATUSES)[number];
+
+export const plannedPayments = pgTable('planned_payments', {
+  id: pk(),
+  direction: text('direction').$type<PlannedPaymentDirection>().notNull(),
+  /** Дата платежа в поясе бизнеса, `YYYY-MM-DD`. */
+  dueDate: text('due_date').notNull(),
+  amount: money('amount').notNull(),
+  legalEntityId: uuid('legal_entity_id').notNull().references(() => legalEntities.id),
+  title: text('title').notNull(),
+  status: text('status').$type<PlannedPaymentStatus>().notNull().default('open'),
+  settledBankLineId: uuid('settled_bank_line_id').references(() => bankLines.id),
+  settledAt: ts('settled_at'),
+  settledBy: uuid('settled_by').references(() => users.id),
+  cancelledAt: ts('cancelled_at'),
+  cancelledBy: uuid('cancelled_by').references(() => users.id),
+  cancelReason: text('cancel_reason'),
+  idempotencyKey: text('idempotency_key').notNull(),
+  createdBy: uuid('created_by').notNull().references(() => users.id),
+  createdAt: ts('created_at').notNull(),
+}, (t) => [
+  uniqueIndex('planned_payments_key_uq').on(t.idempotencyKey),
+  uniqueIndex('planned_payments_line_uq').on(t.settledBankLineId),
+  index('planned_payments_due_idx').on(t.status, t.dueDate),
+]);

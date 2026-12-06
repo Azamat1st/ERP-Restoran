@@ -26,6 +26,7 @@ import { supplier_receipts } from './defs/supplier_receipts';
 import { suppliers } from './defs/suppliers';
 import { transfers } from './defs/transfers';
 import { users } from './defs/users';
+import { founder_payouts } from './defs/founder_payouts';
 import { workers } from './defs/workers';
 import { advances } from './defs/advances';
 import { daily_reports } from './defs/daily_reports';
@@ -45,6 +46,7 @@ export const REPORTS: Record<ReportId, ReportDefinition> = {
   expenses,
   incomes,
   rent,
+  founder_payouts,
   alerts,
   balances,
   discrepancies,
