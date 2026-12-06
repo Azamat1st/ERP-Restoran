@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/azamat/.codex/skills/autopilot",
   "startedAt": "2026-12-05T21:19:45+05:00",
-  "updatedAt": "2026-12-06T10:42:58+05:00",
+  "updatedAt": "2026-12-06T11:30:47+05:00",
   "finishedAt": null,
   "stages": [
     {
@@ -2007,10 +2007,17 @@ window.STATE =
         "src/app/a/page.tsx (блоки в слоте таска 09)",
         "src/app/a/indicators/"
       ],
-      "status": "pending",
+      "status": "done",
       "retries": 0,
       "repairs": 0,
-      "handoffs": 0
+      "handoffs": 1,
+      "agent": "t29b-founders-screen",
+      "startedAt": "2026-12-06T10:43:12+05:00",
+      "review": {
+        "main": "no blocking; follow-ups done (revenue scope test + mutation, FOT% by entity, dead overview.ts removed)"
+      },
+      "commit": "ba60cef",
+      "finishedAt": "2026-12-06T11:30:47+05:00"
     },
     {
       "id": "30",
@@ -2039,10 +2046,18 @@ window.STATE =
         "денежные колонки locations_compare",
         "денежные числа getProjectsMap"
       ],
-      "status": "pending",
+      "status": "done",
       "retries": 0,
-      "repairs": 0,
-      "handoffs": 0
+      "repairs": 1,
+      "handoffs": 2,
+      "agent": "t30d-reports-repair",
+      "startedAt": "2026-12-06T10:43:12+05:00",
+      "review": {
+        "main": "re-review: no blocking (M-92 columns complete, plan rule shared in revenuePlan.ts); label FOT% «за месяц» and revenue-equality mini-test → ticket 33",
+        "risk": "no blocking; payment_requests access wider than M.3.11 (cash manager) → t30d"
+      },
+      "commit": "ba60cef",
+      "finishedAt": "2026-12-06T11:30:47+05:00"
     },
     {
       "id": "31",
@@ -3440,6 +3455,90 @@ window.STATE =
       "where": "src/domain/bank/recon/recon.test.ts",
       "what": "Запрет записи в закрытую неделю проверен через postMoneyMovements/reverseMoneyMovements с источником shift; сам submitShift за закрытую неделю не прогонялся. Повтор финального закрытия отдаёт reportsClosed: 0 — исходное число нигде не хранится.",
       "at": "2026-12-06T10:38:46+05:00"
+    },
+    {
+      "ticket": "30",
+      "axis": "main",
+      "where": "src/domain/reports/defs/supplier_debts.ts",
+      "what": "Страница строится в памяти поверх getSupplierDebts (видимость — только его visibleTo): на больших объёмах медленно.",
+      "at": "2026-12-06T10:49:14+05:00"
+    },
+    {
+      "ticket": "29",
+      "axis": "main",
+      "where": "src/domain/reports/founders/",
+      "what": "План дня — месячный план поровну на дни месяца (нет плана — null, на экране «план не задан»). ФОТ % — начислено за месяц к выручке месяца до вчера.",
+      "at": "2026-12-06T10:50:02+05:00"
+    },
+    {
+      "ticket": "29",
+      "axis": "main",
+      "where": "src/domain/reports/defs/daily_reports.ts",
+      "what": "Таск 29 добавил в отчёт таска 15 колонку revenue и totals.revenue — иначе у плитки «Выручка» не было бы итога по ссылке.",
+      "at": "2026-12-06T10:50:02+05:00"
+    },
+    {
+      "ticket": "29",
+      "axis": "main",
+      "where": "плитка долгов",
+      "what": "«САЛОМ нам» не подключён: красной плитку долгов делает только наша просрочка.",
+      "at": "2026-12-06T10:50:02+05:00"
+    },
+    {
+      "ticket": "30",
+      "axis": "main",
+      "where": "src/domain/reports/defs/cash_transfers.ts",
+      "what": "У не-админа видны только документы перевода с точкой в области; переводы без точки скрыты — консервативное решение исполнителя.",
+      "at": "2026-12-06T10:57:12+05:00"
+    },
+    {
+      "ticket": "30",
+      "axis": "main",
+      "where": "getProjectsMap / плитки",
+      "what": "planPct у плиток «Карты проектов» всегда null — плана выручки в системе нет.",
+      "at": "2026-12-06T10:57:12+05:00"
+    },
+    {
+      "ticket": "29",
+      "axis": "main",
+      "where": "плитки ФОТ, «Наличные», «Счета»",
+      "what": "Под ФОТ, наличные и счета отчётов нет: ФОТ = итог ведомости по ссылке /a/payroll, наличные и счета сверены тестом с getWhereMoney.",
+      "at": "2026-12-06T11:08:20+05:00"
+    },
+    {
+      "ticket": "29",
+      "axis": "main",
+      "where": "e2e/founders-screen.spec.ts",
+      "what": "В e2e выручка не засеяна (смены не засеять — clock.set вне Vitest бросает): плитки проверены на нулях, выручка и план — в Vitest.",
+      "at": "2026-12-06T11:08:20+05:00"
+    },
+    {
+      "ticket": "29",
+      "axis": "main",
+      "where": "src/domain/reports/defs/daily_reports.ts",
+      "what": "Управляющий точки теперь видит выручку своей точки в отчёте daily_reports (moneyKind finance; область — его точка).",
+      "at": "2026-12-06T11:08:20+05:00"
+    },
+    {
+      "ticket": "30",
+      "axis": "main",
+      "where": "src/domain/reports/defs/journal.ts",
+      "what": "Денежные события в журнале — фильтром «Источник: документы | деньги», а не общим списком (разные колонки, один keyset не ложится); берутся только money_doc_events — события банка, заявок и долгов не попадают; «Метка» в денежном режиме даёт только «отменён».",
+      "at": "2026-12-06T11:16:34+05:00"
+    },
+    {
+      "ticket": "30",
+      "axis": "risk",
+      "where": "payment_requests",
+      "what": "«Свои» заявки у управляющего реализованы как заявки его точки, а не как автор — спецификацию можно прочесть и так, и так.",
+      "at": "2026-12-06T11:16:34+05:00"
+    },
+    {
+      "ticket": "30",
+      "axis": "main",
+      "where": "src/domain/reports/defs/locations_compare.ts",
+      "what": "ФОТ % в сравнении: числитель — начисление затронутых месяцев, знаменатель — выручка с начала первого месяца по конец периода; для произвольного периода внутри месяца ФОТ переоценивается (то же приближение, что у плитки учредителя). Итога у fotPct нет.",
+      "at": "2026-12-06T11:27:05+05:00"
     }
   ],
   "reviewers": {
