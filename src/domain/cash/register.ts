@@ -4,7 +4,7 @@ import { dailyReports } from '@/db/schema';
 import { alertActionLabelKey, registerAlertType, type AlertFieldDef } from '@/domain/alerts';
 import { getSettings } from '@/domain/catalog';
 import { fail } from '@/domain/ledger/failure';
-import { addEmployeeDebtInternal } from '@/domain/payroll';
+import { deductAdvanceOverLimit } from '@/domain/payroll';
 import { localDateIn, withTx } from '@/domain/platform';
 import type { Ctx } from '@/domain/platform/types';
 import { isoAt, registerTaskSource, type TaskRow } from '@/domain/reports/tasks';
@@ -68,10 +68,7 @@ export function register(): void {
     fields: [field('location', 'text'), field('date', 'text'), field('employee', 'text'), field('employeeId', 'text'), field('month', 'text'), money('amount'), money('total'), money('limit'),
       money('expected'), money('overAmount')],
     onAction: async (tx, ctx, alert, actionId) => {
-      const employeeId = alert.data.employeeId as string | undefined;
-      const overAmount = alert.data.overAmount as number | undefined;
-      if (actionId !== 'deduct' || !employeeId || !overAmount) return;
-      await addEmployeeDebtInternal(tx, ctx, { employeeId, kind: 'overpayment', amount: overAmount, idempotencyKey: `advance_over_limit:${alert.id}`, comment: null });
+      if (actionId === 'deduct') await deductAdvanceOverLimit(tx, ctx, alert.data);
     } });
   registerTaskSource({ id: 'cash.report_due', workspaces: ['location'], group: 'do', list: reportDueRows, count: async (ctx) => (await reportDueRows(ctx)).length });
 }

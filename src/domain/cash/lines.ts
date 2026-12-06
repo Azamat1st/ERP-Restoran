@@ -1,10 +1,10 @@
 // Строки смены: схема входа, проверка против справочников точки и сборка денежных движений (источник `shift`, M.3.3).
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
-import { cardTerminals, cashRegisters, deliveryAggregators, employees, expenseArticles, files, moneyMovements, shiftPinConfirmations, suppliers } from '@/db/schema';
+import { cardTerminals, cashRegisters, deliveryAggregators, employees, expenseArticles, files, shiftPinConfirmations, suppliers } from '@/db/schema';
 import { getSettings } from '@/domain/catalog';
 import { commissionOf, commissionPctAt, ensurePlace, type MoneyLine } from '@/domain/money';
-import { employeesAssignedAt, expectedSalary } from '@/domain/payroll';
+import { employeesAssignedAt, expectedSalary, monthAdvanceTotal } from '@/domain/payroll';
 import { err, ok, type Tx } from '@/domain/platform';
 import type { Id, LocalDate, Money, Result } from '@/domain/platform/types';
 import { CASH_MOVE_DIRECTION, CASH_MOVE_KINDS, type ShiftLineInput } from './types';
@@ -141,9 +141,7 @@ export async function checkAdvances(tx: Tx, args: { shiftId: Id; locationId: Id 
     if (!entry) {
       const [employee] = await tx.select().from(employees).where(eq(employees.id, line.employeeId));
       const assigned = new Set((await employeesAssignedAt(tx, args.locationId, line.month)).map((e) => e.id));
-      const [prior] = await tx.select({ sum: sql<string>`coalesce(sum(-${moneyMovements.amountDelta}), 0)` }).from(moneyMovements)
-        .where(and(eq(moneyMovements.employeeId, line.employeeId), eq(moneyMovements.payrollMonth, line.month), eq(moneyMovements.flow, 'salary_advance')));
-      entry = { employee, assigned, given: Number(prior.sum) };
+      entry = { employee, assigned, given: await monthAdvanceTotal(tx, line.employeeId, line.month) };
       cache.set(`${line.employeeId}:${line.month}`, entry);
     }
     if (!entry.employee || entry.employee.status !== 'active') return err('NOT_FOUND', 'payroll.err.employeeNotFound');

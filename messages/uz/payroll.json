@@ -14,11 +14,23 @@
       "no_shifts": "Tabelda smenasiz to‘lov"
     }
   },
+  "dismiss": {
+    "reason": {
+      "own_wish": "O'z xohishi bilan",
+      "agreement": "Tomonlar kelishuvi bilan",
+      "discipline": "Intizomni buzish",
+      "dead_soul": "O'lik jon (smenalar yo'q, takroriy ma'lumot)",
+      "other": "Boshqa"
+    }
+  },
   "err": {
     "alreadyCancelled": "O'tkazma allaqachon bekor qilingan",
     "alreadyLinked": "Bu odam boshqa kartochkaga bog'langan",
     "amount": "Summa noldan katta bo'lishi kerak",
     "debtKind": "Qarz turi noma'lum",
+    "dismissalDecided": "Bu bo'shatish bo'yicha qaror allaqachon qabul qilingan",
+    "dismissalNotFound": "Bo'shatish topilmadi",
+    "dismissalOpen": "Bu xodimni bo'shatish allaqachon ta'sischi qarorini kutmoqda",
     "duplicateEmployee": "Xodim ikki marta ko'rsatilgan",
     "employeeNotAssigned": "Xodim bu oyda bu nuqtada ishlamaydi",
     "employeeNotFound": "Xodim topilmadi",
@@ -26,6 +38,7 @@
     "employerNotFound": "Ish beruvchi YaTT topilmadi",
     "employerRequired": "Rasmiy xodim uchun ish beruvchi YaTTni ko'rsating",
     "exceedsDebt": "Yopish joriy qarzdan katta",
+    "finalLinesOfficialOnly": "Yakuniy hisob-kitob qatorlari — faqat rasmiy xodimda",
     "foreignOfficialOnly": "Xorijiy fuqaro faqat rasmiy ishlaydi",
     "futureDate": "Kelajak kun uchun tabel to'ldirib bo'lmaydi",
     "keyRequired": "Idempotentlik kaliti kerak",
@@ -34,10 +47,15 @@
     "monthNotEnded": "Oy hali tugamagan",
     "noEmployeeForUser": "Bu hisobda xodim kartochkasi yo'q",
     "noOwnStep": "Bosh buxgalter bor ekan, bir kishi arizaning ikki qadamini bajarmaydi",
+    "nothingToPay": "Berish uchun hech narsa yo'q: hammasi to'langan yoki hisobga olingan",
     "officialByBookkeeping": "Rasmiy xodimlarni buxgalteriya rasmiylashtiradi",
+    "payoutCancelled": "To'lov allaqachon bekor qilingan",
+    "payoutNotFound": "To'lov topilmadi",
     "ratePast": "Stavka joriy oyning 1-sanasidan oldin amal qilmaydi",
     "reasonRequired": "Sababni ko'rsating",
+    "reasonShort": "Sababni yozing (kamida 3 belgi)",
     "requestState": "Ariza allaqachon boshqa holatda",
+    "sheetNotApproved": "Faqat tasdiqlangan qaydnoma bo'yicha berish mumkin",
     "transferPast": "O'tkazma faqat joriy yoki kelgusi oydan mumkin",
     "transferStarted": "O'tkazma allaqachon kuchga kirgan",
     "staleSheet": "Qaydnoma allaqachon o'zgartirilgan: ekranni yangilang",
@@ -45,7 +63,8 @@
     "sheetChanged": "Tekshiruvdan keyin ma'lumotlar o'zgardi: qaydnomani qoralamaga qaytarib, qayta tekshiring",
     "sheetLocked": "Qaydnoma to'langan yoki yopilgan: tuzatish faqat yangi yozuv orqali",
     "checkByChief": "Qaydnomani bosh buxgalter tekshiradi",
-    "approveByFounder": "Qaydnomani ta'sischi tasdiqlaydi"
+    "approveByFounder": "Qaydnomani ta'sischi tasdiqlaydi",
+    "unpaidRemaining": "Hamma uchun berilmagan: «To'langan» — hammasi berilganda"
   },
   "import": {
     "badFormat": ".xlsx yoki .csv fayl kerak",
@@ -68,7 +87,8 @@
       "check": "Oyni tekshirish",
       "employees": "Xodimlar",
       "timesheet": "Tabel",
-      "toPay": "Berish kerak"
+      "toPay": "Berish kerak",
+      "payouts": "To‘lovlar"
     },
     "employment": {
       "official": "Rasmiy",
@@ -340,7 +360,8 @@
       "confirmBack": "Qaytarish",
       "done": "«{status}» holati yozildi",
       "approveTitle": "Qaydnomani tasdiqlash",
-      "approveConsequence": "Tasdiqlangandan keyin tuzatish faqat sabab bilan yangi yozuv orqali mumkin."
+      "approveConsequence": "Tasdiqlangandan keyin tuzatish faqat sabab bilan yangi yozuv orqali mumkin.",
+      "close": "Oyni yopish"
     },
     "adjust": {
       "title": "Asosli tuzatish",
@@ -428,6 +449,96 @@
       "stepApprove": "Tasdiqlashni kutmoqda",
       "comment": "Izoh (ixtiyoriy)",
       "none": "Qarorni kutayotgan tuzatishlar yo'q"
+    }
+  },
+  "payouts": {
+    "heading": "{month} uchun to‘lovlar",
+    "hint": "Naqd oylik faqat tasdiqlangan qaydnoma bo‘yicha bosh kassadan beriladi; imzo — bosma qaydnomada.",
+    "month": "Oy",
+    "show": "Ko‘rsatish",
+    "noApproved": "Oy uchun tasdiqlangan qaydnoma yo‘q",
+    "remaining": "Berish qoldi",
+    "print": "Bosma qaydnoma",
+    "pay": "Oylik berish",
+    "payTitle": "Oylikni naqd berish",
+    "payConsequence": "Qaydnomadagi har bir xodimga «berilishi kerak» summasi bo‘yicha bosh kassadan chiqim rasmiylashtiriladi. Teskari yozuv bilan bekor qilish mumkin.",
+    "history": "To‘lovlar tarixi",
+    "historyEmpty": "Oy uchun hozircha to‘lov yo‘q",
+    "kind": {
+      "cash": "Naqd",
+      "card": "Kartaga"
+    },
+    "source": {
+      "main_cash": "Bosh kassa",
+      "bank": "Bank"
+    },
+    "status": {
+      "active": "Berilgan",
+      "cancelled": "Bekor qilingan"
+    },
+    "sign": "Imzo olindi",
+    "cancel": "Bekor qilish",
+    "cancelReason": "Bekor qilish sababi",
+    "cancelReasonHint": "Bekor qilish sababi (kamida 3 belgi)",
+    "cancelConfirm": "To‘lovni bekor qilish",
+    "cancelledBecause": "Bekor qilindi: {reason}",
+    "signedAt": "Imzo olindi {at}"
+  },
+  "money": {
+    "advance": {
+      "title": "Avans berish",
+      "month": "Hisob oyi",
+      "amount": "Avans summasi",
+      "acknowledged": "Kelishilgan: avans oy chegarasidan yuqori",
+      "hint": "Pul bosh kassadan xodimning oyligiga o‘tadi. Tasdiq — xodimning bosma chiqim shaklidagi imzosi.",
+      "submit": "Avans berish",
+      "done": "Avans berildi",
+      "print": "Berish shaklini chop etish"
+    },
+    "debt": {
+      "title": "Xodim qarzi",
+      "balance": "Hozirgi qarz: {amount}",
+      "kind": "Qarz turi",
+      "amount": "Qarz summasi",
+      "comment": "Izoh",
+      "defaultComment": "Boshlang‘ich qoldiq",
+      "submit": "Qarzni kiritish",
+      "done": "Qarz kiritildi",
+      "kinds": {
+        "shortage": "Kamomad",
+        "broken_dishes": "Idish sinishi",
+        "loan": "Qarz (zaym)",
+        "overpayment": "Ortiqcha to‘lov",
+        "meal_uniform": "Ovqat va forma",
+        "goods_fault": "Qabuldagi aybi",
+        "to_collect": "Undirilishi kerak"
+      }
+    },
+    "dismiss": {
+      "title": "Ishdan bo‘shatish",
+      "date": "Bo‘shatish sanasi",
+      "reason": "Sabab",
+      "debtDecision": "Bo‘shatishdagi qarz",
+      "comment": "Izoh",
+      "submit": "Bo‘shatishni taklif qilish",
+      "proposed": "Bo‘shatish ta’sischi qaroricha kutmoqda",
+      "decision": {
+        "deduct": "Hisob-kitobdan ushlab qolish",
+        "forgive": "Kechirish",
+        "leave": "Undirishga qoldirish"
+      },
+      "pendingTitle": "Bo‘shatish qaror kutmoqda",
+      "pendingText": "{date} dan · {reason} · qarz: {decision}",
+      "approve": "Bo‘shatishni tasdiqlash",
+      "reject": "Rad etish",
+      "rejectReason": "Rad etish sababi",
+      "waiting": "Ta’sischi hal qiladi.",
+      "finalLines": "Yakuniy hisob-kitob (rasmiy xodimga)",
+      "addLine": "Qator qo‘shish",
+      "lineKind": "Qator turi",
+      "lineAmount": "Summa",
+      "lineReason": "Asos",
+      "removeLine": "Olib tashlash"
     }
   }
 }

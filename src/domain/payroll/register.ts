@@ -1,11 +1,12 @@
 // Регистрация модуля payroll: тревоги dead_soul (с кнопкой «Отключить сотрудника»), timesheet_not_closed и ежечасная проверка табелей.
 import { and, eq, inArray } from 'drizzle-orm';
-import { employees, locations } from '@/db/schema';
+import { locations } from '@/db/schema';
 import { alertActionLabelKey, raise, registerAlertType, type AlertFieldDef } from '@/domain/alerts';
 import { getSettings } from '@/domain/catalog';
 import { findClosedPeriod } from '@/domain/money/periods';
-import { localDateIn, recordEntityEvent, registerJob, withTx, type Tx } from '@/domain/platform';
+import { localDateIn, registerJob, withTx, type Tx } from '@/domain/platform';
 import type { SysCtx } from '@/domain/platform/types';
+import { dismissEmployeeInternal } from './payouts/dismiss';
 import { monthOf, previousMonth } from './shared';
 import { registerSheetSources } from './sheet/sources';
 import { employeesAssignedAt, scopeKeyOf } from './timesheet';
@@ -42,8 +43,8 @@ export function register(): void {
       if (actionId !== 'disable_employee') return;
       const employeeId = alert.data.employeeId as string | undefined;
       if (!employeeId) return;
-      await tx.update(employees).set({ status: 'dismissed', dismissedAt: ctx.now, dismissalReason: input.comment ?? 'dead_soul' }).where(eq(employees.id, employeeId));
-      await recordEntityEvent(tx, ctx, { entity: 'employee', entityId: employeeId, kind: 'disabled_by_alert', toStatus: 'dismissed', reason: input.comment ?? null });
+      await dismissEmployeeInternal(tx, ctx, { employeeId, reason: 'dead_soul', comment: input.comment ?? null, idempotencyKey: `dead_soul:${alert.id}`,
+        date: localDateIn(ctx.now, (await getSettings()).timezone) });
     } });
   registerAlertType({ type: 'timesheet_not_closed', actions: [], fields: [field('month', 'text')] });
   registerSheetSources();

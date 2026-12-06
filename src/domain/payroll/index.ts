@@ -10,8 +10,9 @@ export { commitEmployeesImport, employeesImportTemplateCsv, previewEmployeesImpo
 export {
   closeTimesheet, employeesAssignedAt, getTimesheetDay, listClosedTimesheetEdits, monthTotals, recordTimesheet, timesheetDayStatus, type TimesheetScreen,
 } from './timesheet';
-export { addEmployeeDebt, addEmployeeDebtInternal, employeeDebtBalance } from './debts';
+export { addEmployeeDebt, addEmployeeDebtInternal, employeeDebtBalance, getEmployeeDebtBalance } from './debts';
 export { expectedSalary } from './expected';
 export { detectDeadSouls, raiseNoShiftsPayout } from './deadSouls';
 export { monthEnd, monthOf, normalizePhone, previousMonth } from './shared';
 export * from './sheet';
+export * from './payouts';

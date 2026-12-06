@@ -1,5 +1,6 @@
 {
   "err": {
+    "advanceEmployeeRequired": "Xodimni va hisob oyini tanlang",
     "reasonShort": "Sababni kiriting (kamida uch belgi)",
     "shortageDecided": "Bu kamomad bo'yicha qaror allaqachon qabul qilingan",
     "notTransfer": "Bu naqd pul topshirish emas",
@@ -191,6 +192,11 @@
     "receiver": "Qabul qildi",
     "counter": "Qayta sanadi",
     "witness": "Guvoh",
-    "approver": "Tasdiqladi"
+    "approver": "Tasdiqladi",
+    "employee": "Xodim",
+    "payrollMonth": "Hisob oyi",
+    "issuer": "Topshirdi",
+    "employeeSign": "Qabul qildi (xodim imzosi)",
+    "advanceTitle": "Ish haqi avansini berish"
   }
 }

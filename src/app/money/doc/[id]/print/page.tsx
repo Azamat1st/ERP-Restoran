@@ -12,6 +12,8 @@ type T = Awaited<ReturnType<typeof getTranslations>>;
 
 /** Подписи под актом по виду документа: кто отдал, кто принял, кто пересчитал, кто утвердил. */
 function signaturesOf(act: TransferAct, t: T): PrintSignature[] {
+  // зарплатный аванс: подпись сотрудника на форме заменяет PIN (M-102, как M-15)
+  if (act.flow === 'salary_advance') return [{ label: t('issuer'), name: act.authorName }, { label: t('employeeSign'), name: act.employeeName ?? undefined }, { label: t('approver') }];
   switch (act.type) {
     case 'cash_handover': return [{ label: t('sender'), name: act.authorName }, { label: t('receiver') }];
     case 'cash_pickup': return [{ label: t('sender'), name: act.authorName }, { label: t('receiver') }];
@@ -36,6 +38,8 @@ export default async function TransferActPrintPage({ params }: { params: Promise
   if (act.locationName) meta.push({ label: t('point'), value: act.locationName });
   meta.push({ label: t('from'), value: act.authorName });
   if (act.counterpartName) meta.push({ label: t('to'), value: act.counterpartName });
+  if (act.employeeName) meta.push({ label: t('employee'), value: act.employeeName });
+  if (act.payrollMonth) meta.push({ label: t('payrollMonth'), value: act.payrollMonth });
   meta.push({ label: t('status'), value: tt(`status.${act.status}`) });
   if (act.reason) meta.push({ label: t('purpose'), value: act.reason });
   if (act.countedBySender !== null) meta.push({ label: t('countedBySender'), value: money(act.countedBySender) });
@@ -50,7 +54,7 @@ export default async function TransferActPrintPage({ params }: { params: Promise
     footer: { point: t('total'), amount: money(total) },
   } : undefined;
   return (
-    <PrintSheet title={tt(`docType.${act.type}`)} numberLabel={t('number', { number: act.number })} dateLabel={at(act.confirmedAt ?? act.createdAt)}
+    <PrintSheet title={act.flow === 'salary_advance' ? t('advanceTitle') : tt(`docType.${act.type}`)} numberLabel={t('number', { number: act.number })} dateLabel={at(act.confirmedAt ?? act.createdAt)}
       meta={[...meta, ...(act.period ? [{ label: t('locations'), value: t('period', { from: act.period.from ? at(new Date(act.period.from)) : t('periodStart'), to: act.period.to ? at(new Date(act.period.to)) : '—' }) }] : [])]}
       table={table} signatures={signaturesOf(act, t)} qrUrl={`${config.appUrl}/money/doc/${act.docId}`} backHref="/" />
   );

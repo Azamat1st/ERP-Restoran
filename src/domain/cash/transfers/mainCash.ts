@@ -1,22 +1,23 @@
 // Выдачи из главной кассы и расход менеджера: через утверждение (M.3.4), движения — только после завершённых шагов.
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { cashTransfers, moneyDocs } from '@/db/schema';
+import { cashTransfers, locations, moneyDocs } from '@/db/schema';
 import { getSettings } from '@/domain/catalog';
-import { addEmployeeDebtInternal } from '@/domain/payroll';
+import { addEmployeeDebtInternal, checkSalaryAdvance, raiseAdvanceOverLimit, type SalaryAdvanceCheck } from '@/domain/payroll';
 import { can } from '@/domain/identity/permissions';
 import { catchFailure, fail } from '@/domain/ledger/failure';
 import { approvalState, createMoneyDoc, ensurePlace, postMoneyMovements, recordApproval, requireApproval, systemArticleId, transitionMoneyDoc } from '@/domain/money';
 import { APPROVAL_DECISIONS, APPROVAL_STEPS, type MoneyFlow } from '@/domain/money/types';
-import { err, ok, validationError, withTx } from '@/domain/platform';
+import { err, localDateIn, ok, validationError, withTx } from '@/domain/platform';
 import type { Ctx, Id, Result } from '@/domain/platform/types';
 import { key, kopecks, mainPlace, managerPlace, reasonText, uuid } from './shared';
 
 const issueSchema = z.object({
   idempotencyKey: key, amount: kopecks,
-  purpose: z.enum(['encashment', 'expense', 'founder']),
-  /** Инкассация — на счёт; расход — статья и фото чека; учредителю — получатель. */
+  purpose: z.enum(['encashment', 'expense', 'founder', 'salary_advance']),
+  /** Инкассация — на счёт; расход — статья и фото чека; учредителю — получатель; зарплатный аванс — сотрудник и расчётный месяц (M-102). */
   bankAccountId: uuid.nullish(), articleId: uuid.nullish(), receiptFileId: uuid.nullish(), payeeUserId: uuid.nullish(), comment: z.string().trim().max(500).nullish(),
+  employeeId: uuid.nullish(), month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'errors.field.invalid').nullish(), acknowledged: z.boolean().nullish(),
 });
 
 export type IssueResult = { docId: Id; number: number; status: string; replayed: boolean };
@@ -34,7 +35,7 @@ async function settle(tx: Tx, ctx: Ctx, docId: Id): Promise<string> {
   return 'awaiting_approval';
 }
 
-/** Выдача из главной кассы: инкассация на счёт, расход с чеком, выплата учредителю. Ниже порога — шаг гл. бухгалтера, выше — ещё учредитель. */
+/** Выдача из главной кассы: инкассация на счёт, расход с чеком, выплата учредителю, зарплатный аванс сотруднику. Ниже порога — шаг гл. бухгалтера, выше — ещё учредитель. */
 export async function issueFromMainCash(ctx: Ctx, input: z.input<typeof issueSchema>): Promise<Result<IssueResult>> {
   const parsed = issueSchema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
@@ -44,12 +45,18 @@ export async function issueFromMainCash(ctx: Ctx, input: z.input<typeof issueSch
     if (a.purpose === 'encashment' && !a.bankAccountId) return err('VALIDATION', 'transfers.err.bankAccountRequired');
     if (a.purpose === 'expense' && (!a.articleId || !a.receiptFileId)) return err('VALIDATION', 'transfers.err.articleReceiptRequired');
     if (a.purpose === 'founder' && !a.payeeUserId) return err('VALIDATION', 'transfers.err.payeeRequired');
+    if (a.purpose === 'salary_advance' && (!a.employeeId || !a.month)) return err('VALIDATION', 'transfers.err.advanceEmployeeRequired');
     const settings = await getSettings();
     const from = await mainPlace(tx, ctx.now);
-    const flow: MoneyFlow = a.purpose === 'encashment' ? 'transfer' : a.purpose === 'expense' ? 'expense' : 'founder_payout';
+    // повтор ключа не проверяет порог заново: выданное прошлой попыткой уже входит в сумму месяца
+    const [prior] = await tx.select({ id: moneyDocs.id }).from(moneyDocs).where(eq(moneyDocs.idempotencyKey, a.idempotencyKey));
+    const advance: SalaryAdvanceCheck | null = a.purpose === 'salary_advance' && !prior
+      ? await checkSalaryAdvance(tx, { employeeId: a.employeeId as string, month: a.month as string, amount: a.amount, acknowledged: a.acknowledged ?? false }) : null;
+    const flow: MoneyFlow = a.purpose === 'encashment' ? 'transfer' : a.purpose === 'expense' ? 'expense' : a.purpose === 'salary_advance' ? 'salary_advance' : 'founder_payout';
     const to = a.purpose === 'encashment' ? await ensurePlace(tx, { kind: 'bank_account', refId: a.bankAccountId }, ctx.now) : null;
     const created = await createMoneyDoc(tx, ctx, { type: 'main_cash_issue', status: 'awaiting_approval', flow, fromPlaceId: from, toPlaceId: to, amount: a.amount,
       articleId: a.articleId ?? null, reason: a.comment ?? null, counterpartyUserId: a.payeeUserId ?? null, idempotencyKey: a.idempotencyKey,
+      ...(a.purpose === 'salary_advance' ? { locationId: advance?.locationId ?? null, legalEntityId: advance?.legalEntityId ?? null, employeeId: a.employeeId, payrollMonth: a.month } : {}),
       photos: a.receiptFileId ? [{ fileId: a.receiptFileId, role: 'receipt' }] : undefined });
     if (created.replayed) {
       const [doc] = await tx.select({ status: moneyDocs.status }).from(moneyDocs).where(eq(moneyDocs.id, created.id));
@@ -57,6 +64,11 @@ export async function issueFromMainCash(ctx: Ctx, input: z.input<typeof issueSch
     }
     await requireApproval(tx, ctx, { subject: APPROVAL, subjectId: created.id, amount: a.amount, founderMin: settings.thresholds.mainCashIssueApprovalMin,
       data: { purpose: a.purpose, payeeUserId: a.payeeUserId ?? null } });
+    if (advance?.over) {
+      const [place] = advance.locationId ? await tx.select({ name: locations.name }).from(locations).where(eq(locations.id, advance.locationId)) : [];
+      await raiseAdvanceOverLimit(tx, ctx, { employeeId: a.employeeId as string, month: a.month as string, locationId: advance.locationId, location: place?.name ?? '',
+        date: localDateIn(ctx.now, settings.timezone), amount: a.amount, over: advance.over });
+    }
     return ok<IssueResult>({ docId: created.id, number: created.number, status: await settle(tx, ctx, created.id), replayed: false });
   }));
 }

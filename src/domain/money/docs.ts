@@ -37,6 +37,8 @@ export type MoneyDocDraft = {
   type: MoneyDocType; status?: MoneyDocStatus; flow?: MoneyFlow | null; locationId?: Id | null; legalEntityId?: Id | null;
   fromPlaceId?: Id | null; toPlaceId?: Id | null; amount: Money; articleId?: Id | null; counterparty?: string | null; reason?: string | null;
   businessDate?: LocalDate | null; counterpartyUserId?: Id | null; correctsDocId?: Id | null; idempotencyKey: string;
+  /** Выдача зарплаты и аванса: сотрудник и месяц переходят в строки движений. */
+  employeeId?: Id | null; payrollMonth?: string | null;
   photos?: { fileId: Id; role: 'receipt' | 'z_report' | 'invoice' | 'signed_invoice' }[];
 };
 
@@ -78,6 +80,7 @@ export async function createMoneyDoc(tx: Tx, ctx: Ctx, draft: MoneyDocDraft): Pr
     articleId: draft.articleId ?? null, counterparty: draft.counterparty ?? null, reason: draft.reason ?? null, businessDate,
     authorUserId: ctx.actor.userId, counterpartyUserId: draft.counterpartyUserId ?? null, sessionId: ctx.actor.sessionId, deviceId: ctx.actor.deviceId,
     createdAt: ctx.now, correctsDocId: draft.correctsDocId ?? null, idempotencyKey: draft.idempotencyKey,
+    employeeId: draft.employeeId ?? null, payrollMonth: draft.payrollMonth ?? null,
   }).onConflictDoNothing({ target: moneyDocs.idempotencyKey }).returning({ id: moneyDocs.id });
   if (!row) return (await findByKey(tx, ctx, draft.idempotencyKey)) as { id: Id; number: number; replayed: true }; // гонка двух одинаковых отправок
   if (draft.photos?.length) await tx.insert(moneyDocPhotos).values(draft.photos.map((p) => ({ docId: row.id, revision: 1, fileId: p.fileId, role: p.role })));
@@ -95,7 +98,8 @@ async function lockDoc(tx: Tx, docId: Id): Promise<DocRow> {
 /** Строки движений документа: расход / приход одной строкой, перемещение и начальный остаток — по правилу вида. */
 function docLines(doc: DocRow): MoneyLine[] {
   const flow = doc.flow as MoneyFlow;
-  const base = { flow, articleId: doc.articleId, locationId: doc.locationId, legalEntityId: doc.legalEntityId, businessDate: doc.businessDate };
+  const base = { flow, articleId: doc.articleId, locationId: doc.locationId, legalEntityId: doc.legalEntityId, businessDate: doc.businessDate,
+    employeeId: doc.employeeId, payrollMonth: doc.payrollMonth };
   const lines: MoneyLine[] = [];
   if (doc.fromPlaceId) lines.push({ ...base, placeId: doc.fromPlaceId, amountDelta: -doc.amount });
   if (doc.toPlaceId) lines.push({ ...base, placeId: doc.toPlaceId, amountDelta: doc.amount });

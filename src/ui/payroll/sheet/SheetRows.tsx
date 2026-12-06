@@ -33,7 +33,7 @@ export function SheetRows({ groups, view, month, t, money, locationNames, actor 
               <Tag tone={STATUS_TONE[g.status]}>{t(`sheet.status.${g.status}`)}</Tag>
               <span className="ml-auto text-body font-semibold tabular-nums" data-testid="sheet-group-total">{t('sheet.total')}: {money(total)}</span>
             </header>
-            {actor && <SheetStatusBar locationId={g.locationId} month={month} status={g.status} revision={g.revision} canCheck={actor.canCheck} canApprove={actor.canApprove} />}
+            {actor && <SheetStatusBar locationId={g.locationId} month={month} status={g.status} revision={g.revision} canCheck={actor.canCheck} canApprove={actor.canApprove} canClose={actor.canCheck} />}
             <div className="hidden overflow-x-auto rounded-card bg-white lg:block">
               <table className="w-full text-left text-body">
                 <thead><tr className="border-b border-line text-small text-ink-muted">{cols.map((c) => <th key={c.key} className="px-4 py-3 font-semibold">{c.head}</th>)}</tr></thead>

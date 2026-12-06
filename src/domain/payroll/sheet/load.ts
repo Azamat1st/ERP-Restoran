@@ -1,5 +1,5 @@
 // Загрузка исходных данных ведомости и сборка полных строк (до проекции по роли). Читает таблицы владельцев SQL-ом.
-import { and, eq, gte, inArray, lte, sql } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNull, lt, lte, or, sql } from 'drizzle-orm';
 import {
   employeeDebtEntries, employeeRates, employees, moneyMovements, moneyPlaces, payrollAdjustments, payrollPayouts, timesheetEntries,
 } from '@/db/schema';
@@ -49,7 +49,8 @@ export async function loadFullRows(tx: Tx, month: string, scope: RowScope = {}):
     tx.select().from(payrollPayouts).where(and(eq(payrollPayouts.month, month), eq(payrollPayouts.status, 'active'), inArray(payrollPayouts.employeeId, ids))),
     tx.select().from(payrollAdjustments).where(and(eq(payrollAdjustments.month, month), eq(payrollAdjustments.status, 'active'), inArray(payrollAdjustments.employeeId, ids))).orderBy(payrollAdjustments.createdAt),
     tx.select({ employeeId: employeeDebtEntries.employeeId, total: sql<string>`sum(${employeeDebtEntries.amountDelta})` }).from(employeeDebtEntries)
-      .where(and(inArray(employeeDebtEntries.employeeId, ids), sql`${employeeDebtEntries.createdAt} < ${dayStartSql(start, settings.timezone)}`)).groupBy(employeeDebtEntries.employeeId),
+      .where(and(inArray(employeeDebtEntries.employeeId, ids), or(and(isNull(employeeDebtEntries.effectiveMonth), sql`${employeeDebtEntries.createdAt} < ${dayStartSql(start, settings.timezone)}`),
+        lt(employeeDebtEntries.effectiveMonth, month)))).groupBy(employeeDebtEntries.employeeId),
     tx.select({ employeeId: employeeDebtEntries.employeeId, total: sql<string>`sum(${employeeDebtEntries.amountDelta})` }).from(employeeDebtEntries)
       .where(and(inArray(employeeDebtEntries.employeeId, ids), sql`${employeeDebtEntries.amountDelta} > 0`,
         sql`${employeeDebtEntries.createdAt} >= ${dayStartSql(start, settings.timezone)}`, sql`${employeeDebtEntries.createdAt} < ${dayStartSql(monthEnd(month), settings.timezone)} + interval '1 day'`))

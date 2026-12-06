@@ -119,6 +119,8 @@ export const employeeDebtEntries = pgTable('employee_debt_entries', {
   comment: text('comment'),
   dedupeKey: text('dedupe_key').unique(),
   idempotencyKey: text('idempotency_key').unique(),
+  /** Расчётный месяц зачёта: зачёт, сделанный в следующем месяце, уменьшает долг на начало месяца после него, а не самого месяца. Пусто — действует с `created_at`. */
+  effectiveMonth: text('effective_month'),
   authorUserId: uuid('author_user_id').references(() => users.id),
   createdAt: ts('created_at').notNull(),
 }, (t) => [index('employee_debt_emp_idx').on(t.employeeId)]);

@@ -1,7 +1,8 @@
 // Закрытие смены: слепой пересчёт вдвоём (M-17) и сдача (M-11, M-12, M-13, M-14, M-16, M-18). Деньги пишутся один раз, при сдаче.
+import { raiseAdvanceOverLimit } from '@/domain/payroll';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { cashShortages, dailyReports, employees, shiftDrafts, shiftLines, shifts, zReports } from '@/db/schema';
+import { cashShortages, dailyReports, shiftDrafts, shiftLines, shifts, zReports } from '@/db/schema';
 import { autoClose, raise } from '@/domain/alerts';
 import { getSettings } from '@/domain/catalog';
 import { verifyWorkerPin } from '@/domain/identity';
@@ -115,8 +116,8 @@ export async function submitShift(ctx: Ctx, input: z.input<typeof submitSchema>)
           data: { location: point.name, date: report.businessDate, amount: p.input.amount, reason: p.input.reason } });
       }
     }
-    for (const [index, p] of prepared.data.entries()) {
-      if (p.input.kind === 'advance' && p.overLimit && p.overLimitAck) await raiseAdvanceOverLimit(tx, ctx, { lineId: inserted[index].id, input: p.input, over: p.overLimit, locationId: report.locationId,
+    for (const p of prepared.data) {
+      if (p.input.kind === 'advance' && p.overLimit && p.overLimitAck) await raiseAdvanceOverLimitFromShift(tx, ctx, { input: p.input, over: p.overLimit, locationId: report.locationId,
         location: point.name, date: report.businessDate });
     }
     if (changedAfterCount) {
@@ -166,11 +167,8 @@ async function recordShortage(tx: Parameters<typeof refreshReportStatus>[0], ctx
   return row.id;
 }
 
-/** Аванс выше порога, но «согласован»: тревога управляющему и гл. бухгалтеру (M-74), по строке аванса. */
-async function raiseAdvanceOverLimit(tx: Parameters<typeof refreshReportStatus>[0], ctx: Ctx, a: { lineId: Id; input: Extract<ShiftLineInput, { kind: 'advance' }>;
+/** Аванс выше порога, но «согласован»: тревога управляющему и гл. бухгалтеру (M-74) — одна открытая на сотрудника и месяц (ключ в `payroll`). */
+async function raiseAdvanceOverLimitFromShift(tx: Parameters<typeof refreshReportStatus>[0], ctx: Ctx, a: { input: Extract<ShiftLineInput, { kind: 'advance' }>;
   over: { limit: Money; total: Money; expected: Money }; locationId: Id; location: string; date: string }): Promise<void> {
-  const [person] = await tx.select({ fullName: employees.fullName }).from(employees).where(eq(employees.id, a.input.employeeId));
-  await raise(tx, { type: 'payroll_advance_over_limit', dedupeKey: `payroll_advance_over_limit:${a.lineId}`, at: ctx.now, locationId: a.locationId,
-    data: { location: a.location, date: a.date, employee: person?.fullName ?? '', employeeId: a.input.employeeId, month: a.input.month, amount: a.input.amount,
-      total: a.over.total, limit: a.over.limit, expected: a.over.expected, overAmount: a.over.total - a.over.limit } });
+  await raiseAdvanceOverLimit(tx, ctx, { employeeId: a.input.employeeId, month: a.input.month, locationId: a.locationId, location: a.location, date: a.date, amount: a.input.amount, over: a.over });
 }

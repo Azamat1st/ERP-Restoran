@@ -1,4 +1,4 @@
-import { bigserial, index, integer, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { bigserial, index, integer, jsonb, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import type { AdjustmentKind, AdjustmentStatus, PayoutChannel, SheetStatus } from '../../domain/payroll/sheet/types';
 import { locations } from './catalog';
 import { money, pk, ts } from './columns';
@@ -69,5 +69,31 @@ export const payrollPayouts = pgTable('payroll_payouts', {
   status: text('status').$type<'active' | 'cancelled'>().notNull(),
   cancelReason: text('cancel_reason'),
   signatureReceivedAt: ts('signature_received_at'),
+  signatureByUserId: uuid('signature_by_user_id').references(() => users.id),
+  /** Откуда деньги: главная касса (выдача по ведомости) или банк (платёж по строке выписки). */
+  source: text('source').notNull().default('main_cash'),
+  authorUserId: uuid('author_user_id').references(() => users.id),
+  idempotencyKey: text('idempotency_key').unique(),
+  cancelledByUserId: uuid('cancelled_by_user_id').references(() => users.id),
+  cancelledAt: ts('cancelled_at'),
   createdAt: ts('created_at').notNull(),
 }, (t) => [index('payroll_payouts_month_idx').on(t.month, t.employeeId)]);
+
+/** Увольнение и окончательный расчёт (M-84): готовит гл. бухгалтер, утверждает учредитель. Меняются только статус и отметки решения; переходы — entity_events. */
+export const employeeDismissals = pgTable('employee_dismissals', {
+  id: pk(),
+  employeeId: uuid('employee_id').notNull().references(() => employees.id),
+  dismissalDate: text('dismissal_date').notNull(),
+  /** Код причины (`DISMISS_REASONS`), не фраза. */
+  reasonCode: text('reason_code').notNull(),
+  comment: text('comment'),
+  debtDecision: text('debt_decision').notNull(),
+  /** Строки окончательного расчёта официальному: [{ kind, amount, reason }]. */
+  finalLines: jsonb('final_lines').$type<{ kind: AdjustmentKind; amount: number; reason: string }[]>().notNull(),
+  status: text('status').$type<'proposed' | 'approved' | 'rejected'>().notNull(),
+  authorUserId: uuid('author_user_id').notNull().references(() => users.id),
+  decidedByUserId: uuid('decided_by_user_id').references(() => users.id),
+  decidedAt: ts('decided_at'),
+  idempotencyKey: text('idempotency_key').notNull().unique(),
+  createdAt: ts('created_at').notNull(),
+}, (t) => [index('employee_dismissals_employee_idx').on(t.employeeId)]);

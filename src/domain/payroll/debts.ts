@@ -13,7 +13,13 @@ import { DEBT_KINDS, DEBT_REDUCING_KINDS, type DebtKind } from './types';
 const MAX_KOPECKS = Number.MAX_SAFE_INTEGER;
 
 export type DebtSource = { shiftId?: Id; discrepancyId?: Id; sheetId?: Id };
-export type AddDebtArgs = { employeeId?: Id; userId?: Id; kind: DebtKind; amount: number; source?: DebtSource; comment?: string | null; idempotencyKey?: string };
+export type AddDebtArgs = { employeeId?: Id; userId?: Id; kind: DebtKind; amount: number; source?: DebtSource; comment?: string | null; idempotencyKey?: string;
+  /** Расчётный месяц зачёта (`YYYY-MM`): запись действует на долг на начало месяца после него. Для `offset`, сделанного ведомостью. */
+  effectiveMonth?: string;
+  /** Номер круга зачёта по ведомости: повторная выплата после отмены пишет новую запись, а не упирается в прежнюю. */
+  round?: number;
+  /** Обратная запись гасящего вида (отмена выплаты): долг растёт на `amount`, проверка «не больше долга» не нужна. */
+  reversal?: boolean };
 
 function sourceKey(source: DebtSource | undefined): string | null {
   if (!source) return null;
@@ -42,7 +48,7 @@ export async function addEmployeeDebtInternal(tx: Tx, ctx: Ctx | SysCtx, args: A
   // строка сотрудника блокируется: два гашения подряд не проверяют долг по одному и тому же остатку
   if ((await tx.select({ id: employees.id }).from(employees).where(eq(employees.id, employeeId)).for('update')).length === 0) fail('NOT_FOUND', 'payroll.err.employeeNotFound');
   const key = sourceKey(args.source);
-  const dedupeKey = key ? `${args.kind}:${key}:${employeeId}` : null;
+  const dedupeKey = key ? `${args.reversal ? 'reversal:' : ''}${args.kind}:${key}:${employeeId}${args.round === undefined ? '' : `:r${args.round}`}` : null;
   if (dedupeKey) {
     const [dup] = await tx.select({ id: employeeDebtEntries.id }).from(employeeDebtEntries).where(eq(employeeDebtEntries.dedupeKey, dedupeKey));
     if (dup) return { entryId: dup.id, created: false, employeeId };
@@ -56,11 +62,12 @@ export async function addEmployeeDebtInternal(tx: Tx, ctx: Ctx | SysCtx, args: A
       return { entryId: same.id, created: false, employeeId };
     }
   }
-  if (DEBT_REDUCING_KINDS.includes(args.kind) && args.amount > (await employeeDebtBalance(tx, employeeId))) fail('VALIDATION', 'payroll.err.exceedsDebt');
-  const delta = DEBT_REDUCING_KINDS.includes(args.kind) ? -args.amount : args.amount;
+  const isReducing = DEBT_REDUCING_KINDS.includes(args.kind) && !args.reversal;
+  if (isReducing && args.amount > (await employeeDebtBalance(tx, employeeId))) fail('VALIDATION', 'payroll.err.exceedsDebt');
+  const delta = isReducing ? -args.amount : args.amount;
   const [row] = await tx.insert(employeeDebtEntries).values({ employeeId, kind: args.kind, amountDelta: delta, shiftId: args.source?.shiftId ?? null,
     discrepancyId: args.source?.discrepancyId ?? null, sheetId: args.source?.sheetId ?? null, comment: args.comment ?? null,
-    dedupeKey, idempotencyKey: args.idempotencyKey ?? null, authorUserId: actorIdOf(ctx), createdAt: ctx.now })
+    dedupeKey, idempotencyKey: args.idempotencyKey ?? null, effectiveMonth: args.effectiveMonth ?? null, authorUserId: actorIdOf(ctx), createdAt: ctx.now })
     .onConflictDoNothing({ target: employeeDebtEntries.dedupeKey }).returning({ id: employeeDebtEntries.id });
   return { entryId: row?.id ?? null, created: Boolean(row), employeeId };
 }
@@ -93,4 +100,12 @@ export async function addEmployeeDebt(ctx: Ctx, input: z.input<typeof manualSche
     const added = await addEmployeeDebtInternal(tx, ctx, { employeeId: s.employeeId, kind: s.kind, amount: s.amount, comment: s.comment, idempotencyKey: s.idempotencyKey });
     return ok({ entryId: added.entryId as number, balance: await employeeDebtBalance(tx, s.employeeId) });
   }));
+}
+
+/** Долг сотрудника для карточки: сумма на сейчас. Видит тот, кто вносит долги (гл. бухгалтер, учредитель). */
+export async function getEmployeeDebtBalance(ctx: Ctx, input: { employeeId: Id }): Promise<Result<{ balance: number }>> {
+  const parsed = z.object({ employeeId: z.uuid('errors.field.invalid') }).safeParse(input);
+  if (!parsed.success) return validationError(parsed.error);
+  if (!can(ctx.actor, 'payroll.debt.manual')) return err('FORBIDDEN');
+  return withTx(async (tx) => ok({ balance: await employeeDebtBalance(tx, parsed.data.employeeId) }));
 }

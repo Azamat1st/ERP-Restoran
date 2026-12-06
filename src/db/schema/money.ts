@@ -55,6 +55,9 @@ export const moneyDocs = pgTable(
     confirmedAt: ts('confirmed_at'),
     cancelledAt: ts('cancelled_at'),
     correctsDocId: uuid('corrects_doc_id').references((): AnyPgColumn => moneyDocs.id),
+    /** Выдача зарплаты и зарплатного аванса: сотрудник и расчётный месяц — попадают в строки движений. */
+    employeeId: uuid('employee_id'),
+    payrollMonth: text('payroll_month'),
     idempotencyKey: text('idempotency_key').notNull().unique(),
   },
   (t) => [

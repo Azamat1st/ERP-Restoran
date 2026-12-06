@@ -1,12 +1,14 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 import { getSettings, listLocations } from '@/domain/catalog';
-import { getEmployee, listUnlinkedAccounts } from '@/domain/payroll';
+import { getEmployee, getEmployeeDebtBalance, getOpenDismissal, listUnlinkedAccounts } from '@/domain/payroll';
 import { localDateIn } from '@/domain/platform';
 import { resolveLocale } from '@/i18n/locale';
 import { currentCtx } from '@/ui/identity/server';
 import { NoAccess } from '@/ui/kit/NoAccess';
 import { Screen } from '@/ui/kit/Screen';
 import { Tag } from '@/ui/kit/Tag';
+import { formatMoney } from '@/i18n/format';
+import { AdvanceForm, DismissDecision, DismissForm, OpeningDebtForm } from '@/ui/payroll/EmployeeMoney';
 import { CancelTransferButton, LinkForm, RateForm, TransferForm } from '@/ui/payroll/EmployeeActions';
 import { rateLabel } from '@/ui/payroll/EmployeeRows';
 
@@ -39,6 +41,9 @@ export default async function EmployeePage({ params }: { params: Promise<{ id: s
   const rateOpts = { locale, symbol: settings.currencySymbol };
   const today = localDateIn(ctx.now, settings.timezone);
   const unlinked = isFull && !card.userId && !card.workerId ? await listUnlinkedAccounts(ctx) : null;
+  const isActive = card.status === 'active';
+  const [debt, openDismissal] = isFull ? await Promise.all([getEmployeeDebtBalance(ctx, { employeeId: card.id }), getOpenDismissal(ctx, { employeeId: card.id })]) : [null, null];
+  const tm = await getTranslations('payroll.money');
   const where = (locationId: string | null) => (locationId ? (names.get(locationId) ?? '') : t('list.office'));
   return (
     <Screen titleKey="payroll.screen.employeeTitle" backHref={isFull ? '/a/payroll?tab=employees' : '/l/staff'}>
@@ -87,8 +92,16 @@ export default async function EmployeePage({ params }: { params: Promise<{ id: s
             ))}
           </ul>
         </section>
-        {isFull && card.status === 'active' && (
+        {debt?.ok && (
+          <p className="rounded-card bg-white p-4 text-body" data-testid="employee-debt">{tm('debt.balance', { amount: formatMoney(debt.data.balance, { locale, symbol: settings.currencySymbol }) })}</p>
+        )}
+        {isFull && isActive && (
           <>
+            <AdvanceForm employeeId={card.id} month={today.slice(0, MONTH_LEN)} currencySymbol={settings.currencySymbol} />
+            <OpeningDebtForm employeeId={card.id} currencySymbol={settings.currencySymbol} />
+            {openDismissal?.ok && openDismissal.data
+              ? <DismissDecision {...openDismissal.data} canDecide={ctx.actor.role === 'admin'} />
+              : <DismissForm employeeId={card.id} today={today} isOfficial={card.employment === 'official'} currencySymbol={settings.currencySymbol} />}
             <RateForm employeeId={card.id} currencySymbol={settings.currencySymbol} today={today} />
             <TransferForm employeeId={card.id} locations={locations} month={today.slice(0, MONTH_LEN)} />
           </>
