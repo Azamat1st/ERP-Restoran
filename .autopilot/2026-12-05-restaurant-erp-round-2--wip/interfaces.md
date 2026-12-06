@@ -809,3 +809,8 @@ id». E2E: смена на `phone`, зарплата на `desktop` и `phone`, 
 - Тексты шага: `help.<id>.what` → `help.<id>.hint` → `tour.items.<id>`. Экскурсия раздела запускается, только если есть `help.<id>.btn.*` — тексты пишет таск 32.
 - Не стартует при открытом диалоге, `[role=alert]` или без сети (`targets.ts:isScreenBusy`).
 - e2e: в `erp_e2e` триггер помечает знакомство просмотренным каждой новой учётке (`resetE2eDb`); спек знакомства включает его явно `enableTourFor(login)`. Новые спеки, где нужно знакомство, зовут `enableTourFor`.
+
+### Починка «Работать за точку» (f96bc45) — после таска 22
+
+- Next вырезает заголовки `rsc` и `next-router-prefetch` до proxy, поэтому RSC-предзагрузки /a/* из боковой панели desktop сносили cookie `act_as`. Теперь `src/proxy.ts` считает предзагрузкой запрос с `Sec-Fetch-Dest: empty` и cookie не трогает; полная загрузка /a/* (`Sec-Fetch-Dest: document`) снимает act_as, как раньше.
+- Клиентский переход на /a/* снимает act_as в `NetworkReturn` (src/ui/identity/NetworkReturn.tsx, в макете /a) через `leaveActingAction` (src/ui/identity/actions.ts); на /a/act-as не снимает. Снятие act_as — два места: proxy (полная загрузка) и NetworkReturn (клиентский переход).

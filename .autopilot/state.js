@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/azamat/.codex/skills/autopilot",
   "startedAt": "2026-12-05T21:19:45+05:00",
-  "updatedAt": "2026-12-06T08:06:14+05:00",
+  "updatedAt": "2026-12-06T08:11:03+05:00",
   "finishedAt": null,
   "stages": [
     {
@@ -1594,10 +1594,12 @@ window.STATE =
         "src/app/p/requests/",
         "src/app/a/money/flow/ (календарь)"
       ],
-      "status": "pending",
+      "status": "in-progress",
       "retries": 0,
       "repairs": 0,
-      "handoffs": 0
+      "handoffs": 0,
+      "startedAt": "2026-12-06T08:09:17+05:00",
+      "agent": "t20-payment-requests"
     },
     {
       "id": "21",
@@ -3092,7 +3094,7 @@ window.STATE =
       "ticket": "22",
       "axis": "e2e",
       "where": "e2e/act-as.spec.ts:55 (desktop)",
-      "what": "стабильно красный после b11c41d (экран /a/act-as на ките): после выбора точки /l — «Нет доступа»; узкая починка t22c-actas-fix",
+      "what": "стабильно красный после b11c41d (экран /a/act-as на ките): после выбора точки /l — «Нет доступа»; узкая починка t22c-actas-fix — закрыто: f96bc45",
       "at": "2026-12-06T07:31:32+05:00"
     },
     {
@@ -3113,7 +3115,7 @@ window.STATE =
       "ticket": "22",
       "axis": "spec",
       "where": "src/proxy.ts (починка act-as, t22c)",
-      "what": "клиентский переход по ссылке на /a/* больше не сбрасывает act_as (proxy не отличает его от предзагрузки); spec.md:237 «ссылка из Задач» — нужен сброс в макете /a или клиентском компоненте; очередь: мини-починка t22d",
+      "what": "клиентский переход по ссылке на /a/* больше не сбрасывает act_as (proxy не отличает его от предзагрузки); spec.md:237 «ссылка из Задач» — нужен сброс в макете /a или клиентском компоненте; очередь: мини-починка t22d — закрыто: f96bc45",
       "at": "2026-12-06T07:53:18+05:00"
     },
     {
