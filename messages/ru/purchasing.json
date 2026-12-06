@@ -131,6 +131,7 @@
       "removeLine": "Убрать",
       "qty": "Количество",
       "pricePer": "Цена за {unit}",
+      "lastTime": "В прошлый раз: {price}",
       "lineSum": "Сумма: {sum}",
       "invoiceNumber": "Номер накладной (необязательно)",
       "noReceipt": "Без чека",

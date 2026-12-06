@@ -131,6 +131,7 @@
       "removeLine": "Olib tashlash",
       "qty": "Miqdor",
       "pricePer": "{unit} narxi",
+      "lastTime": "Oldingi safar: {price}",
       "lineSum": "Summa: {sum}",
       "invoiceNumber": "Nakladnoy raqami (ixtiyoriy)",
       "noReceipt": "Cheksiz",

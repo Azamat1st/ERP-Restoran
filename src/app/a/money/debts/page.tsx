@@ -1,5 +1,6 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 import { getSettings, listSuppliers } from '@/domain/catalog';
+import { can } from '@/domain/identity/permissions';
 import { listLegalEntities } from '@/domain/money';
 import { getSupplierDebts, listPurchasers } from '@/domain/payables';
 import type { Locale } from '@/domain/platform/types';
@@ -23,7 +24,7 @@ export default async function DebtsPage() {
   return (
     <Screen titleKey="nav.tab.debts" backHref="/a/reports/purchases">
       <div className="flex flex-col gap-4">
-        <DebtList view={view.data} showCredit />
+        <DebtList view={view.data} showCredit canChangeDue={can(ctx.actor, 'debts.due_date')} />
         {view.data.suppliers.length > 0 && <h2 className="text-h2">{t('payTitle')}</h2>}
         {view.data.suppliers.map((s) => {
           const invoices = s.invoices.map((i) => ({ id: i.entryId, label: `${i.invoiceNumber ? `№ ${i.invoiceNumber} · ` : ''}${t('remaining', { amount: money(i.remaining) })}`,

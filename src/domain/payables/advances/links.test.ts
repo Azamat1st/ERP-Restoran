@@ -70,7 +70,8 @@ describe('связь закупки с выдачей и сводка по св�
     expect(await linksOf(advanceId)).toEqual(['purchase']);
     expect(await totals(advanceId)).toMatchObject({ spent: 150_000, remaining: 4_850_000, purchases: 1 });
     must(await cancelPurchase(w.ctx.purchaser, { documentId: p.documentId, reason: 'ошиблись поставщиком' }));
-    expect(await totals(advanceId)).toMatchObject({ spent: 0, remaining: 5_000_000, purchases: 1 });
+    // Ревью 11: отменённая закупка — не живая связь, в «N закупок» её нет.
+    expect(await totals(advanceId)).toMatchObject({ spent: 0, remaining: 5_000_000, purchases: 0 });
   });
 
   it('офлайн-закупка, пришедшая после новой выдачи, привязана к выдаче, открытой в момент покупки', async () => {

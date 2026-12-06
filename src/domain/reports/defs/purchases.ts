@@ -5,10 +5,12 @@ import { getSettings } from '@/domain/catalog/settings';
 import type { Settings } from '@/domain/catalog/types';
 import { OFFLINE_DELAY_MINUTES } from '@/domain/ledger/view';
 import { DOC_STATUSES } from '@/domain/platform/types';
-import { iso, num, sqlReport, str, where } from '../queries/sql';
+import { contains, iso, num, sqlReport, str, where } from '../queries/sql';
 import type { QueryArgs, ReportDefinition, ReportQuery, Row } from '../types';
-import { adminOnly, col, filter, flagsCol, LOCATION, noScope, PERIOD, PERSON, REVISED_SQL, statusFilter, SUPPLIER, title } from './common';
+import { adminOnly, col, filter, flagsCol, LOCATION, noScope, PERIOD, PERSON, REVISED_SQL, SEARCH, statusFilter, SUPPLIER, title } from './common';
 import { toLocationSql } from '@/domain/ledger/access';
+import { livePurchaseSql, purchasePaymentSql } from '@/domain/payables';
+import { promisedDateSql } from '@/domain/purchasing/delaySql';
 
 /** Метки закупки (§12, подписи reports.flag.*) и их условия в SQL. */
 const FLAG_SQL: Record<string, SQL> = {
@@ -22,6 +24,9 @@ const FLAG_SQL: Record<string, SQL> = {
   byAdmin: sql`d.performed_by_admin`,
   cancelled: sql`d.status = 'cancelled'`,
   revised: REVISED_SQL,
+  // «Требуется сверка» (В8): условие — в purchasePaymentSql (алиас pp в purchasesBase); вычисляется, кнопкой не снимается.
+  needsReconcile: sql`coalesce(pp.needs_reconcile, false)`,
+  deliveryShifted: sql`EXISTS (SELECT 1 FROM delivery_delays ds_dd WHERE ds_dd.document_id = d.id)`,
 };
 export const PURCHASE_FLAGS = Object.keys(FLAG_SQL);
 const FLAG = filter('flag', 'status', { labelKey: 'reports.col.flags', options: PURCHASE_FLAGS, enumKey: 'reports.flag' });
@@ -31,16 +36,20 @@ export const newestFirst = (column: SQL) => sql`lpad((9999999999999 - floor(extr
 const range = (v: unknown) => (v && typeof v === 'object' ? (v as { from: string; to: string }) : null);
 
 /** Запрос, которому нужны настройки (часовой пояс бизнеса, пороги). */
-export function settingsReport(spec: { base: (args: QueryArgs, s: Settings) => SQL; toRow: (r: Record<string, unknown>) => Row; withTotals?: boolean }): ReportQuery {
+export function settingsReport(spec: { base: (args: QueryArgs, s: Settings) => SQL; toRow: (r: Record<string, unknown>) => Row; withTotals?: boolean;
+  /** Ещё итоги: ключ строки → колонка базы (деньги). */
+  extraTotals?: Record<string, string> }): ReportQuery {
+  const extra = Object.entries(spec.extraTotals ?? {});
   const q = async () => { const s = await getSettings(); return { s, report: sqlReport({ base: (a) => spec.base(a, s), toRow: spec.toRow }) }; };
   return {
     page: async (args) => (await q()).report.page(args),
     count: async (args) => (await q()).report.count(args),
     ...(spec.withTotals ? { totals: async (args: QueryArgs) => {
       const { s } = await q();
-      const res = await getDb().execute(sql`SELECT coalesce(sum(q.sum), 0)::float8 AS sum, sum(q.receipt_total)::float8 AS receipt_total FROM (${spec.base(args, s)}) q`);
+      const more = extra.map(([key, column]) => sql`, sum(q.${sql.raw(column)})::float8 AS ${sql.raw(`x_${key}`)}`);
+      const res = await getDb().execute(sql`SELECT coalesce(sum(q.sum), 0)::float8 AS sum, sum(q.receipt_total)::float8 AS receipt_total ${sql.join(more, sql``)} FROM (${spec.base(args, s)}) q`);
       const r = (res.rows as Record<string, unknown>[])[0] ?? {};
-      return { sum: num(r.sum), receiptTotal: num(r.receipt_total) };
+      return { sum: num(r.sum), receiptTotal: num(r.receipt_total), ...Object.fromEntries(extra.map(([key]) => [key, num(r[`x_${key}`])])) };
     } } : {}),
   };
 }
@@ -55,9 +64,11 @@ export function purchasesBase({ filters: f, scope }: QueryArgs, s: Settings): SQ
     SELECT d.id::text AS row_id, ${newestFirst(sql`d.created_at`)} AS sort_key, ${localDayTextSql(sql`d.created_at`, s.timezone)} AS day,
       d.created_at, d.number, d.kind, u.full_name AS purchaser, sp.name AS supplier, l.name AS to_name, d.status, d.receipt_total::float8 AS receipt_total,
       (SELECT count(*) ${lines})::int AS line_count, (SELECT coalesce(sum(round(dl.qty * coalesce(dl.price_per_unit, 0))), 0) ${lines})::float8 AS sum,
-      array_remove(ARRAY[${flags}]::text[], NULL) AS flags
+      array_remove(ARRAY[${flags}]::text[], NULL) AS flags,
+      pp.total::float8 AS pay_total, pp.paid::float8 AS pay_paid, pp.remaining::float8 AS pay_remaining, ${promisedDateSql(sql`d.id`)} AS promised
     FROM documents d LEFT JOIN users u ON u.id = d.author_user_id LEFT JOIN suppliers sp ON sp.id = d.supplier_id
     LEFT JOIN locations l ON l.id = ${toLocationSql('d')}
+    LEFT JOIN LATERAL ${purchasePaymentSql(sql`d.id`)} pp ON true
     ${where([
       sql`d.type = 'purchase'`,
       scope?.authorUserId && sql`d.author_user_id = ${scope.authorUserId}::uuid`,
@@ -68,6 +79,7 @@ export function purchasesBase({ filters: f, scope }: QueryArgs, s: Settings): SQ
       str(f.status) && sql`d.status = ${f.status}`,
       flag && FLAG_SQL[flag] && FLAG_SQL[flag],
       advanceCondition(f.advance),
+      searchCondition(f.search),
     ])}`;
 }
 
@@ -77,7 +89,24 @@ function advanceCondition(value: unknown): SQL | null {
   const id = str(value);
   if (!id) return null;
   if (!UUID_RE.test(id)) return sql`false`;
-  return sql`EXISTS (SELECT 1 FROM advance_links pa_l WHERE pa_l.kind = 'purchase' AND pa_l.ref_id = d.id AND pa_l.advance_id = ${id}::uuid)`;
+  return sql`EXISTS (SELECT 1 FROM advance_links pa_l WHERE pa_l.kind = 'purchase' AND pa_l.ref_id = d.id AND pa_l.advance_id = ${id}::uuid) AND ${livePurchaseSql('d')}`;
+}
+
+/**
+ * Поиск (R35): часть номера накладной (регистр, пробелы и дефисы не важны), часть названия товара в строках текущей ревизии,
+ * наш номер целиком (ввод из одних цифр). Пустой ввод условия не добавляет. Алиасы — `ps_`.
+ */
+function searchCondition(value: unknown): SQL | null {
+  const text = str(value)?.trim();
+  if (!text) return null;
+  const norm = text.toLowerCase().replace(/[\s-]+/g, '');
+  const any = [
+    norm && sql`position(${norm} in regexp_replace(lower(coalesce(d.invoice_number, '')), '[[:space:]-]+', '', 'g')) > 0`,
+    sql`EXISTS (SELECT 1 FROM document_lines ps_dl JOIN products ps_p ON ps_p.id = ps_dl.product_id
+      WHERE ps_dl.document_id = d.id AND ps_dl.revision = d.current_revision AND ps_p.name ILIKE ${contains(text)})`,
+    /^\d+$/.test(text) && sql`d.number::text = ${text}`,
+  ].filter((c): c is SQL => Boolean(c));
+  return sql`(${sql.join(any, sql` OR `)})`;
 }
 
 /** Фильтр по выдаче подотчёта: только из ссылки «N закупок», на экране его нет. */
@@ -94,7 +123,12 @@ export const purchases: ReportDefinition = {
   id: 'purchases', titleKey: title('purchases'), access: adminOnly, scope: noScope,
   columns: [col('date', 'date'), col('number', 'number'), col('kind', 'status', { enumKey: 'common.docKind' }), col('purchaser', 'text'),
     col('supplier', 'text'), col('to', 'text'), col('lineCount', 'number'), col('sum', 'money', { totals: true }),
-    col('receiptTotal', 'money', { totals: true }), col('status', 'status', { enumKey: 'common.docStatus' }), flagsCol()],
-  filters: [PERIOD, LOCATION, SUPPLIER, PERSON, statusFilter(DOC_STATUSES, 'common.docStatus'), FLAG, ADVANCE_FILTER],
-  query: settingsReport({ base: purchasesBase, toRow: purchaseRow('date'), withTotals: true }),
+    col('receiptTotal', 'money', { totals: true }),
+    // Итог / Оплачено / Остаток (R36): деньги расчётов — finance, отчёт открыт только учредителю и гл. бухгалтеру.
+    col('total', 'money', { labelKey: 'reports.col.payTotal', moneyKind: 'finance', totals: true }), col('paid', 'money', { labelKey: 'reports.col.payPaid', moneyKind: 'finance', totals: true }),
+    col('remaining', 'money', { labelKey: 'reports.col.payRemaining', moneyKind: 'finance', totals: true }), col('promised', 'date'),
+    col('status', 'status', { enumKey: 'common.docStatus' }), flagsCol()],
+  filters: [SEARCH, PERIOD, LOCATION, SUPPLIER, PERSON, statusFilter(DOC_STATUSES, 'common.docStatus'), FLAG, ADVANCE_FILTER],
+  query: settingsReport({ base: purchasesBase, withTotals: true, extraTotals: { total: 'pay_total', paid: 'pay_paid', remaining: 'pay_remaining' },
+    toRow: (r) => ({ ...purchaseRow('date')(r), total: num(r.pay_total), paid: num(r.pay_paid), remaining: num(r.pay_remaining), promised: r.promised ?? null }) }),
 };

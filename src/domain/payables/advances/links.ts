@@ -51,6 +51,14 @@ export async function advanceOfPurchase(tx: Tx, documentId: Id): Promise<{ advan
   return row ?? null;
 }
 
+/** Живая закупка из подотчёта (ревью 11): не отменена и в текущей ревизии оплачена из подотчёта. Одно условие для «N закупок» и фильтра журнала. */
+export const livePurchaseSql = (docAlias: string): SQL => sql.raw(`${docAlias}.status <> 'cancelled' AND ${docAlias}.payment_method = 'advance'`);
+
+/** Потрачено из подотчёта по одной причине (закупка, оплата поставщику, возврат): минус чистая сумма движений вида `flow` по месту «подотчёт». Алиасы — `sa_`. */
+export const spentFromAdvanceSql = (refIdExpr: SQL, flow: string): SQL => sql`coalesce((SELECT -sum(sa_m.amount_delta) FROM money_movements sa_m
+    JOIN money_places sa_p ON sa_p.id = sa_m.place_id AND sa_p.kind = 'advance'
+    WHERE sa_m.source_kind = 'doc' AND sa_m.source_id = ${refIdExpr} AND sa_m.flow = ${flow}), 0)`;
+
 /**
  * Сводка по выдаче для `LEFT JOIN LATERAL ${advanceTotalsSql(sql`a.id`)} t ON true`: колонки `issued`, `spent`, `returned`, `purchases`.
  * Выдано — движения в место «подотчёт» по документу выдачи и компенсации; потрачено — минус чистая сумма движений связанных закупок
@@ -58,9 +66,7 @@ export async function advanceOfPurchase(tx: Tx, documentId: Id): Promise<{ advan
  * дают обратные движения, поэтому сумма всегда по последней версии. Алиасы внутри — `al_`: фрагмент встаёт в чужой запрос.
  */
 export function advanceTotalsSql(advanceIdExpr: SQL): SQL {
-  const linked = (kinds: string, flow: string) => sql`coalesce((SELECT -sum(al_m.amount_delta) FROM advance_links al_l
-      JOIN money_movements al_m ON al_m.source_kind = 'doc' AND al_m.source_id = al_l.ref_id AND al_m.flow = ${flow}
-      JOIN money_places al_p ON al_p.id = al_m.place_id AND al_p.kind = 'advance'
+  const linked = (kinds: string, flow: string) => sql`coalesce((SELECT sum(${spentFromAdvanceSql(sql`al_l.ref_id`, flow)}) FROM advance_links al_l
       WHERE al_l.advance_id = ${advanceIdExpr} AND al_l.kind IN (${sql.raw(kinds)})), 0)`;
   return sql`(SELECT
       coalesce((SELECT sum(al_m.amount_delta) FROM advances al_a
@@ -69,7 +75,8 @@ export function advanceTotalsSql(advanceIdExpr: SQL): SQL {
         WHERE al_a.id = ${advanceIdExpr}), 0) AS issued,
       ${linked(`'purchase'`, 'goods_payment')} + ${linked(`'supplier_payment'`, 'debt_payment')} AS spent,
       ${linked(`'return'`, 'advance_return')} AS returned,
-      (SELECT count(*) FROM advance_links al_l WHERE al_l.advance_id = ${advanceIdExpr} AND al_l.kind = 'purchase')::int AS purchases)`;
+      (SELECT count(*) FROM advance_links al_l JOIN documents al_d ON al_d.id = al_l.ref_id
+        WHERE al_l.advance_id = ${advanceIdExpr} AND al_l.kind = 'purchase' AND ${livePurchaseSql('al_d')})::int AS purchases)`;
 }
 
 /** Сводка по выдачам (экран закупщика и гл. бухгалтера): та же формула, что у отчёта `advances`. Нет выдачи — нули. */

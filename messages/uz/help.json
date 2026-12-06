@@ -67,6 +67,7 @@
     "btn": {
       "assign": "Biriktirish: vazifaga xaridor tanlash. U vazifani birinchi koʻradi, boshqa xaridorlar uni olmaydi.",
       "assignRequest": "Buyurtmani biriktirish: buyurtmaning barcha ochiq vazifalariga bitta xaridor.",
+      "changeDueDate": "Muddatni oʻzgartirish: hisob-fakturani qaysi kungacha toʻlash. Yangi muddat yetkazib beruvchilar qarzlarida darhol koʻrinadi, muddati oʻtgani haqidagi eslatma ham shu sanaga qarab keladi.",
       "payment_requests": "Toʻlov arizalari: yetkazuvchiga yoki xarajat uchun toʻlash soʻrovlari. Qaysilari qaror kutayotgani shu yerda koʻrinadi.",
       "purchasing_tasks": "Xarid vazifalari: buyurtmalar boʻyicha nima sotib olish qolgani va kim biriktirilgani.",
       "requests": "Buyurtmalar: nuqtalar nimani soʻragan.",
@@ -75,6 +76,7 @@
     "label": {
       "assign": "Biriktirish",
       "assignRequest": "Buyurtmani biriktirish",
+      "changeDueDate": "Muddatni oʻzgartirish",
       "unassign": "Biriktirishni bekor qilish"
     }
   },
@@ -459,6 +461,7 @@
       "alert-fixed": "Tuzatildi: ogohlantirish sababi bartaraf etilganini belgilash.",
       "alert-explained": "Izoh qabul qilindi: odamning javobi qabul qilindi, ogohlantirish yopiladi.",
       "shiftDelivery": "Muddatni koʻchirish: yangi vaʼda qilingan sana va roʻyxatdan kechikish sababi. Eski sana boʻyicha «Oʻz vaqtida qabul qilinmadi» signali yopiladi, koʻchirish kartochka tarixida qoladi.",
+      "changeDueDate": "Muddatni oʻzgartirish: hisob-fakturani qaysi kungacha toʻlash. Yangi muddat yetkazib beruvchilar qarzlarida darhol koʻrinadi, muddati oʻtgani haqidagi eslatma ham shu sanaga qarab keladi.",
       "start-revision": "Reviziyani boshlash: Market roʻyxatini hisob raqamlarisiz ochib, javondagini sanash.",
       "compare-revenue": "Tushum bilan solishtirish: «Market reviziyalari» hisoboti — sotilgan va yoʻqolgan tovar shu davr tushumi yonida."
     },
@@ -601,6 +604,7 @@
       "alert-fixed": "Tuzatildi",
       "alert-explained": "Izoh qabul qilindi",
       "shiftDelivery": "Muddatni koʻchirish",
+      "changeDueDate": "Muddatni oʻzgartirish",
       "start-revision": "Reviziyani boshlash",
       "compare-revenue": "Tushum bilan solishtirish"
     }

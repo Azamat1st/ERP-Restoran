@@ -21,18 +21,19 @@ export async function priceRefs(tx: Tx, args: { productIds: Id[]; now: Date; thr
   const windowStart = sql`${now}::timestamptz - make_interval(days => CASE WHEN is_meat THEN ${args.thresholds.priceGrowthMeatWindowDays}::int ELSE ${args.thresholds.priceGrowthGoodsWindowDays}::int END)`;
   const res = (await tx.execute(sql`
     WITH l AS (
-      SELECT dl.product_id, dl.qty::float8 AS qty, dl.price_per_unit::float8 AS price, d.created_at, p.is_meat
+      SELECT dl.product_id, dl.qty::float8 AS qty, dl.price_per_unit::float8 AS price, d.created_at, p.is_meat, s.name AS supplier_name
       FROM documents d JOIN document_lines dl ON dl.document_id = d.id AND dl.revision = d.current_revision
-      JOIN products p ON p.id = dl.product_id
+      JOIN products p ON p.id = dl.product_id LEFT JOIN suppliers s ON s.id = d.supplier_id
       WHERE d.type = 'purchase' AND d.status <> 'cancelled' AND dl.price_per_unit IS NOT NULL AND dl.product_id IN (${ids(args.productIds)}) ${exclude}
     )
-    SELECT product_id::text AS product_id, (array_agg(price ORDER BY created_at DESC))[1] AS last_price,
+    SELECT product_id::text AS product_id, (array_agg(price ORDER BY created_at DESC))[1] AS last_price, (array_agg(supplier_name ORDER BY created_at DESC))[1] AS last_supplier,
       ${localDayTextSql(sql`max(created_at)`, args.timezone)} AS last_date,
       sum(qty * price) FILTER (WHERE created_at >= ${windowStart}) / NULLIF(sum(qty) FILTER (WHERE created_at >= ${windowStart}), 0) AS avg_price
     FROM l GROUP BY product_id`)) as unknown as Rows;
   return Object.fromEntries(res.rows.map((r) => {
     const avg = n(r.avg_price);
-    return [String(r.product_id), { lastPrice: n(r.last_price), lastDate: (r.last_date as LocalDate) ?? null, avgPrice: avg === null ? null : Math.round(avg) }];
+    return [String(r.product_id), { lastPrice: n(r.last_price), lastDate: (r.last_date as LocalDate) ?? null, avgPrice: avg === null ? null : Math.round(avg),
+      lastSupplierName: (r.last_supplier as string | null) ?? null }];
   }));
 }
 

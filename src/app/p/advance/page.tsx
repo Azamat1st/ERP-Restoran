@@ -1,6 +1,6 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 import { getSettings } from '@/domain/catalog';
-import { getMyAdvance } from '@/domain/payables';
+import { getMyAdvance, purchasesCountText } from '@/domain/payables';
 import type { Locale } from '@/domain/platform/types';
 import { formatDateTime, formatMoney } from '@/i18n/format';
 import { KpiCard } from '@/ui/kit/KpiCard';
@@ -14,11 +14,11 @@ import { AdvanceActions } from './AdvanceActions';
 export default async function AdvancePage() {
   const access = await purchaserAccess();
   if (!access.ok) return null;
-  const [t, locale, settings, mine] = await Promise.all([getTranslations('advances.ui'), getLocale() as Promise<Locale>, getSettings(), getMyAdvance(access.data)]);
+  const [t, tRaw, locale, settings, mine] = await Promise.all([getTranslations('advances.ui'), getTranslations(), getLocale() as Promise<Locale>, getSettings(), getMyAdvance(access.data)]);
   const money = (v: number) => formatMoney(v, { locale, symbol: settings.currencySymbol });
   const adv = mine.ok ? mine.data : null;
   // Четыре числа — сводка по этой выдаче (по связям); «В подотчёте» и сумма возврата — остаток места (денежная правда).
-  const purchasesCount = adv ? t(`purchasesCount.${new Intl.PluralRules(locale).select(adv.purchases)}`, { count: adv.purchases }) : '';
+  const purchasesCount = adv ? purchasesCountText((key) => String(tRaw.raw(key)), locale, adv.purchases) : '';
   const returnHint = adv?.returnTo.kind === 'bank_account' ? t('returnTo.bank', { name: adv.returnTo.name }) : t('returnTo.main');
   return (
     <Screen titleKey="advances.ui.title" backHref="/p">

@@ -18,7 +18,7 @@ import { INPUT, SECONDARY_BUTTON } from '@/ui/kit/tone';
 import { loadReportPageAction } from './actions';
 import { type CellEnv, renderCell } from './cells';
 import { downloadReport } from './download';
-import { filtersToQuery } from './query';
+import { filtersAfterReset, filtersToQuery } from './query';
 
 export type Option = { value: string; label: string };
 export type FilterOptions = Partial<Record<FilterDef['type'], Option[]>>;
@@ -133,7 +133,6 @@ export function DataTableView({ reportId, columns, filters, options, initialFilt
   const body = { columns, rows: page.rows, totals: page.totals, env, linkFor };
   // Скрытый фильтр (из ссылки «N закупок») не показываем ни полем, ни чипом; адрес и запрос его хранят, «Сбросить» не снимает.
   const shown = filters.filter((f) => !f.hidden);
-  const kept = Object.fromEntries(filters.filter((f) => f.hidden).map((f) => [f.id, applied[f.id]]));
   const search = shown.find((f) => f.type === 'text');
   const sheetFilters = shown.filter((f) => f.type !== 'text');
   const chips = appliedChips(sheetFilters, applied, options, t);
@@ -177,8 +176,9 @@ export function DataTableView({ reportId, columns, filters, options, initialFilt
             busy={busy}
             onApply={() => load(draft, null)}
             onReset={() => {
-              setDraft({ ...defaultFilters, ...kept });
-              load({ ...defaultFilters, ...kept }, null);
+              const next = filtersAfterReset(filters, defaultFilters, applied);
+              setDraft(next);
+              load(next, null);
             }}
           >
             {sheetFilters.map((f) => (

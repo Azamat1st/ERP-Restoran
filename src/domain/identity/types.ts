@@ -20,7 +20,7 @@ export const PERMISSIONS = [
   'approval.check', 'approval.final',
   // учредители, подотчёт, закупка «подотчёт / долг», заявки на оплату
   'founder.payout.create', 'founder.payout.confirm', 'advance.issue', 'advance.receive', 'advance.check',
-  'purchase.settlement_edit', 'payment_request.create', 'payment_request.mark_sent', 'debts.view', 'debts.pay', 'debts.opening',
+  'purchase.settlement_edit', 'payment_request.create', 'payment_request.mark_sent', 'debts.view', 'debts.pay', 'debts.opening', 'debts.due_date',
   // банк
   'bank.work', 'bank.recon.view', 'bank.recon.run', 'bank.week.close', 'bank.week.reopen',
   // зарплата и кадры

@@ -64,6 +64,9 @@
     "number": "Номер",
     "location": "Точка",
     "partsQty": "Части",
+    "payPaid": "Оплачено",
+    "payRemaining": "Остаток",
+    "payTotal": "Итог",
     "periodFrom": "Период с",
     "periodRevenue": "Выручка за период",
     "periodTo": "Период по",
@@ -76,6 +79,7 @@
     "profit": "Прибыль",
     "cashDiff": "Расхождения кассы",
     "openAlerts": "Открытые тревоги",
+    "promised": "Обещано",
     "rawProduct": "Сырьё",
     "rawQty": "Взяли сырья",
     "receiptsCount": "Приёмок",
@@ -273,6 +277,8 @@
     "false": "нет"
   },
   "flag": {
+    "deliveryShifted": "Срок перенесён",
+    "needsReconcile": "Требуется сверка",
     "offline": "без сети",
     "clockSkew": "время телефона сбито",
     "photoNotCamera": "фото под вопросом",

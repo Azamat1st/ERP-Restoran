@@ -89,6 +89,7 @@ const MATRIX: Record<Permission, Row> = {
   'debts.view': { chief_accountant: 'yes', purchaser: 'yes', point_manager: 'own' },
   'debts.pay': CHIEF,
   'debts.opening': CHIEF,
+  'debts.due_date': CHIEF,
   'payment_request.create': { chief_accountant: 'yes', point_manager: 'own', purchaser: 'self' },
   'payment_request.mark_sent': CHIEF_OR_IP,
 

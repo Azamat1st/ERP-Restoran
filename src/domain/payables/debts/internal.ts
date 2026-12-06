@@ -16,13 +16,22 @@ async function dueDateFor(tx: Tx, businessDate: string, days: number | null): Pr
   return res.rows[0].d;
 }
 
+/** Срок, поставленный вручную или по бумажной накладной на прежние ревизии закупки: исправление закупки его не теряет (R37). */
+async function carriedDueDate(tx: Tx, documentId: Id): Promise<string | null> {
+  const res = (await tx.execute(sql`select c.due_date::text as d from supplier_debt_entries c join supplier_debt_entries e on e.id = c.invoice_entry_id
+    where e.kind = 'invoice' and e.document_id = ${documentId}::uuid and c.kind = 'correction' and c.due_date is not null
+    order by c.created_at desc, c.id desc limit 1`)) as unknown as { rows: { d: string }[] };
+  return res.rows[0]?.d ?? null;
+}
+
 /** Закупка «Долг»: накладная-запись на сумму закупки; срок — отсрочка поставщика. Способ NULL (старые закупки) и «подотчёт» долга не заводят. */
 export async function recordPurchaseDebt(tx: Tx, ctx: Ctx, s: { documentId: Id; revision: number; supplierId: Id; legalEntityId: Id | null; amount: Money; locationId: Id }): Promise<void> {
   if (s.amount <= 0) return;
   const supplier = await lockSupplier(tx, s.supplierId);
   const businessDate = await businessDateOf(tx, ctx.now);
   const entry = await addEntry(tx, { supplierId: s.supplierId, legalEntityId: s.legalEntityId ?? supplier.defaultLegalEntityId, locationId: s.locationId, kind: 'invoice',
-    amountDelta: s.amount, documentId: s.documentId, sourceKind: 'purchase', sourceId: s.documentId, revision: s.revision, dueDate: await dueDateFor(tx, businessDate, supplier.paymentDelayDays),
+    amountDelta: s.amount, documentId: s.documentId, sourceKind: 'purchase', sourceId: s.documentId, revision: s.revision,
+    dueDate: (await carriedDueDate(tx, s.documentId)) ?? (await dueDateFor(tx, businessDate, supplier.paymentDelayDays)),
     at: ctx.now, userId: userOf(ctx), businessDate });
   if (entry.created) await applyFreeCredits(tx, { invoiceEntryId: entry.id, at: ctx.now });
 }

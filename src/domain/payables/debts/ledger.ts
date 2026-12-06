@@ -1,6 +1,6 @@
 // Книга долгов поставщикам: записи, распределения (старые накладные первыми), поправки. Все записи — только вставка.
 // Долг по накладной = сумма записи + поправки − распределения; свободный кредит (предоплата, претензия, возврат) гасит следующие накладные.
-import { eq, sql } from 'drizzle-orm';
+import { eq, sql, type SQL } from 'drizzle-orm';
 import { debtAllocations, interEntityDebts, supplierDebtEntries, suppliers, type SupplierDebtKind, type SupplierDebtSource } from '@/db/schema';
 import { autoClose } from '@/domain/alerts';
 import { fail } from '@/domain/ledger/failure';
@@ -45,14 +45,17 @@ const mapInvoice = (r: Record<string, unknown>): InvoiceState => ({ id: r.id as 
   documentId: (r.document_id as Id) ?? null, invoiceNumber: (r.invoice_number as string) ?? null, dueDate: (r.due_date as string) ?? null,
   businessDate: r.business_date as string, createdBy: (r.created_by as Id) ?? null, createdAt: new Date(r.created_at as string) });
 
+/** Сумма накладной-записи `alias` с поправками — одна арифметика для `invoiceStates` и журнала закупок. Алиасы — `ia_`. */
+export const invoiceAmountSql = (alias: string): SQL => sql.raw(`(${alias}.amount_delta + coalesce((select sum(ia_c.amount_delta) from supplier_debt_entries ia_c
+  where ia_c.kind = 'correction' and ia_c.invoice_entry_id = ${alias}.id), 0))`);
+/** Распределено на накладную-запись `alias`: оплаты, претензии, возвраты, предоплата. */
+export const invoicePaidSql = (alias: string): SQL => sql.raw(`coalesce((select sum(ia_a.amount) from debt_allocations ia_a where ia_a.invoice_entry_id = ${alias}.id), 0)`);
+
 /** Накладные-записи с суммой, оплатой и остатком; `where` — условие по алиасу `e`. Номер и срок берутся из последней поправки, если она их несёт. */
 export async function invoiceStates(tx: Tx, where: ReturnType<typeof sql>): Promise<InvoiceState[]> {
   const res = (await tx.execute(sql`
     select e.id, e.supplier_id, e.legal_entity_id, e.location_id, e.kind, e.document_id, e.business_date, e.created_by, e.created_at,
-      e.amount_delta + coalesce((select sum(c.amount_delta) from supplier_debt_entries c where c.kind = 'correction' and c.invoice_entry_id = e.id), 0) as amount,
-      coalesce((select sum(a.amount) from debt_allocations a where a.invoice_entry_id = e.id), 0) as paid,
-      e.amount_delta + coalesce((select sum(c.amount_delta) from supplier_debt_entries c where c.kind = 'correction' and c.invoice_entry_id = e.id), 0)
-        - coalesce((select sum(a.amount) from debt_allocations a where a.invoice_entry_id = e.id), 0) as remaining,
+      ${invoiceAmountSql('e')} as amount, ${invoicePaidSql('e')} as paid, ${invoiceAmountSql('e')} - ${invoicePaidSql('e')} as remaining,
       coalesce((select c.invoice_number from supplier_debt_entries c where c.invoice_entry_id = e.id and c.invoice_number is not null order by c.created_at desc, c.id desc limit 1), e.invoice_number) as invoice_number,
       coalesce((select c.due_date from supplier_debt_entries c where c.invoice_entry_id = e.id and c.due_date is not null order by c.created_at desc, c.id desc limit 1), e.due_date) as due_date
     from supplier_debt_entries e where e.kind in (${invoiceKindsSql}) and ${where} order by e.business_date, e.created_at, e.id`)) as unknown as Rows;

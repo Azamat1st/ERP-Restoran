@@ -1,3 +1,5 @@
+import type { FilterDef } from '@/domain/reports/types';
+
 // Фильтры отчёта ↔ строка запроса: одна запись и для экрана, и для GET /api/reports/:reportId/export.
 // Период кладётся как <id>_from и <id>_to; флаг — '1'; пустое не пишется.
 export function filtersToQuery(filters: Record<string, unknown>): URLSearchParams {
@@ -21,4 +23,10 @@ export function queryToFilters(params: URLSearchParams): Record<string, unknown>
     else filters[key] = value;
   }
   return filters;
+}
+
+/** «Сбросить» в листе фильтров: умолчания отчёта, но скрытый фильтр (выдача из ссылки «N закупок») остаётся и в адресе, и в запросе. */
+export function filtersAfterReset(defs: readonly FilterDef[], defaults: Record<string, unknown>, applied: Record<string, unknown>): Record<string, unknown> {
+  const kept = Object.fromEntries(defs.filter((f) => f.hidden && applied[f.id] !== undefined && applied[f.id] !== null).map((f) => [f.id, applied[f.id]]));
+  return { ...defaults, ...kept };
 }

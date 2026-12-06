@@ -10,7 +10,7 @@ import { legalEntities } from './moneyRefs';
 
 export const SUPPLIER_DEBT_KINDS = ['invoice', 'expense_on_credit', 'payment', 'prepayment', 'claim', 'return', 'opening', 'correction'] as const;
 export type SupplierDebtKind = (typeof SUPPLIER_DEBT_KINDS)[number];
-export const SUPPLIER_DEBT_SOURCES = ['purchase', 'receipt', 'shift_line', 'discrepancy', 'supplier_return', 'bank_line', 'money_doc', 'advance', 'opening'] as const;
+export const SUPPLIER_DEBT_SOURCES = ['purchase', 'receipt', 'shift_line', 'discrepancy', 'supplier_return', 'bank_line', 'money_doc', 'advance', 'opening', 'due_date'] as const;
 export type SupplierDebtSource = (typeof SUPPLIER_DEBT_SOURCES)[number];
 
 export const supplierDebtEntries = pgTable('supplier_debt_entries', {

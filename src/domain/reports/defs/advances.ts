@@ -1,5 +1,5 @@
 import { type SQL, sql } from 'drizzle-orm';
-import { advanceTotalsSql } from '@/domain/payables';
+import { advanceTotalsSql, purchasesCountText } from '@/domain/payables';
 import { translator } from '@/domain/catalog/translate';
 import type { Actor } from '@/domain/platform/types';
 import { iso, num, sqlReport, str, where } from '../queries/sql';
@@ -39,10 +39,9 @@ const toRow = (r: Record<string, unknown>) => ({ id: r.row_id, date: iso(r.issue
 /** Подпись ссылки на языке читателя: «3 закупки», «1 закупка»; закупок нет — пусто. */
 async function withPurchaseLinks(rows: Row[], { ctx }: QueryArgs): Promise<Row[]> {
   const t = await translator(ctx.actor.locale);
-  const plural = new Intl.PluralRules(ctx.actor.locale);
   return rows.map(({ _purchases, ...row }) => {
     const count = Number(_purchases ?? 0);
-    const text = t(`advances.ui.purchasesCount.${plural.select(count)}`).replace('{count}', String(count));
+    const text = purchasesCountText(t, ctx.actor.locale, count);
     return { ...row, purchases: count > 0 ? { text, href: purchasesHref(ctx.actor, String(row.id)) } : null };
   });
 }

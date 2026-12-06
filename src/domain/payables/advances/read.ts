@@ -4,13 +4,15 @@ import { advances, bankAccounts, documents, moneyDocs, moneyPlaces, users } from
 import { getSettings } from '@/domain/catalog';
 import { can } from '@/domain/identity/permissions';
 import { approvalState } from '@/domain/money';
-import { err, ok, withTx, type Tx } from '@/domain/platform';
+import { z } from 'zod';
+import { err, ok, validationError, withTx, type Tx } from '@/domain/platform';
 import type { Ctx, Id, IsoDateTime, Money, Result } from '@/domain/platform/types';
 import { advanceBalanceOf, advanceLimitOf } from './balance';
 import { advanceOfPurchase, advanceTotalsOf } from './links';
 import type { AdvanceReturnTo, AdvanceSnapshot, AdvanceStatus, MyAdvance, PurchaseAdvance } from './types';
 
 const HOUR_MS = 3_600_000;
+const DOC_ID = z.object({ documentId: z.uuid('errors.field.invalid') });
 const OPEN = ['issued', 'received', 'reported', 'checked'] as const;
 
 /** Незакрытый подотчёт закупщика или null. Чужой не виден: читается только свой. */
@@ -104,6 +106,8 @@ export async function listPurchasers(ctx: Ctx): Promise<Result<{ id: Id; name: s
  * Не закупка «из подотчёта» — null; закупка из подотчёта без выдачи — «Не привязана к выдаче».
  */
 export async function getPurchaseAdvance(ctx: Ctx, input: { documentId: Id }): Promise<Result<PurchaseAdvance | null>> {
+  const parsed = DOC_ID.safeParse(input);
+  if (!parsed.success) return validationError(parsed.error);
   return withTx(async (tx) => {
     const [doc] = await tx.select({ type: documents.type, author: documents.authorUserId, method: documents.paymentMethod }).from(documents)
       .where(eq(documents.id, input.documentId));

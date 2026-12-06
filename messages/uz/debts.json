@@ -12,6 +12,8 @@
     "paid": "Hisob-faktura toʻlandi"
   },
   "err": {
+    "dueBeforeInvoice": "Muddat hisob-faktura sanasidan oldin boʻlmaydi",
+    "invoicePaid": "Hisob-faktura allaqachon toʻlangan",
     "supplierNotFound": "Yetkazib beruvchi topilmadi",
     "allocation": "Toʻlov taqsimoti notoʻgʻri koʻrsatilgan",
     "exceedsInvoice": "Hisob-faktura summasi qarz qoldigʻidan katta",
@@ -38,7 +40,25 @@
     "overdue": "Muddati oʻtgan",
     "thisWeek": "Shu hafta",
     "payTitle": "Asosiy kassadan toʻlov",
-    "remaining": "qoldi {amount}"
+    "remaining": "qoldi {amount}",
+    "changeDue": "Muddatni oʻzgartirish",
+    "dueDate": "Toʻlash muddati",
+    "save": "Saqlash",
+    "payment": {
+      "title": "Toʻlov",
+      "method": "Usul",
+      "methodValue": {
+        "advance": "Hisobdor puldan",
+        "debt": "Yetkazib beruvchiga qarzga"
+      },
+      "total": "Jami",
+      "paid": "Toʻlangan",
+      "remaining": "Qoldiq",
+      "due": "Toʻlov muddati",
+      "noDue": "muddat koʻrsatilmagan",
+      "needsReconcile": "Solishtirish kerak",
+      "loadFailed": "Toʻlovni yuklab boʻlmadi. Sahifani yangilang."
+    }
   },
   "pay": {
     "title": "Toʻlov: {supplier}",

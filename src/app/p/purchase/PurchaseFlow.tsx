@@ -197,7 +197,7 @@ export function PurchaseFlow({ bootstrap, kind, taskIds, supplierId, edit, timeZ
         <ul className="space-y-3">
           {lines.map((l, i) => (
             <LineRow key={l.key} index={i} line={l} product={byId[l.productId]} warning={warnings.lines.find((w) => w.index === i)}
-              currencySymbol={bootstrap.currencySymbol} onChange={(nextLine) => setLine(l.key, nextLine)} onRemove={() => setLines((ls) => ls.filter((x) => x.key !== l.key))} />
+              priceRef={bootstrap.priceRefs[l.productId]} currencySymbol={bootstrap.currencySymbol} onChange={(nextLine) => setLine(l.key, nextLine)} onRemove={() => setLines((ls) => ls.filter((x) => x.key !== l.key))} />
           ))}
         </ul>
         {lines.length < MAX_LINES && (

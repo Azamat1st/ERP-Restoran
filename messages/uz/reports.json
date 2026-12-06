@@ -64,6 +64,9 @@
     "number": "Raqam",
     "location": "Nuqta",
     "partsQty": "Qismlar",
+    "payPaid": "Toʻlangan",
+    "payRemaining": "Qoldiq",
+    "payTotal": "Jami",
     "periodFrom": "Davr boshi",
     "periodRevenue": "Davr tushumi",
     "periodTo": "Davr oxiri",
@@ -76,6 +79,7 @@
     "profit": "Foyda",
     "cashDiff": "Kassa farqlari",
     "openAlerts": "Ochiq signallar",
+    "promised": "Vaʼda qilingan",
     "rawProduct": "Xomashyo",
     "rawQty": "Olingan xomashyo",
     "receiptsCount": "Qabullar",
@@ -273,6 +277,8 @@
     "false": "yoʻq"
   },
   "flag": {
+    "deliveryShifted": "Muddat koʻchirildi",
+    "needsReconcile": "Solishtirish kerak",
     "offline": "internetsiz",
     "clockSkew": "telefon vaqti notoʻgʻri",
     "photoNotCamera": "shubhali surat",
