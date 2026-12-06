@@ -63,7 +63,8 @@
     "locations": "Точки",
     "plan": "План выручки",
     "settings": "Настройки",
-    "debts": "Долги поставщикам"
+    "debts": "Долги поставщикам",
+    "paymentRequests": "Заявки на оплату"
   },
   "group": {
     "home": "Главная",
@@ -126,7 +127,8 @@
       "cash_pickup_due": "Снять кассу",
       "cash_handover_due": "Сдать деньги",
       "payroll_sheet": "Ведомость",
-      "payables_advance": "Подотчёт"
+      "payables_advance": "Подотчёт",
+      "payables_pay": "Заявки на оплату"
     },
     "markAllRead": "Прочитать все",
     "overdue": "просрочено",

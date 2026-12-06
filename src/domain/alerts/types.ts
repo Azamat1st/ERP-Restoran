@@ -55,7 +55,9 @@ export const ALERT_ACTIONS: Record<AlertType, readonly string[]> = {
  * обслуживаемые точки менеджера кассы, ИП бухгалтера по ИП (data.legalEntityId). Через `alertEscalationHours` открытая тревога,
  * у которой нет `admin` в audience, попадает и учредителям. Владелец вида может переопределить в registerAlertType.
  */
-export type AlertPolicy = { audience: readonly Role[]; resolvers: readonly Role[] };
+export type AlertPolicy = { audience: readonly Role[]; resolvers: readonly Role[];
+  /** Роли из audience, которые видят тревогу только если они её ответственные (закупщик видит просрочку по своей закупке, а не чужой). */
+  onlyResponsible?: readonly Role[] };
 const A = 'admin', CH = 'chief_accountant', IP = 'ip_accountant', PM = 'point_manager', PU = 'purchaser';
 export const ALERT_POLICY: Record<AlertType, AlertPolicy> = {
   receipt_discrepancy: { audience: [A], resolvers: [] },
@@ -82,7 +84,7 @@ export const ALERT_POLICY: Record<AlertType, AlertPolicy> = {
   payment_without_request: { audience: [CH, A], resolvers: [CH] },
   advance_overdue: { audience: [CH], resolvers: [CH] },
   prepayment_open: { audience: [CH, A], resolvers: [CH] },
-  supplier_debt_overdue: { audience: [CH, PU], resolvers: [] },
+  supplier_debt_overdue: { audience: [CH, PU], resolvers: [], onlyResponsible: [PU] },
   payroll_advance_over_limit: { audience: [PM, CH], resolvers: [CH] },
   timesheet_not_closed: { audience: [CH], resolvers: [] },
   dead_soul: { audience: [A, CH], resolvers: [] },

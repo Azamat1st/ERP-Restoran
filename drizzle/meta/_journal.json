@@ -239,6 +239,13 @@
       "when": 1796525252555,
       "tag": "0033_hr_contract_periods_append_only",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796526790989,
+      "tag": "0034_same_pandemic",
+      "breakpoints": true
     }
   ]
 }

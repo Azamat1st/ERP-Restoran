@@ -63,7 +63,8 @@
     "locations": "Nuqtalar",
     "plan": "Tushum rejasi",
     "settings": "Sozlamalar",
-    "debts": "Yetkazib beruvchilarga qarzlar"
+    "debts": "Yetkazib beruvchilarga qarzlar",
+    "paymentRequests": "To'lov arizalari"
   },
   "group": {
     "home": "Bosh sahifa",
@@ -126,7 +127,8 @@
       "cash_pickup_due": "Kassani olish",
       "cash_handover_due": "Pulni topshirish",
       "payroll_sheet": "Qaydnoma",
-      "payables_advance": "Hisobdorlik"
+      "payables_advance": "Hisobdorlik",
+      "payables_pay": "To'lov arizalari"
     },
     "markAllRead": "Hammasini o'qish",
     "overdue": "muddati o'tgan",

@@ -18,7 +18,7 @@ const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'errors.field.invalid');
 /** Внутренняя (банк): оплата по строке выписки — по накладным из решения или старым первыми; платёж ИП за другое ИП — внутренний долг. */
 export async function applyBankPayment(tx: Tx, ctx: Ctx, a: { lineId: Id; supplierId: Id; legalEntityId: Id | null; amount: number; allocations?: Allocation[] | null }): Promise<PaymentResult> {
   return applyPayment(tx, { supplierId: a.supplierId, legalEntityId: a.legalEntityId, amount: a.amount, sourceKind: 'bank_line', sourceId: a.lineId,
-    allocations: a.allocations, at: ctx.now, userId: ctx.actor.userId });
+    allocations: a.allocations, at: ctx.now, userId: ctx.actor.userId, settled: true });
 }
 
 const openingSchema = z.object({ idempotencyKey: key, supplierId: uuid, legalEntityId: uuid.nullable().optional(), amount: kopecks, invoiceNumber: z.string().trim().max(100).optional(),

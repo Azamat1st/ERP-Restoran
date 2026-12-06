@@ -3,6 +3,8 @@ import { listLocations } from '@/domain/catalog';
 import { can } from '@/domain/identity/permissions';
 import { getSettings } from '@/domain/catalog';
 import { getWhereMoney, listBankAccounts } from '@/domain/money';
+import { getPaymentCalendar } from '@/domain/payables';
+import { PaymentCalendar } from '@/ui/payRequests/PaymentCalendar';
 import { formatMoney } from '@/i18n/format';
 import { EntityForm, type FormField } from '@/ui/identity/EntityForm';
 import { currentCtx } from '@/ui/identity/server';
@@ -15,13 +17,15 @@ export default async function FlowPage({ searchParams }: { searchParams: Promise
   const ctx = await currentCtx();
   if (!ctx) return null;
   const [t, sp] = await Promise.all([getTranslations(), searchParams]);
-  const tab = sp.tab === 'opening' ? 'opening' : 'where';
+  const tab = sp.tab === 'opening' ? 'opening' : sp.tab === 'calendar' ? 'calendar' : 'where';
   const [where, settings] = await Promise.all([getWhereMoney(ctx, {}), getSettings()]);
   const symbol = settings.currencySymbol;
   const tabs = [
     { id: 'where', label: t('money.refs.tab.where'), href: '/a/money/flow?tab=where' },
+    { id: 'calendar', label: t('payRequests.tab.calendar'), href: '/a/money/flow?tab=calendar' },
     { id: 'opening', label: t('money.refs.tab.opening'), href: '/a/money/flow?tab=opening' },
   ];
+  const calendar = tab === 'calendar' ? await getPaymentCalendar(ctx) : null;
   const groups = where.ok ? where.data.groups : [];
   let form: React.ReactNode = null;
   if (tab === 'opening' && can(ctx.actor, 'money.articles.manage')) {
@@ -42,7 +46,8 @@ export default async function FlowPage({ searchParams }: { searchParams: Promise
     <Screen titleKey="money.refs.title.flow" tabs={{ items: tabs, activeId: tab }}>
       <div className="space-y-4">
         {form}
-        {groups.length === 0 ? <p className="text-small text-ink-muted">{t('money.refs.where.empty')}</p> : (
+        {calendar?.ok && <PaymentCalendar calendar={calendar.data} />}
+        {tab !== 'where' ? null : groups.length === 0 ? <p className="text-small text-ink-muted">{t('money.refs.where.empty')}</p> : (
           <div className="flex flex-col gap-2" data-testid="where-money">
             {groups.map((g) => <ListCard key={g.kind} title={t(`money.refs.placeKind.${g.kind}`)} meta={`${g.places.length}`} value={formatMoney(g.total, { locale: ctx.actor.locale, symbol })} />)}
           </div>

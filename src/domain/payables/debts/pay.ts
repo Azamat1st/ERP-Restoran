@@ -4,9 +4,11 @@ import { supplierDebtEntries } from '@/db/schema';
 import type { Tx } from '@/domain/platform';
 import type { Id, Money } from '@/domain/platform/types';
 import type { SupplierDebtSource } from '@/db/schema';
-import { addEntry, lockSupplier, planAllocation, writeAllocations, type Allocation } from './ledger';
+import { addEntry, lockSupplier, planAllocation, reconcileAllocations, writeAllocations, type Allocation } from './ledger';
 
-export type PaymentArgs = { supplierId: Id; legalEntityId: Id | null; amount: Money; sourceKind: SupplierDebtSource; sourceId: string; allocations?: Allocation[] | null; at: Date; userId: Id | null };
+export type PaymentArgs = { supplierId: Id; legalEntityId: Id | null; amount: Money; sourceKind: SupplierDebtSource; sourceId: string; allocations?: Allocation[] | null; at: Date; userId: Id | null;
+  /** Платёж уже состоялся (утверждено, деньги ушли): устаревший явный план не отказывает, а пересобирается (`reconcileAllocations`). */
+  settled?: boolean };
 export type PaymentResult = { paymentEntryId: Id | null; prepaymentEntryId: Id | null; allocated: Money; prepayment: Money; replayed: boolean };
 
 /** Применить платёж: сначала явные накладные, иначе старые первыми; остаток — отдельная предоплата. Повтор источника ничего не пишет. */
@@ -19,7 +21,8 @@ export async function applyPayment(tx: Tx, a: PaymentArgs): Promise<PaymentResul
     const pre = prior.find((e) => e.kind === 'prepayment');
     return { paymentEntryId: pay?.id ?? null, prepaymentEntryId: pre?.id ?? null, allocated: pay ? -pay.amountDelta : 0, prepayment: pre ? -pre.amountDelta : 0, replayed: true };
   }
-  const plan = await planAllocation(tx, { supplierId: a.supplierId, legalEntityId: a.legalEntityId, amount: a.amount, explicit: a.allocations });
+  const explicit = a.settled ? await reconcileAllocations(tx, { supplierId: a.supplierId, legalEntityId: a.legalEntityId, amount: a.amount, explicit: a.allocations }) : a.allocations;
+  const plan = await planAllocation(tx, { supplierId: a.supplierId, legalEntityId: a.legalEntityId, amount: a.amount, explicit });
   const allocated = plan.reduce((s, p) => s + p.amount, 0);
   const prepayment = a.amount - allocated;
   const base = { supplierId: a.supplierId, legalEntityId: a.legalEntityId, sourceKind: a.sourceKind, sourceId: a.sourceId, at: a.at, userId: a.userId };

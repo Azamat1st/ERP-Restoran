@@ -13,6 +13,8 @@ export type AlertTypeDef = { type: AlertType; actions: AlertActionDef[];
   audience?: readonly Role[];
   /** Роли, которые нажимают кнопки (учредитель — всегда); без значения — из ALERT_POLICY. */
   resolvers?: readonly Role[];
+  /** Роли из audience, которые видят тревогу только как ответственные; без значения — из ALERT_POLICY. */
+  onlyResponsible?: readonly Role[];
   onAction?: (tx: Tx, ctx: Ctx, alert: AlertView, actionId: string, input: { comment: string | null; employeeUserId: Id | null }) => Promise<void> };
 
 // Один реестр на процесс: Next собирает instrumentation (там зовётся initDomain) и обработчики запросов в разные бандлы
@@ -34,5 +36,5 @@ export function alertTypeDef(type: string): AlertTypeDef | null {
 export function alertPolicyOf(type: string): AlertPolicy {
   const base = ALERT_POLICY[type as AlertType] ?? { audience: ['admin'], resolvers: [] };
   const def = registry.get(type);
-  return { audience: def?.audience ?? base.audience, resolvers: def?.resolvers ?? base.resolvers };
+  return { audience: def?.audience ?? base.audience, resolvers: def?.resolvers ?? base.resolvers, onlyResponsible: def?.onlyResponsible ?? base.onlyResponsible ?? [] };
 }

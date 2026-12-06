@@ -45,7 +45,8 @@ export async function audienceUserIds(tx: Tx, audience: readonly Role[], where: 
 /** Видит ли человек тревогу: учредитель — любую; остальные — роль в audience и своя область (точка, обслуживаемые точки, ИП). */
 export function canSeeAlert(actor: Actor, alert: { type: string; locationId: Id | null; data: unknown; responsibleUserId: Id | null }): boolean {
   if (actor.role === 'admin' || alert.responsibleUserId === actor.userId) return true;
-  if (!alertPolicyOf(alert.type).audience.includes(actor.role)) return false;
+  const policy = alertPolicyOf(alert.type);
+  if (!policy.audience.includes(actor.role) || policy.onlyResponsible?.includes(actor.role)) return false;
   return inOwnArea(actor, alertWhere(alert));
 }
 
@@ -65,9 +66,9 @@ export function canResolveAlert(actor: Actor, alert: { type: string; locationId:
 /** Условие списка: виды, где роль в audience, и её область (SQL, чтобы страницы шли по курсору). null — учредителю без условия. */
 export function visibleAlertsCondition(actor: Actor): SQL | null | 'none' {
   if (actor.role === 'admin') return null;
-  const types: AlertType[] = ALERT_TYPES.filter((t) => alertPolicyOf(t).audience.includes(actor.role));
+  const types: AlertType[] = ALERT_TYPES.filter((t) => alertPolicyOf(t).audience.includes(actor.role) && !alertPolicyOf(t).onlyResponsible?.includes(actor.role));
   const own = sql`${alerts.responsibleUserId} = ${actor.userId}`;
-  if (types.length === 0) return 'none';
+  if (types.length === 0) return ALERT_TYPES.some((t) => alertPolicyOf(t).onlyResponsible?.includes(actor.role)) ? sql`${own}` : 'none';
   const typeIn = inArray(alerts.type, types);
   let area: SQL | undefined;
   if (POINT_ROLES.includes(actor.role)) area = actor.locationId ? eq(alerts.locationId, actor.locationId) : sql`false`;

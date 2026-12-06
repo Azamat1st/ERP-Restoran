@@ -65,7 +65,7 @@ export async function applyDebtPaymentOfDoc(tx: Tx, ctx: Ctx, docId: Id): Promis
   const data = request?.data as { supplierId?: Id; allocations?: Allocation[] | null } | null;
   if (!data?.supplierId) return null;
   return applyPayment(tx, { supplierId: data.supplierId, legalEntityId: doc.legalEntityId, amount: doc.amount, sourceKind: 'money_doc', sourceId: docId,
-    allocations: data.allocations ?? null, at: ctx.now, userId: ctx.actor.userId });
+    allocations: data.allocations ?? null, at: ctx.now, userId: ctx.actor.userId, settled: true });
 }
 
 const advanceSchema = z.object({ idempotencyKey: key, purchaserUserId: uuid, supplierId: uuid, legalEntityId: uuid, amount: kopecks,

@@ -63,7 +63,8 @@ type Credit = { id: Id; legalEntityId: Id | null; kind: SupplierDebtKind; free: 
 /** Свободный кредит поставщика: предоплата, претензия, возврат (и недораспределённая оплата) без накладной, старые первыми. */
 export async function freeCredits(tx: Tx, supplierId: Id): Promise<Credit[]> {
   const res = (await tx.execute(sql`
-    select e.id, e.legal_entity_id, e.kind, -e.amount_delta - coalesce((select sum(a.amount) from debt_allocations a where a.payment_entry_id = e.id), 0) as free
+    select e.id, e.legal_entity_id, e.kind, -(e.amount_delta + coalesce((select sum(c.amount_delta) from supplier_debt_entries c where c.kind = 'correction' and c.invoice_entry_id = e.id), 0))
+      - coalesce((select sum(a.amount) from debt_allocations a where a.payment_entry_id = e.id), 0) as free
     from supplier_debt_entries e where e.supplier_id = ${supplierId}::uuid and e.kind in (${CREDIT_KINDS_SQL}) order by e.business_date, e.created_at, e.id`)) as unknown as Rows;
   return res.rows.map((r) => ({ id: r.id as Id, legalEntityId: (r.legal_entity_id as Id) ?? null, kind: r.kind as SupplierDebtKind, free: num(r.free) })).filter((c) => c.free > 0);
 }
@@ -141,4 +142,48 @@ export async function reverseBySource(tx: Tx, a: { sourceKind: SupplierDebtSourc
     const back = paid.rows.map((r) => ({ paymentEntryId: r.payment_entry_id as Id, invoiceEntryId: inv.id, amount: -num(r.amount), createdAt: a.at }));
     if (back.length > 0) await tx.insert(debtAllocations).values(back);
   }
+}
+
+/**
+ * Явный план оплаты, переживший время: между шагами утверждения накладная могла быть оплачена или уменьшиться (ревью 17). Решение уже принято и не откатывается:
+ * каждая строка урезается до текущего остатка, недостающее раскладывается на старые накладные того же ИП, остаток уйдёт в предоплату.
+ */
+export async function reconcileAllocations(tx: Tx, a: { supplierId: Id; legalEntityId: Id | null; amount: Money; explicit?: Allocation[] | null }): Promise<Allocation[] | null> {
+  if (!a.explicit || a.explicit.length === 0) return null;
+  const open = (await invoiceStates(tx, sql`e.supplier_id = ${a.supplierId}::uuid`)).filter((i) => i.remaining > 0);
+  const left = new Map(open.map((i) => [i.id, i.remaining]));
+  const plan = new Map<Id, Money>();
+  let rest = a.amount;
+  const take = (id: Id, want: Money) => {
+    const part = Math.min(want, left.get(id) ?? 0, rest);
+    if (part <= 0) return;
+    plan.set(id, (plan.get(id) ?? 0) + part);
+    left.set(id, (left.get(id) ?? 0) - part);
+    rest -= part;
+  };
+  for (const x of a.explicit) take(x.invoiceEntryId, x.amount);
+  for (const inv of open) if (inv.legalEntityId === a.legalEntityId) take(inv.id, rest);
+  return [...plan].map(([invoiceEntryId, amount]) => ({ invoiceEntryId, amount }));
+}
+
+/** Откат оплаты по источнику (отмена оплаченной заявки или выдачи поставщику): распределения возвращаются в долг по накладным, кредит и внутренний долг гасятся. Повтор ничего не пишет. */
+export async function reversePaymentBySource(tx: Tx, a: { sourceKind: SupplierDebtSource; sourceId: string; at: Date; userId?: Id | null }): Promise<number> {
+  const found = (await tx.execute(sql`select id, supplier_id, legal_entity_id, kind, amount_delta from supplier_debt_entries
+    where kind in ('payment','prepayment') and source_kind = ${a.sourceKind} and source_id = ${a.sourceId} order by created_at, id`)) as unknown as Rows;
+  let reversed = 0;
+  for (const p of found.rows) {
+    const paymentId = p.id as Id;
+    const correction = await addEntry(tx, { supplierId: p.supplier_id as Id, legalEntityId: (p.legal_entity_id as Id) ?? null, kind: 'correction', amountDelta: -num(p.amount_delta),
+      invoiceEntryId: paymentId, sourceKind: a.sourceKind, sourceId: `reverse:${paymentId}`, at: a.at, userId: a.userId });
+    if (!correction.created) continue;
+    reversed += 1;
+    const allocated = (await tx.execute(sql`select invoice_entry_id, sum(amount) as amount from debt_allocations where payment_entry_id = ${paymentId}::uuid group by invoice_entry_id having sum(amount) <> 0`)) as unknown as Rows;
+    const back = allocated.rows.map((r) => ({ paymentEntryId: paymentId, invoiceEntryId: r.invoice_entry_id as Id, amount: -num(r.amount), createdAt: a.at }));
+    if (back.length > 0) await tx.insert(debtAllocations).values(back);
+    const inter = (await tx.execute(sql`select payer_legal_entity_id, debtor_legal_entity_id, sum(amount_delta) as amount from inter_entity_debts where source_entry_id = ${paymentId}::uuid group by 1, 2 having sum(amount_delta) <> 0`)) as unknown as Rows;
+    const undo = inter.rows.map((r) => ({ payerLegalEntityId: r.payer_legal_entity_id as Id, debtorLegalEntityId: r.debtor_legal_entity_id as Id, amountDelta: -num(r.amount), sourceEntryId: paymentId, createdAt: a.at }));
+    if (undo.length > 0) await tx.insert(interEntityDebts).values(undo);
+    if (p.kind === 'prepayment') await autoClose(tx, { dedupeKey: `prepayment_open:${paymentId}`, reasonKey: 'debts.alert.prepaymentClosed', at: a.at });
+  }
+  return reversed;
 }

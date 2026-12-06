@@ -1,0 +1,53 @@
+{
+  "title": "To'lov arizalari",
+  "new": "Yangi ariza",
+  "create": "Arizani yuborish",
+  "empty": "Hozircha arizalar yo'q",
+  "due": "muddat {date}",
+  "overdue": "Muddati o'tgan",
+  "reason": "Sabab (rad etish, qaytarish va bekor qilish uchun)",
+  "approve": "Tasdiqlash",
+  "return": "Qaytarish",
+  "reject": "Rad etish",
+  "invoice": "Hisob-faktura / yuk xati",
+  "markSent": "Bankka yuborildi",
+  "cancel": "Bekor qilish",
+  "roleVacant": "Lavozim bo'sh: qadamni ta'sischi bajardi",
+  "homeCard": "To'lash kerak",
+  "calendarTotal": "14 kun ichida to'lash kerak: {amount}",
+  "overdueTitle": "Muddati o'tgan: {amount}",
+  "calendarEmpty": "Yaqin 14 kunga tasdiqlangan arizalar yo'q",
+  "tab": {
+    "calendar": "To'lov kalendari"
+  },
+  "status": {
+    "submitted": "Tekshiruvni kutmoqda",
+    "checked": "Tekshirilgan, ta'sischini kutmoqda",
+    "approved": "Tasdiqlangan",
+    "sent": "Bankka yuborilgan",
+    "paid": "To'langan",
+    "rejected": "Rad etilgan",
+    "returned": "Qaytarilgan",
+    "cancelled": "Bekor qilingan"
+  },
+  "f": {
+    "supplier": "Yetkazib beruvchi (bo'lsa)",
+    "payee": "Kimga to'laymiz (ro'yxatda bo'lmasa)",
+    "amount": "Summa",
+    "entity": "Qaysi YaTT dan to'laymiz",
+    "location": "Filial",
+    "purpose": "Nima uchun",
+    "dueDate": "To'lov muddati"
+  },
+  "task": {
+    "check": "Arizani tekshirish {number} · {payee} · {amount}",
+    "approve": "Arizani tasdiqlash {number} · {payee} · {amount}",
+    "pay": "Arizani to'lash {number} · {payee} · muddat {due}"
+  },
+  "err": {
+    "notFound": "Ariza topilmadi",
+    "closed": "Bu ariza bo'yicha qaror allaqachon qabul qilingan",
+    "notApproved": "Ariza hali tasdiqlanmagan",
+    "payeeRequired": "Kimga to'lanishini ko'rsating"
+  }
+}

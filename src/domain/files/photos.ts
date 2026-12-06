@@ -7,7 +7,7 @@ import { Readable } from 'node:stream';
 import { and, eq, inArray, lt, notExists, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { getDb } from '@/db/client';
-import { documentPhotos, documents, files, hrDocuments, suggestions } from '@/db/schema';
+import { documentPhotos, documents, files, hrDocuments, paymentRequests, suggestions } from '@/db/schema';
 import { getSettings } from '@/domain/catalog/settings';
 import { can } from '@/domain/identity/permissions';
 import { isBlindFor } from '@/domain/ledger/access';
@@ -15,6 +15,7 @@ import { catchFailure, DomainFailure, fail } from '@/domain/ledger/failure';
 import { recountWindowFor } from '@/domain/receiving/window';
 import { config, err, logger, ok, validationError, withTx, type Tx } from '@/domain/platform';
 import type { Ctx, Id, IsoDateTime, Result, SysCtx } from '@/domain/platform/types';
+import { canSeeRequestFile } from '@/domain/payables';
 import { openHrFile } from '@/domain/payroll/hr/access';
 import { sniffImage, sniffPdf } from './sniff';
 
@@ -100,6 +101,7 @@ async function mayRead(ctx: Ctx, file: typeof files.$inferSelect): Promise<boole
   const [bySuggestion] = await db.select({ one: sql`1` }).from(suggestions).where(and(eq(suggestions.photoFileId, file.id),
     or(eq(suggestions.authorUserId, actor.userId), eq(suggestions.recordedByUserId, actor.userId)))).limit(1);
   if (bySuggestion) return true;
+  if (await canSeeRequestFile(ctx, file.id)) return true; // счёт к заявке на оплату: все, кто видит заявку
   if (!actor.locationId) {
     const [byAuthor] = await db.select({ one: sql`1` }).from(documentPhotos).innerJoin(documents, eq(documents.id, documentPhotos.documentId))
       .where(and(eq(documentPhotos.fileId, file.id), eq(documents.authorUserId, actor.userId))).limit(1);
@@ -150,7 +152,8 @@ export async function deleteOrphanPhotos(sys: SysCtx): Promise<{ deleted: number
   const orphans = await getDb().delete(files).where(and(lt(files.uploadedAt, cutoff),
     notExists(getDb().select({ one: sql`1` }).from(documentPhotos).where(eq(documentPhotos.fileId, files.id))),
     notExists(getDb().select({ one: sql`1` }).from(suggestions).where(eq(suggestions.photoFileId, files.id))),
-    notExists(getDb().select({ one: sql`1` }).from(hrDocuments).where(eq(hrDocuments.fileId, files.id)))))
+    notExists(getDb().select({ one: sql`1` }).from(hrDocuments).where(eq(hrDocuments.fileId, files.id))),
+    notExists(getDb().select({ one: sql`1` }).from(paymentRequests).where(eq(paymentRequests.invoiceFileId, files.id)))))
     .returning({ path: files.path });
   for (const o of orphans) await rm(path.join(config.uploadDir, o.path), { force: true });
   if (orphans.length > 0) logger.info('files.orphans_deleted', { deleted: orphans.length });

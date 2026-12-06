@@ -104,7 +104,8 @@ export async function raise(tx: Tx, args: { type: AlertType; dedupeKey: string; 
     return { alertId: existing.id, created: false };
   }
   await event(tx, row.id, args.at, null, 'raised');
-  const recipients = new Set(await audienceUserIds(tx, alertPolicyOf(args.type).audience,
+  const policy = alertPolicyOf(args.type);
+  const recipients = new Set(await audienceUserIds(tx, policy.audience.filter((r) => !policy.onlyResponsible?.includes(r)),
     alertWhere({ locationId: args.locationId ?? null, data: args.data })));
   if (args.responsibleUserId) recipients.add(args.responsibleUserId);
   await notify(tx, { to: { userIds: [...recipients] }, kind: 'alert_new', payload: { alertId: row.id, type: args.type }, at: args.at });

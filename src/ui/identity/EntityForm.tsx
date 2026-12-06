@@ -12,7 +12,7 @@ import { INPUT, PRIMARY_BUTTON, SECONDARY_BUTTON } from '@/ui/kit/tone';
 export type FormValues = Record<string, string | boolean>;
 export type FormField = {
   name: string; labelKey: string; labelValues?: Record<string, string | number>;
-  kind: 'text' | 'password' | 'select' | 'checkbox' | 'decimal';
+  kind: 'text' | 'password' | 'select' | 'checkbox' | 'decimal' | 'date';
   options?: { value: string; label: string }[];
   /** Ключ ошибки команды, если он не совпадает с именем поля (packUnits.0.factor …). */
   errorKey?: string;
@@ -63,7 +63,7 @@ function FormBody({ fields, initial = {}, submitLabelKey, action, onSaved }: Pro
                 {f.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
               </select>
             ) : (
-              <input id={id} className={INPUT} aria-invalid={Boolean(error)} type={f.kind === 'password' ? 'password' : 'text'}
+              <input id={id} className={INPUT} aria-invalid={Boolean(error)} type={f.kind === 'password' ? 'password' : f.kind === 'date' ? 'date' : 'text'}
                 inputMode={f.kind === 'decimal' ? 'decimal' : undefined} autoComplete={f.kind === 'password' ? 'new-password' : 'off'}
                 value={String(values[f.name])} onChange={(e) => set(f.name, e.target.value)} />
             )}

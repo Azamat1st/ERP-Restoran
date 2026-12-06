@@ -15,7 +15,7 @@ import { navForCtx } from './server';
 import { WorkspaceSwitcher } from './WorkspaceSwitcher';
 
 /** Главная «как Яндекс Go» (U.3.5): переключатель → одна чёрная карточка → строка действия → «Сегодня» (≤ 3) → плитки (≤ 8). */
-export async function RoleHome({ titleKey }: { titleKey: string }) {
+export async function RoleHome({ titleKey, card }: { titleKey: string; card?: { labelKey: string; value: number; href: string } }) {
   const ctx = await currentCtx();
   if (!ctx) return null;
   const { kind, allowed } = navForCtx(ctx, null);
@@ -31,7 +31,7 @@ export async function RoleHome({ titleKey }: { titleKey: string }) {
     <Screen titleKey={titleKey}>
       <div className="flex flex-col gap-4">
         <div className="lg:hidden"><WorkspaceSwitcher /></div>
-        <KpiCard variant="dark" label={t('cardTasks')} value={String(total)} href="/tasks" testId="home-card" />
+        <KpiCard variant="dark" label={card ? tr(card.labelKey) : t('cardTasks')} value={String(card ? card.value : total)} href={card?.href ?? '/tasks'} testId="home-card" />
         {nav.actionRow && <ActionRow label={tr(nav.actionRow.labelKey)} icon={nav.actionRow.icon} href={nav.actionRow.href} tourId="action-row" />}
         <TodayList tasks={today} total={total} allHref="/tasks" />
         {nav.tiles.length > 0 && (
