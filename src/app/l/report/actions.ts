@@ -1,6 +1,6 @@
 'use server';
 
-import { confirmAdvancePin, countShiftClose, markShiftNotWorked, openShift, saveShiftDraft, submitShift } from '@/domain/cash';
+import { confirmAdvancePin, countShiftClose, markShiftNotWorked, openShift, reviseDayTotal, saveShiftDraft, submitDayTotal, submitShift } from '@/domain/cash';
 import { err } from '@/domain/platform/result';
 import type { Ctx, Result } from '@/domain/platform/types';
 import { currentCtx } from '@/ui/identity/server';
@@ -18,3 +18,6 @@ export async function saveDraftAction(input: Parameters<typeof saveShiftDraft>[1
 export async function confirmAdvanceAction(input: Parameters<typeof confirmAdvancePin>[1]) { return run('cash.confirmAdvance', (ctx) => confirmAdvancePin(ctx, input)); }
 export async function countCloseAction(input: Parameters<typeof countShiftClose>[1]) { return run('cash.countClose', (ctx) => countShiftClose(ctx, input)); }
 export async function submitShiftAction(input: Parameters<typeof submitShift>[1]) { return run('cash.submitShift', (ctx) => submitShift(ctx, input)); }
+/** Итог дня Маркета без ККТ (R17): две суммы и «Исправить итог» — правка той же смены новой ревизией с причиной. */
+export async function submitDayTotalAction(input: Parameters<typeof submitDayTotal>[1]) { return run('cash.submitDayTotal', (ctx) => submitDayTotal(ctx, input)); }
+export async function reviseDayTotalAction(input: Parameters<typeof reviseDayTotal>[1]) { return run('cash.reviseDayTotal', (ctx) => reviseDayTotal(ctx, input)); }

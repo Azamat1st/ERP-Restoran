@@ -1,5 +1,5 @@
 import { getLocale, getTranslations } from 'next-intl/server';
-import { getClosedEditRequest, getDailyReport, linesAsInput, listReportEvents } from '@/domain/cash';
+import { getClosedEditRequest, getDailyReport, getShiftForm, linesAsInput, listReportEvents, type ReportEvent } from '@/domain/cash';
 import { getSettings } from '@/domain/catalog';
 import { can } from '@/domain/identity';
 import { listEmployees } from '@/domain/payroll';
@@ -10,6 +10,8 @@ import { ListCard } from '@/ui/kit/ListCard';
 import { NoAccess } from '@/ui/kit/NoAccess';
 import { Screen } from '@/ui/kit/Screen';
 import { Tag } from '@/ui/kit/Tag';
+import { DayTotalBlock } from '@/ui/money/DayTotalBlock';
+import { DayTotalRevise } from '@/app/l/report/DayTotalRevise';
 import { ReportControl } from './ReportControl';
 import { ReviseForm } from './ReviseForm';
 import { ShortageDecision } from './ShortageDecision';
@@ -19,8 +21,8 @@ export default async function DailyReportPage({ params }: { params: Promise<{ id
   const ctx = await currentCtx();
   if (!ctx) return null;
   const { id } = await params;
-  const [t, tc, locale, settings, card, events, closedEditRes] = await Promise.all([getTranslations('cash.card'), getTranslations('cashctl.card'), getLocale(), getSettings(), getDailyReport(ctx, { id }),
-    listReportEvents(ctx, { reportId: id }), getClosedEditRequest(ctx, { reportId: id })]);
+  const [t, tc, td, locale, settings, card, events, closedEditRes] = await Promise.all([getTranslations('cash.card'), getTranslations('cashctl.card'), getTranslations('cash.dayTotal'), getLocale(), getSettings(),
+    getDailyReport(ctx, { id }), listReportEvents(ctx, { reportId: id }), getClosedEditRequest(ctx, { reportId: id })]);
   if (!card.ok) return card.error.code === 'FORBIDDEN' ? <NoAccess /> : <Screen titleKey="cash.card.title" backHref="/l"><p className="text-body text-ink-muted">{t('notFound')}</p></Screen>;
   const r = card.data;
   const money = (v: number) => formatMoney(v, { locale: resolveLocale(locale), symbol: settings.currencySymbol });
@@ -31,6 +33,13 @@ export default async function DailyReportPage({ params }: { params: Promise<{ id
   const at = (d: Date) => formatDateTime(d, { locale: resolveLocale(locale), timeZone: settings.timezone });
   const backHref = canCheck ? '/a/money/daily' : ctx.actor.role === 'cash_manager' ? '/cash/daily' : '/l/report';
   const people = canDecide ? await listEmployees(ctx, { locationId: r.locationId, status: ['active'] }) : null;
+  // итог дня правится двумя суммами (терминалы точки — из формы дня), полная смена — общей формой правки
+  const totalForm = canRevise && r.shifts.some((s) => s.entryMode === 'day_total' && s.status === 'submitted') ? await getShiftForm(ctx, { locationId: r.locationId, businessDate: r.businessDate }) : null;
+  const terminals = totalForm?.ok ? totalForm.data.refs.terminals : [];
+  const closedEditId = r.status === 'closed' ? closedEdit?.requestId ?? null : null;
+  /** Прежние суммы ревизии: у итога дня — наличные и карта, у полной смены — ожидаемая и разница. */
+  const beforeText = (b: NonNullable<ReportEvent['before']>) => (b.dayTotal ? td('before', { cash: money(b.dayTotal.cash), card: money(b.dayTotal.card) })
+    : tc('before', { expected: b.expected === null ? '—' : money(b.expected), diff: b.diff === null ? '—' : money(b.diff) }));
   const employees = people?.ok ? people.data.map((e) => ({ id: e.id, fullName: e.fullName })) : [];
   const totals: [string, number][] = [['revenue', r.totals.revenue], ['cash', r.totals.cash], ['card', r.totals.card], ['delivery', r.totals.delivery], ['refunds', r.totals.refunds],
     ['commission', r.totals.commission], ['expensesCash', r.totals.expensesCash], ['expensesDebt', r.totals.expensesDebt], ['advances', r.totals.advances]];
@@ -52,7 +61,8 @@ export default async function DailyReportPage({ params }: { params: Promise<{ id
           <section key={s.id} className="space-y-3 rounded-card bg-white p-4" data-testid={`shift-${s.kind}`}>
             <h2 className="text-h2">{t(`shiftKind.${s.kind}`)} <Tag tone={s.status === 'not_worked' ? 'neutral' : s.status === 'submitted' ? 'ok' : 'warn'}>{t(`shiftStatus.${s.status}`)}</Tag></h2>
             {s.notWorkedReason && <p className="text-body">{t(`reason.${s.notWorkedReason}`)}</p>}
-            {s.status === 'submitted' && (
+            {s.dayTotal && <DayTotalBlock cash={money(s.dayTotal.cash)} card={money(s.dayTotal.card)} />}
+            {s.status === 'submitted' && s.entryMode !== 'day_total' && (
               <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-body">
                 <dt className="text-ink-muted">{t('openedCount')}</dt><dd className="text-right tabular-nums">{s.openedCount === null ? '—' : money(s.openedCount)}</dd>
                 <dt className="text-ink-muted">{t('handedOver')}</dt><dd className="text-right tabular-nums">{s.handedOver === null ? '—' : money(s.handedOver)}</dd>
@@ -78,8 +88,11 @@ export default async function DailyReportPage({ params }: { params: Promise<{ id
                 {s.lines.map((l) => <ListCard key={l.id} title={t(`lineKind.${l.kind}`)} meta={l.reason ?? l.payee ?? ''} value={money(l.amount)} />)}
               </div>
             )}
-            {canRevise && s.status === 'submitted' && <ReviseForm shiftId={s.id} shiftLabel={t(`shiftKind.${s.kind}`)} lines={linesAsInput(s.lines, s.zReports)} currencySymbol={settings.currencySymbol}
-              closedEditId={r.status === 'closed' ? closedEdit?.requestId ?? null : null} />}
+            {canRevise && s.status === 'submitted' && s.entryMode === 'day_total' && (
+              <DayTotalRevise shiftId={s.id} total={s.dayTotal} terminals={terminals} currencySymbol={settings.currencySymbol} closedEditId={closedEditId} />
+            )}
+            {canRevise && s.status === 'submitted' && s.entryMode !== 'day_total' && <ReviseForm shiftId={s.id} shiftLabel={t(`shiftKind.${s.kind}`)} lines={linesAsInput(s.lines, s.zReports)}
+              currencySymbol={settings.currencySymbol} closedEditId={closedEditId} />}
             {s.shortage?.status === 'pending' && canDecide && <ShortageDecision shiftId={s.id} amountLabel={money(s.shortage.amount)} employees={employees} />}
             {s.shortage?.status === 'pending' && !canDecide && <Tag tone="warn">{t('shortageWaiting', { amount: money(s.shortage.amount) })}</Tag>}
             {s.shortage && s.shortage.status !== 'pending' && <Tag tone="neutral">{t(`shortage.${s.shortage.status}`, { amount: money(s.shortage.amount) })}</Tag>}
@@ -90,7 +103,7 @@ export default async function DailyReportPage({ params }: { params: Promise<{ id
             <h2 className="text-h2">{tc('history')}</h2>
             {events.data.map((e) => (
               <ListCard key={e.id} title={tc(`event.${e.kind}`, { revision: e.revision ?? 0 })} meta={`${e.by} · ${at(e.at)}${e.reason ? ` · ${e.reason}` : ''}`}
-                value={e.before ? tc('before', { expected: e.before.expected === null ? '—' : money(e.before.expected), diff: e.before.diff === null ? '—' : money(e.before.diff) }) : ''} />
+                value={e.before ? beforeText(e.before) : ''} />
             ))}
           </section>
         )}

@@ -4,6 +4,12 @@ import type { Id, LocalDate, Money } from '@/domain/platform/types';
 export const SHIFT_KINDS = ['day', 'night', 'single'] as const;
 export type ShiftKind = (typeof SHIFT_KINDS)[number];
 
+/** Режим ввода смены (R17): `full` — полная смена, `day_total` — итог дня двумя суммами (Маркет без ККТ). Пишется в смену и не меняется. */
+export const ENTRY_MODES = ['full', 'day_total'] as const;
+export type EntryMode = (typeof ENTRY_MODES)[number];
+/** Суммы итога дня по строкам действующей ревизии: наличные, карта и карта по терминалам. */
+export type DayTotal = { cash: Money; card: Money; byTerminal: { terminalId: Id; amount: Money }[] };
+
 /** Движения кассы (M-16): ни одно не расход. «Аренда (доход)» в кассе недоступна — её здесь нет. */
 export const CASH_MOVE_KINDS = [
   'encashment', 'accountable_out', 'accountable_return', 'to_founder', 'from_founder', 'change_out', 'change_in', 'other_income',

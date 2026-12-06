@@ -297,6 +297,13 @@
       "breakpoints": true
     },
     {
+      "idx": 43,
+      "version": "7",
+      "when": 1796578897854,
+      "tag": "0043_simple_squadron_sinister",
+      "breakpoints": true
+    },
+    {
       "idx": 44,
       "version": "7",
       "when": 1796579023782,

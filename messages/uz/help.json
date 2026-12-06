@@ -59,8 +59,17 @@
     "hint": "Xaridlar, buyurtmalar, yetkazib beruvchilar va narxlar",
     "what": "Xaridlar, buyurtmalar, yetkazib beruvchilar va ularning narxlari, hisobdor mablagʻ va qarzlar. Kerakli qismni yorliqlar ochadi.",
     "btn": {
+      "assign": "Biriktirish: vazifaga xaridor tanlash. U vazifani birinchi koʻradi, boshqa xaridorlar uni olmaydi.",
+      "assignRequest": "Buyurtmanomani biriktirish: buyurtmanomaning barcha ochiq vazifalariga bitta xaridor.",
+      "payment_requests": "Toʻlov arizalari: yetkazuvchiga yoki xarajat uchun toʻlash soʻrovlari. Qaysilari qaror kutayotgani shu yerda koʻrinadi.",
+      "purchasing_tasks": "Xarid vazifalari: buyurtmanomalar boʻyicha nima sotib olish qolgani va kim biriktirilgani.",
       "requests": "Buyurtmalar: nuqtalar nimani soʻragan.",
-      "payment_requests": "Toʻlov arizalari: yetkazuvchiga yoki xarajat uchun toʻlash soʻrovlari. Qaysilari qaror kutayotgani shu yerda koʻrinadi."
+      "unassign": "Biriktirishni bekor qilish: vazifani yana istalgan xaridor oladi."
+    },
+    "label": {
+      "assign": "Biriktirish",
+      "assignRequest": "Buyurtmanomani biriktirish",
+      "unassign": "Biriktirishni bekor qilish"
     }
   },
   "net_customers": {
@@ -186,7 +195,13 @@
   },
   "pur_home": {
     "hint": "Xaridlar: yangi xarid va sotib olinishi kerak boʻlganlar",
-    "what": "Yangi xarid va sotib olish kerak boʻlgan narsalar roʻyxati."
+    "what": "Yangi xarid va sotib olish kerak boʻlgan narsalar roʻyxati.",
+    "btn": {
+      "closeRemainder": "Qoldiqni yopish: endi kerak boʻlmasa, vazifa qoldigʻini yopish. Sotib olingani qoladi."
+    },
+    "label": {
+      "closeRemainder": "Qoldiqni yopish"
+    }
   },
   "pur_advance": {
     "hint": "Hisobdagi pul: qoʻlda bor va hisobot",

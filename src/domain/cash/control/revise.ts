@@ -10,6 +10,7 @@ import type { Ctx, Id, Money, Result } from '@/domain/platform/types';
 import { lineRow } from '../close';
 import { closingDiff, expectedClosing } from '../formula';
 import { buildMovements, linesSchema, prepareLines } from '../lines';
+import { dayTotalLines, type DayTotalAmounts } from '../dayTotalLines';
 import { canWork, loadPoint, lockShift } from '../shared';
 import type { ShiftLineInput } from '../types';
 import { scanZGaps } from './zgaps';
@@ -25,6 +26,9 @@ const reviseSchema = z.object({
 export type ReviseResult = { shiftId: Id; revision: number; expected: Money; diff: Money };
 
 type LineRow = typeof shiftLines.$inferSelect;
+
+/** Строки итога дня: наличные без ККТ и карта. */
+const isTotalLine = (l: ShiftLineInput): boolean => (l.kind === 'revenue_cash' && !l.registerId) || l.kind === 'revenue_card';
 type ZRow = typeof zReports.$inferSelect;
 
 /** Строки действующей ревизии (как их отдаёт карточка отчёта) обратно в форму смены: из них собирается правка, суммы меняются, остальное — как было. */
@@ -60,53 +64,68 @@ export async function currentLinesAsInput(tx: Tx, shiftId: Id, revision: number)
 export async function reviseReport(ctx: Ctx, input: z.input<typeof reviseSchema>): Promise<Result<ReviseResult>> {
   const parsed = reviseSchema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
-  const s = parsed.data;
-  const lines = s.lines as ShiftLineInput[];
-  return catchFailure(() => withTx(async (tx) => {
-    const [again] = await tx.select().from(dailyReportEvents).where(eq(dailyReportEvents.idempotencyKey, s.idempotencyKey));
-    if (again) {
-      const [prev] = await tx.select({ locationId: dailyReports.locationId }).from(dailyReports).where(eq(dailyReports.id, again.reportId));
-      if (!prev || !canWork(ctx, prev.locationId)) return err('FORBIDDEN');
-      if (again.actorUserId !== ctx.actor.userId) return err('CONFLICT', 'ledger.idempotencyKeyTaken');
-      const [shift] = await tx.select().from(shifts).where(eq(shifts.id, again.shiftId as Id));
-      return { ok: true as const, replayed: true, data: { shiftId: shift.id, revision: again.revision ?? shift.currentRevision, expected: shift.expectedClosing ?? 0, diff: shift.diff ?? 0 } };
-    }
-    const shift = await lockShift(tx, s.shiftId);
-    if (!shift) return err('NOT_FOUND');
-    const [report] = await tx.select().from(dailyReports).where(eq(dailyReports.id, shift.reportId)).for('update');
-    if (!canWork(ctx, report.locationId)) return err('FORBIDDEN');
-    if (shift.status !== 'submitted' || shift.closingCount === null || shift.openedCount === null) return err('CONFLICT', 'cashctl.err.notRevisable');
-    if (report.status === 'closed' && !s.closedEditId) return err('CONFLICT', 'cashctl.err.closedNeedsPermit');
-    // разрешение учредителя проверяется явно: у смены без движений движения его не проверят
-    if (report.status === 'closed' && s.closedEditId) await assertClosedEditPermit(tx, s.closedEditId, { scopeKey: report.locationId, periodKey: report.businessDate }, { kind: 'shift', id: shift.id });
-    if (report.status !== 'closed') await assertPeriodOpen(tx, 'day', report.locationId, report.businessDate);
-    const point = await loadPoint(tx, report.locationId);
-    if (!point) return err('NOT_FOUND', 'cash.err.pointNotFound');
-    const expected = expectedClosing(shift.openedCount, lines);
-    const diff = closingDiff(shift.closingCount, expected);
-    const oldDiff = shift.diff ?? 0;
-    if (diff !== oldDiff && (diff < 0 || oldDiff < 0)) return err('VALIDATION', 'errors.validation', { fields: { lines: 'cashctl.err.changesShortage' } });
-    if (diff < 0 && !s.diffComment?.trim() && !shift.diffComment) return err('VALIDATION', 'errors.validation', { fields: { diffComment: 'cash.err.diffCommentRequired' } });
-    const prepared = await prepareLines(tx, { shiftId: shift.id, locationId: report.locationId, hasCashRegister: point.hasCashRegister, businessDate: report.businessDate, lines, requireZ: true });
-    if (!prepared.ok) return prepared;
-    const before = { revision: shift.currentRevision, expected: shift.expectedClosing, diff: shift.diff, diffComment: shift.diffComment, lines: await currentLinesAsInput(tx, shift.id, shift.currentRevision) };
-    const revision = shift.currentRevision + 1;
-    await tx.update(shifts).set({ currentRevision: revision, expectedClosing: expected, diff, diffComment: s.diffComment?.trim() || shift.diffComment }).where(eq(shifts.id, shift.id));
-    const inserted = prepared.data.length === 0 ? [] : await tx.insert(shiftLines).values(prepared.data.map((p) => lineRow(shift.id, revision, p, ctx.now))).returning({ id: shiftLines.id });
-    const zRows = prepared.data.flatMap((p) => (p.input.kind === 'revenue_cash' && p.input.registerId && p.input.photoFileId ? [{ shiftId: shift.id, revision, cashRegisterId: p.input.registerId,
-      zNumber: p.input.zNumber ?? null, checksCount: p.input.checks ?? null, cumulativeTotal: p.input.cumulativeTotal ?? null, photoFileId: p.input.photoFileId, createdAt: ctx.now }] : []));
-    if (zRows.length > 0) await tx.insert(zReports).values(zRows);
-    await syncShiftExpensesOnCredit(tx, ctx, { shiftId: shift.id, revision, locationId: report.locationId, lines: prepared.data.map((p, i) => ({ id: inserted[i].id, ...p.input, legalEntityId: p.legalEntityId })) });
-    const source = { kind: 'shift' as const, id: shift.id };
-    const permit = s.closedEditId ?? undefined;
-    await reverseMoneyMovements(tx, ctx, { source, revision: shift.currentRevision, closedEditId: permit });
-    const movements = await buildMovements(tx, { now: ctx.now, locationId: report.locationId, businessDate: report.businessDate, prepared: prepared.data,
-      gap: shift.openedCount - (shift.handedOver ?? shift.openedCount), closingDiff: diff });
-    if (movements.length > 0) await postMoneyMovements(tx, ctx, { source, revision, lines: movements, allowOverdraft: true, closedEditId: permit });
-    await tx.insert(dailyReportEvents).values({ reportId: report.id, shiftId: shift.id, kind: 'revised', revision, reason: s.reason, data: { before, closedEditId: permit ?? null },
-      actorUserId: ctx.actor.userId, idempotencyKey: s.idempotencyKey, at: ctx.now });
-    if (report.status !== 'submitted') await tx.update(dailyReports).set({ status: 'submitted', checkedAt: null, checkedBy: null }).where(eq(dailyReports.id, report.id));
-    await scanZGaps(tx, ctx, shift.id);
-    return ok({ shiftId: shift.id, revision, expected, diff });
-  }));
+  const { lines, ...s } = parsed.data;
+  return catchFailure(() => withTx((tx) => reviseShiftTx(tx, ctx, s, { lines: lines as ShiftLineInput[] })));
+}
+
+type ReviseArgs = Omit<z.output<typeof reviseSchema>, 'lines'>;
+/** Строки правки: готовые строки формы или две суммы итога дня — последние только у смены `day_total`. */
+export type ReviseSource = { lines: ShiftLineInput[] } | { dayTotal: DayTotalAmounts };
+
+/** Тело правки внутри транзакции команды: `reviseReport` (строки формы) и `cash.reviseDayTotal` (две суммы итога). */
+export async function reviseShiftTx(tx: Tx, ctx: Ctx, s: ReviseArgs, from: ReviseSource): Promise<Result<ReviseResult>> {
+  const [again] = await tx.select().from(dailyReportEvents).where(eq(dailyReportEvents.idempotencyKey, s.idempotencyKey));
+  if (again) {
+    const [prev] = await tx.select({ locationId: dailyReports.locationId }).from(dailyReports).where(eq(dailyReports.id, again.reportId));
+    if (!prev || !canWork(ctx, prev.locationId)) return err('FORBIDDEN');
+    if (again.actorUserId !== ctx.actor.userId) return err('CONFLICT', 'ledger.idempotencyKeyTaken');
+    const [shift] = await tx.select().from(shifts).where(eq(shifts.id, again.shiftId as Id));
+    return { ok: true as const, replayed: true, data: { shiftId: shift.id, revision: again.revision ?? shift.currentRevision, expected: shift.expectedClosing ?? 0, diff: shift.diff ?? 0 } };
+  }
+  const shift = await lockShift(tx, s.shiftId);
+  if (!shift) return err('NOT_FOUND');
+  const [report] = await tx.select().from(dailyReports).where(eq(dailyReports.id, shift.reportId)).for('update');
+  if (!canWork(ctx, report.locationId)) return err('FORBIDDEN');
+  // итог дня (R17) правится без пересчётов: только две суммы
+  const isTotal = shift.entryMode === 'day_total';
+  // две суммы заменили бы все строки полной смены: правка итога — только у смены `day_total`
+  if ('dayTotal' in from && !isTotal) return err('CONFLICT', 'cash.dayTotal.err.notDayTotal');
+  if (shift.status !== 'submitted' || (!isTotal && (shift.closingCount === null || shift.openedCount === null))) return err('CONFLICT', 'cashctl.err.notRevisable');
+  const built = 'dayTotal' in from ? await dayTotalLines(tx, report.locationId, from.dayTotal) : ok(from.lines);
+  if (!built.ok) return built;
+  const lines = built.data;
+  if (isTotal && !lines.every(isTotalLine)) return err('VALIDATION', 'errors.validation', { fields: { lines: 'cash.dayTotal.err.onlyTotals' } });
+  if (report.status === 'closed' && !s.closedEditId) return err('CONFLICT', 'cashctl.err.closedNeedsPermit');
+  // разрешение учредителя проверяется явно: у смены без движений движения его не проверят
+  if (report.status === 'closed' && s.closedEditId) await assertClosedEditPermit(tx, s.closedEditId, { scopeKey: report.locationId, periodKey: report.businessDate }, { kind: 'shift', id: shift.id });
+  if (report.status !== 'closed') await assertPeriodOpen(tx, 'day', report.locationId, report.businessDate);
+  const point = await loadPoint(tx, report.locationId);
+  if (!point) return err('NOT_FOUND', 'cash.err.pointNotFound');
+  const counts = isTotal ? null : { opened: shift.openedCount as Money, closing: shift.closingCount as Money };
+  const expected = counts ? expectedClosing(counts.opened, lines) : null;
+  const diff = counts && expected !== null ? closingDiff(counts.closing, expected) : null;
+  const oldDiff = shift.diff ?? 0;
+  if ((diff ?? 0) !== oldDiff && ((diff ?? 0) < 0 || oldDiff < 0)) return err('VALIDATION', 'errors.validation', { fields: { lines: 'cashctl.err.changesShortage' } });
+  if (diff !== null && diff < 0 && !s.diffComment?.trim() && !shift.diffComment) return err('VALIDATION', 'errors.validation', { fields: { diffComment: 'cash.err.diffCommentRequired' } });
+  const prepared = await prepareLines(tx, { shiftId: shift.id, locationId: report.locationId, hasCashRegister: isTotal ? false : point.hasCashRegister, businessDate: report.businessDate, lines, requireZ: !isTotal });
+  if (!prepared.ok) return prepared;
+  const before = { revision: shift.currentRevision, expected: shift.expectedClosing, diff: shift.diff, diffComment: shift.diffComment, lines: await currentLinesAsInput(tx, shift.id, shift.currentRevision) };
+  const revision = shift.currentRevision + 1;
+  await tx.update(shifts).set({ currentRevision: revision, expectedClosing: expected, diff, diffComment: s.diffComment?.trim() || shift.diffComment }).where(eq(shifts.id, shift.id));
+  const inserted = prepared.data.length === 0 ? [] : await tx.insert(shiftLines).values(prepared.data.map((p) => lineRow(shift.id, revision, p, ctx.now))).returning({ id: shiftLines.id });
+  const zRows = prepared.data.flatMap((p) => (p.input.kind === 'revenue_cash' && p.input.registerId && p.input.photoFileId ? [{ shiftId: shift.id, revision, cashRegisterId: p.input.registerId,
+    zNumber: p.input.zNumber ?? null, checksCount: p.input.checks ?? null, cumulativeTotal: p.input.cumulativeTotal ?? null, photoFileId: p.input.photoFileId, createdAt: ctx.now }] : []));
+  if (zRows.length > 0) await tx.insert(zReports).values(zRows);
+  await syncShiftExpensesOnCredit(tx, ctx, { shiftId: shift.id, revision, locationId: report.locationId, lines: prepared.data.map((p, i) => ({ id: inserted[i].id, ...p.input, legalEntityId: p.legalEntityId })) });
+  const source = { kind: 'shift' as const, id: shift.id };
+  const permit = s.closedEditId ?? undefined;
+  await reverseMoneyMovements(tx, ctx, { source, revision: shift.currentRevision, closedEditId: permit });
+  const movements = await buildMovements(tx, { now: ctx.now, locationId: report.locationId, businessDate: report.businessDate, prepared: prepared.data,
+    gap: counts ? counts.opened - (shift.handedOver ?? counts.opened) : 0, closingDiff: diff ?? 0 });
+  if (movements.length > 0) await postMoneyMovements(tx, ctx, { source, revision, lines: movements, allowOverdraft: true, closedEditId: permit });
+  await tx.insert(dailyReportEvents).values({ reportId: report.id, shiftId: shift.id, kind: 'revised', revision, reason: s.reason, data: { before, closedEditId: permit ?? null },
+    actorUserId: ctx.actor.userId, idempotencyKey: s.idempotencyKey, at: ctx.now });
+  if (report.status !== 'submitted') await tx.update(dailyReports).set({ status: 'submitted', checkedAt: null, checkedBy: null }).where(eq(dailyReports.id, report.id));
+  await scanZGaps(tx, ctx, shift.id);
+  return ok({ shiftId: shift.id, revision, expected: expected ?? 0, diff: diff ?? 0 });
 }

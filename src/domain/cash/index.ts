@@ -4,6 +4,8 @@ export * from './types';
 export { closingDiff, computeGaps, expectedClosing, type GapInput } from './formula';
 export { confirmAdvancePin, markShiftNotWorked, openShift, saveShiftDraft, type OpenShiftResult } from './shift';
 export { countShiftClose, submitShift, type CloseCountResult, type SubmitShiftResult } from './close';
+export { reviseDayTotal, submitDayTotal, type DayTotalResult } from './dayTotal';
+export { entryModeOf } from './shared';
 export { submitShiftWithPhotos, type ShiftOfflineInput, type ShiftPhotoUpload } from './offline';
 export { decideShortage, decideShortageInternal, type ShortageDecision } from './shortage';
 export { getDailyReport, getShiftForm, type DailyReportCard, type ShiftFormData, type ShiftState } from './read';

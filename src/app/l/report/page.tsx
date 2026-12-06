@@ -7,6 +7,7 @@ import { SHELL_MARKER } from '@/offline/sw-source';
 import { NoAccess } from '@/ui/kit/NoAccess';
 import { withArticleLabels } from '@/ui/money/articleName';
 import { getTranslations } from 'next-intl/server';
+import { DayTotalScreen } from './DayTotalScreen';
 import { ReportScreen } from './ReportScreen';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -25,6 +26,8 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
     listWorkers(ctx, { locationId, active: true }), getTranslations(),
   ]);
   if (!form.ok) return <NoAccess />;
+  // Маркет без ККТ сдаёт итог дня двумя суммами; без метки оболочки — service worker страницу не кэширует (R17)
+  if (form.data.entryMode === 'day_total') return <DayTotalScreen data={form.data} links={{ today, yesterday: addDays(today, -1) }} />;
   const refs = { ...form.data.refs, articles: withArticleLabels(t, form.data.refs.articles), incomeArticles: withArticleLabels(t, form.data.refs.incomeArticles) };
   return (
     // Оболочка без сети (M.3.14): service worker кэширует эту страницу, только если в ней есть метка; экран рисует ReportScreen.

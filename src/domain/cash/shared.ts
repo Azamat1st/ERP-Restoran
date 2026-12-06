@@ -7,11 +7,18 @@ import { fail } from '@/domain/ledger/failure';
 import { ensurePlace } from '@/domain/money';
 import { localDateIn, type Tx } from '@/domain/platform';
 import type { Ctx, Id, LocalDate, Money } from '@/domain/platform/types';
-import type { ShiftKind } from './types';
+import type { EntryMode, ShiftKind } from './types';
 
 export const POINT_TYPES = ['restaurant', 'market'];
 
-export type Point = { id: Id; name: string; type: string; shiftMode: 'single' | 'day_night'; hasCashRegister: boolean };
+export type Point = { id: Id; name: string; type: string; shiftMode: 'single' | 'day_night'; hasCashRegister: boolean; entryMode: EntryMode };
+
+/** Режим ввода точки — одно правило (решение 5): Маркет без ККТ сдаёт итог дня двумя суммами, остальные — полную смену. */
+export const entryModeOf = (point: { type: string; hasCashRegister: boolean }): EntryMode => (point.type === 'market' && !point.hasCashRegister ? 'day_total' : 'full');
+/** Смены дня с учётом режима ввода: у итога дня одна запись, «день + ночь» точки не действует. */
+/** Режим дня: у дня со сменами — режим его смен (смены до выкатки 0043 — полные, их сдают и правят полным путём), у пустого — режим точки. */
+export const dayEntryMode = (point: Pick<Point, 'entryMode'>, dayShifts: { entryMode: EntryMode }[]): EntryMode => dayShifts[0]?.entryMode ?? point.entryMode;
+export const effectiveShiftMode = (shiftMode: Point['shiftMode'], entryMode: EntryMode): Point['shiftMode'] => (entryMode === 'day_total' ? 'single' : shiftMode);
 
 /** Права на смену точки: управляющий своей точки и учредитель (в том числе «за точку»). */
 export const canWork = (ctx: Ctx, locationId: Id): boolean => can(ctx.actor, 'cash.shift.work', { locationId });
@@ -22,7 +29,8 @@ export async function loadPoint(tx: Tx, locationId: Id): Promise<Point | null> {
   const [row] = await tx.select({ id: locations.id, name: locations.name, type: locations.type, shiftMode: locations.shiftMode,
     hasCashRegister: locations.hasCashRegister, isActive: locations.isActive }).from(locations).where(eq(locations.id, locationId));
   if (!row || !row.isActive || !POINT_TYPES.includes(row.type)) return null;
-  return { id: row.id, name: row.name, type: row.type, shiftMode: row.shiftMode as Point['shiftMode'], hasCashRegister: row.hasCashRegister };
+  const entryMode = entryModeOf(row);
+  return { id: row.id, name: row.name, type: row.type, shiftMode: effectiveShiftMode(row.shiftMode as Point['shiftMode'], entryMode), hasCashRegister: row.hasCashRegister, entryMode };
 }
 
 /** Смены дня по режиму точки: одна или «день» + «ночь» (ночь относится к дате начала). */

@@ -39,6 +39,8 @@ export async function openShift(ctx: Ctx, input: z.input<typeof openSchema>): Pr
     }
     const point = await loadPoint(tx, s.locationId);
     if (!point) return err('NOT_FOUND', 'cash.err.pointNotFound');
+    // итог дня и полная смена не сдают один день двумя путями (в том числе офлайн-очередью /api/shifts)
+    if (point.entryMode === 'day_total') return err('CONFLICT', 'cash.dayTotal.err.dayTotalMode');
     if (!requiredKinds(point.shiftMode).includes(s.kind)) return err('VALIDATION', 'errors.validation', { fields: { kind: 'cash.err.shiftKind' } });
     const businessDate = s.businessDate ?? (await businessTodayOf(ctx.now));
     if (businessDate > (await businessTodayOf(ctx.now))) return err('VALIDATION', 'errors.validation', { fields: { businessDate: 'cash.err.futureDate' } });
@@ -132,7 +134,7 @@ export async function markShiftNotWorked(ctx: Ctx, input: z.input<typeof notWork
     const [existing] = await tx.select({ id: shifts.id }).from(shifts).where(and(eq(shifts.reportId, report.id), eq(shifts.kind, s.kind as ShiftKind)));
     if (existing) return err('CONFLICT', 'cash.err.shiftExists');
     if (report.status === 'submitted') await tx.update(dailyReports).set({ status: 'draft', submittedAt: null }).where(eq(dailyReports.id, report.id));
-    const [row] = await tx.insert(shifts).values({ reportId: report.id, kind: s.kind, status: 'not_worked', notWorkedReason: s.reason, openedBy: ctx.actor.userId,
+    const [row] = await tx.insert(shifts).values({ reportId: report.id, kind: s.kind, status: 'not_worked', notWorkedReason: s.reason, entryMode: point.entryMode, openedBy: ctx.actor.userId,
       openedAt: ctx.now, submittedAt: ctx.now, submittedBy: ctx.actor.userId, idempotencyKey: s.idempotencyKey, createdAt: ctx.now }).returning({ id: shifts.id });
     const reportStatus = await refreshReportStatus(tx, { reportId: report.id, mode: point.shiftMode, now: ctx.now });
     return ok({ shiftId: row.id, reportStatus });

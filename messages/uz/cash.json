@@ -263,5 +263,30 @@
     "writeOffConsequence": "Summa «Kassa kamomadi» sifatida xarajatga oʻtadi. Qarorni bekor qilib boʻlmaydi.",
     "deductTitle": "Kamomad ushlab qolinsinmi?",
     "deductConsequence": "Summa smenaga havola bilan xodimning qarziga aylanadi. Qarorni bekor qilib boʻlmaydi."
+  },
+  "dayTotal": {
+    "before": "Avval: naqd pul {cash}, karta {card}",
+    "blockTitle": "Kun yakuni",
+    "cancel": "Bekor qilish",
+    "card": "Karta",
+    "cardTerminal": "Karta · {terminal}",
+    "cash": "Naqd pul",
+    "err": {
+      "byTerminal": "Kartani har bir terminal boʻyicha koʻrsating",
+      "dayTotalMode": "Bu filialda kun yakuni ikki summa bilan, smenasiz",
+      "fullMode": "Bu filialda toʻliq smena: yakunni ikki summa bilan topshirib boʻlmaydi",
+      "noTerminal": "Marketda terminal yoʻq — uni maʼlumotnomaga qoʻshing",
+      "notDayTotal": "Bu smena toʻliq topshirilgan: uni kunlik hisobotda tuzating",
+      "onlyTotals": "Kun yakunida faqat naqd pul va karta"
+    },
+    "hint": "Kun uchun ikki summa: naqd pul va karta. Z raqami kerak emas.",
+    "notWorked": "Ishlamadik",
+    "reason": "Tuzatish sababi",
+    "revise": "Yakunni tuzatish",
+    "reviseHint": "Avvalgi summalar hisobot tarixida qoladi.",
+    "reviseSend": "Tuzatishni saqlash",
+    "submit": "Yakunni topshirish",
+    "submittedTag": "Yakun topshirildi",
+    "title": "Kun yakuni"
   }
 }

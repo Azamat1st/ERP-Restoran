@@ -26,6 +26,8 @@ export const shifts = pgTable('shifts', {
   reportId: uuid('report_id').notNull().references(() => dailyReports.id),
   kind: text('kind').$type<'day' | 'night' | 'single'>().notNull(),
   status: text('status').$type<'open' | 'submitted' | 'not_worked'>().notNull().default('open'),
+  /** Режим ввода (R17): `full` — полная смена, `day_total` — итог дня двумя суммами. Пишется при вставке и не меняется (`erp_shifts_guard`). */
+  entryMode: text('entry_mode').$type<'full' | 'day_total'>().notNull().default('full'),
   currentRevision: integer('current_revision').notNull().default(1),
   /** Принято при открытии (слепой пересчёт) и сдано прошлой сменой (книга кассы на открытии). */
   openedCount: money('opened_count'),
@@ -50,6 +52,7 @@ export const shifts = pgTable('shifts', {
 }, (t) => [
   unique('shifts_report_kind').on(t.reportId, t.kind),
   check('shifts_kind_check', sql`${t.kind} in ('day','night','single')`),
+  check('shifts_entry_mode_check', sql`${t.entryMode} in ('full','day_total')`),
 ]);
 
 /** Черновик открытой смены: то, что управляющий уже внёс на форме, но ещё не сдал. */
