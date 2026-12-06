@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/azamat/.codex/skills/autopilot",
   "startedAt": "2026-12-05T21:19:45+05:00",
-  "updatedAt": "2026-12-06T04:57:34+05:00",
+  "updatedAt": "2026-12-06T05:21:11+05:00",
   "finishedAt": null,
   "stages": [
     {
@@ -49,13 +49,13 @@ window.STATE =
       "id": "build",
       "status": "active",
       "startedAt": "2026-12-06T00:21:57+05:00",
-      "note": "12 из 33 тасков готовы"
+      "note": "13 из 33 тасков готовы"
     },
     {
       "id": "review",
       "status": "active",
       "startedAt": "2026-12-06T00:39:20+05:00",
-      "note": "проверено 13 из 33"
+      "note": "проверено 14 из 33"
     },
     {
       "id": "final",
@@ -998,12 +998,75 @@ window.STATE =
         "src/ui/payroll/",
         "src/app/a/page.tsx (одна строка в слоте таска 09)"
       ],
-      "status": "in-progress",
+      "status": "done",
       "retries": 0,
-      "repairs": 0,
+      "repairs": 1,
       "handoffs": 1,
       "agent": "t12b-payroll-screens",
-      "startedAt": "2026-12-06T04:45:02+05:00"
+      "startedAt": "2026-12-06T04:45:02+05:00",
+      "finishedAt": "2026-12-06T05:21:11+05:00",
+      "commit": "13b921e",
+      "tests": {
+        "passed": 1117,
+        "failed": 0
+      },
+      "files": [
+        "drizzle/0021_living_wallop.sql",
+        "drizzle/0022_payroll_sheet_guards.sql",
+        "drizzle/meta/0021_snapshot.json",
+        "drizzle/meta/0022_snapshot.json",
+        "drizzle/meta/_journal.json",
+        "e2e/network-overview.spec.ts",
+        "e2e/payroll-sheet.spec.ts",
+        "e2e/payroll.spec.ts",
+        "messages/ru/payroll.json",
+        "messages/uz/payroll.json",
+        "src/app/a/page.tsx",
+        "src/app/a/payroll/export/route.ts",
+        "src/app/a/payroll/import/page.tsx",
+        "src/app/a/payroll/new/page.tsx",
+        "src/app/a/payroll/page.tsx",
+        "src/app/a/payroll/print/page.tsx",
+        "src/app/a/payroll/slip/[employeeId]/page.tsx",
+        "src/app/employee/[id]/page.tsx",
+        "src/app/l/staff/page.tsx",
+        "src/db/schema/index.ts",
+        "src/db/schema/payrollSheet.ts",
+        "src/domain/payroll/index.ts",
+        "src/domain/payroll/register.ts",
+        "src/domain/payroll/sheet/adjustments.ts",
+        "src/domain/payroll/sheet/calc.ts",
+        "src/domain/payroll/sheet/check.ts",
+        "src/domain/payroll/sheet/export.ts",
+        "src/domain/payroll/sheet/index.ts",
+        "src/domain/payroll/sheet/load.ts",
+        "src/domain/payroll/sheet/pending.ts",
+        "src/domain/payroll/sheet/project.ts",
+        "src/domain/payroll/sheet/screen.ts",
+        "src/domain/payroll/sheet/sheet.test.ts",
+        "src/domain/payroll/sheet/sources.ts",
+        "src/domain/payroll/sheet/status.ts",
+        "src/domain/payroll/sheet/types.ts",
+        "src/ui/dashboard/slots/PayrollSlot.tsx",
+        "src/ui/payroll/sheet/AdjustmentDecision.tsx",
+        "src/ui/payroll/sheet/AdjustmentForm.tsx",
+        "src/ui/payroll/sheet/CheckPanel.tsx",
+        "src/ui/payroll/sheet/SheetFilters.tsx",
+        "src/ui/payroll/sheet/SheetPanel.tsx",
+        "src/ui/payroll/sheet/SheetRows.tsx",
+        "src/ui/payroll/sheet/SheetStatusBar.tsx",
+        "src/ui/payroll/sheet/SheetTiles.tsx",
+        "src/ui/payroll/sheet/columns.tsx",
+        "src/ui/payroll/sheet/format.ts",
+        "src/ui/payroll/sheetActions.ts",
+        "src/ui/nav/registry.ts",
+        "messages/ru/nav.json",
+        "messages/uz/nav.json"
+      ],
+      "review": {
+        "main": "blocking M-75 → repaired → clean",
+        "risk": "findings, no blocking"
+      }
     },
     {
       "id": "13",
@@ -1054,10 +1117,12 @@ window.STATE =
         "src/app/p/advance/",
         "drizzle/ (жетон + custom-триггер 0005)"
       ],
-      "status": "pending",
+      "status": "in-progress",
       "retries": 0,
       "repairs": 0,
-      "handoffs": 0
+      "handoffs": 0,
+      "agent": "t14-purchaser-advance",
+      "startedAt": "2026-12-06T05:07:51+05:00"
     },
     {
       "id": "15",
@@ -2359,6 +2424,62 @@ window.STATE =
       "where": "src/domain/reports/defs/point_cash.ts",
       "what": "created_at >= submitted_at: свежее снятие открывает closing и старым дням точки",
       "at": "2026-12-06T04:54:36+05:00"
+    },
+    {
+      "ticket": "12",
+      "axis": "spec",
+      "where": "src/domain/payroll/sheet/export.ts",
+      "what": "выгрузка учитывает только месяц и точку; фильтры ИП, оформления и поиск в файл не идут",
+      "at": "2026-12-06T05:07:51+05:00"
+    },
+    {
+      "ticket": "12",
+      "axis": "spec",
+      "where": "src/ui/payroll/sheet",
+      "what": "кнопки «Закрыт» нет — закрытие связано с выплатами таска 19",
+      "at": "2026-12-06T05:07:51+05:00"
+    },
+    {
+      "ticket": "12",
+      "axis": "risk",
+      "where": "src/domain/payroll/sheet/status.ts",
+      "what": "approved→draft: любая действующая корректировка или гл. бухгалтер с причиной сбрасывает утверждение учредителя без уведомления",
+      "at": "2026-12-06T05:08:44+05:00"
+    },
+    {
+      "ticket": "12",
+      "axis": "risk",
+      "where": "drizzle/0022",
+      "what": "нет триггера на неизменяемые поля payroll_adjustments (amount, kind, author, employee, month)",
+      "at": "2026-12-06T05:08:44+05:00"
+    },
+    {
+      "ticket": "12",
+      "axis": "risk",
+      "where": "src/domain/payroll/sheet/adjustments.ts",
+      "what": "дробление корректировки ниже порога не ограничено",
+      "at": "2026-12-06T05:08:44+05:00"
+    },
+    {
+      "ticket": "12",
+      "axis": "craft",
+      "where": "src/domain/payroll/sheet/sheet.test.ts",
+      "what": "поле за полем сверяется только строка Каримова; итоги собраны набором-наполнителем",
+      "at": "2026-12-06T05:08:44+05:00"
+    },
+    {
+      "ticket": "12",
+      "axis": "craft",
+      "where": "src/domain/payroll/sheet/pending.ts:34",
+      "what": "standIn — третья копия правила «учредитель за пустующего гл. бухгалтера» (approvals.ts, payroll/people.ts): свести в один предикат",
+      "at": "2026-12-06T05:17:10+05:00"
+    },
+    {
+      "ticket": "12",
+      "axis": "craft",
+      "where": "src/domain/payroll/sheet/export.ts",
+      "what": "нет явного теста «имя с = в csv и xlsx» для neutralizeFormula",
+      "at": "2026-12-06T05:17:10+05:00"
     }
   ],
   "reviewers": {

@@ -674,3 +674,20 @@ id». E2E: смена на `phone`, зарплата на `desktop` и `phone`, 
   - `point_cash` показывает `closing` и `toPick` пустыми для `cash_manager`, пока нет снятия (`awaiting_counterparty|done`, создано не раньше сдачи отчёта дня);
   - строка `cash.pickup_due` — без суммы.
 - `src/domain/reports/defs/locationScope.ts` (`pointReportAccess`, `pointReportScope`, `locationConditions`) создан таском 13, закоммичен вместе с 11.
+
+### Таск 12 закоммичен (13b921e) — экраны, печать, плитка
+
+- Экраны: `/a/payroll` (вкладка ведомости по умолчанию; фильтры в адресе `month`, `place`, `filter`, `ip`, `employment`, `q`), `?tab=check`, `?tab=employees`, `?tab=timesheet`. Ссылки «назад» из `new`, `import`, `/employee/[id]` ведут на `?tab=employees`.
+- Выгрузка: `GET /a/payroll/export?month=&place=&filter=&ip=&employment=&q=&format=csv|xlsx`. Колонки — по проекции. `neutralizeFormula` ставит `'` перед `= + - @ tab CR`.
+- Печать на `<PrintSheet>`: `/a/payroll/print?month=&place=` (вид `full`) и `/a/payroll/slip/<employeeId>?month=`.
+- Плитка `PayrollSlot` (`data-testid="tile-payroll"`) → `/a/payroll?month=`.
+  - Стоит на `/a` у учредителя и на главной гл. бухгалтера.
+  - Число — «Осталось выдать» из `payrollHomeTile`, теми же функциями, что итог экрана.
+  - В 4 итога «Обзора» не входит.
+- Вкладка «К выдаче»: `/l/staff?tab=to_pay` (проекция `to_pay`).
+- Корректировки выше порога:
+  - `listPendingAdjustments(ctx, month?)`, `decideAdjustmentAction`;
+  - блок «Корректировки ждут решения» на `?tab=check`;
+  - строки `payroll.sheet:adjustment:<id>:<step>` в «Задачах».
+- Server actions: `setSheetStatusAction`, `addAdjustmentAction`, `decideAdjustmentAction` (`src/ui/payroll/sheetActions.ts`).
+- Таск 19: кнопка «Закрыт» и статусы `paid → closed` завязаны на выплаты; `payroll_payouts` пишет таск 19.
