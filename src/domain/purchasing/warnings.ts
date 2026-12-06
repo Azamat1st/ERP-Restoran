@@ -3,7 +3,7 @@
 import { toBaseQty } from '@/domain/catalog/units';
 import type { Product } from '@/domain/catalog/types';
 import type { Money, Qty } from '@/domain/platform/types';
-import { BLOCK, type PriceRef, type PurchaseInput, type PurchaseLineInput, type PurchaseWarnings, type WarningRefs } from './types';
+import { BLOCK, taskLeftQty, type PriceRef, type PurchaseInput, type PurchaseLineInput, type PurchaseWarnings, type WarningRefs } from './types';
 
 type LineWarning = PurchaseWarnings['lines'][number];
 const pct1 = (ratio: number) => Math.round((ratio - 1) * 1000) / 10;
@@ -40,7 +40,7 @@ function priceSanity(price: Money, ref: PriceRef | undefined, factor: number): L
 function overTask(baseQty: Qty, line: PurchaseLineInput, ref: WarningRefs): LineWarning['overTask'] {
   const tasks = (line.taskIds ?? []).map((id) => ref.tasks[id]).filter(Boolean);
   if (tasks.length === 0) return undefined;
-  const remaining = Math.round(tasks.reduce((s, t) => s + Math.max(0, t.qty - t.purchasedQty), 0) * 1000) / 1000;
+  const remaining = Math.round(tasks.reduce((s, t) => s + taskLeftQty(t), 0) * 1000) / 1000;
   if (remaining <= 0 || baseQty <= remaining * (1 + ref.thresholds.overTaskPct / 100)) return undefined;
   return { taskQty: remaining, pct: pct1(baseQty / remaining) };
 }

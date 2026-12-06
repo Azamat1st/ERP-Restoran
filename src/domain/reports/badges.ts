@@ -3,6 +3,7 @@ import { sql } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { documents } from '@/db/schema';
 import { ok } from '@/domain/platform';
+import { purchaserTaskSql } from '@/domain/purchasing';
 import type { Ctx, Result } from '@/domain/platform/types';
 import { awaitingReceiptWhere } from './awaiting';
 import type { Badges } from './types';
@@ -22,7 +23,7 @@ export async function getBadges(ctx: Ctx): Promise<Result<Badges>> {
     ${isAdmin ? sql`(SELECT count(*)::int FROM alerts WHERE status IN ('open', 'waiting_explanation'))` : NONE} AS open_alerts,
     ${isAdmin ? sql`(SELECT count(*)::int FROM suggestions WHERE status = 'new')` : NONE} AS new_suggestions,
     ${ctx.actor.role === 'purchaser'
-      ? sql`(SELECT count(*)::int FROM purchase_tasks WHERE status = 'open' OR (status = 'in_progress' AND taken_by = ${me}))` : NONE} AS tasks,
+      ? sql`(SELECT count(*)::int FROM purchase_tasks WHERE ${purchaserTaskSql(sql`${me}::uuid`)})` : NONE} AS tasks,
     ${isAdmin ? NONE : sql`(SELECT count(*)::int FROM alerts WHERE status = 'waiting_explanation' AND responsible_user_id = ${me})`} AS explanations,
     ${loc ? sql`(SELECT count(*)::int FROM ${documents} WHERE ${awaitingReceiptWhere(loc)})` : NONE} AS awaiting_receipt,
     ${loc ? sql`(SELECT count(DISTINCT r.id)::int FROM requests r JOIN request_lines rl ON rl.request_id = r.id

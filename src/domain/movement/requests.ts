@@ -80,13 +80,15 @@ export async function createRequest(ctx: Ctx, input: CreateRequestInput): Promis
 type TransferRef = Pick<typeof documents.$inferSelect, 'id' | 'type' | 'status' | 'toLocationId' | 'locationId' | 'authorUserId'>;
 /** closed — источник закрыл свой остаток по строке («Закрыть остаток» источником, история 64; событие заявки `lines_closed`). */
 type LineFacts = { id: Id; productId: Id; productName: string; unit: RequestView['lines'][number]['unit']; qty: number; shipped: number;
-  sourceId: Id | null; sourceName: string | null; task: { status: TaskStatus; purchasedQty: number } | null; inTransit: boolean; shipments: number;
+  sourceId: Id | null; sourceName: string | null; task: { status: TaskStatus; purchasedQty: number; shortQty: number; waivedQty: number } | null; inTransit: boolean; shipments: number;
   closed: boolean; transfers: TransferRef[] };
 export type RequestFacts = { row: typeof requests.$inferSelect; locationName: string; authorName: string; lines: LineFacts[] };
 
 const ENDED: RequestStatus[] = ['closed', 'cancelled'];
-const lineDone = (f: LineFacts) => (f.sourceId ? f.shipped >= f.qty - EPS : f.task?.status === 'done');
-const lineFinished = (f: LineFacts) => f.closed || lineDone(f);
+/** Строка закупщика: «куплено» — задача выполнена без «Не докупать»; закрытая «Не докупать» завершает строку как «закрыта» (R30). */
+const lineWaived = (f: LineFacts) => !f.sourceId && f.task?.status === 'done' && f.task.waivedQty > EPS;
+const lineDone = (f: LineFacts) => (f.sourceId ? f.shipped >= f.qty - EPS : f.task?.status === 'done' && !lineWaived(f));
+const lineFinished = (f: LineFacts) => f.closed || lineDone(f) || lineWaived(f);
 const lineStarted = (f: LineFacts) => (f.sourceId ? f.shipped > EPS || f.shipments > 0 : f.task?.status === 'done' || (f.task?.purchasedQty ?? 0) > 0);
 
 /** Статус заявки из строк (закупка закрывает задачу вне movement, поэтому статус выводится при чтении и сохраняется при записи). */
@@ -99,6 +101,7 @@ export function effectiveStatus(f: RequestFacts): RequestStatus {
 function lineState(f: LineFacts, status: RequestStatus): RequestLineState {
   const ended = ENDED.includes(status);
   if (!f.sourceId) {
+    if (lineWaived(f)) return 'closed';
     if (f.task?.status === 'done') return 'purchased';
     return !f.task || f.task.status === 'cancelled' || ended ? 'closed' : 'at_purchaser';
   }
@@ -121,7 +124,7 @@ export async function readRequest(tx: Tx, requestId: Id, forUpdate = false): Pro
     .from(requestLines).innerJoin(products, eq(products.id, requestLines.productId)).leftJoin(src, eq(src.id, requestLines.sourceLocationId))
     .where(eq(requestLines.requestId, requestId)).orderBy(products.name, requestLines.id);
   const taskIds = lines.map((l) => l.taskId).filter((t): t is string => Boolean(t));
-  const tasks = taskIds.length ? await tx.select({ id: purchaseTasks.id, status: purchaseTasks.status, purchasedQty: purchaseTasks.purchasedQty })
+  const tasks = taskIds.length ? await tx.select({ id: purchaseTasks.id, status: purchaseTasks.status, purchasedQty: purchaseTasks.purchasedQty, shortQty: purchaseTasks.shortQty, waivedQty: purchaseTasks.waivedQty })
     .from(purchaseTasks).where(inArray(purchaseTasks.id, taskIds)) : [];
   const shipments = await tx.select({ lineId: documentLines.requestLineId, id: documents.id, type: documents.type, status: documents.status,
     toLocationId: documents.toLocationId, locationId: documents.locationId, authorUserId: documents.authorUserId }).from(documentLines)
@@ -132,7 +135,7 @@ export async function readRequest(tx: Tx, requestId: Id, forUpdate = false): Pro
     const t = tasks.find((x) => x.id === l.taskId);
     const mine = shipments.filter((s) => s.lineId === l.id);
     return { id: l.id, productId: l.productId, productName: l.productName, unit: l.unit, qty: Number(l.qty), shipped: round3(Number(l.shipped)),
-      sourceId: l.sourceId, sourceName: l.sourceName, task: t ? { status: t.status, purchasedQty: Number(t.purchasedQty) } : null,
+      sourceId: l.sourceId, sourceName: l.sourceName, task: t ? { status: t.status, purchasedQty: Number(t.purchasedQty), shortQty: Number(t.shortQty), waivedQty: Number(t.waivedQty) } : null,
       inTransit: mine.some((s) => s.status === 'in_transit'), shipments: mine.length, closed: closed.has(l.id),
       transfers: mine.map((d) => ({ id: d.id, type: d.type, status: d.status, toLocationId: d.toLocationId, locationId: d.locationId,
         authorUserId: d.authorUserId })) };
@@ -172,7 +175,7 @@ export async function requestStatuses(tx: Tx, requestIds: Id[]): Promise<Map<Id,
     if (!f) continue;
     const status = effectiveStatus(f);
     out.set(id, { status, totalLines: f.lines.length, doneLines: f.lines.filter(lineDone).length,
-      lines: Object.fromEntries(f.lines.map((l) => [l.id, { state: lineState(l, status), doneQty: l.sourceId ? l.shipped : round3(l.task?.purchasedQty ?? 0) }])) });
+      lines: Object.fromEntries(f.lines.map((l) => [l.id, { state: lineState(l, status), doneQty: l.sourceId ? l.shipped : round3(Math.max(0, (l.task?.purchasedQty ?? 0) - (l.task?.shortQty ?? 0))) }])) });
   }
   return out;
 }

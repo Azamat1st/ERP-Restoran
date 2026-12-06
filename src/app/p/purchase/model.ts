@@ -3,7 +3,7 @@ import type { Product } from '@/domain/catalog/types';
 import type { DocumentView } from '@/domain/ledger/types';
 import { parseQty } from '@/domain/catalog/units';
 import type { Id, Money } from '@/domain/platform/types';
-import type { PaymentMethod, PurchaseBootstrap, PurchaseInput } from '@/domain/purchasing/types';
+import { taskLeftQty, type PaymentMethod, type PurchaseBootstrap, type PurchaseInput } from '@/domain/purchasing/types';
 import { lineBaseQty } from '@/domain/purchasing/warnings';
 import type { QtyInputValue } from '@/ui/kit/QtyInput';
 
@@ -70,7 +70,7 @@ export function fromTasks(boot: PurchaseBootstrap, taskIds: Id[], kind: Kind): {
   const groups = new Map<Id, typeof picked>();
   for (const t of picked.filter((x) => x.toLocationId === to)) groups.set(t.productId, [...(groups.get(t.productId) ?? []), t]);
   const lines = [...groups.entries()].map(([productId, group]) => newLine(productId, priceFor(boot, kind, null, productId), {
-    qty: { text: String(round3(group.reduce((s, t) => s + Math.max(0, t.qty - t.purchasedQty), 0))), unit: null },
+    qty: { text: String(round3(group.reduce((s, t) => s + taskLeftQty(t), 0))), unit: null },
     taskIds: group.map((t) => t.id) }));
   return { lines, toLocationId: to };
 }

@@ -6,7 +6,7 @@ import { documentEvents, purchaseTasks } from '@/db/schema';
 import { recordEntityEvent, type Tx } from '@/domain/platform';
 import type { Ctx, Id, Qty } from '@/domain/platform/types';
 import type { lockTasks } from './tasks';
-import type { TaskRow } from './types';
+import { taskLeftQty, type TaskRow } from './types';
 
 export type TaskAllocation = { lineNo: number; taskId: Id; qty: Qty }[];
 type LockedTask = Awaited<ReturnType<typeof lockTasks>>[number];
@@ -25,7 +25,7 @@ export function sumByTask(allocation: TaskAllocation): Map<Id, Qty> {
  */
 export function allocate(lines: { taskIds?: Id[] | null }[], baseQtys: Qty[],
   tasks: { rows: { id: Id }[]; byId: Record<Id, TaskRow> }): TaskAllocation {
-  const left = new Map(tasks.rows.map((t) => [t.id, roundQty(tasks.byId[t.id].qty - tasks.byId[t.id].purchasedQty)]));
+  const left = new Map(tasks.rows.map((t) => [t.id, taskLeftQty(tasks.byId[t.id])]));
   return lines.flatMap((l, i) => {
     const ids = tasks.rows.map((t) => t.id).filter((id) => l.taskIds?.includes(id));
     let rest = baseQtys[i];
@@ -65,7 +65,7 @@ export async function applyAllocation(tx: Tx, ctx: Ctx, args: { rows: LockedTask
     const delta = roundQty((now.get(t.id) ?? 0) - (was.get(t.id) ?? 0));
     if (delta === 0 || t.status === 'cancelled') continue;
     const purchased = Math.max(0, roundQty(Number(t.purchasedQty) + delta));
-    const done = purchased >= Number(t.qty);
+    const done = taskLeftQty({ qty: Number(t.qty), purchasedQty: purchased, shortQty: Number(t.shortQty), waivedQty: Number(t.waivedQty) }) <= 0;
     const reopen = !done && t.status === 'done';
     const status = done ? 'done' as const : reopen ? 'open' as const : t.status;
     await tx.update(purchaseTasks).set({ purchasedQty: purchased, status,

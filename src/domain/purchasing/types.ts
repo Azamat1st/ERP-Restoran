@@ -42,10 +42,23 @@ export type PurchaseInput = { idempotencyKey: string; kind: PurchaseKind; suppli
 /** avg — средняя по окну товара (мясо 7 дней, товар 30), взвешенная по количеству. */
 export type PriceRef = { lastPrice: Money | null; lastDate: LocalDate | null; avgPrice: Money | null };
 export type TaskOrigin = 'request' | 'shortage' | 'min_stock';
-export type TaskRow = { id: Id; productId: Id; productName: string; qty: Qty; purchasedQty: Qty; toLocationId: Id;
+export type TaskRow = { id: Id; productId: Id; productName: string; qty: Qty; purchasedQty: Qty;
+  /** Недостача приёмки, вернувшаяся в остаток (R29), и закрытое «Не докупать» (R30); leftQty = taskLeftQty(…). */
+  shortQty: Qty; waivedQty: Qty; leftQty: Qty; toLocationId: Id;
   toLocationName: string; origin: TaskOrigin; requestNumber: number | null;
   urgent: boolean; urgentReason: string | null; status: TaskStatus;
-  takenBy: { userId: Id; name: string } | null; createdAt: IsoDateTime };
+  takenBy: { userId: Id; name: string } | null;
+  /** Назначенный учредителем закупщик (R24); null — задачу берёт любой. Старый офлайн-кэш поля не имеет. */
+  assignedTo?: { userId: Id; name: string } | null; createdAt: IsoDateTime };
+
+/** Задача назначена другому закупщику (R24): на доске — свёрнуто и только для чтения, в счёте «Закупить» её нет. */
+export const assignedToOther = (task: Pick<TaskRow, 'assignedTo'>, meId: Id): boolean => !!task.assignedTo && task.assignedTo.userId !== meId;
+
+/** «Осталось купить» задачи — одна формула на сервере и в браузере (R29, R30): заказано − куплено + недостача приёмки − «не докупать». */
+export function taskLeftQty(t: { qty: Qty; purchasedQty: Qty; shortQty?: Qty | null; waivedQty?: Qty | null }): Qty {
+  const left = Number(t.qty) - Number(t.purchasedQty) + Number(t.shortQty ?? 0) - Number(t.waivedQty ?? 0);
+  return Math.max(0, Math.round(left * 1000) / 1000);
+}
 export type PurchaseWarnings = {
   lines: { index: number;
     priceGrowth?: { lastPrice: Money | null; lastDate: LocalDate | null; avgPrice: Money | null; pct: number };

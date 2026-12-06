@@ -19,7 +19,7 @@ import { asInput, kindRuleErrors, purchaseSchema, type ParsedPurchase } from './
 import { notifyRequestPurchased } from '@/domain/movement/progress';
 import { allocate, applyAllocation, grownTasks, readAllocation, roundQty, sumByTask, type TaskAllocation } from './allocation';
 import { lockTasks } from './tasks';
-import { BLOCK, type PurchaseInput, type PurchaseWarnings, type SubmitPurchaseResult, type TaskRow } from './types';
+import { BLOCK, taskLeftQty, type PurchaseInput, type PurchaseWarnings, type SubmitPurchaseResult, type TaskRow } from './types';
 import { computePurchaseWarnings, lineBaseQty } from './warnings';
 
 const MS_PER_HOUR = 3_600_000;
@@ -66,9 +66,11 @@ async function tasksFor(tx: Tx, p: ParsedPurchase, released: TaskAllocation = []
   const rows = await lockTasks(tx, [...new Set([...p.lines.flatMap((l) => l.taskIds ?? []), ...released.map((a) => a.taskId)])]);
   const back = sumByTask(released);
   const view = (t: (typeof rows)[number]) => { const purchasedQty = Math.max(0, roundQty(Number(t.purchasedQty) - (back.get(t.id) ?? 0)));
-    return { purchasedQty, status: t.status === 'done' && purchasedQty < Number(t.qty) ? 'open' as const : t.status }; };
+    const counts = { qty: Number(t.qty), purchasedQty, shortQty: Number(t.shortQty), waivedQty: Number(t.waivedQty) };
+    const leftQty = taskLeftQty(counts);
+    return { ...counts, leftQty, status: t.status === 'done' && leftQty > 0 ? 'open' as const : t.status }; };
   const byId = Object.fromEntries(rows.map((t) => [t.id, { id: t.id, productId: t.productId, productName: '', qty: Number(t.qty),
-    purchasedQty: view(t).purchasedQty, toLocationId: t.toLocationId, toLocationName: '', origin: t.origin, requestNumber: null, urgent: t.urgent,
+    purchasedQty: view(t).purchasedQty, shortQty: view(t).shortQty, waivedQty: view(t).waivedQty, leftQty: view(t).leftQty, assignedTo: null, toLocationId: t.toLocationId, toLocationName: '', origin: t.origin, requestNumber: null, urgent: t.urgent,
     urgentReason: t.urgentReason, status: view(t).status, takenBy: null, createdAt: t.createdAt.toISOString() } satisfies TaskRow]));
   const fields: Record<string, string> = {};
   p.lines.forEach((l, i) => {
@@ -110,7 +112,7 @@ export async function checkPurchase(ctx: Ctx, input: PurchaseInput): Promise<Res
 
 /** «Заказано» строки по задачам — сколько по ним ещё не куплено (сверка §9 показывает его рядом с «ожидалось»). */
 const orderedByTasks = (taskIds: Id[] | undefined, tasks: Record<Id, TaskRow>) => (taskIds?.length
-  ? roundQty(taskIds.reduce((s, id) => s + Math.max(0, (tasks[id]?.qty ?? 0) - (tasks[id]?.purchasedQty ?? 0)), 0)) : null);
+  ? roundQty(taskIds.reduce((s, id) => s + (tasks[id] ? taskLeftQty(tasks[id]) : 0), 0)) : null);
 
 function lineInputs(prep: Prepared, tasks: Record<Id, TaskRow>): LineInput[] {
   return prep.p.lines.map((l, i) => ({ productId: l.productId, qty: prep.baseQtys[i], pieces: l.pieces, enteredQty: l.qty, enteredUnit: l.unit,

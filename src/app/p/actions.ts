@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { createProduct, createSupplier, setMinStock } from '@/domain/catalog';
 import type { BaseUnit, Id } from '@/domain/platform/types';
 import { err } from '@/domain/platform/result';
-import { cancelPurchase, checkPurchase, correctPurchase, releaseTask, shareText, takeTask, type PurchaseInput } from '@/domain/purchasing';
+import { cancelPurchase, checkPurchase, closeTaskRemainder, correctPurchase, releaseTask, shareText, takeTask, type PurchaseInput } from '@/domain/purchasing';
 import { currentCtx } from '@/ui/identity/server';
 import { guardAction } from '@/ui/kit/guard-action';
 import { purchaserAccess } from './access';
@@ -26,6 +26,17 @@ export async function releaseTaskAction(taskId: Id) {
     const access = await purchaserAccess();
     if (!access.ok) return access;
     const result = await releaseTask(access.data, { taskId });
+    if (result.ok) revalidatePath('/p');
+    return result;
+  });
+}
+
+/** «Не докупать» (R30): остаток задачи закрывается с причиной; права и проверки — в команде. */
+export async function closeTaskRemainderAction(input: { taskId: Id; reason: string }) {
+  return guardAction('purchasing.closeTaskRemainder', async () => {
+    const access = await purchaserAccess();
+    if (!access.ok) return access;
+    const result = await closeTaskRemainder(access.data, input);
     if (result.ok) revalidatePath('/p');
     return result;
   });

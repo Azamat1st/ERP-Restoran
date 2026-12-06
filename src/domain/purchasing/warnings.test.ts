@@ -8,7 +8,7 @@ import { computePurchaseWarnings } from './warnings';
 const product = (id: string, over: Partial<Product> = {}): Product => ({ id, name: id, group: null, baseUnit: 'kg', packUnits: [],
   isMeat: false, hasPieces: false, supplyLocationId: null, isActive: true, needsReview: false, ...over });
 const products = { rice: product('rice', { packUnits: [{ name: 'мешок', factor: 25 }] }), lamb: product('lamb', { isMeat: true }) };
-const task = (id: string, qty: number, purchasedQty: number): TaskRow => ({ id, productId: 'rice', productName: 'rice', qty, purchasedQty,
+const task = (id: string, qty: number, purchasedQty: number): TaskRow => ({ id, productId: 'rice', productName: 'rice', qty, purchasedQty, shortQty: 0, waivedQty: 0, leftQty: Math.max(0, qty - purchasedQty),
   toLocationId: 'loc', toLocationName: 'loc', origin: 'request', requestNumber: 1, urgent: false, urgentReason: null, status: 'open',
   takenBy: null, createdAt: '2026-12-01T00:00:00Z' });
 const tasks = { t1: task('t1', 40, 10), t2: task('t2', 5, 0) };

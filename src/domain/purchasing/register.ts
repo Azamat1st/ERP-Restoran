@@ -1,18 +1,19 @@
 // Регистрация модуля `purchasing` при старте: виды тревог price_growth, purchase_duplicate, receipt_total_mismatch (§11).
-import { and, desc, eq, or, sql } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { products, purchaseTasks } from '@/db/schema';
 import { alertActionLabelKey, registerAlertType, type AlertFieldDef } from '@/domain/alerts';
 import { isoAt, registerTaskSource } from '@/domain/reports/tasks';
 import { fail, lockDocument } from '@/domain/ledger';
 import { cancelPurchaseInTx } from './purchases';
+import { purchaserTaskSql } from './taskSql';
 
 const field = (key: string, format: AlertFieldDef['format']): AlertFieldDef => ({ key, labelKey: `purchasing.alert.field.${key}`, format });
 const action = (id: string, isAsk = false) => ({ id, labelKey: alertActionLabelKey(id), ...(isAsk ? { isAsk } : {}) });
 
-/** Задачи закупщика по происхождению: заявка склада, нехватка, минимум. Свободные и свои взятые (как у прежнего значка). */
+/** Задачи закупщика по происхождению: заявка склада, нехватка, минимум. Условие одно со значком — purchaserTaskSql (R24). */
 const myPurchaseTasks = (ctx: { actor: { userId: string } }, origin: 'request' | 'shortage' | 'min_stock') =>
-  and(eq(purchaseTasks.origin, origin), or(eq(purchaseTasks.status, 'open'), and(eq(purchaseTasks.status, 'in_progress'), eq(purchaseTasks.takenBy, ctx.actor.userId))));
+  and(eq(purchaseTasks.origin, origin), purchaserTaskSql(sql`${ctx.actor.userId}::uuid`));
 
 function registerPurchaseTasks(): void {
   for (const origin of ['request', 'shortage', 'min_stock'] as const) {

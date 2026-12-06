@@ -8,7 +8,8 @@ import { can } from '@/domain/identity/permissions';
 import { catchFailure, fail } from '@/domain/ledger/failure';
 import { err, ok, recordEntityEvent, validationError, withTx, type Tx } from '@/domain/platform';
 import { TASK_STATUSES, type Ctx, type Id, type Qty, type Result, type SysCtx, type TaskStatus } from '@/domain/platform/types';
-import type { TaskOrigin, TaskRow } from './types';
+import { roundQty } from './allocation';
+import { taskLeftQty, type TaskOrigin, type TaskRow } from './types';
 
 const uuid = z.uuid('errors.field.invalid');
 const OPEN: TaskStatus[] = ['open', 'in_progress'];
@@ -27,23 +28,35 @@ export async function createTasks(tx: Tx, ctx: Ctx | SysCtx, drafts: TaskDraft[]
   return rows.map((r) => r.id);
 }
 
-/** Задачи по статусам (по умолчанию открытые и в работе), срочные первыми. */
-export async function queryTasks(statuses: TaskStatus[], ids?: Id[]): Promise<TaskRow[]> {
+/**
+ * Задачи по статусам (по умолчанию открытые и в работе): назначенные мне (meId) первыми, затем срочные, затем старые.
+ * hideAssignedToOthers — без задач, назначенных другому (данные формы закупки: «купить выбранные» их не берёт).
+ */
+export async function queryTasks(statuses: TaskStatus[], opts: { ids?: Id[]; meId?: Id; hideAssignedToOthers?: boolean } = {}): Promise<TaskRow[]> {
+  const { ids, meId } = opts;
+  const mine = meId ? sql`(t.assigned_to IS NOT DISTINCT FROM ${meId}::uuid) DESC,` : sql``;
   const res = await getDb().execute(sql`
     SELECT t.id::text AS id, t.product_id::text AS product_id, p.name AS product_name, t.qty::float8 AS qty, t.purchased_qty::float8 AS purchased_qty,
+      t.short_qty::float8 AS short_qty, t.waived_qty::float8 AS waived_qty,
       t.to_location_id::text AS to_location_id, l.name AS to_location_name, t.origin, r.number AS request_number, t.urgent, t.urgent_reason,
-      t.status, t.taken_by::text AS taken_by, u.full_name AS taken_by_name, t.created_at
+      t.status, t.taken_by::text AS taken_by, u.full_name AS taken_by_name, t.assigned_to::text AS assigned_to, ua.full_name AS assigned_to_name, t.created_at
     FROM purchase_tasks t JOIN products p ON p.id = t.product_id JOIN locations l ON l.id = t.to_location_id
-    LEFT JOIN users u ON u.id = t.taken_by LEFT JOIN request_lines rl ON rl.id = t.request_line_id LEFT JOIN requests r ON r.id = rl.request_id
+    LEFT JOIN users u ON u.id = t.taken_by LEFT JOIN users ua ON ua.id = t.assigned_to
+    LEFT JOIN request_lines rl ON rl.id = t.request_line_id LEFT JOIN requests r ON r.id = rl.request_id
     WHERE t.status IN (${sql.join(statuses.map((s) => sql`${s}`), sql`, `)})
       ${ids ? sql`AND t.id IN (${sql.join(ids.map((id) => sql`${id}::uuid`), sql`, `)})` : sql``}
-    ORDER BY t.urgent DESC, t.created_at, t.id`);
-  return (res.rows as Record<string, unknown>[]).map((r) => ({ id: String(r.id), productId: String(r.product_id), productName: String(r.product_name),
-    qty: Number(r.qty), purchasedQty: Number(r.purchased_qty), toLocationId: String(r.to_location_id), toLocationName: String(r.to_location_name),
-    origin: r.origin as TaskOrigin, requestNumber: r.request_number === null ? null : Number(r.request_number), urgent: Boolean(r.urgent),
-    urgentReason: (r.urgent_reason as string | null) ?? null, status: r.status as TaskStatus,
-    takenBy: r.taken_by ? { userId: String(r.taken_by), name: String(r.taken_by_name ?? '') } : null,
-    createdAt: new Date(r.created_at as string).toISOString() }));
+      ${opts.hideAssignedToOthers && meId ? sql`AND (t.assigned_to IS NULL OR t.assigned_to = ${meId}::uuid)` : sql``}
+    ORDER BY ${mine} t.urgent DESC, t.created_at, t.id`);
+  return (res.rows as Record<string, unknown>[]).map((r) => {
+    const counts = { qty: Number(r.qty), purchasedQty: Number(r.purchased_qty), shortQty: Number(r.short_qty), waivedQty: Number(r.waived_qty) };
+    return { id: String(r.id), productId: String(r.product_id), productName: String(r.product_name), ...counts, leftQty: taskLeftQty(counts),
+      toLocationId: String(r.to_location_id), toLocationName: String(r.to_location_name),
+      origin: r.origin as TaskOrigin, requestNumber: r.request_number === null ? null : Number(r.request_number), urgent: Boolean(r.urgent),
+      urgentReason: (r.urgent_reason as string | null) ?? null, status: r.status as TaskStatus,
+      takenBy: r.taken_by ? { userId: String(r.taken_by), name: String(r.taken_by_name ?? '') } : null,
+      assignedTo: r.assigned_to ? { userId: String(r.assigned_to), name: String(r.assigned_to_name ?? '') } : null,
+      createdAt: new Date(r.created_at as string).toISOString() };
+  });
 }
 
 export async function listTasks(ctx: Ctx, input: { status?: TaskStatus[] }): Promise<Result<TaskRow[]>> {
@@ -85,6 +98,7 @@ export async function takeTask(ctx: Ctx, input: { taskId: Id }): Promise<Result<
   const parsed = taskIdSchema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
   return setTask(ctx, parsed.data, (row) => {
+    if (row.assignedTo && row.assignedTo !== ctx.actor.userId) fail('CONFLICT', 'purchasing.task.assignedToOther', { to: row.assignedTo });
     if (row.takenBy && row.takenBy !== ctx.actor.userId) fail('CONFLICT', 'purchasing.task.takenByOther', { by: row.takenBy });
     return { status: 'in_progress', takenBy: ctx.actor.userId, kind: 'taken' };
   });
@@ -99,6 +113,29 @@ export async function releaseTask(ctx: Ctx, input: { taskId: Id }): Promise<Resu
     if (row.takenBy !== ctx.actor.userId && ctx.actor.role !== 'admin') fail('CONFLICT', 'purchasing.task.notYours');
     return { status: 'open', takenBy: null, kind: 'released' };
   });
+}
+
+/**
+ * «Не докупать» (R30): остаток задачи закрывается, задача — «выполнена», событие remainder_closed. Только если по ней что-то куплено
+ * (куплено − недостача > 0): некупленное снимает отмена учредителя. Назначенную или взятую другим — CONFLICT.
+ */
+export async function closeTaskRemainder(ctx: Ctx, input: { taskId: Id; reason: string }): Promise<Result<{ waived: Qty }>> {
+  if (!can(ctx.actor, 'tasks.work')) return err('FORBIDDEN');
+  const parsed = z.object({ taskId: uuid, reason: z.string().trim().min(1, 'errors.field.required').max(200, 'errors.field.tooLong') }).safeParse(input);
+  if (!parsed.success) return validationError(parsed.error);
+  const me = ctx.actor.userId;
+  return catchFailure(() => withTx(async (tx) => {
+    const row = await lockTask(tx, parsed.data.taskId);
+    if (!OPEN.includes(row.status)) fail('CONFLICT', 'purchasing.task.closed', { status: row.status });
+    if (row.assignedTo && row.assignedTo !== me) fail('CONFLICT', 'purchasing.task.assignedToOther', { to: row.assignedTo });
+    if (row.takenBy && row.takenBy !== me) fail('CONFLICT', 'purchasing.task.takenByOther', { by: row.takenBy });
+    if (roundQty(Number(row.purchasedQty) - Number(row.shortQty)) <= 0) fail('CONFLICT', 'purchasing.task.nothingBought');
+    const left = taskLeftQty({ qty: Number(row.qty), purchasedQty: Number(row.purchasedQty), shortQty: Number(row.shortQty), waivedQty: Number(row.waivedQty) });
+    await tx.update(purchaseTasks).set({ waivedQty: roundQty(Number(row.waivedQty) + left), status: 'done', closedAt: ctx.now }).where(eq(purchaseTasks.id, row.id));
+    await recordEntityEvent(tx, ctx, { entity: 'task', entityId: row.id, kind: 'remainder_closed', fromStatus: row.status, toStatus: 'done',
+      reason: parsed.data.reason, data: { qty: left, reason: parsed.data.reason } });
+    return ok({ waived: left });
+  }));
 }
 
 /** Отмена задачи — админ, с причиной. */

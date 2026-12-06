@@ -31,7 +31,7 @@ export async function getPurchaserHome(ctx: Ctx): Promise<Result<PurchaserHome>>
     LEFT JOIN suppliers s ON s.id = d.supplier_id WHERE d.type = 'purchase' AND d.author_user_id = ${me}::uuid ORDER BY d.created_at DESC LIMIT ${RECENT}`);
   return ok({
     explanationsRequested: asked.ok ? asked.data.filter((a) => a.status === 'waiting_explanation') : [],
-    tasks: await queryTasks(['open', 'in_progress']), inTransitCount: Number(count?.n ?? 0),
+    tasks: await queryTasks(['open', 'in_progress'], { meId: me }), inTransitCount: Number(count?.n ?? 0),
     recent: recent.map((r) => ({ documentId: String(r.id), number: Number(r.number), status: r.status as DocStatus, supplierName: String(r.supplier ?? ''),
       createdAt: new Date(r.created_at as string).toISOString() })),
   });
@@ -67,7 +67,7 @@ export async function getPurchaseBootstrap(ctx: Ctx): Promise<Result<PurchaseBoo
   const advance = await withTx((tx) => advanceSnapshotIn(tx, ctx));
   const legalEntities = (await run(sql`SELECT id::text AS id, name FROM legal_entities WHERE is_active ORDER BY name`)).map((r) => ({ id: String(r.id), name: String(r.name) }));
   return ok({ advance, legalEntities, generatedAt: ctx.now.toISOString(), products: products.data, suppliers: suppliers.data, locations: locations.data,
-    openTasks: await queryTasks(['open', 'in_progress']), priceRefs: refs, frequentProductIds: frequent.map((r) => String(r.id)).filter((id) => active.has(id)),
+    openTasks: await queryTasks(['open', 'in_progress'], { meId: ctx.actor.userId, hideAssignedToOthers: true }), priceRefs: refs, frequentProductIds: frequent.map((r) => String(r.id)).filter((id) => active.has(id)),
     lastBySupplier: await lastBySupplier(ctx.actor.userId), thresholds: settings.thresholds, currencySymbol: settings.currencySymbol });
 }
 

@@ -19,6 +19,12 @@ export const purchaseTasks = pgTable(
     urgentReason: text('urgent_reason'),
     status: text('status').$type<TaskStatus>().notNull(),
     takenBy: uuid('taken_by').references(() => users.id),
+    /** Назначенный учредителем закупщик (R24): видит задачу первой, другой её не берёт. Пишут только assignTask / assignRequestTasks. */
+    assignedTo: uuid('assigned_to').references(() => users.id),
+    /** Недостача приёмки, вернувшаяся в «осталось купить» (R29). */
+    shortQty: qty('short_qty').notNull().default(0),
+    /** Закрыто «Не докупать» (R30). */
+    waivedQty: qty('waived_qty').notNull().default(0),
     createdAt: ts('created_at').notNull(),
     closedAt: ts('closed_at'),
     cancelReason: text('cancel_reason'),

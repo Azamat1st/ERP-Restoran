@@ -12,17 +12,21 @@
     "duplicate": "{date} dagi № {number} xaridga oʻxshaydi"
   },
   "err": {
+    "actAsPurchaser": "Admin xaridni «Xaridor uchun ishlash» orqali qiladi",
+    "alreadyReceived": "Xarid qabul qilingan — faqat admin tuzatadi",
+    "notPurchaser": "Faol xaridorni tanlang",
+    "photoNotYours": "Surat mos emas: oʻzingizning chek, nakladnoy yoki tovar suratingizni biriktiring",
     "photoRequired": "Kamida bitta rasm kerak: chek, nakladnoy yoki tarozidagi tovar",
     "scalePhotoRequired": "Cheksiz — tarozidagi tovar rasmi kerak",
-    "taskMismatch": "Vazifa yopilgan yoki qatorga mos emas",
-    "alreadyReceived": "Xarid qabul qilingan — faqat admin tuzatadi",
-    "actAsPurchaser": "Admin xaridni «Xaridor uchun ishlash» orqali qiladi",
-    "photoNotYours": "Surat mos emas: oʻzingizning chek, nakladnoy yoki tovar suratingizni biriktiring"
+    "taskMismatch": "Vazifa yopilgan yoki qatorga mos emas"
   },
   "task": {
+    "assignedToOther": "Vazifa boshqa xaridorga biriktirilgan",
     "closed": "Vazifa yopilgan",
-    "takenByOther": "Vazifani boshqa xaridchi olgan",
-    "notYours": "Vazifani siz olmagansiz"
+    "noneOpen": "Arizada ochiq vazifa yoʻq",
+    "notYours": "Vazifani siz olmagansiz",
+    "nothingBought": "Vazifa boʻyicha hali hech narsa sotib olinmagan. Uni taʼsischi olib tashlaydi",
+    "takenByOther": "Vazifani boshqa xaridchi olgan"
   },
   "duplicate": {
     "alreadyReceived": "Xarid qabul qilingan — xaridni tuzating",
@@ -69,7 +73,33 @@
       "takenBy": "{name} ishlamoqda",
       "take": "Olish",
       "release": "Qoʻyib yuborish",
-      "buySelected": "Tanlanganlarni xarid qilish ({count})"
+      "buySelected": "Tanlanganlarni xarid qilish ({count})",
+      "allTasks": "Barcha vazifalar",
+      "assignedTo": "Biriktirilgan: {name}",
+      "assignedToOthers": "Boshqalarga biriktirilgan ({count})",
+      "assignedToYou": "Sizga biriktirilgan",
+      "back": "Orqaga",
+      "closeConsequence": "{qty} qoldiq vazifadan olib tashlanadi, buyurtmanoma qatori yopiladi. Sotib olingani qoladi.",
+      "closeRemainder": "Qoldiqni yopish",
+      "closeTitle": "«{product}» qoldigʻi yopilsinmi?",
+      "left": "Qolgan: {qty}",
+      "reason": "Sabab"
+    },
+    "assign": {
+      "assign": "Biriktirish",
+      "assignRequest": "Buyurtmanomani biriktirish",
+      "assignedTo": "Biriktirilgan: {name}",
+      "left": "Qolgan: {qty}",
+      "noPurchasers": "Faol xaridor yoʻq",
+      "noRequest": "Buyurtmanomasiz",
+      "none": "Ochiq vazifa yoʻq",
+      "notAssigned": "Biriktirilmagan",
+      "request": "Buyurtmanoma № {number} · {location}",
+      "sheetRequest": "Buyurtmanoma № {number} kimga biriktirilsin",
+      "sheetTask": "«{product}» kimga biriktirilsin",
+      "takenBy": "Oldi: {name}",
+      "unassign": "Biriktirishni bekor qilish",
+      "urgent": "Shoshilinch"
     },
     "purchase": {
       "title": "Xarid"
