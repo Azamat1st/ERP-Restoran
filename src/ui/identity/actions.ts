@@ -81,8 +81,11 @@ export async function stopActingAction(): Promise<void> {
 }
 
 /** Клиентский переход на адрес сети снимает «работу за точку» без перехода: человек остаётся на открытом экране сети (U.3.3). */
-export async function leaveActingAction(): Promise<void> {
-  await setActAsCookie(null);
+export async function leaveActingAction() {
+  return guardAction('identity.leaveActing', async () => {
+    await setActAsCookie(null);
+    return ok({});
+  });
 }
 
 /**

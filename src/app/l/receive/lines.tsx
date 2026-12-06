@@ -57,7 +57,6 @@ export function LineEditor({ line, index, onUpdate, onRemove, fieldError }: { li
   // Заметка и фото — под «Ещё» (U-32): на строке длинной накладной видны только количество и «Не пришло».
   const [moreOpen, setMoreOpen] = useState(false);
   const showMore = moreOpen || hasExtras;
-  if (hasExtras && !moreOpen) setMoreOpen(true); // раскрытое не схлопывается, когда фото убрали
   return (
     <li className="space-y-3 rounded-card border border-line bg-white p-4">
       <div className="flex items-start justify-between gap-2">

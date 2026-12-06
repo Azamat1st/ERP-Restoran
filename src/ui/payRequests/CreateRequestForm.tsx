@@ -4,14 +4,14 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import type { Locale } from '@/domain/platform/types';
-import { formatMoney } from '@/i18n/format';
+import { formatDate, formatMoney } from '@/i18n/format';
 import { PhotoCapture } from '@/ui/files/PhotoCapture';
 import { uploadReceivingPhoto } from '@/ui/receiving/upload';
 import { FieldError } from '@/ui/kit/FieldError';
 import { FormStatus } from '@/ui/kit/FormStatus';
 import { MoneyInput } from '@/ui/kit/MoneyInput';
 import { useSubmit } from '@/ui/kit/submit';
-import { INPUT, PRIMARY_BUTTON } from '@/ui/kit/tone';
+import { INPUT, PRIMARY_BUTTON, SECONDARY_BUTTON } from '@/ui/kit/tone';
 import { createRequestAction } from './actions';
 import { allocateAmount, type OpenInvoice } from './allocate';
 
@@ -42,6 +42,7 @@ function FormBody({ entities, locations, suppliers, articles, invoices, currency
   const [articleId, setArticleId] = useState('');
   const [purpose, setPurpose] = useState('');
   const [dueDate, setDueDate] = useState('');
+  const [moreOpen, setMoreOpen] = useState(false);
   const [amount, setAmount] = useState<number | null>(null);
   const [amountKey, setAmountKey] = useState(0);
   const [checked, setChecked] = useState<readonly string[]>([]);
@@ -75,6 +76,9 @@ function FormBody({ entities, locations, suppliers, articles, invoices, currency
     allocations: allocateAmount(open.filter((i) => checked.includes(i.entryId)), amount ?? 0),
   }), { onDone: () => { router.refresh(); onSaved(); } });
 
+  const hasExtras = articleId !== '' || dueDate !== '' || invoiceFileId !== null || ['articleId', 'dueDate', 'invoiceFileId'].some((f) => fieldError(f) !== null) || photoError !== null;
+  const showMore = moreOpen || hasExtras;
+
   return (
     <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
       <h2 className="text-h2">{t('new')}</h2>
@@ -103,7 +107,7 @@ function FormBody({ entities, locations, suppliers, articles, invoices, currency
           {open.map((i) => (
             <label key={i.entryId} className="flex min-h-tap items-center gap-3 text-body text-ink">
               <input type="checkbox" className="size-6 shrink-0" checked={checked.includes(i.entryId)} onChange={() => toggle(i.entryId)} />
-              <span className="min-w-0">{t('invoiceItem', { number: i.invoiceNumber ?? t('invoiceNoNumber'), date: i.businessDate, amount: money(i.remaining) })}</span>
+              <span className="min-w-0">{t('invoiceItem', { number: i.invoiceNumber ?? t('invoiceNoNumber'), date: formatDate(i.businessDate), amount: money(i.remaining) })}</span>
             </label>
           ))}
           {open.length > 0 && <p className="text-small text-ink-muted">{t('invoicesHint')}</p>}
@@ -121,14 +125,17 @@ function FormBody({ entities, locations, suppliers, articles, invoices, currency
         </div>
       )}
       <div>
-        <label htmlFor="pr-article" className={LABEL}>{t('f.article')}</label>
-        <select id="pr-article" className={INPUT} value={articleId} onChange={(e) => setArticleId(e.target.value)}>{[none, ...articles].map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
-        <FieldError messageKey={fieldError('articleId')} />
-      </div>
-      <div>
         <label htmlFor="pr-purpose" className={LABEL}>{t('f.purpose')}</label>
         <input id="pr-purpose" className={INPUT} autoComplete="off" value={purpose} onChange={(e) => setPurpose(e.target.value)} />
         <FieldError messageKey={fieldError('purpose')} />
+      </div>
+      {/* Необязательное — под «Ещё» (balash-ui): статья, срок, снимок накладной; заполненное или с ошибкой раскрыто само, поля не пропадают. */}
+      <button type="button" aria-expanded={showMore} disabled={hasExtras} onClick={() => setMoreOpen((v) => !v)} className={SECONDARY_BUTTON}>{t('f.more')}</button>
+      <div className={showMore ? 'space-y-3' : 'hidden'}>
+      <div>
+        <label htmlFor="pr-article" className={LABEL}>{t('f.article')}</label>
+        <select id="pr-article" className={INPUT} value={articleId} onChange={(e) => setArticleId(e.target.value)}>{[none, ...articles].map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
+        <FieldError messageKey={fieldError('articleId')} />
       </div>
       <div>
         <label htmlFor="pr-due" className={LABEL}>{t('f.dueDate')}</label>
@@ -139,6 +146,7 @@ function FormBody({ entities, locations, suppliers, articles, invoices, currency
         <p className={LABEL}>{t('f.invoicePhoto')}</p>
         <PhotoCapture purpose="invoice" mode="any" onCaptured={(p) => void onCaptured(p)} onRemoved={() => setInvoiceFileId(null)} />
         <FieldError messageKey={photoError ?? fieldError('invoiceFileId')} />
+      </div>
       </div>
       <button type="submit" disabled={state.kind === 'sending'} className={PRIMARY_BUTTON}>{t('create')}</button>
     </form>

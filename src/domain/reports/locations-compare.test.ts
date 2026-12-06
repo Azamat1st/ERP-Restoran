@@ -1,6 +1,6 @@
 // «Сравнение ресторанов» (M-92): денежные колонки сходятся с ОПиУ, плиткой ФОТ экрана учредителей и отчётом расхождений кассы; нет данных — пусто, не ноль.
 import { randomUUID } from 'node:crypto';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from '@/db/client';
 import { cardTerminals, cashRegisters, shifts, zReports } from '@/db/schema';
@@ -11,6 +11,8 @@ import { withTx } from '@/domain/platform';
 import { makeWorld, resetDb, type World } from '@/testkit';
 import { REST_WORKER_PIN } from '@/testkit/moneyWorld';
 import { getFoundersDashboard } from './founders';
+import { revenueRows } from './founders/queries';
+import { LIVE_ROW, pnlValueSql } from './defs/incomeExpenseSql';
 import { runReport } from './index';
 import { getProjectsMap } from './projectsMap';
 
@@ -105,5 +107,20 @@ describe('«Карта проектов»: к плану', () => {
     // План месяца CARD × 31 делится на 31 дня: план дня = CARD, выручка вчера = CARD.
     expect(money(w.loc.rest1)).toMatchObject({ revenue: CARD, planPct: 100 });
     expect(money(w.loc.rest2)).toMatchObject({ revenue: CASH2, planPct: null });
+  });
+});
+
+describe('одна выручка в двух источниках', () => {
+  it('выручка по движениям денег (pnlValueSql) и по сменам/Z (revenueRows) в стандартном сценарии совпадает по каждой точке со сменой', async () => {
+    const byMoney = await getDb().execute<{ location_id: string; revenue: string }>(sql`SELECT m.location_id::text AS location_id, sum(${pnlValueSql('revenue')})::text AS revenue
+      FROM money_movements m WHERE ${LIVE_ROW} AND m.business_date >= ${'2026-12-01'}::date AND m.business_date <= ${DAY}::date AND m.location_id IS NOT NULL GROUP BY m.location_id`);
+    const money = new Map(byMoney.rows.map((r) => [r.location_id, Number(r.revenue)]));
+    const shifts = new Map<string, number>();
+    for (const r of await revenueRows({ from: '2026-12-01', to: DAY, locationIds: null })) shifts.set(r.locationId, (shifts.get(r.locationId) ?? 0) + r.revenue);
+
+    expect(money.get(w.loc.rest1)).toBe(CARD);
+    expect(shifts.get(w.loc.rest1)).toBe(CARD);
+    // ресторан 2 заведён движениями без смены: в выручке по сменам его нет — сравниваем точки, где смена есть
+    for (const [locationId, revenue] of shifts) expect(money.get(locationId)).toBe(revenue);
   });
 });

@@ -10,6 +10,7 @@ import { currentCtx } from '@/ui/identity/server';
 import { ActionRow } from '@/ui/kit/ActionRow';
 import { KpiCard } from '@/ui/kit/KpiCard';
 import { Screen } from '@/ui/kit/Screen';
+import { TODAY_LIMIT } from '@/ui/kit/todayLimit';
 import { Tile } from '@/ui/kit/Tile';
 import { TodayList } from '@/ui/kit/TodayList';
 import { navFor } from '@/ui/nav/navFor';
@@ -18,8 +19,6 @@ import { WorkspaceSwitcher } from '@/ui/nav/WorkspaceSwitcher';
 import { purchaserAccess } from './access';
 
 const MAX_TILES = 8;
-/** Не `TODAY_LIMIT` из кита: константа из `'use client'`-файла в серверном компоненте приходит ссылкой, а не числом, и `slice` отдаёт пусто. */
-const TODAY_COUNT = 3;
 
 /**
  * Главная закупщика «как Яндекс Go» (U.3.5): состояние сети и очереди → одна чёрная карточка «Закупить: N» → «Новая закупка»
@@ -34,7 +33,7 @@ export default async function PurchaserHomePage() {
   const nav = navFor(kind, new Set(allowed));
   const [home, settings, locale, t, tr, today, total, advance] = await Promise.all([
     getPurchaserHome(access.data), getSettings(), getLocale(), getTranslations('purchasing.ui.home'), getTranslations(),
-    listMyTasks(ctx, { limit: TODAY_COUNT }), countMyTasks(ctx), getMyAdvance(access.data),
+    listMyTasks(ctx, { limit: TODAY_LIMIT }), countMyTasks(ctx), getMyAdvance(access.data),
   ]);
   const onHand = advance.ok && advance.data && !advance.data.awaitingReceive && advance.data.status !== 'issued' ? advance.data.balance : 0;
   if (!home.ok) throw new Error(`purchaser home: ${home.error.code}`);

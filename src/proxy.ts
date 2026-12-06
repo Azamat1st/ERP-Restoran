@@ -24,7 +24,13 @@ const isNetworkPath = (pathname: string) => (pathname === '/a' || pathname.start
  */
 export function isPrefetchRequest(request: NextRequest): boolean {
   const { headers } = request;
-  return headers.has('next-router-prefetch') || headers.get('sec-fetch-dest') === 'empty' || headers.get('purpose') === 'prefetch' || (headers.get('sec-purpose') ?? '').includes('prefetch');
+  if (headers.has('next-router-prefetch') || headers.has('next-router-segment-prefetch')) return true;
+  if (headers.get('purpose') === 'prefetch' || (headers.get('sec-purpose') ?? '').includes('prefetch')) return true;
+  const dest = headers.get('sec-fetch-dest');
+  if (dest !== null) return dest === 'empty';
+  // Старый Safari (до 16.4) не шлёт Sec-Fetch-Dest: загрузку страницы тогда узнаём по Accept с text/html, а fetch() без него — предзагрузка.
+  const accept = headers.get('accept');
+  return accept !== null && !accept.includes('text/html');
 }
 
 export function proxy(request: NextRequest): NextResponse {

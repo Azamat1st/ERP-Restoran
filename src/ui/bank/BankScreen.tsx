@@ -58,7 +58,7 @@ export async function BankBody({ ctx, tab, filter = 'open', basePath }: { ctx: C
         {lines.data.map((l) => (
           <div key={l.id} className="space-y-2" data-testid={`bank-line-${l.status}`}>
             <ListCard title={`${l.counterpartyName ?? '—'} · ${l.date}`}
-              meta={[t(`status.${l.status}`), l.status === 'excluded' && l.note ? t(`reason.${l.note}`) : null, l.status === 'posted' && l.flow ? t(`flowKind.${l.flow}`) : null, l.purpose].filter(Boolean).join(' · ')}
+              meta={[t(`status.${l.status}`), (l.status === 'excluded' || l.status === 'to_sort') && l.note && t.has(`reason.${l.note}`) ? t(`reason.${l.note}`) : null, l.status === 'posted' && l.flow ? t(`flowKind.${l.flow}`) : null, l.purpose].filter(Boolean).join(' · ')}
               value={`${l.direction === 'out' ? '−' : '+'}${money(l.amount)}`} />
             {OPEN_STATUSES.includes(l.status) && <LineActions lineId={l.id} status={l.status} direction={l.direction} legalEntityId={l.legalEntityId} articles={articleOptions} incomeArticles={incomeOptions}
               employees={employees} suggestion={l.suggestion ? { ...l.suggestion, requests: l.suggestion.requests.map((q) => ({ id: q.id, number: q.number, payee: q.payee, amountText: money(q.amount) })) } : null} canSaveRule />}

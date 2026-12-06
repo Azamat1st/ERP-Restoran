@@ -8,6 +8,7 @@ import { currentCtx } from '@/ui/identity/server';
 import { ActionRow } from '@/ui/kit/ActionRow';
 import { KpiCard } from '@/ui/kit/KpiCard';
 import { Screen } from '@/ui/kit/Screen';
+import { TODAY_LIMIT } from '@/ui/kit/todayLimit';
 import { Tile } from '@/ui/kit/Tile';
 import { TodayList } from '@/ui/kit/TodayList';
 import { navFor } from '@/ui/nav/navFor';
@@ -15,8 +16,6 @@ import { navForCtx } from '@/ui/nav/server';
 import { WorkspaceSwitcher } from '@/ui/nav/WorkspaceSwitcher';
 
 const MAX_TILES = 8;
-/** Не `TODAY_LIMIT` из кита: константа из `'use client'`-файла в серверном компоненте приходит ссылкой, а не числом. */
-const TODAY_COUNT = 3;
 
 /**
  * Главная менеджера кассы «как Яндекс Go» (U.3.5): одна чёрная карточка «У меня наличных» (живые деньги на руках) → «В пути» →
@@ -28,7 +27,7 @@ export default async function CashHome() {
   const { kind, allowed } = navForCtx(ctx, null);
   const nav = navFor(kind, new Set(allowed));
   const [t, tr, locale, settings, summary, tasks, total] = await Promise.all([
-    getTranslations('transfers.home'), getTranslations(), getLocale(), getSettings(), getCashSummary(ctx), listMyTasks(ctx, { limit: TODAY_COUNT }), countMyTasks(ctx),
+    getTranslations('transfers.home'), getTranslations(), getLocale(), getSettings(), getCashSummary(ctx), listMyTasks(ctx, { limit: TODAY_LIMIT }), countMyTasks(ctx),
   ]);
   const money = (v: number) => formatMoney(v, { locale: locale as Locale, symbol: settings.currencySymbol });
   const at = (iso: string | null) => (iso ? formatDateTime(iso, { locale: locale as Locale, timeZone: settings.timezone }) : undefined);

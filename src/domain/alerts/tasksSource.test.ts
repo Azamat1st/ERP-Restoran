@@ -6,7 +6,10 @@ import type { Ctx } from '@/domain/platform/types';
 import { countMyTasks, listMyTasks } from '@/domain/reports';
 import { makeWorld, resetDb, type World } from '@/testkit';
 import { MONEY_WORLD_LEGAL_ENTITY_IDS as LE } from '@/testkit/moneyWorld';
-import { raise, registerAlertType } from './index';
+import { getDb } from '@/db/client';
+import { alerts } from '@/db/schema';
+import { canSeeAlert, raise, registerAlertType } from './index';
+import { ALERT_TYPES } from './types';
 import { alertTypeDef } from './registry';
 
 const registerOnce = (def: Parameters<typeof registerAlertType>[0]) => { if (!alertTypeDef(def.type)) registerAlertType(def); };
@@ -67,5 +70,37 @@ describe('«Задачи»: источник alerts.open — SQL-область 
     expect(inPoint.ok && inPoint.data.items.every((i) => i.href === '/tasks?source=alerts.open')).toBe(true);
     const network = await listMyTasks(await buildCtx(w.ctx.admin.actor, clock.now(), null), { source: 'alerts.open' });
     expect(network.ok && network.data.items.every((i) => i.href === '/a/alerts')).toBe(true);
+  });
+});
+
+describe('«Задачи»: видимость тревог равна canSeeAlert (для каждой роли мира и каждого вида)', () => {
+  it('строки alerts.open человека — ровно открытые тревоги, которые canSeeAlert ему разрешает; ответственный вне audience видит свою', async () => {
+    for (const type of ALERT_TYPES) registerOnce({ type, actions: [] });
+    const rows = [
+      ...ALERT_TYPES.flatMap((type) => [
+        { type, dedupeKey: `${type}:rest1`, locationId: w.loc.rest1, data: { legalEntityId: LE.ip1 } },
+        { type, dedupeKey: `${type}:wh`, locationId: w.loc.warehouse, data: { legalEntityId: LE.ip3 } },
+        { type, dedupeKey: `${type}:none`, locationId: null, data: {} },
+      ]),
+      // закупщик не в audience кассовой тревоги, но назначен ответственным
+      { type: 'cash_discrepancy' as const, dedupeKey: 'cash_discrepancy:resp', locationId: w.loc.rest2, data: {}, responsibleUserId: w.ctx.purchaser.actor.userId },
+    ];
+    for (const r of rows) await raiseAt({ ...r, at: T0 });
+    const open = await getDb().select().from(alerts);
+    expect(open.length).toBe(rows.length + 3); // + три из beforeEach
+
+    let someoneSawSomething = false;
+    for (const [name, ctx] of Object.entries(w.ctx)) {
+      const listed = await listMyTasks(ctx, { source: 'alerts.open' });
+      if (!listed.ok) throw new Error(`${name}: ${listed.error.code}`);
+      const got = listed.data.items.map((i) => i.alertId).sort();
+      const expected = open.filter((a) => canSeeAlert(ctx.actor, a)).map((a) => a.id).sort();
+      expect(got, name).toEqual(expected);
+      someoneSawSomething ||= got.length > 0;
+    }
+    expect(someoneSawSomething).toBe(true);
+    const resp = open.find((a) => a.dedupeKey === 'cash_discrepancy:resp')!;
+    const purchaserRows = (await listMyTasks(w.ctx.purchaser, { source: 'alerts.open' }) as { ok: true; data: { items: { alertId?: string }[] } }).data.items;
+    expect(purchaserRows.some((i) => i.alertId === resp.id)).toBe(true);
   });
 });

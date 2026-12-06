@@ -271,7 +271,7 @@ describe('D06: слепота до пересчёта', () => {
         expectedPieces: null, diffPieces: null, value: null }));
       expect(c.lines[1]).toMatchObject({ expected: 10, received: 10, diff: 0, value: null });
       expect(c).toMatchObject({ shortageValue: null, surplusValue: null, canRecount: true });
-      expect(JSON.stringify(c.lines[0])).not.toContain('50');
+      expect(Object.values(c.lines[0])).not.toContain(50); // поля строки, а не подстрока JSON: случайный uuid с «50» её ломал
     }
     expect(data(await getComparison(w.ctx.admin, { receiptId: r.receiptId })).lines[0]).toMatchObject({ expected: 50, diff: -5 });
     const after = data(await recount(w.ctx.rest1, { idempotencyKey: randomUUID(), receiptId: r.receiptId, lines: [{ productId: w.products.rice, qty: 46 }] }));

@@ -4,7 +4,9 @@ import { withTx } from '@/domain/platform';
 import { clock } from '@/domain/platform/clock';
 import { createDocument, postMovements } from '@/domain/ledger';
 import { ship } from '@/domain/movement';
-import { makeWorld, resetDb, type World } from '@/testkit';
+import { submitPurchase } from '@/domain/purchasing';
+import { confirmReceipt, getBlindSheet } from '@/domain/receiving';
+import { fakePhoto, makeWorld, resetDb, type World } from '@/testkit';
 import { runReport } from './engine';
 
 let w: World;
@@ -62,5 +64,33 @@ describe('supplier_receipts — приёмки по поставщикам (U-46
     expect(page.columns.map((c) => c.type)).not.toContain('money');
     expect(page.rows).toHaveLength(0);
     expect((await runReport(w.ctx.purchaser, { reportId: 'supplier_receipts', filters: { period: DAY } })).ok).toBe(false);
+  });
+});
+
+/** Самозакупка на ресторан 1 и приёмка её менеджером: настоящая приёмка своей точки с поставщиком. */
+async function receiveAtRest1(): Promise<void> {
+  const photo = await fakePhoto(w.ctx.purchaser, { purpose: 'receipt' });
+  const sent = await submitPurchase(w.ctx.purchaser, { idempotencyKey: randomUUID(), kind: 'self', supplierId: w.suppliers.marketSeller, toLocationId: w.loc.rest1,
+    invoiceNumber: null, noReceipt: false, receiptTotal: 200_000, totalMismatchReason: null, deliveryDate: null, deliveryNote: null,
+    lines: [{ productId: w.products.rice, qty: 50, pricePerUnit: 4000, unit: null, priceConfirmed: true }], photos: [{ fileId: photo, role: 'receipt' }],
+    clientCreatedAt: w.ctx.purchaser.now.toISOString() });
+  if (!sent.ok) throw new Error(JSON.stringify(sent));
+  const documentId = sent.data.documentId;
+  const sheet = await getBlindSheet(w.ctx.rest1, { documentId });
+  if (!sheet.ok) throw new Error(JSON.stringify(sheet));
+  const done = await confirmReceipt(w.ctx.rest1, { idempotencyKey: randomUUID(), documentId, photoIds: [], clientCreatedAt: w.ctx.rest1.now.toISOString(),
+    lines: sheet.data.lines.map((l) => ({ lineId: l.lineId, productId: l.productId, qty: 50 })) });
+  expect(done.ok).toBe(true);
+}
+
+describe('supplier_receipts — область точки', () => {
+  it('своя приёмка видна менеджеру точки и учредителю; у чужой точки строк 0, даже если выбрана точка-владелец в фильтре', async () => {
+    await receiveAtRest1();
+    const own = await rowsOf(w.ctx.rest1, 'supplier_receipts');
+    expect(own.rows).toHaveLength(1);
+    expect(own.rows[0]).toMatchObject({ receiptsCount: 1, linesCount: 1 });
+    expect((await rowsOf(w.ctx.admin, 'supplier_receipts')).rows).toHaveLength(1);
+    expect((await rowsOf(w.ctx.rest2, 'supplier_receipts')).rows).toHaveLength(0);
+    expect((await rowsOf(w.ctx.rest2, 'supplier_receipts', { location: w.loc.rest1 })).rows).toHaveLength(0);
   });
 });

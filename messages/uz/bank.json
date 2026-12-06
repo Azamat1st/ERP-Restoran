@@ -124,6 +124,8 @@
     "weekClose": "{period} haftasini yoping"
   },
   "reason": {
+    "autoPostFailed": "Avtomatik taqsimlab bo‘lmadi",
+    "requestCancelled": "So‘rov bekor qilindi — qator yana saralashga qaytdi",
     "pair": "O‘z IPlari orasidagi o‘tkazma",
     "ownInn": "O‘z INN",
     "sameAsPrevious": "«O‘sha» — qator takrori",

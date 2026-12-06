@@ -27,3 +27,9 @@ export function formatDateTime(at: Date | string, opts: { locale: Locale; timeZo
     ? `${part('day')}.${part('month')}.${part('year')} ${part('hour')}:${part('minute')}:${part('second')}`
     : `${part('day')}.${part('month')} ${part('hour')}:${part('minute')}`;
 }
+
+/** Календарная дата `YYYY-MM-DD` (день без времени и пояса, например день накладной) как `дд.мм.гггг`; не дата — как есть. */
+export function formatDate(ymd: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : ymd;
+}

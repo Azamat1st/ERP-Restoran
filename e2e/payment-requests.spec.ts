@@ -63,6 +63,7 @@ test('закупщик создаёт заявку; гл. бухгалтер у�
   await form.getByLabel('Сумма').fill('5000');
   await form.getByLabel('ИП, с которого платим').selectOption({ label: ip1Name });
   await form.getByLabel('За что').fill('За мясо');
+  await form.getByRole('button', { name: 'Ещё' }).click();
   await form.getByLabel('Срок оплаты').fill(dueSmall);
   await form.getByRole('button', { name: 'Отправить заявку' }).click();
   await expect(page.getByTestId('request-list')).toContainText('ООО Мясо', { timeout: 30_000 });
@@ -83,6 +84,7 @@ test('закупщик выбирает неоплаченную накладн�
   await form.getByLabel('ИП, с которого платим').selectOption({ label: ip1Name });
   await form.getByTestId('request-invoices').getByLabel(/Накладная без номера/).check();
   await expect(form.getByLabel('Сумма')).toHaveValue('1500');
+  await form.getByRole('button', { name: 'Ещё' }).click();
   await form.getByLabel('Статья расхода').selectOption({ index: 1 });
   await form.getByLabel('За что').fill('За рис по накладной');
   await form.getByLabel('Срок оплаты').fill(dueSmall);
