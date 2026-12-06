@@ -423,6 +423,12 @@
     "correction": "Tuzatishlar",
     "internal": "Ichki harakat (yoʻldagi komissiyalar, kamomadlar)"
   },
+  "pmSource": {
+    "inventory": "Inventarizatsiya",
+    "receipt": "Qabul",
+    "return": "Qaytarish",
+    "write_off": "Hisobdan chiqarish"
+  },
   "pnlKind": {
     "revenue": "Tushum",
     "other_income": "Boshqa daromadlar",

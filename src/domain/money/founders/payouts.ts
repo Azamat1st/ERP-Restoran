@@ -10,13 +10,16 @@ import { catchFailure, fail } from '@/domain/ledger/failure';
 import { err, ok, validationError, withTx, type Tx } from '@/domain/platform';
 import type { Ctx, Id, Money, Result } from '@/domain/platform/types';
 import { approvalState, planFor, recordApproval, requireApproval } from '../approvals';
-import { createMoneyDoc, transitionMoneyDoc } from '../docs';
+import { businessDateOf, createMoneyDoc, transitionMoneyDoc } from '../docs';
 import { ensurePlace } from '../places';
+import { defaultProfitMonth, monthSchema } from './month';
 
 const uuid = z.uuid('errors.field.invalid');
 const createSchema = z.object({
   idempotencyKey: uuid, amount: z.number().int().positive('money.err.amountInvalid').max(Number.MAX_SAFE_INTEGER), payeeUserId: uuid,
   source: z.enum(['main_cash', 'bank_account']), bankAccountId: uuid.nullish(), comment: z.string().trim().max(500).nullish(),
+  /** За какой месяц прибыли (R51); не задан — прошлый месяц по поясу бизнеса. */
+  profitMonth: monthSchema.nullish(),
 });
 export type FounderPayoutInput = z.input<typeof createSchema>;
 export type FounderPayoutResult = { docId: Id; number: number; status: string; both: boolean; replayed: boolean };
@@ -65,8 +68,9 @@ export async function createFounderPayout(ctx: Ctx, input: FounderPayoutInput): 
       legalEntityId = account.legalEntityId;
       fromPlaceId = await ensurePlace(tx, { kind: 'bank_account', refId: account.id, legalEntityId }, ctx.now);
     }
+    const profitMonth = a.profitMonth ?? defaultProfitMonth(await businessDateOf(tx, ctx.now));
     const created = await createMoneyDoc(tx, ctx, { type: 'founder_payout', status: 'awaiting_approval', flow: 'founder_payout', fromPlaceId, legalEntityId, amount: a.amount,
-      reason: a.comment ?? null, counterpartyUserId: a.payeeUserId, idempotencyKey: a.idempotencyKey });
+      reason: a.comment ?? null, counterpartyUserId: a.payeeUserId, idempotencyKey: a.idempotencyKey, profitMonth });
     if (created.replayed) {
       const [doc] = await tx.select({ status: moneyDocs.status }).from(moneyDocs).where(eq(moneyDocs.id, created.id));
       const state = (await approvalState(tx, 'founder_payout', [created.id])).get(created.id);

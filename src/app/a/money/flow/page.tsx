@@ -14,13 +14,14 @@ import { saveOpeningAction } from '../actions';
 import { FoundersTab } from './FoundersTab';
 import { PlannedCalendarBlock } from './PlannedCalendarBlock';
 import { PlannedTab } from './PlannedTab';
+import { ProfitTab } from './ProfitTab';
 
-/** «Движение денег»: вкладки таска 06 — «Где деньги» и «Начальные остатки». ДДС, календарь, выплаты, кассовые книги — другие таски. */
+/** «Движение денег»: «Где деньги», календарь, выплаты учредителям, прибыль за месяц (R51), плановые платежи, начальные остатки. */
 export default async function FlowPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const ctx = await currentCtx();
   if (!ctx) return null;
   const [t, sp] = await Promise.all([getTranslations(), searchParams]);
-  const tab = sp.tab === 'opening' ? 'opening' : sp.tab === 'calendar' ? 'calendar' : sp.tab === 'payouts' ? 'payouts' : sp.tab === 'planned' ? 'planned' : 'where';
+  const tab = sp.tab === 'opening' ? 'opening' : sp.tab === 'calendar' ? 'calendar' : sp.tab === 'payouts' ? 'payouts' : sp.tab === 'profit' ? 'profit' : sp.tab === 'planned' ? 'planned' : 'where';
   const seesFounders = can(ctx.actor, 'founder.payout.create');
   const seesPlanned = can(ctx.actor, 'debts.pay');
   const [where, settings] = await Promise.all([getWhereMoney(ctx, {}), getSettings()]);
@@ -29,6 +30,7 @@ export default async function FlowPage({ searchParams }: { searchParams: Promise
     { id: 'where', label: t('money.refs.tab.where'), href: '/a/money/flow?tab=where' },
     { id: 'calendar', label: t('payRequests.tab.calendar'), href: '/a/money/flow?tab=calendar' },
     ...(seesFounders ? [{ id: 'payouts', label: t('founders.ui.tab.payouts'), href: '/a/money/flow?tab=payouts' }] : []),
+    ...(seesFounders ? [{ id: 'profit', label: t('founders.ui.tab.profit'), href: '/a/money/flow?tab=profit' }] : []),
     ...(seesPlanned ? [{ id: 'planned', label: t('founders.ui.tab.planned'), href: '/a/money/flow?tab=planned' }] : []),
     { id: 'opening', label: t('money.refs.tab.opening'), href: '/a/money/flow?tab=opening' },
   ];
@@ -56,6 +58,7 @@ export default async function FlowPage({ searchParams }: { searchParams: Promise
         {calendar?.ok && <PaymentCalendar calendar={calendar.data} />}
         {tab === 'calendar' && seesPlanned && <PlannedCalendarBlock ctx={ctx} />}
         {tab === 'payouts' && seesFounders && <FoundersTab ctx={ctx} />}
+        {tab === 'profit' && seesFounders && <ProfitTab ctx={ctx} month={typeof sp.month === 'string' ? sp.month : null} />}
         {tab === 'planned' && seesPlanned && <PlannedTab ctx={ctx} location={typeof sp.location === 'string' ? sp.location : null} days={typeof sp.days === 'string' ? sp.days : null} />}
         {tab !== 'where' ? null : groups.length === 0 ? <p className="text-small text-ink-muted">{t('money.refs.where.empty')}</p> : (
           <div className="flex flex-col gap-2" data-testid="where-money">

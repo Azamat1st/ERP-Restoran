@@ -24,3 +24,23 @@ export function takeableOf(input: TakeableInput): Takeable {
   const available = input.mainCash + input.managers + input.accounts - input.calendar - input.reserve;
   return { ...input, available, canTake: Math.max(0, available), shortfall: Math.max(0, -available) };
 }
+
+/**
+ * Делёж прибыли по долям (R51): метод наибольшего остатка — сумма долей равна прибыли до копейки; убыток даёт отрицательные доли.
+ * `weights` — доли в любых целых единицах (базисные пункты или поровну по 1); результат — в том же порядке.
+ */
+export function splitProfit(profit: Money, weights: readonly number[]): Money[] {
+  const total = weights.reduce((sum, w) => sum + w, 0);
+  if (weights.length === 0 || total <= 0) return weights.map(() => 0);
+  const sign = profit < 0 ? -1n : 1n;
+  const abs = BigInt(Math.abs(profit));
+  const parts = weights.map((w, i) => ({ i, whole: (abs * BigInt(w)) / BigInt(total), rest: (abs * BigInt(w)) % BigInt(total) }));
+  let left = abs - parts.reduce((sum, p) => sum + p.whole, 0n);
+  const byRest = [...parts].sort((a, b) => (a.rest === b.rest ? a.i - b.i : a.rest > b.rest ? -1 : 1));
+  for (const p of byRest) {
+    if (left === 0n) break;
+    p.whole += 1n;
+    left -= 1n;
+  }
+  return parts.map((p) => Number(p.whole * sign));
+}

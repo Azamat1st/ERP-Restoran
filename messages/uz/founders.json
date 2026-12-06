@@ -34,12 +34,18 @@
     "soleFounder": "Faol taʼsischi yagona va toʻlovni oʻzi oladi — tasdiqlovchi yoʻq",
     "noSigners": "Toʻlovni imzolaydigan odam yoʻq: muallif oʻzinikini imzolamaydi, oluvchi tasdiqni ochmaydi. Uni bosh buxgalter yoki boshqa taʼsischi nomidan yarating",
     "amountDiffers": "Koʻchirma qatori summasi rejadagiga teng emas",
-    "locationNotFound": "Nuqta topilmadi yoki oʻchirilgan"
+    "locationNotFound": "Nuqta topilmadi yoki oʻchirilgan",
+    "sharesSum": "Ulushlar yigʻindisi 100 % boʻlishi kerak",
+    "sharesFounders": "Har bir taʼsischining ulushini bir marta kiriting",
+    "sharesMonthPaid": "Bu oy uchun toʻlovlar bor. Oxirgi toʻlangan oydan keyingi oyni tanlang",
+    "sharePct": "Ulush 0 dan 100 gacha, verguldan keyin ikki raqamdan oshmasin",
+    "monthInvalid": "Oyni tanlang"
   },
   "ui": {
     "tab": {
       "payouts": "Taʼsischilarga toʻlovlar",
-      "planned": "Rejalashtirilgan toʻlovlar"
+      "planned": "Rejalashtirilgan toʻlovlar",
+      "profit": "Foyda"
     },
     "newPayout": "Taʼsischiga yangi toʻlov",
     "createPayout": "Toʻlov yaratish",
@@ -57,7 +63,8 @@
       "title": "Nima uchun",
       "bankLine": "Koʻchirma qatori",
       "cancelReason": "Bekor qilish sababi",
-      "location": "Nuqta yoki butun tarmoq"
+      "location": "Nuqta yoki butun tarmoq",
+      "profitMonth": "Qaysi oy uchun"
     },
     "source": {
       "main_cash": "Asosiy kassa",
@@ -114,8 +121,28 @@
     "filterLocation": "Nuqta",
     "allPayments": "Barcha toʻlovlar",
     "pointBlock": "Nuqta toʻlovlari",
-    "networkBlock": "Umumtarmoq",
+    "networkBlockDays": "{days} kunlik umumtarmoq",
+    "networkTotals": "{days} kunlik ochiq va muddati oʻtganlar: toʻlovlar {out}, tushumlar {in}",
     "blockTotals": "14 kunlik ochiq va muddati oʻtganlar: toʻlovlar {out}, tushumlar {in}",
+    "profit": {
+      "editShares": "Ulushlarni oʻzgartirish",
+      "left": "Qoldi",
+      "month": "Oy",
+      "noFounders": "Taʼsischilar yoʻq",
+      "outside": "Ulushdan tashqari",
+      "outsideMeta": "Ulush yoʻq · toʻlangan {paid}",
+      "overpaid": "Ortiqcha toʻlov",
+      "rowMeta": "Ulush {pct} %: {share} · toʻlangan {paid}",
+      "saveShares": "Saqlash",
+      "sharesDefault": "Ulushlar belgilanmagan — foyda taʼsischilar orasida teng boʻlinadi",
+      "sharesFrom": "Ulushlar amal qiladigan oy: {month}",
+      "sharesFromMonth": "Qaysi oydan",
+      "sharesHint": "Ulushlar yigʻindisi — 100 %",
+      "sharesTitle": "Taʼsischilar ulushlari",
+      "show": "Koʻrsatish",
+      "total": "Oylik foyda",
+      "totalNote": "Tarmoq FZH yakuni: tovar bir marta — xaridlar boʻyicha, umumiy xarajatlar — toʻliq hisoblanadi"
+    },
     "forecast": {
       "title": "{days} kunlik prognoz",
       "days": "{days} kun",
@@ -124,11 +151,12 @@
       "encashment": "Yoʻldagi inkassatsiya",
       "account": "Hisob: {name}",
       "short": "{date} kuni pul yetmaydi: «{title}», {amount} yetishmaydi",
-      "shortNow": "Pul hozirning oʻzida yetmaydi: {amount} yetishmaydi",
+      "shortNow": "Pul hozirning oʻzida yetmaydi: {amount}",
       "enough": "{days} kunga yetadi",
       "minus": "Yetishmaydi",
       "noEvents": "Bu kunlarda nuqta toʻlovlari yoʻq",
-      "note": "Kelgusi tushumsiz: nuqtaning hozirgi puli va uning rejalashtirilgan toʻlovlari"
+      "note": "Kelgusi tushumsiz: nuqtaning hozirgi puli va uning rejalashtirilgan toʻlovlari",
+      "unavailable": "Prognoz hozir mavjud emas. Sahifani yangilang"
     }
   },
   "periodKind": {

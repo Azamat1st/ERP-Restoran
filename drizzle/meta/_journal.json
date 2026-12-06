@@ -351,6 +351,13 @@
       "when": 1796591611976,
       "tag": "0049_mushy_blur",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1796596330237,
+      "tag": "0050_yummy_supreme_intelligence",
+      "breakpoints": true
     }
   ]
 }

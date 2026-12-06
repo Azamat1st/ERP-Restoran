@@ -1,20 +1,27 @@
-import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { getSettings } from '@/domain/catalog';
-import { FORECAST_DAYS, getPointForecast, type ForecastDays } from '@/domain/money/founders';
-import type { Ctx, Id } from '@/domain/platform/types';
+import { FORECAST_DAYS, type PointForecast } from '@/domain/money/founders';
+import type { Ctx, Id, Result } from '@/domain/platform/types';
 import { formatDate, formatMoney } from '@/i18n/format';
 import { ListCard } from '@/ui/kit/ListCard';
+import { PillLink } from '@/ui/kit/PillLink';
 import { Tag } from '@/ui/kit/Tag';
 
-const PILL = 'inline-flex min-h-tap items-center rounded-pill bg-white px-4 text-small font-semibold text-ink aria-[current=true]:bg-black aria-[current=true]:text-white';
+/** Переводчик `founders.ui.forecast` и формат денег — снаружи: вид прогноза рисуется без запросов. */
+export type ForecastText = (key: string, values?: Record<string, string | number>) => string;
 
-/** Прогноз денег точки на 7 / 14 / 30 дней (R50): деньги точки сейчас и её плановые платежи, без будущей выручки; дата нехватки и платёж. */
-export async function PointForecastBlock({ ctx, locationId, days }: { ctx: Ctx; locationId: Id; days: ForecastDays }) {
-  const [t, settings, forecast] = await Promise.all([getTranslations('founders.ui.forecast'), getSettings(), getPointForecast(ctx, { locationId, days })]);
-  if (!forecast.ok) return null;
-  const f = forecast.data;
+/** Прогноз денег точки на 7 / 14 / 30 дней (R50): деньги точки сейчас и её плановые платежи, без будущей выручки; дата нехватки и платёж.
+ * Прогноз получает вкладка: тот же нужен блоку «Общесетевые» под ним. */
+export async function PointForecastBlock({ ctx, locationId, forecast }: { ctx: Ctx; locationId: Id; forecast: Result<PointForecast> }) {
+  const [t, settings] = await Promise.all([getTranslations('founders.ui.forecast'), getSettings()]);
   const money = (v: number) => formatMoney(v, { locale: ctx.actor.locale, symbol: settings.currencySymbol });
+  return <ForecastView forecast={forecast} locationId={locationId} t={t as ForecastText} money={money} />;
+}
+
+/** Прогноз не получен — понятная строка статуса, а не пустота. */
+export function ForecastView({ forecast, locationId, t, money }: { forecast: Result<PointForecast>; locationId: Id; t: ForecastText; money: (v: number) => string }) {
+  if (!forecast.ok) return <p role="status" className="rounded-card bg-white p-4 text-body text-ink-muted" data-testid="forecast-unavailable">{t('unavailable')}</p>;
+  const f = forecast.data;
   const short = f.shortfall;
   const verdict = !short ? t('enough', { days: f.days })
     : short.title === null ? t('shortNow', { amount: money(short.amount) })
@@ -25,7 +32,7 @@ export async function PointForecastBlock({ ctx, locationId, days }: { ctx: Ctx; 
       <h2 className="text-h2">{t('title', { days: f.days })}</h2>
       <div className="flex flex-wrap gap-2" data-tour="forecast-days">
         {FORECAST_DAYS.map((n) => (
-          <Link key={n} href={`/a/money/flow?tab=planned&location=${locationId}&days=${n}`} aria-current={n === f.days ? 'true' : undefined} className={PILL}>{t('days', { days: n })}</Link>
+          <PillLink key={n} href={`/a/money/flow?tab=planned&location=${locationId}&days=${n}`} current={n === f.days}>{t('days', { days: n })}</PillLink>
         ))}
       </div>
       <details className="rounded-card bg-white p-4" data-testid="forecast-start">

@@ -58,6 +58,8 @@ export const moneyDocs = pgTable(
     /** Выдача зарплаты и зарплатного аванса: сотрудник и расчётный месяц — попадают в строки движений. */
     employeeId: uuid('employee_id'),
     payrollMonth: text('payroll_month'),
+    /** Выплата учредителю (R51): «за какой месяц прибыли», `YYYY-MM`; неизменяема (guard `erp_money_docs_guard`). У прочих видов пусто. */
+    profitMonth: text('profit_month'),
     idempotencyKey: text('idempotency_key').notNull().unique(),
   },
   (t) => [

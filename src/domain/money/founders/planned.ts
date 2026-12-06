@@ -18,9 +18,10 @@ export type PlannedPaymentRow = { id: Id; direction: PlannedPaymentDirection; du
   locationId: Id | null; location: string | null; status: PlannedPaymentStatus; settledBankLineId: Id | null; overdue: boolean };
 /** Открытые и погашенные записи с итогами открытых. */
 export type PlannedBlock = { open: PlannedPaymentRow[]; settled: PlannedPaymentRow[]; outTotal: Money; inTotal: Money };
-/** Без точки — все записи (как до R49), `point`/`network` = null. С точкой — её записи и общесетевые: верхний уровень — оба блока вместе. */
+/** Без точки — все записи (как до R49), `point` = null. С точкой — её записи и общесетевые: верхний уровень — оба вместе, `point` — только точки
+ * (общесетевые на горизонт прогноза показывает `getPointForecast().network`). */
 export type PlannedCalendar = PlannedBlock & { today: string; windowEnd: string; location: { id: Id; name: string } | null;
-  point: PlannedBlock | null; network: PlannedBlock | null };
+  point: PlannedBlock | null };
 
 const allowed = (ctx: Ctx): boolean => can(ctx.actor, 'debts.pay');
 
@@ -125,7 +126,7 @@ function blockOf(rows: PlannedPaymentRow[], today: string): PlannedBlock {
 const listSchema = z.object({ locationId: uuid.nullish() });
 
 /** Плановые на 14 дней вперёд и просроченные открытые; погашенные за окно — отдельно. Итоги — только открытые (то, что ещё ждёт календарь).
- * С `locationId` (R49) — записи этой точки (`point`) и всей сети (`network`) с итогами по каждому блоку; неизвестная точка — NOT_FOUND. */
+ * С `locationId` (R49) — записи этой точки и всей сети, отдельно блок точки (`point`) со своими итогами; неизвестная точка — NOT_FOUND. */
 export async function listPlannedPayments(ctx: Ctx, input: z.input<typeof listSchema> = {}): Promise<Result<PlannedCalendar>> {
   const parsed = listSchema.safeParse(input ?? {});
   if (!parsed.success) return validationError(parsed.error);
@@ -134,12 +135,11 @@ export async function listPlannedPayments(ctx: Ctx, input: z.input<typeof listSc
   return withTx(async (tx) => {
     const today = await businessDateOf(tx, ctx.now);
     const windowEnd = addDays(today, CALENDAR_DAYS - 1);
-    if (!locationId) return ok({ today, windowEnd, location: null, ...blockOf(await plannedRows(tx, { today, windowEnd }), today), point: null, network: null });
+    if (!locationId) return ok({ today, windowEnd, location: null, ...blockOf(await plannedRows(tx, { today, windowEnd }), today), point: null });
     const [location] = await tx.select({ id: locations.id, name: locations.name }).from(locations).where(eq(locations.id, locationId));
     if (!location) return err('NOT_FOUND', 'founders.err.locationNotFound');
     const rows = await plannedRows(tx, { today, windowEnd, where: sql`(${plannedPayments.locationId} = ${locationId} or ${plannedPayments.locationId} is null)` });
-    return ok({ today, windowEnd, location, ...blockOf(rows, today),
-      point: blockOf(rows.filter((r) => r.locationId === locationId), today), network: blockOf(rows.filter((r) => r.locationId === null), today) });
+    return ok({ today, windowEnd, location, ...blockOf(rows, today), point: blockOf(rows.filter((r) => r.locationId === locationId), today) });
   });
 }
 

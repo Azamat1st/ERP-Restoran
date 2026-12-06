@@ -28,11 +28,11 @@ const signed = (v: unknown, sign: 1 | -1) => (v === null || v === undefined ? nu
  */
 export const pluses_minuses: ReportDefinition = {
   id: 'pluses_minuses', titleKey: title('pluses_minuses'), access: adminOnly, scope: noScope,
-  columns: [col('location', 'text'), col('date', 'date'), col('source', 'status', { enumKey: 'reports.source' }), col('document', 'link'),
+  columns: [col('location', 'text'), col('date', 'date'), col('source', 'status', { enumKey: 'reports.pmSource' }), col('document', 'link'),
     col('product', 'text'), qtyCol('expected'), qtyCol('actual'), qtyCol('diff'), col('plus', 'money', { totals: true }),
     col('minus', 'money', { totals: true }), col('value', 'money', { totals: true }),
     col('resolution', 'status', { enumKey: 'reports.resolution' }), col('resolvedBy', 'text'), col('resolvedAt', 'datetime'), bool('notBlind')],
-  filters: [PERIOD, LOCATION, PRODUCT, filter('source', 'status', { options: PM_SOURCES, enumKey: 'reports.source' }),
+  filters: [PERIOD, LOCATION, PRODUCT, filter('source', 'status', { options: PM_SOURCES, enumKey: 'reports.pmSource' }),
     filter('resolution', 'status', { options: PM_RESOLUTIONS, enumKey: 'reports.resolution' })],
   query: {
     page: async (args) => {

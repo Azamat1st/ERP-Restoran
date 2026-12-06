@@ -1,6 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 import { getSettings, listLocations } from '@/domain/catalog';
-import { FORECAST_DAYS, listSettleCandidates, listPlannedPayments, type ForecastDays, type PlannedBlock, type PlannedPaymentRow } from '@/domain/money/founders';
+import { FORECAST_DAYS, getPointForecast, listSettleCandidates, listPlannedPayments, type ForecastDays, type PlannedBlock, type PlannedPaymentRow } from '@/domain/money/founders';
 import { listRequestEntities } from '@/domain/payables';
 import type { Ctx } from '@/domain/platform/types';
 import { formatDate, formatMoney } from '@/i18n/format';
@@ -15,15 +15,19 @@ import { PointForecastBlock } from './PointForecastBlock';
 const DEFAULT_FORECAST_DAYS: ForecastDays = 14;
 
 /** Вкладка «Плановые платежи» (M-66, R49, R50): форма, фильтр точки, открытые записи с гашением и отменой, погашенные в окне календаря.
- * С выбранной точкой — «Платежи точки», «Общесетевые» и прогноз денег точки. */
+ * С выбранной точкой — «Платежи точки», прогноз денег точки и под ним «Общесетевые» на тот же горизонт (7 / 14 / 30, `forecast.network`). */
 export async function PlannedTab({ ctx, location, days }: { ctx: Ctx; location: string | null; days: string | null }) {
   const [t, settings, entities, locs] = await Promise.all([getTranslations('founders.ui'), getSettings(), listRequestEntities(ctx), listLocations(ctx, { activeOnly: true })]);
   const points = locs.ok ? locs.data.map((l) => ({ value: l.id, label: l.name })) : [];
   const chosen = location && points.some((p) => p.value === location) ? location : null;
   const planned = await listPlannedPayments(ctx, chosen ? { locationId: chosen } : {});
   if (!planned.ok) return <NoAccess />;
+  const forecastDays = FORECAST_DAYS.find((d) => String(d) === days) ?? DEFAULT_FORECAST_DAYS;
+  const forecast = chosen ? await getPointForecast(ctx, { locationId: chosen, days: forecastDays }) : null;
+  const network = forecast?.ok ? forecast.data.network : [];
+  const openRows = [...planned.data.open, ...network.filter((n) => !planned.data.open.some((r) => r.id === n.id))];
   const money = (v: number) => formatMoney(v, { locale: ctx.actor.locale, symbol: settings.currencySymbol });
-  const candidates = new Map(await Promise.all(planned.data.open.map(async (r): Promise<[string, SettleOption[]]> => {
+  const candidates = new Map(await Promise.all(openRows.map(async (r): Promise<[string, SettleOption[]]> => {
     const list = await listSettleCandidates(ctx, r.id);
     return [r.id, list.ok ? list.data.map((l) => ({ value: l.id, label: `${formatDate(l.date)} · ${money(l.amount)} · ${l.counterparty ?? l.purpose ?? ''}`, amountText: money(l.amount), differs: l.amount !== r.amount })) : []];
   })));
@@ -43,16 +47,23 @@ export async function PlannedTab({ ctx, location, days }: { ctx: Ctx; location: 
       {b.settled.map(row)}
     </section>
   );
-  const forecastDays = FORECAST_DAYS.find((d) => String(d) === days) ?? DEFAULT_FORECAST_DAYS;
+  const sumOf = (direction: PlannedPaymentRow['direction']) => network.filter((r) => r.direction === direction).reduce((sum, r) => sum + r.amount, 0);
   return (
     <div className="flex flex-col gap-4" data-testid="planned-tab">
       <PlannedForm entities={entities.ok ? entities.data.map((e) => ({ value: e.id, label: e.name })) : []} points={points} defaultLocationId={chosen ?? ''} currencySymbol={settings.currencySymbol} />
       <PlannedLocationFilter points={points} value={chosen ?? ''} />
-      {chosen && planned.data.point && planned.data.network ? (
+      {chosen && planned.data.point && forecast ? (
         <>
           {block('planned-point', t('pointBlock'), planned.data.point)}
-          {block('planned-network', t('networkBlock'), planned.data.network)}
-          <PointForecastBlock ctx={ctx} locationId={chosen} days={forecastDays} />
+          <PointForecastBlock ctx={ctx} locationId={chosen} forecast={forecast} />
+          {forecast.ok && (
+            <section className="flex flex-col gap-2" data-testid="planned-network">
+              <h2 className="text-h2">{t('networkBlockDays', { days: forecastDays })}</h2>
+              <p className="text-small text-ink-muted">{t('networkTotals', { days: forecastDays, out: money(sumOf('out')), in: money(sumOf('in')) })}</p>
+              {network.length === 0 && <p className="text-small text-ink-muted">{t('plannedEmpty')}</p>}
+              {network.map(row)}
+            </section>
+          )}
         </>
       ) : (
         <>

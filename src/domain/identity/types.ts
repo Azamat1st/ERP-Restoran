@@ -19,7 +19,7 @@ export const PERMISSIONS = [
   // утверждения: шаг «проверить» (гл. бухгалтер) и шаг «утвердить» (учредитель); автор своё не решает
   'approval.check', 'approval.final',
   // учредители, подотчёт, закупка «подотчёт / долг», заявки на оплату
-  'founder.payout.create', 'founder.payout.confirm', 'advance.issue', 'advance.receive', 'advance.check',
+  'founder.payout.create', 'founder.payout.confirm', 'founder.shares.manage', 'advance.issue', 'advance.receive', 'advance.check',
   'purchase.settlement_edit', 'payment_request.create', 'payment_request.mark_sent', 'debts.view', 'debts.pay', 'debts.opening', 'debts.due_date',
   // банк
   'bank.work', 'bank.recon.view', 'bank.recon.run', 'bank.week.close', 'bank.week.reopen',

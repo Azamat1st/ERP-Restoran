@@ -9,7 +9,9 @@ import { submitPurchase } from '@/domain/purchasing';
 import { confirmReceipt, getBlindSheet } from '@/domain/receiving';
 import { fakePhoto, makeWorld, resetDb, type World, deactivateRestWorker } from '@/testkit';
 import { runReport } from './index';
-import { summarizePlusesMinuses } from './plusesMinuses';
+import { loadMessages } from '@/i18n/messages';
+import { pluses_minuses } from './defs/pluses_minuses';
+import { PM_SOURCES, summarizePlusesMinuses } from './plusesMinuses';
 
 let w: World;
 const T0 = new Date('2026-12-05T06:00:00Z');
@@ -133,5 +135,19 @@ describe('pluses_minuses — источники по типу точки (§12)'
     // склад: приёмка 50 → 48 (4% > допуска 1%) −2 000 и инвентаризация −1 150; цех — только списание; ресторан и Маркет — списание и возвраты.
     expect(red).toEqual({ warehouse: 2000 + VALUATION, cex: 0, rest1: 0, market: 0 });
     expect(s.byLocation.find((l) => pointOf(l.locationId) === 'cex')?.writtenOff).toBe(VALUATION);
+  });
+});
+
+// Найдено сборкой (таск 21): колонка и фильтр «Источник» показывали MISSING_MESSAGE — подписи журнала (`reports.source`) не знают источников плюсов и минусов.
+describe('«Плюсы и минусы»: подписи источников', () => {
+  it('колонка и фильтр source берут подпись из reports.pmSource, у каждого значения PM_SOURCES она есть в ru и uz', async () => {
+    const column = pluses_minuses.columns.find((c) => c.id === 'source');
+    const filterDef = pluses_minuses.filters.find((f) => f.id === 'source');
+    expect(column?.enumKey).toBe('reports.pmSource');
+    expect(filterDef?.enumKey).toBe('reports.pmSource');
+    for (const locale of ['ru', 'uz'] as const) {
+      const labels = ((await loadMessages(locale)).reports as Record<string, Record<string, unknown>>).pmSource ?? {};
+      for (const source of PM_SOURCES) expect(typeof labels[source] === 'string' && labels[source] !== '', `${locale}: reports.pmSource.${source}`).toBe(true);
+    }
   });
 });

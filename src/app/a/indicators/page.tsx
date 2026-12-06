@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { listLocations, listProducts } from '@/domain/catalog';
 import { listRequestEntities } from '@/domain/payables';
@@ -10,6 +9,7 @@ import { ProductFilter } from '@/ui/dashboard/ProductFilter';
 import { LocationsTable, ProductsTable } from '@/ui/dashboard/Tables';
 import { Tiles } from '@/ui/dashboard/Tiles';
 import { adminCtx } from '@/ui/identity/server';
+import { PillLink } from '@/ui/kit/PillLink';
 import { Screen } from '@/ui/kit/Screen';
 import { INPUT, SECONDARY_BUTTON, TONE_CLASSES } from '@/ui/kit/tone';
 import { loadPanel, type PanelSearch } from '../panel';
@@ -29,15 +29,14 @@ export default async function IndicatorsPage({ searchParams }: { searchParams: P
   const current = { preset: sp.preset, from: sp.from, to: sp.to, location: sp.location, product: sp.product };
   const selectedName = productList.find((p) => p.id === sp.product)?.name ?? null;
   const hrefOf = (patch: Record<string, string | null>) => panelHref(current, patch, '/a/indicators');
-  const pill = 'inline-flex min-h-tap items-center rounded-pill bg-white px-4 text-small font-semibold text-ink aria-[current=true]:bg-black aria-[current=true]:text-white';
 
   return (
     <Screen titleKey="overview.indicators" backHref="/a">
       <section aria-label={t('dashboard.filter.period')} className="mb-4 flex flex-col gap-3">
         <div className="flex flex-wrap gap-2">
           {DASHBOARD_PRESETS.map((p) => (
-            <Link key={p} href={hrefOf({ preset: p, from: null, to: null })} className={pill}
-              aria-current={preset === p || (!preset && !sp.from && p === 'yesterday') ? 'true' : undefined}>{t(`dashboard.filter.${p}`)}</Link>
+            <PillLink key={p} href={hrefOf({ preset: p, from: null, to: null })}
+              current={preset === p || (!preset && !sp.from && p === 'yesterday')}>{t(`dashboard.filter.${p}`)}</PillLink>
           ))}
         </div>
         <form method="get" action="/a/indicators" className="grid gap-2 sm:grid-cols-4">

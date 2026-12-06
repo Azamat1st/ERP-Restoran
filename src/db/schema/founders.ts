@@ -1,4 +1,5 @@
-import { index, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { check, index, integer, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { money, pk, ts } from './columns';
 import { bankLines } from './bank';
 import { locations } from './catalog';
@@ -36,4 +37,24 @@ export const plannedPayments = pgTable('planned_payments', {
   uniqueIndex('planned_payments_key_uq').on(t.idempotencyKey),
   uniqueIndex('planned_payments_line_uq').on(t.settledBankLineId),
   index('planned_payments_due_idx').on(t.status, t.dueDate),
+]);
+
+/**
+ * ⊘ Доли учредителей (R51, В5): одна установка — строки с общим `set_id`, по строке на учредителя, доля в базисных пунктах (100 % = 10 000).
+ * Для месяца M действует установка с наибольшими (`from_month ≤ M`, `created_at`): новые доли не переписывают прошлые месяцы. Только вставка.
+ */
+export const founderShares = pgTable('founder_shares', {
+  id: pk(),
+  setId: uuid('set_id').notNull(),
+  userId: uuid('user_id').notNull().references(() => users.id),
+  shareBp: integer('share_bp').notNull(),
+  /** С какого месяца, `YYYY-MM`. */
+  fromMonth: text('from_month').notNull(),
+  createdBy: uuid('created_by').notNull().references(() => users.id),
+  createdAt: ts('created_at').notNull(),
+  idempotencyKey: text('idempotency_key').notNull(),
+}, (t) => [
+  uniqueIndex('founder_shares_key_uq').on(t.idempotencyKey, t.userId),
+  index('founder_shares_month_idx').on(t.fromMonth, t.createdAt),
+  check('founder_shares_bp_check', sql`${t.shareBp} between 0 and 10000`),
 ]);

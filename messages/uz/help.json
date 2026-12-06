@@ -21,7 +21,7 @@
       "prev-month": "Oʻtgan oy",
       "prev-week": "Oʻtgan hafta"
     },
-    "what": "Rahbarlar uchun guruhlarga boʻlingan hisobotlar. Guruhni, keyin hisobotni tanlang va davrni belgilang. Aylanma — pul kirimi + chiqimi, sof pul harakati — kirim − chiqim; ichki oʻtkazmalar kirmaydi. Ish haqi fondidan soliqlarda toʻlangan — faqat «IP soligʻi (ish haqi fondidan)» turidagi koʻchirma qatorlari."
+    "what": "Rahbarlar uchun guruhlarga boʻlingan hisobotlar. Guruhni, keyin hisobotni tanlang va davrni belgilang. Aylanma — pul kirimi + chiqimi, sof pul harakati — kirim − chiqim; ichki oʻtkazmalar kirmaydi. Ish haqi fondidan soliqlarda toʻlangan — faqat «IP soligʻi (ish haqi fondidan)» turidagi koʻchirma qatorlari. FZHda tarmoq yakuni tovarni bir marta — xaridlar boʻyicha, umumiy xarajatlarni esa toʻliq hisoblaydi, shuning uchun u nuqtalar qatorlari yigʻindisiga teng boʻlmasligi mumkin."
   },
   "net_report_log": {
     "hint": "Filtrli kun hisobotlari arxivi",
@@ -41,13 +41,15 @@
   },
   "net_money_flow": {
     "btn": {
+      "edit-shares": "Taʼsischi ulushlarni foizda va ular amal qiladigan oyni belgilaydi. Oldingi oylar qayta hisoblanmaydi.",
       "forecast-days": "Prognoz muddati: 7, 14 yoki 30 kun. Prognoz nuqtaning hozirgi puli va rejalashtirilgan toʻlovlarini hisoblaydi, kelgusi tushumsiz."
     },
     "hint": "Pul qayerda, toʻlov kalendari va taʼsischilarga toʻlovlar",
     "label": {
+      "edit-shares": "Ulushlarni oʻzgartirish",
       "forecast-days": "* kun"
     },
-    "what": "Pul qayerda turibdi, toʻlov kalendari, taʼsischilarga toʻlovlar, rejalashtirilgan toʻlovlar va nuqta pulining prognozi."
+    "what": "Pul qayerda turibdi, toʻlov kalendari, taʼsischilarga toʻlovlar, rejalashtirilgan toʻlovlar, nuqta pulining prognozi va taʼsischilar boʻyicha oylik foyda."
   },
   "net_accounts": {
     "hint": "Hisoblar, koʻchirmalar, bosh kassa va topshirishlar",

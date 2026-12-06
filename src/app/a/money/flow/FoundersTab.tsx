@@ -13,6 +13,7 @@ import { Tag } from '@/ui/kit/Tag';
 import type { Tone } from '@/ui/kit/tone';
 import { PayoutButtons } from './PayoutButtons';
 import { PayoutForm } from './PayoutForm';
+import { profitMonthNow } from './profitMonth';
 
 const STATUS_TONE: Partial<Record<FounderPayoutRow['status'], Tone>> = { done: 'ok', rejected: 'bad', awaiting_approval: 'warn' };
 
@@ -30,7 +31,7 @@ export async function FoundersTab({ ctx }: { ctx: Ctx }) {
       {can(ctx.actor, 'founder.payout.create') && (
         <PayoutForm founders={o.founders.map((f) => ({ value: f.userId, label: f.name }))} currencySymbol={settings.currencySymbol}
           accounts={accounts.ok ? accounts.data.map((a) => ({ value: a.id, label: `${a.bank} ${a.accountNumber}` })) : []}
-          thresholdText={t('threshold', { amount: money(o.founderMin) })} />
+          thresholdText={t('threshold', { amount: money(o.founderMin) })} defaultMonth={profitMonthNow(ctx.now, settings.timezone)} />
       )}
       <section className="grid grid-cols-1 gap-2 sm:grid-cols-3" data-testid="founders-summary">
         <KpiCard variant="light" testId="kpi-ytd" label={t('ytd', { year: o.year })} value={money(o.ytd)} />

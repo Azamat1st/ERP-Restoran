@@ -87,6 +87,7 @@ const MATRIX: Record<Permission, Row> = {
 
   'founder.payout.create': CHIEF,
   'founder.payout.confirm': ADMIN_ONLY,
+  'founder.shares.manage': ADMIN_ONLY,
   'advance.issue': CHIEF,
   'advance.receive': { purchaser: 'self' },
   'advance.check': CHIEF,

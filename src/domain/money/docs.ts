@@ -39,6 +39,8 @@ export type MoneyDocDraft = {
   businessDate?: LocalDate | null; counterpartyUserId?: Id | null; correctsDocId?: Id | null; idempotencyKey: string;
   /** Выдача зарплаты и аванса: сотрудник и месяц переходят в строки движений. */
   employeeId?: Id | null; payrollMonth?: string | null;
+  /** Выплата учредителю: за какой месяц прибыли (`YYYY-MM`, R51). */
+  profitMonth?: string | null;
   photos?: { fileId: Id; role: 'receipt' | 'z_report' | 'invoice' | 'signed_invoice' }[];
 };
 
@@ -80,7 +82,7 @@ export async function createMoneyDoc(tx: Tx, ctx: Ctx, draft: MoneyDocDraft): Pr
     articleId: draft.articleId ?? null, counterparty: draft.counterparty ?? null, reason: draft.reason ?? null, businessDate,
     authorUserId: ctx.actor.userId, counterpartyUserId: draft.counterpartyUserId ?? null, sessionId: ctx.actor.sessionId, deviceId: ctx.actor.deviceId,
     createdAt: ctx.now, correctsDocId: draft.correctsDocId ?? null, idempotencyKey: draft.idempotencyKey,
-    employeeId: draft.employeeId ?? null, payrollMonth: draft.payrollMonth ?? null,
+    employeeId: draft.employeeId ?? null, payrollMonth: draft.payrollMonth ?? null, profitMonth: draft.profitMonth ?? null,
   }).onConflictDoNothing({ target: moneyDocs.idempotencyKey }).returning({ id: moneyDocs.id });
   if (!row) return (await findByKey(tx, ctx, draft.idempotencyKey)) as { id: Id; number: number; replayed: true }; // гонка двух одинаковых отправок
   if (draft.photos?.length) await tx.insert(moneyDocPhotos).values(draft.photos.map((p) => ({ docId: row.id, revision: 1, fileId: p.fileId, role: p.role })));

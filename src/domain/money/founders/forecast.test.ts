@@ -47,19 +47,19 @@ describe('плановый платёж: точка или вся сеть (R49)
     expect(await plan(w.ctx.chief, { locationId: w.loc.rest2 })).toMatchObject({ ok: false, error: { code: 'VALIDATION', messageKey: 'founders.err.locationNotFound' } });
   });
 
-  it('с выбранной точкой — два блока: «Платежи точки» и «Общесетевые»; платёж без точки виден у любой точки, чужой точки — нет', async () => {
+  it('с выбранной точкой — блок «Платежи точки» и общий список с общесетевыми; платёж без точки виден у любой точки, чужой точки — нет', async () => {
     must(await plan(w.ctx.chief, { locationId: w.loc.rest1, title: 'Аренда ресторана 1' }));
     must(await plan(w.ctx.chief, { locationId: w.loc.rest2, title: 'Аренда ресторана 2', amount: 7_000_00 }));
     must(await plan(w.ctx.chief, { title: 'Налог УСН', amount: 3_000_00 }));
     must(await plan(w.ctx.chief, { title: 'Возврат займа', direction: 'in', amount: 2_000_00 }));
     const one = must(await listPlannedPayments(w.ctx.chief, { locationId: w.loc.rest1 }));
     expect(titles(one.point?.open ?? [])).toEqual(['Аренда ресторана 1']);
-    expect(titles(one.network?.open ?? [])).toEqual(['Возврат займа', 'Налог УСН']);
+    expect(titles(one.open)).toEqual(['Аренда ресторана 1', 'Возврат займа', 'Налог УСН']);
     expect(one.point).toMatchObject({ outTotal: 15_000_00, inTotal: 0 });
-    expect(one.network).toMatchObject({ outTotal: 3_000_00, inTotal: 2_000_00 });
+    expect(one).toMatchObject({ outTotal: 18_000_00, inTotal: 2_000_00 });
     const two = must(await listPlannedPayments(w.ctx.chief, { locationId: w.loc.rest2 }));
     expect(titles(two.point?.open ?? [])).toEqual(['Аренда ресторана 2']);
-    expect(titles(two.network?.open ?? [])).toEqual(['Возврат займа', 'Налог УСН']);
+    expect(titles(two.open)).toEqual(['Аренда ресторана 2', 'Возврат займа', 'Налог УСН']);
     expect(must(await listPlannedPayments(w.ctx.chief)).point).toBeNull();
     expect(code(await listPlannedPayments(w.ctx.rest1, { locationId: w.loc.rest1 }))).toBe('FORBIDDEN');
   });
