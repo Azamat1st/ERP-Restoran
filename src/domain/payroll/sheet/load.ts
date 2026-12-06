@@ -10,6 +10,7 @@ import { dayStartSql } from '@/domain/platform/businessDaySql';
 import type { Id } from '@/domain/platform/types';
 import { assignmentAt, assignmentsOf, monthEnd, monthStart } from '../shared';
 import type { RateInfo } from '../types';
+import { cardPlannedByEmployee } from '../official/plan';
 import { calcPayrollLine, type RateSegment } from './calc';
 import type { AdjustmentLine, FullSheetRow } from './types';
 
@@ -56,6 +57,7 @@ export async function loadFullRows(tx: Tx, month: string, scope: RowScope = {}):
         sql`${employeeDebtEntries.createdAt} >= ${dayStartSql(start, settings.timezone)}`, sql`${employeeDebtEntries.createdAt} < ${dayStartSql(monthEnd(month), settings.timezone)} + interval '1 day'`))
       .groupBy(employeeDebtEntries.employeeId),
   ]);
+  const cardPlan = await cardPlannedByEmployee(tx, month, ids);
   const ratesBy = new Map<Id, (RateInfo & { createdAt: Date })[]>();
   for (const r of rateRows) {
     const info = { id: r.id, kind: r.kind, amount: r.amount, percent: r.percent, percentBase: r.percentBase, normDays: r.normDays, effectiveFrom: r.effectiveFrom, createdAt: r.createdAt };
@@ -92,7 +94,7 @@ export async function loadFullRows(tx: Tx, month: string, scope: RowScope = {}):
     const pays = payRows.filter((x) => x.employeeId === p.id);
     const cashPaid = pays.filter((x) => x.channel === 'cash').reduce((s, x) => s + x.amount, 0);
     const cardPaid = pays.filter((x) => x.channel === 'card').reduce((s, x) => s + x.amount, 0);
-    const cardPlanned = 0; // «на карту» по файлу 1С — таск официальной части; до него колонка нулевая
+    const cardPlanned = cardPlan.get(p.id) ?? 0; // «на карту» из действующего файла 1С (официальная часть, M-79)
     const line = calcPayrollLine({ segments, adjustments, advances: advancesAll, paid: cashPaid + cardPaid, debtStart: debtStart.get(p.id) ?? 0,
       newDebts: newDebts.get(p.id) ?? 0, isOfficial: p.employment === 'official', officialOffsetMaxPct: settings.thresholds.officialOffsetMaxPct, cardPlanned });
     const current = rateOn(rates, end);

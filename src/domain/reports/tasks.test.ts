@@ -55,7 +55,7 @@ describe('«Задачи»: число = строкам', () => {
           expect(rows.ok && rows.data.items.length, `${key}:${source.id}`).toBe(await countMyTasks(ctx, { source: source.id }));
         }
         // без данных пусто, кроме «Сдать отчёт дня» (вчера и сегодня) у точек и «Загрузить выписку» у бух. по ИП: их не засеять, они есть всегда
-        if (!withData) expect(await countMyTasks(ctx), key).toBe((await countMyTasks(ctx, { source: 'cash.report_due' })) + (await countMyTasks(ctx, { source: 'bank.statement_due' })));
+        if (!withData) expect(await countMyTasks(ctx), key).toBe((await countMyTasks(ctx, { source: 'cash.report_due' })) + (await countMyTasks(ctx, { source: 'bank.statement_due' })) + (await countMyTasks(ctx, { source: 'bank.week_close' })));
       }
     }
   });

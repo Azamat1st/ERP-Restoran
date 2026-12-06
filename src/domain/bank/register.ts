@@ -2,6 +2,7 @@ import { alertActionLabelKey, registerAlertType, type AlertFieldDef } from '@/do
 import { registerJob } from '@/domain/platform';
 import { registerTaskSource } from '@/domain/reports/tasks';
 import { statementDueRows, statementMissingCheck } from './due';
+import { weekCloseRows } from './recon/tasks';
 
 const HOUR_MS = 3_600_000;
 
@@ -19,5 +20,9 @@ export function register(): void {
     fields: [field('account', 'text'), field('period', 'text'), money('diff'), money('opening'), money('closing'), money('erpBalance'), money('erpDiff')] });
   registerAlertType({ type: 'statement_missing', actions: [], fields: [field('entity', 'text'), field('account', 'text'), field('period', 'text')] });
   registerTaskSource({ id: 'bank.statement_due', workspaces: ['ip_bank'], group: 'do', list: statementDueRows, count: async (ctx) => (await statementDueRows(ctx)).length });
+  registerAlertType({ type: 'card_recon_mismatch',
+    actions: [{ id: 'ask_accountant', labelKey: alertActionLabelKey('ask_accountant'), isAsk: true }, { id: 'accepted', labelKey: alertActionLabelKey('accepted') }],
+    fields: [field('subject', 'text'), field('week', 'text'), money('expected'), money('received'), money('diff')] });
+  registerTaskSource({ id: 'bank.week_close', workspaces: ['ip_bank', 'accounting'], group: 'do', list: weekCloseRows, count: async (ctx) => (await weekCloseRows(ctx)).length });
   registerJob('bank.statementMissingCheck', HOUR_MS, statementMissingCheck);
 }

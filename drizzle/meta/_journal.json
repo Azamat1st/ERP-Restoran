@@ -274,6 +274,20 @@
       "when": 1796532407566,
       "tag": "0038_complex_mentor",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796532896507,
+      "tag": "0039_white_shaman",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796532896925,
+      "tag": "0040_card_recon_append_only",
+      "breakpoints": true
     }
   ]
 }

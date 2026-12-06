@@ -26,14 +26,16 @@ import { supplier_receipts } from './defs/supplier_receipts';
 import { suppliers } from './defs/suppliers';
 import { transfers } from './defs/transfers';
 import { users } from './defs/users';
-import { founder_payouts } from './defs/founder_payouts';
 import { workers } from './defs/workers';
 import { advances } from './defs/advances';
 import { daily_reports } from './defs/daily_reports';
+import { officialPayRegister } from './defs/official_pay_register';
 import { payrollPayouts } from './defs/payroll_payouts';
 import { expenses } from './defs/expenses';
 import { incomes } from './defs/incomes';
 import { rent } from './defs/rent';
+import { cardReconciliation } from './defs/card_reconciliation';
+import { founder_payouts } from './defs/founder_payouts';
 import { MONEY_PENDING_REPORTS } from './defs/moneyPending';
 import { point_cash } from './defs/point_cash';
 import { write_offs_returns } from './defs/write_offs_returns';
@@ -41,11 +43,13 @@ import { write_offs_returns } from './defs/write_offs_returns';
 export const REPORTS: Record<ReportId, ReportDefinition> = {
   ...(MONEY_PENDING_REPORTS as Record<ReportId, ReportDefinition>),
   advances,
+  official_pay_register: officialPayRegister,
   payroll_payouts: payrollPayouts,
   daily_reports,
   expenses,
   incomes,
   rent,
+  card_reconciliation: cardReconciliation,
   founder_payouts,
   alerts,
   balances,

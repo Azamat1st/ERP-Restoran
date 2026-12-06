@@ -7,3 +7,4 @@ export { applyRules, decideBankLine, type DecideBankLineInput } from './decide';
 export { listBankLines, listStatements, countBankLines, listStatementGaps, type BankLineView, type StatementView, type StatementGap } from './read';
 export { releaseBankLine } from './release';
 export * from './types';
+export * from './recon';

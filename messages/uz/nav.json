@@ -129,7 +129,8 @@
       "payroll_sheet": "Qaydnoma",
       "payables_advance": "Hisobdorlik",
       "bank_statement_due": "Ko‘chirmani yuklash",
-      "payables_pay": "To'lov arizalari"
+      "payables_pay": "To'lov arizalari",
+      "bank_week_close": "Bank haftasini yoping"
     },
     "markAllRead": "Hammasini o'qish",
     "overdue": "muddati o'tgan",

@@ -12,3 +12,4 @@ export { reportDueRows } from './register';
 export { revenueSql, reportStatusSql } from './sql';
 export * from './transfers';
 export * from './control';
+export { closeDailyReports } from './closeWeek';

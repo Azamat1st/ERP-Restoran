@@ -3,14 +3,15 @@ import { desc, eq, sql } from 'drizzle-orm';
 import { bankAccounts, bankLineDecisions, bankLines, employees, incomeArticles, legalEntities, paymentRequests, suppliers, type BankLineStatus } from '@/db/schema';
 import { autoClose, raise } from '@/domain/alerts';
 import { fail } from '@/domain/ledger/failure';
-import { ensurePlace, postMoneyMovements, reverseMoneyMovements, type MoneyFlow, type MoneyLine } from '@/domain/money';
+import { assertPeriodOpen, ensurePlace, postMoneyMovements, reverseMoneyMovements, type MoneyFlow, type MoneyLine } from '@/domain/money';
 import type { Tx } from '@/domain/platform';
 import type { Ctx, Id } from '@/domain/platform/types';
 import { applyBankPayment, settleRequestByBankLine } from '@/domain/payables';
+import { weekStartOf } from './recon/week';
 import { NO_REQUEST_FLOWS } from './types';
 
 export type BankLineRow = typeof bankLines.$inferSelect;
-export type DecisionLinks = { requestId?: Id; supplierId?: Id; employeeId?: Id; pairAccountId?: Id; allocations?: { invoiceEntryId: Id; amount: number }[]; duplicateOf?: Id; cancelledRequestId?: Id; candidateRequestIds?: Id[]; noPost?: boolean };
+export type DecisionLinks = { requestId?: Id; supplierId?: Id; employeeId?: Id; payrollMonth?: string; pairAccountId?: Id; allocations?: { invoiceEntryId: Id; amount: number }[]; duplicateOf?: Id; cancelledRequestId?: Id; candidateRequestIds?: Id[]; noPost?: boolean };
 export type DecisionDraft = { status: BankLineStatus; flow?: MoneyFlow | null; articleId?: Id | null; incomeArticleId?: Id | null; locationId?: Id | null; links?: DecisionLinks | null; ruleId?: Id | null; note?: string | null };
 
 export async function lastDecision(tx: Tx, lineId: Id) {
@@ -55,11 +56,12 @@ async function movementLines(tx: Tx, ctx: Ctx, line: BankLineRow, d: DecisionDra
     return [{ ...base, placeId: own, amountDelta: delta, flow: 'transfer' }, { ...base, placeId: other, amountDelta: -delta, flow: 'transfer' }];
   }
   return [{ ...base, placeId: own, amountDelta: delta, flow: d.flow!, articleId: d.flow === 'other_income' ? (d.incomeArticleId ?? null) : (d.articleId ?? null), locationId: d.locationId ?? null, supplierId: d.links?.supplierId ?? null,
-    employeeId: d.links?.employeeId ?? null }];
+    employeeId: d.links?.employeeId ?? null, payrollMonth: d.flow === 'salary_advance' ? (d.links?.payrollMonth ?? line.date.slice(0, 7)) : null }];
 }
 
 /** Записывает решение; «проведено» пишет движения (ревизия +1, прежние обращаются), «исключено» без связей обращает прежние. */
 export async function writeDecision(tx: Tx, ctx: Ctx, line: BankLineRow, d: DecisionDraft): Promise<{ status: BankLineStatus }> {
+  await assertPeriodOpen(tx, 'bank_week', 'all', weekStartOf(line.date)); // неделя закрыта — задним числом не разносим
   const prev = await lastDecision(tx, line.id);
   const prevRev = prev?.revision ?? 0;
   let revision = prevRev;

@@ -2,7 +2,9 @@
   "tab": {
     "statements": "Hisoblar va ko‘chirmalar",
     "lines": "Saralanadigan qatorlar",
-    "rules": "Taqsimlash qoidalari"
+    "rules": "Taqsimlash qoidalari",
+    "recon": "Solishtirish",
+    "week": "Bank haftasi"
   },
   "upload": {
     "title": "Ko‘chirmani yuklash",
@@ -73,10 +75,15 @@
       "opening": "Boshi",
       "closing": "Oxiri",
       "erpBalance": "ERP dagi qoldiq",
-      "erpDiff": "Bank bilan farq"
+      "erpDiff": "Bank bilan farq",
+      "subject": "Obyekt",
+      "week": "Hafta",
+      "expected": "Kutilgan",
+      "received": "Tushgan"
     },
     "converged": "Qoldiq mos tushdi",
-    "statementLoaded": "Ko‘chirma yuklandi"
+    "statementLoaded": "Ko‘chirma yuklandi",
+    "reconWithin": "Solishtirish to‘g‘ri keldi"
   },
   "err": {
     "notStatement": "Bu 1C ko‘chirmasi emas",
@@ -100,10 +107,21 @@
     "nothingToConfirm": "Tasdiqlaydigan narsa yo‘q",
     "ruleEmpty": "INN, oluvchi yoki so‘zlarni kiriting",
     "advanceOfficialOnly": "Kartadan avans — faqat shu YaTT ning rasmiy xodimiga",
-    "incomeArticleRequired": "Daromad moddasini tanlang"
+    "incomeArticleRequired": "Daromad moddasini tanlang",
+    "recon": {
+      "weekStart": "Hafta dushanbadan boshlanadi",
+      "line": "Bu ko‘chirma qatori solishtirishga mos emas",
+      "noAccount": "YaTTda tushum uchun faol hisob yo‘q"
+    },
+    "week": {
+      "notEnded": "Hafta hali tugamagan",
+      "noEntities": "Yopish uchun YaTT yo‘q",
+      "entitiesOpen": "Hamma YaTT yopilmagan"
+    }
   },
   "task": {
-    "statementDue": "Ko‘chirmani yuklang · {entity} · {bank} ··{last4} · {period}"
+    "statementDue": "Ko‘chirmani yuklang · {entity} · {bank} ··{last4} · {period}",
+    "weekClose": "{period} haftasini yoping"
   },
   "reason": {
     "pair": "O‘z IPlari orasidagi o‘tkazma",
@@ -132,5 +150,56 @@
     "other_income": "Boshqa daromad",
     "founder_deposit": "Ta’sischi hissasi",
     "salom_payment": "SALOMdan to‘lov"
+  },
+  "reconKind": {
+    "terminal": "Terminal",
+    "aggregator": "Agregator",
+    "encashment": "Inkassatsiya"
+  },
+  "reconStatus": {
+    "within": "To‘g‘ri keldi",
+    "mismatch": "Farq bor"
+  },
+  "recon": {
+    "title": "Haftalik solishtirish",
+    "week": "Hafta",
+    "prev": "Oldingi",
+    "next": "Keyingi",
+    "empty": "Bu hafta solishtiradigan narsa yo‘q",
+    "expected": "Hisobga kutiladi",
+    "gross": "Karta va yetkazib berish",
+    "commission": "Komissiya",
+    "received": "Tushgan",
+    "diff": "Farq",
+    "notDone": "Solishtirilmagan",
+    "within": "To‘g‘ri keldi",
+    "mismatch": "Farq bor",
+    "revision": "solishtirish № {n}",
+    "open": "Solishtirish",
+    "candidates": "Shu haftadagi ko‘chirma qatorlari",
+    "noCandidates": "Mos qator yo‘q",
+    "suggested": "shu obyektga o‘xshaydi",
+    "submit": "Solishtirishni yozish",
+    "viewOnly": "Solishtirishni bosh buxgalter qiladi, siz ko‘rasiz",
+    "help": "Karta minus komissiya hisobga tushgan summaga teng bo‘lishi kerak. Ko‘chirma qatorlarini belgilang — ular yopiladi, «yo‘ldagi» pul hisobga o‘tadi.",
+    "saved": "Solishtirish yozildi",
+    "savedMismatch": "Yozildi, lekin farq bor: {diff}"
+  },
+  "week": {
+    "title": "Bank haftasi",
+    "status": "Hafta holati",
+    "closed": "Yopilgan",
+    "open": "Yopilmagan",
+    "closeMine": "Haftani mening YaTTlarim bo‘yicha yopish",
+    "closeFinal": "Haftani to‘liq yopish",
+    "closeQuestion": "{period} haftasi yopilsinmi?",
+    "closeConsequence": "Bekor qilib bo‘lmaydi: shu haftaning kun hisobotlari yopiladi, o‘tgan sanaga yozuv taqiqlanadi.",
+    "notEnded": "Hafta hali tugamagan",
+    "waiting": "YaTT buxgalterlarini kutamiz",
+    "finalClosed": "Hafta yopilgan: kun hisobotlari qulflangan",
+    "noAccountant": "buxgalter tayinlanmagan",
+    "done": "Hafta yopildi",
+    "doneEntities": "YaTT bo‘yicha yopildi: {n}",
+    "doneFinal": "Hafta yopildi, yopilgan kun hisobotlari: {n}"
   }
 }

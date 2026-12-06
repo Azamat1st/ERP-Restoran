@@ -547,5 +547,66 @@
       "lineReason": "Asos",
       "removeLine": "Olib tashlash"
     }
+  },
+  "official": {
+    "title": "Rasmiy ish haqi",
+    "noAccess": "Bu bo'limga ruxsat yo'q.",
+    "tabs": {
+      "sheet": "Qaydnoma",
+      "upload": "1C dan yuklash",
+      "register": "To'lovlar reestri"
+    },
+    "sheet": {
+      "empty": "Bu oyda YaTTingizda rasmiy xodimlar yo'q.",
+      "worked": "Ishlangan: {norm} kundan {days}",
+      "card": "Kartaga",
+      "advancesCard": "Kartadan avans"
+    },
+    "upload": {
+      "intro": "Oyda bir marta 1C dan faylni yuklang: har bir xodim uchun kartaga, JShDS va badallar. Xodimlar avval STIR, keyin F.I.Sh. bo'yicha topiladi.",
+      "template": "Shablonni yuklab olish",
+      "ip": "YaTT",
+      "month": "Oy",
+      "file": "Excel fayli (.xlsx)",
+      "send": "Yuklash",
+      "errorRow": "{row}-qator, «{column}»",
+      "done": "Yuklangan qatorlar: {rows}. Moslangan: {matched}. Ko'rib chiqish kerak: {unmatched}.",
+      "duplicate": "«{name}» xodimining bir nechta qatori bor ({rows}): summalar qo‘shildi."
+    },
+    "unmatched": {
+      "title": "Ko'rib chiqish kerak: {count}",
+      "hint": "Bu odamlar xodimlar ro'yxatida topilmadi. Har bir qator uchun xodimni tanlang; qator ko'rib chiqilmaguncha reestrga kirmaydi.",
+      "row": "{row}-qator: {name}",
+      "pick": "Xodimni tanlang",
+      "apply": "Bog'lash"
+    },
+    "register": {
+      "unmatched": "Xodimsiz qatorlar: {count}. Ular reestrga kirmadi."
+    },
+    "err": {
+      "format": "Bu fayl formati hozircha qo'llab-quvvatlanmaydi.",
+      "file": "Faylni o'qib bo'lmadi. Excel (.xlsx) yuklang.",
+      "headers": "Sarlavhalar shablonga mos emas: F.I.Sh., Xodim STIRi, Kartaga, JShDS, Badallar.",
+      "empty": "Faylda qatorlar yo'q.",
+      "rows": "Faylda xatolar bor, u yuklanmadi. Qatorlarni tuzatib, qayta yuklang.",
+      "nameRequired": "F.I.Sh. ko'rsatilmagan.",
+      "innInvalid": "STIR — 10 yoki 12 raqam.",
+      "amountRequired": "Summa ko'rsatilmagan.",
+      "amountInvalid": "Summa noto'g'ri yozilgan.",
+      "notSalaryPayout": "Bu ko'chirma qatorini qayta hisoblab bo'lmaydi: u «Qaydnoma bo'yicha ish haqi» sifatida joylanmagan.",
+      "rowResolved": "Qator allaqachon boshqa xodimga bog'langan.",
+      "employeeNotOfficial": "Shu YaTTning rasmiy xodimi kerak.",
+      "locked": "Bu oy qaydnomasi bo‘yicha to‘lovlar bor yoki u tasdiqlangan. Faylni faqat bosh buxgalter almashtira oladi.",
+      "olderFile": "Bu fayl avval yuklangan, hozir yangisi amal qiladi. Kerakli faylni o‘zgartirib qayta yuklang.",
+      "rowStale": "Qator avvalgi fayldan: hozir yangisi amal qiladi. Sahifani yangilang."
+    },
+    "replace": {
+      "title": "Bu oy bo‘yicha to‘lovlar bor yoki qaydnoma tasdiqlangan",
+      "hint": "Yangi fayl «kartaga» summasini o‘zgartiradi, naqd berishga qoldiq oshishi mumkin. Farqni tekshiring va almashtirishni tasdiqlang.",
+      "rows": "Qatorlar: edi {was}, bo‘ldi {now}.",
+      "card": "Kartaga: edi {was}, bo‘ldi {now}.",
+      "decreased": "{name}: kartaga edi {was}, bo‘ldi {now}.",
+      "confirm": "Faylni almashtirishni tasdiqlash"
+    }
   }
 }

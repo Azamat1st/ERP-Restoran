@@ -9,6 +9,8 @@ import { ActionButton, EntityForm, type FormField } from '@/ui/identity/EntityFo
 import { currentCtx } from '@/ui/identity/server';
 import { Screen } from '@/ui/kit/Screen';
 import { ImportLink } from '@/ui/money/ImportLink';
+import { ReconTab } from '@/ui/money/recon/ReconTab';
+import { WeekTab } from '@/ui/money/recon/WeekTab';
 import { Tag } from '@/ui/kit/Tag';
 import { EditSheet, RefBlock, type RefItem } from '@/ui/money/RefBlock';
 import {
@@ -24,7 +26,8 @@ export default async function AcquiringPage({ searchParams }: { searchParams: Pr
   const ctx = await currentCtx();
   if (!ctx) return null;
   const [t, sp] = await Promise.all([getTranslations(), searchParams]);
-  const tab = one(sp.tab) === 'equipment' ? 'equipment' : 'entities';
+  const tabParam = one(sp.tab);
+  const tab = tabParam === 'equipment' || tabParam === 'recon' || tabParam === 'week' ? tabParam : 'entities';
   const editId = one(sp.edit);
   const canManage = can(ctx.actor, 'money.refs.manage');
   const [entities, accounts, registers, terminals, aggregators, locs, ipUsers] = await Promise.all([
@@ -67,12 +70,17 @@ export default async function AcquiringPage({ searchParams }: { searchParams: Pr
       <div className="pt-3"><EntityForm submitLabelKey="common.action.save" action={action} fields={fields} /></div></details>
   );
   const tabs = [
+    { id: 'recon', label: t('bank.tab.recon'), href: '/a/money/acquiring?tab=recon' },
+    { id: 'week', label: t('bank.tab.week'), href: '/a/money/acquiring?tab=week' },
     { id: 'entities', label: t('money.refs.tab.entities'), href: '/a/money/acquiring?tab=entities' },
     { id: 'equipment', label: t('money.refs.tab.equipment'), href: '/a/money/acquiring?tab=equipment' },
   ];
   const pctMeta = (p: number | null) => (p === null ? t('money.refs.meta.noRate') : t('money.refs.meta.rate', { pct: p }));
   return (
     <Screen titleKey="money.refs.title.acquiring" tabs={{ items: tabs, activeId: tab }}>
+      {tab === 'recon' && <ReconTab ctx={ctx} base="/a/money/acquiring" week={one(sp.week)} open={one(sp.open)} />}
+      {tab === 'week' && <WeekTab ctx={ctx} base="/a/money/acquiring" week={one(sp.week)} />}
+      {(tab === 'entities' || tab === 'equipment') && <>
       {canManage && <ImportLink kind="legal_entity" />}
       <div className="space-y-6">
         {!canManage && <p className="text-small text-ink-muted">{t('money.refs.viewOnly')}</p>}
@@ -114,6 +122,7 @@ export default async function AcquiringPage({ searchParams }: { searchParams: Pr
           )}
         </>)}
       </div>
+      </>}
     </Screen>
   );
 }

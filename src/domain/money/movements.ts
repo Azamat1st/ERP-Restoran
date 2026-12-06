@@ -5,6 +5,7 @@ import { moneyMovements, moneyPlaces } from '@/db/schema';
 import { fail } from '@/domain/ledger/failure';
 import type { Tx } from '@/domain/platform';
 import type { Id, SysCtx } from '@/domain/platform/types';
+import { weekStartOf } from '@/domain/bank/recon/week';
 import { assertClosedEditPermit } from './closedEdit';
 import { FREE_NEGATIVE_PLACES, MONEY_FLOW_RULE, NO_NEGATIVE_PLACES } from './flow';
 import { assertPeriodOpen } from './periods';
@@ -74,14 +75,22 @@ function validateLines(lines: MoneyLine[], kinds: Map<Id, MoneyPlaceKind>): void
   }
 }
 
-/** Закрытый день точки не принимает строк; исключение — разрешение учредителя на ровно эту правку. */
+/**
+ * Закрытый день точки и закрытая неделя банка не принимают строк с бизнес-днём; исключение — разрешение учредителя на ровно эту правку.
+ * Неделя банка проверяется здесь, в общем пути записи: касса, отчёт дня, выдачи и всё остальное закрываются разом, а не каждая команда по отдельности.
+ */
 async function checkPeriods(tx: Tx, lines: MoneyLine[], source: MoneySource, closedEditId?: Id): Promise<void> {
+  const weeks = new Set<string>();
   for (const line of lines) {
-    if (!line.locationId || line.flow === 'opening') continue;
+    if (line.flow === 'opening') continue;
+    if (line.businessDate) weeks.add(weekStartOf(line.businessDate));
+    if (!line.locationId) continue;
     if (!line.businessDate) fail('VALIDATION', 'money.err.businessDateRequired', { flow: line.flow });
     if (closedEditId) await assertClosedEditPermit(tx, closedEditId, { scopeKey: line.locationId, periodKey: line.businessDate }, source);
     else await assertPeriodOpen(tx, 'day', line.locationId, line.businessDate);
   }
+  if (closedEditId) return;
+  for (const weekStart of weeks) await assertPeriodOpen(tx, 'bank_week', 'all', weekStart);
 }
 
 function checkOverdraft(lines: MoneyLine[], kinds: Map<Id, MoneyPlaceKind>, before: Map<Id, number>, allowOverdraft: boolean): void {

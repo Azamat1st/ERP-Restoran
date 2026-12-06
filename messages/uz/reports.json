@@ -44,7 +44,7 @@
     "cash_discrepancies": "Kassa farqlari",
     "payroll_fot": "Ish haqi fondi",
     "payroll_payouts": "Ish haqi to'lovlari tarixi",
-    "official_pay_register": "Rasmiy to'lovlar reyestri",
+    "official_pay_register": "Rasmiy to'lovlar reestri",
     "employee_debts": "Xodimlar qarzlari",
     "locations_compare": "Restoranlarni solishtirish",
     "location_daily": "Nuqtaning kunlik hisoboti",
@@ -182,6 +182,12 @@
     "amount": "Summa",
     "tenant": "Ijarachi",
     "premises": "Xona",
+    "weekStart": "Hafta boshi",
+    "subject": "Obyekt",
+    "expectedGross": "Karta (brutto)",
+    "commission": "Komissiya",
+    "expectedNet": "Kutilgan",
+    "received": "Tushgan",
     "payee": "Oluvchi",
     "paid": "To'langan"
   },
@@ -201,7 +207,8 @@
     "flag": "Belgi",
     "source": "Manba",
     "resolution": "Qaror",
-    "month": "Oy (YYYY-MM)"
+    "month": "Oy (YYYY-MM)",
+    "ip": "YaTT"
   },
   "bool": {
     "true": "ha",

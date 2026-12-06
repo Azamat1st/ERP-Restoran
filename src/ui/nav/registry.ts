@@ -46,7 +46,7 @@ export const NAV_ITEMS: readonly NavRecord[] = [
   item({ id: 'net_expenses', labelKey: 'nav.expenses', icon: 'receipt', href: '/a/money/expenses', match: ['/a/money/expenses'], ready: true, roles: NETWORK_MONEY }),
   item({ id: 'net_money_flow', labelKey: 'nav.moneyFlow', icon: 'wallet', href: '/a/money/flow', match: ['/a/money/flow'], ready: true, roles: NETWORK_MONEY }),
   item({ id: 'net_accounts', labelKey: 'nav.accounts', icon: 'arrow-left-right', href: '/a/money/accounts', match: ['/a/money/accounts'], taskSource: 'money.approvals', ready: true, roles: NETWORK_MONEY }),
-  item({ id: 'net_acquiring', labelKey: 'nav.acquiring', icon: 'card', href: '/a/money/acquiring', match: ['/a/money/acquiring'], ready: true, roles: NETWORK_MONEY }),
+  item({ id: 'net_acquiring', labelKey: 'nav.acquiring', icon: 'card', href: '/a/money/acquiring', match: ['/a/money/acquiring'], taskSource: 'bank.week_close', ready: true, roles: NETWORK_MONEY }),
   item({ id: 'net_payroll', labelKey: 'nav.payroll', icon: 'users', href: '/a/payroll', match: ['/a/payroll'], ready: true, taskSource: 'payroll.sheet', roles: NETWORK_MONEY }),
   item({ id: 'net_stock', labelKey: 'nav.stock', icon: 'warehouse', href: '/a/reports/balances', match: ['/a/reports/balances', '/a/directory/products', '/a/directory/min-stock', '/a/reports?group=goods'], ready: true, roles: NETWORK_MONEY,
     tabs: [{ id: 'balances', labelKey: 'nav.tab.balances', href: '/a/reports/balances' }, { id: 'products', labelKey: 'nav.tab.products', href: '/a/directory/products' },
@@ -70,8 +70,8 @@ export const NAV_ITEMS: readonly NavRecord[] = [
   item({ id: 'ip_requests', labelKey: 'nav.paymentRequests', icon: 'coins', href: '/ip/requests', match: ['/ip/requests'], ready: true, roles: ['ip_accountant'] }),
   item({ id: 'ip_income', labelKey: 'nav.income', icon: 'arrow-down-right', href: '/ip/income', match: ['/ip/income'], ready: true, roles: ['ip_accountant'] }),
   item({ id: 'ip_expenses', labelKey: 'nav.expenses', icon: 'receipt', href: '/ip/expenses', match: ['/ip/expenses'], ready: true, roles: ['ip_accountant'] }),
-  item({ id: 'ip_acquiring', labelKey: 'nav.acquiring', icon: 'card', href: '/ip/acquiring', match: ['/ip/acquiring'], ready: true, roles: ['ip_accountant'] }),
-  item({ id: 'ip_payroll', labelKey: 'nav.payrollOfficial', icon: 'users', href: '/ip/payroll', match: ['/ip/payroll'], ready: false, roles: ['ip_accountant'] }),
+  item({ id: 'ip_acquiring', labelKey: 'nav.acquiring', icon: 'card', href: '/ip/acquiring', match: ['/ip/acquiring'], taskSource: 'bank.week_close', ready: true, roles: ['ip_accountant'] }),
+  item({ id: 'ip_payroll', labelKey: 'nav.payrollOfficial', icon: 'users', href: '/ip/payroll', match: ['/ip/payroll'], ready: true, roles: ['ip_accountant'] }),
 
   // Касса менеджера
   item({ id: 'cash_overview', labelKey: 'nav.overview.cash', icon: 'layout', href: '/cash', match: ['/cash?'], ready: true, roles: ['cash_manager'] }),
