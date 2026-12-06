@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/azamat/.codex/skills/autopilot",
   "startedAt": "2026-12-05T21:19:45+05:00",
-  "updatedAt": "2026-12-06T09:04:46+05:00",
+  "updatedAt": "2026-12-06T09:15:42+05:00",
   "finishedAt": null,
   "stages": [
     {
@@ -1594,18 +1594,20 @@ window.STATE =
         "src/app/p/requests/",
         "src/app/a/money/flow/ (календарь)"
       ],
-      "status": "in-progress",
+      "status": "done",
       "retries": 0,
       "repairs": 1,
-      "handoffs": 1,
+      "handoffs": 2,
       "startedAt": "2026-12-06T08:09:17+05:00",
-      "agent": "t20c-request-form",
-      "commit": "58d612d",
+      "agent": "t20d-form-e2e",
+      "commit": "58d612d + f6155c4",
       "review": {
         "main": "no blocking; criterion 33 closed (cancel of paid → reversePaymentBySource)",
         "risk": "no blocking; request invoice photo unreadable by approver → fixed before commit",
-        "orchestrator": "M-49 form lacks invoice selection, article, invoice photo, MoneyInput → t20c (separate commit)"
-      }
+        "orchestrator": "M-49 form lacks invoice selection, article, invoice photo, MoneyInput → t20c (separate commit)",
+        "form": "re-review: no blocking"
+      },
+      "finishedAt": "2026-12-06T09:15:42+05:00"
     },
     {
       "id": "21",
@@ -1767,8 +1769,8 @@ window.STATE =
       "status": "in-progress",
       "retries": 0,
       "repairs": 0,
-      "handoffs": 0,
-      "agent": "t23-bank-import",
+      "handoffs": 1,
+      "agent": "t23b-bank-finish",
       "startedAt": "2026-12-06T08:59:24+05:00"
     },
     {
@@ -3280,6 +3282,13 @@ window.STATE =
       "where": "cash/offline checkShiftAccepts",
       "what": "предпроверка смены до фото без блокировки; лишний файл при гонке убирает deleteOrphanPhotos",
       "at": "2026-12-06T09:04:46+05:00"
+    },
+    {
+      "ticket": "20",
+      "axis": "risk",
+      "where": "payables/requests createPaymentRequest planAllocation",
+      "what": "явные накладные в заявке проверяются по поставщику и ИП, но не по области автора: закупщик, угадавший id чужой накладной того же поставщика, может привязать её (сумм не видит, привязка видна утверждающим)",
+      "at": "2026-12-06T09:15:42+05:00"
     }
   ],
   "reviewers": {

@@ -848,3 +848,7 @@ id». E2E: смена на `phone`, зарплата на `desktop` и `phone`, 
 - Офлайн: `outbox.enqueueShift`, `listShifts(userId)`, `sentShifts()`; записи `type: 'shift'`, `outbox.list/get` — только закупки; `localPhotos` (`shift-photo:local:<uuid>` в `drafts`); `forgetShiftSecrets()` из `forgetOfflineUser()` — стирает PIN подписанта у всех смен и снимки без записи; PIN стирается и при `failed`.
 - Service worker: `/l/report` в `SHELL_PAGES`/`MARKER_PAGES`. `GET /offline/whoami` отвечает любому вошедшему (`{ userId }`, no-store).
 - Экран `/l/report`: `useShiftQueue`, `<QueuedShift>` — «ждёт отправки» вместо формы, пока смена в очереди.
+
+### Таск 20 — форма заявки доделана (f6155c4)
+
+- Форма M-49: накладные поставщика и ИП флажками (источник — `getSupplierDebts(ctx)`, область по роли), сумма подставляется в `<MoneyInput>`, `allocateAmount` (src/ui/payRequests/allocate.ts) — не больше остатка накладной; статья — `listRequestArticles(ctx)` (id, name; роли, создающие заявки); снимок счёта — PhotoCapture → `/api/photos` (invoice) → `invoiceFileId`. `PaymentRequestRow.allocations` несёт `invoiceNumber`, `businessDate`.
