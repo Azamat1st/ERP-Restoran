@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/azamat/.codex/skills/autopilot",
   "startedAt": "2026-12-05T21:19:45+05:00",
-  "updatedAt": "2026-12-06T11:30:47+05:00",
+  "updatedAt": "2026-12-06T13:19:39+05:00",
   "finishedAt": null,
   "stages": [
     {
@@ -2132,10 +2132,17 @@ window.STATE =
         "лист «?»",
         "обход «каждая кнопка объяснена»"
       ],
-      "status": "pending",
+      "status": "done",
       "retries": 0,
-      "repairs": 0,
-      "handoffs": 0
+      "repairs": 1,
+      "handoffs": 1,
+      "agent": "t32c-tours-repair",
+      "startedAt": "2026-12-06T11:30:55+05:00",
+      "review": {
+        "main": "re-review: no blocking (static caption check + seeded sweep; shared explanations fit all sections)"
+      },
+      "commit": "3bc5856",
+      "finishedAt": "2026-12-06T13:19:39+05:00"
     },
     {
       "id": "33",
@@ -2158,10 +2165,12 @@ window.STATE =
         "тест запрещённых классов (пустой список)",
         "src/app/globals.css (выключение старой палитры)"
       ],
-      "status": "pending",
+      "status": "in-progress",
       "retries": 0,
       "repairs": 0,
-      "handoffs": 0
+      "handoffs": 0,
+      "agent": "t33a-review-fixes",
+      "startedAt": "2026-12-06T13:19:39+05:00"
     }
   ],
   "singlePass": null,
@@ -3539,6 +3548,27 @@ window.STATE =
       "where": "src/domain/reports/defs/locations_compare.ts",
       "what": "ФОТ % в сравнении: числитель — начисление затронутых месяцев, знаменатель — выручка с начала первого месяца по конец периода; для произвольного периода внутри месяца ФОТ переоценивается (то же приближение, что у плитки учредителя). Итога у fotPct нет.",
       "at": "2026-12-06T11:27:05+05:00"
+    },
+    {
+      "ticket": "32",
+      "axis": "main",
+      "where": "src/ui/tour/autoAnchors.ts",
+      "what": "Якоря ставятся в браузере по точной подписи после отрисовки: новая или динамическая подпись кнопки без записи в help.*.label валит обход — правило для будущих правок экранов (записать в CLAUDE.md при доводке памяти).",
+      "at": "2026-12-06T12:37:25+05:00"
+    },
+    {
+      "ticket": "32",
+      "axis": "main",
+      "where": "e2e/tour-coverage.spec.ts",
+      "what": "Обход засеян выпиской, заявкой, выплатой на подписи и главной кассой; неделя на сверке не засеяна — «Закрыть неделю…» и «Записать сверку» проверены только статической сверкой. Подписи, собранные на лету, видит только обход.",
+      "at": "2026-12-06T13:15:14+05:00"
+    },
+    {
+      "ticket": "32",
+      "axis": "main",
+      "where": "e2e (полный прогон)",
+      "what": "Под полной нагрузкой однажды упал payment-requests.spec.ts:77 (desktop), отдельно 7/7 — возможный флак.",
+      "at": "2026-12-06T13:15:14+05:00"
     }
   ],
   "reviewers": {
