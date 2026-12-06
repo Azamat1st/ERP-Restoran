@@ -1,101 +1,63 @@
-import Link from 'next/link';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { getSettings } from '@/domain/catalog';
 import { getLocationHome } from '@/domain/movement';
 import type { Locale } from '@/domain/platform/types';
-import type { AwaitingItem } from '@/domain/receiving';
+import { countMyTasks, listMyTasks } from '@/domain/reports';
 import { formatDateTime } from '@/i18n/format';
-import { AlertCard } from '@/ui/alerts/AlertCard';
 import { currentCtx } from '@/ui/identity/server';
+import { ActionRow } from '@/ui/kit/ActionRow';
+import { KpiCard } from '@/ui/kit/KpiCard';
 import { Screen } from '@/ui/kit/Screen';
-import { StatusBadge } from '@/ui/kit/StatusBadge';
-import { SECONDARY_BUTTON, TONE_CLASSES } from '@/ui/kit/tone';
-import { DueTimer } from '@/ui/receiving/DueTimer';
-import { POINT_OPERATIONS } from './operations';
+import { TodayList } from '@/ui/kit/TodayList';
+import { TODAY_LIMIT } from '@/ui/kit/todayLimit';
+import { navFor } from '@/ui/nav/navFor';
+import { navForCtx } from '@/ui/nav/server';
+import { WorkspaceSwitcher } from '@/ui/nav/WorkspaceSwitcher';
+import { homeTiles, MAX_HOME_TILES } from './homeLayout';
+import { PointTiles } from './PointTiles';
 
-const receiveHref = (item: AwaitingItem) =>
-  item.stage === 'invoice' && item.receiptId ? `/l/receive/${item.documentId}?receipt=${item.receiptId}` : `/l/receive/${item.documentId}`;
-const OPEN_REQUEST = ['submitted', 'in_progress'];
+/** Плитки реестра меню, которых нет среди операций точки: отчёт дня, расходы, сотрудники (готовые). */
+const REGISTRY_TILE_IDS = ['pt_report', 'pt_expenses', 'pt_staff'];
 
-/** Главная точки (§13): «Спросили» первой, «Ждут приёмки» с таймером, «Заявки на сборку», «Мои заявки», кнопки операций по типу точки. */
+/**
+ * Главная точки «как Яндекс Go» (U.3.5): переключатель → чёрная карточка → строка действия → «Сегодня» (≤ 3) → плитки (≤ 8).
+ * Ресторан и Маркет: «Ждут приёмки: N» и «Новая заявка»; склад и цех: «Собрать заявок: N» и «Собрать заявку» / «Выпуск».
+ * Число на карточке — длина списка по ссылке (один источник «Задач»).
+ */
 export default async function PointHomePage() {
   const ctx = await currentCtx();
   if (!ctx?.actingLocationId) return null;
-  const [home, settings, locale, t, tm, tc] = await Promise.all([getLocationHome(ctx), getSettings(), getLocale() as Promise<Locale>,
-    getTranslations('receiving.ui.home'), getTranslations('movement.home'), getTranslations()]);
+  const [home, settings, locale, t, tr, tasks, total] = await Promise.all([
+    getLocationHome(ctx), getSettings(), getLocale() as Promise<Locale>, getTranslations('movement.home'), getTranslations(),
+    listMyTasks(ctx, { limit: TODAY_LIMIT }), countMyTasks(ctx),
+  ]);
   if (!home.ok) throw new Error(`point home: ${home.error.code}`);
-  const { awaiting, toPick, myRequests, explanationsRequested: asked, location } = home.data;
-  const openRequests = myRequests.filter((r) => OPEN_REQUEST.includes(r.status));
-  const noTasks = asked.length === 0 && awaiting.length === 0 && toPick.length === 0 && openRequests.length === 0;
-  const at = (iso: string) => formatDateTime(iso, { locale, timeZone: settings.timezone });
-  const now = ctx.now.toISOString();
+  const { awaiting, toPick, location } = home.data;
+  const { kind, allowed } = navForCtx(ctx, location.type);
+  const nav = navFor(kind, new Set(allowed));
+  const isStock = location.type === 'warehouse' || location.type === 'cex';
+  const at = (iso: string | null) => (iso ? formatDateTime(iso, { locale, timeZone: settings.timezone }) : undefined);
+  const today = (tasks.ok ? tasks.data.items : []).map((row) => ({
+    id: row.id, title: tr(row.titleKey, row.titleValues), source: tr(`nav.tasksPage.group.${row.group}`), due: at(row.at), overdue: row.overdue, href: row.href,
+  }));
+  const card = isStock
+    ? { label: t('cardPick'), value: toPick.length, href: '/tasks?source=movement.pick' }
+    : { label: t('cardAwaiting'), value: awaiting.length, href: '/tasks?source=receiving.await' };
+  // Склад: «Собрать заявку» ведёт в первую заявку очереди (срочные сверху); пустая очередь — строки нет. Ресторан: сразу в форму новой заявки.
+  const action = nav.actionRow && (kind === 'warehouse'
+    ? (toPick[0] ? { ...nav.actionRow, href: `/l/pick/${toPick[0].requestId}` } : null)
+    : kind === 'restaurant' || kind === 'market' ? { ...nav.actionRow, href: '/l/requests/new' } : nav.actionRow);
+  const tiles = homeTiles(location.type);
+  const extra = isStock ? [] : nav.tiles.filter((tile) => REGISTRY_TILE_IDS.includes(tile.id))
+    .map((tile) => ({ id: tile.id, href: tile.href, icon: tile.icon, label: tr(tile.labelKey) }));
   return (
     <Screen titleKey="receiving.ui.home.title">
-      <div className="space-y-6">
-        {noTasks && <p className={`rounded-xl border p-4 text-lg font-medium ${TONE_CLASSES.neutral}`}>{tm('noTasks')}</p>}
-        {asked.length > 0 && (
-          <section aria-labelledby="asked" className="space-y-3 rounded-xl border-2 border-amber-400 bg-amber-50 p-3">
-            <h2 id="asked" className="text-lg font-semibold">{t('asked', { count: asked.length })}</h2>
-            {asked.map((alert) => <AlertCard key={alert.id} alert={alert} timeZone={settings.timezone} currencySymbol={settings.currencySymbol} />)}
-          </section>
-        )}
-        <section aria-labelledby="awaiting" className="space-y-3">
-          <h2 id="awaiting" className="text-lg font-semibold">{t('awaiting')}</h2>
-          {awaiting.length === 0 && <p className="text-base text-gray-600">{t('empty')}</p>}
-          <ul className="space-y-3">
-            {awaiting.map((item) => (
-              <li key={item.documentId}>
-                <Link href={receiveHref(item)} className="block space-y-2 rounded-xl border border-gray-200 bg-white p-4">
-                  <span className="block text-lg font-semibold">{t('docTitle', { kind: tc(`common.docKind.${item.kind}`), number: item.number })}</span>
-                  {item.from && <span className="block text-base">{item.from.name}</span>}
-                  <span className="block text-base text-gray-600">{t('sentAt', { at: at(item.sentAt) })} · {t('lines', { count: item.lineCount })}</span>
-                  <span className="flex flex-wrap items-center gap-2">
-                    <DueTimer dueAt={item.dueAt} now={now} />
-                    <span className="text-base font-medium">{t(`stage.${item.stage}`)}</span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-        {(toPick.length > 0 || location.canBeSource) && (
-          <section aria-labelledby="to-pick" className="space-y-3">
-            <h2 id="to-pick" className="text-lg font-semibold">{tm('toPick')}</h2>
-            {toPick.length === 0 && <p className="text-base text-gray-600">{tm('noTasks')}</p>}
-            <ul className="space-y-3">
-              {toPick.map((r) => (
-                <li key={r.requestId}>
-                  <Link href={`/l/pick/${r.requestId}`} className="block space-y-1 rounded-xl border border-gray-200 bg-white p-4">
-                    <span className="block text-lg font-semibold">{tm('requestTitle', { number: r.number })}</span>
-                    <span className="block text-base">{r.fromName}</span>
-                    <span className="flex flex-wrap items-center gap-2 text-base text-gray-600">
-                      {r.urgent && <span className={`rounded-lg border px-2 font-semibold ${TONE_CLASSES.bad}`}>{tm('urgent')}</span>}
-                      {at(r.createdAt)} · {tm('lineCount', { count: r.lineCount })}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-        {myRequests.length > 0 && (
-          <section aria-labelledby="my-requests" className="space-y-3">
-            <h2 id="my-requests" className="text-lg font-semibold">{tm('myRequests')}</h2>
-            <ul className="space-y-3">
-              {myRequests.slice(0, 5).map((r) => (
-                <li key={r.requestId}>
-                  <Link href={`/l/requests?id=${r.requestId}`} className="flex items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white p-4">
-                    <span className="text-lg font-semibold">{tm('requestTitle', { number: r.number })}</span>
-                    <StatusBadge status={r.status} kind="request" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-        <nav aria-label={tm('operations')} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {POINT_OPERATIONS[location.type].map((op) => <Link key={op.href + op.labelKey} href={op.href} className={SECONDARY_BUTTON}>{tc(op.labelKey)}</Link>)}
-        </nav>
+      <div className="flex flex-col gap-4">
+        <div className="lg:hidden"><WorkspaceSwitcher /></div>
+        <KpiCard variant="dark" label={card.label} value={String(card.value)} href={card.href} testId="home-card" />
+        {action && <ActionRow label={tr(action.labelKey)} icon={action.icon} href={action.href} tourId="action-row" />}
+        <TodayList tasks={today} total={total} allHref="/tasks" />
+        <PointTiles tiles={tiles} awaiting={awaiting.length} extra={extra.slice(0, MAX_HOME_TILES - tiles.length)} />
       </div>
     </Screen>
   );

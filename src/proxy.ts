@@ -17,13 +17,19 @@ function isForeignOrigin(request: NextRequest): boolean {
 /** Адрес сети: `/a` и всё под ним, кроме полноэкранного выбора места `/a/act-as`. */
 const isNetworkPath = (pathname: string) => (pathname === '/a' || pathname.startsWith('/a/')) && pathname !== '/a/act-as' && !pathname.startsWith('/a/act-as/');
 
+/** Предзагрузка ссылки, а не переход: явные заголовки Next (`next-router-prefetch`) и браузера (`purpose`, `sec-purpose`). */
+export function isPrefetchRequest(request: NextRequest): boolean {
+  const { headers } = request;
+  return headers.has('next-router-prefetch') || headers.get('purpose') === 'prefetch' || (headers.get('sec-purpose') ?? '').includes('prefetch');
+}
+
 export function proxy(request: NextRequest): NextResponse {
   if (isForeignOrigin(request)) {
     return NextResponse.json(err('FORBIDDEN', 'errors.forbidden', { meta: { reason: 'origin' } }), { status: 403 });
   }
   // Адрес сети возвращает в сеть (U.3.3): ссылка из «Задач» или закладка не должна показать меню ресторана поверх экрана сети.
   // Предзагрузка ссылок (заголовки `next-router-*prefetch`) cookie не трогает: иначе ссылка «Журнал» на экране ресторана сбросила бы место.
-  const isPrefetch = [...request.headers.keys()].some((name) => name.includes('prefetch')) || request.headers.get('purpose') === 'prefetch';
+  const isPrefetch = isPrefetchRequest(request);
   const dropActAs = request.method === 'GET' && !isPrefetch && isNetworkPath(request.nextUrl.pathname) && request.cookies.has(ACT_AS_COOKIE);
   const needsDevice = !request.cookies.has(DEVICE_COOKIE);
   if (!dropActAs && !needsDevice) return NextResponse.next();

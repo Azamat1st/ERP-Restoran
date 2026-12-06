@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Page, test } from '@playwright/test';
 import { resetE2eDb } from './support/db';
-import { addProduct, cameraShot, msg, must, pressPin, signIn, trackScreens } from './support/ui';
+import { addProduct, cameraShot, msg, must, pressPin, signIn, trackScreens, tapTile, tapAction, awaitingRow } from './support/ui';
 
 // Таск 11, §18 № 10 (история 94, §13): менеджер на адресах админа видит «Нет доступа»; каждая операция карты §13 — не больше
 // 3 экранов после главной роли (экраны считает trackScreens: шаг карты по своему признаку + каждый уход браузера с главной).
@@ -57,6 +57,9 @@ test.beforeAll(async () => {
     toLocationId: w.loc.warehouse, invoiceNumber: null, noReceipt: false, receiptTotal: null, totalMismatchReason: null,
     deliveryDate: new Date(Date.now() + DAY).toISOString().slice(0, 10), deliveryNote: null,
     lines: [{ productId: w.products.milk, qty: 20, pricePerUnit: 1000 }], photos: [], clientCreatedAt: new Date().toISOString() }));
+  // Уведомления «новый входящий документ» занимают место в «Сегодня» (там три карточки): склад прочитал их — приёмки видны с главной.
+  const { markNotificationsRead } = await import('../src/domain/alerts');
+  must(await markNotificationsRead(w.ctx.warehouse, { ids: 'all' }));
   seed.purchase = bought.number;
   seed.order = order.number;
 });
@@ -87,6 +90,37 @@ test('менеджер открывает адреса админа → «Нет
   expect((await page.request.get('/api/reports/journal/export')).status()).toBe(403);
 });
 
+// Приёмки идут раньше формы заказа поставщику: та создаёт ещё одно входящее на склад и вытесняет приёмки из трёх карточек «Сегодня».
+test('приёмка закупки: слепой лист → результат', async ({ page }) => {
+  const screens = await atHome(page, 'warehouse', '/l');
+  await awaitingRow(page, seed.purchase).click();
+  await screens.step('слепой лист', page.getByText(RCV.sheet.hint));
+  await page.locator('input[name="qty-0"]').fill('10');
+  await page.getByRole('button', { name: RCV.sheet.confirm }).click();
+  await screens.step('результат', page.getByRole('status').filter({ hasText: RCV.result.match }));
+  expectWithinLimit(screens.finish());
+});
+
+test('приёмка заказа поставщику: слепой лист → накладная → результат', async ({ page }) => {
+  const screens = await atHome(page, 'warehouse', '/l');
+  await awaitingRow(page, seed.order).click();
+  await screens.step('слепой лист', page.getByText(RCV.sheet.hint));
+  await page.locator('input[name="qty-0"]').fill('20');
+  await page.getByRole('button', { name: RCV.sheet.confirm }).click();
+  await screens.step('накладная', page.getByRole('heading', { name: RCV.invoice.title }));
+  await page.locator('input[name="invoiceNumber"]').fill('N-10');
+  const uploaded = page.waitForResponse((r) => r.url().includes('/api/photos') && r.status() === 200);
+  await page.locator('input[type="file"]').first().setInputFiles({ name: 'nakladnaya.jpg', mimeType: 'image/jpeg', buffer: await cameraShot(page) });
+  await uploaded;
+  await expect(page.getByText(CAPTURE.retake)).toBeVisible();
+  await page.locator('input[name="invoice-qty-0"]').fill('20');
+  await page.locator('input[name="invoice-price-0"]').fill('10');
+  await page.locator('input[name="invoiceTotal"]').fill('200');
+  await page.getByRole('button', { name: RCV.invoice.submit }).click();
+  await screens.step('результат', page.getByRole('status').filter({ hasText: RCV.result.match }));
+  expectWithinLimit(screens.finish());
+});
+
 test('заказ поставщику: форма → проверка → «Отправить поставщику»', async ({ page }) => {
   const screens = await atHome(page, 'purchaser', '/p');
   await page.getByTestId('section-pur_order').click();
@@ -106,39 +140,9 @@ test('заказ поставщику: форма → проверка → «О�
   expectWithinLimit(screens.finish());
 });
 
-test('приёмка закупки: слепой лист → результат', async ({ page }) => {
-  const screens = await atHome(page, 'warehouse', '/l');
-  await page.getByRole('link', { name: new RegExp(`${COMMON.docKind.self} № ${seed.purchase}\\b`) }).click();
-  await screens.step('слепой лист', page.getByText(RCV.sheet.hint));
-  await page.locator('input[name="qty-0"]').fill('10');
-  await page.getByRole('button', { name: RCV.sheet.confirm }).click();
-  await screens.step('результат', page.getByRole('status').filter({ hasText: RCV.result.match }));
-  expectWithinLimit(screens.finish());
-});
-
-test('приёмка заказа поставщику: слепой лист → накладная → результат', async ({ page }) => {
-  const screens = await atHome(page, 'warehouse', '/l');
-  await page.getByRole('link', { name: new RegExp(`${COMMON.docKind.supplier_order} № ${seed.order}\\b`) }).click();
-  await screens.step('слепой лист', page.getByText(RCV.sheet.hint));
-  await page.locator('input[name="qty-0"]').fill('20');
-  await page.getByRole('button', { name: RCV.sheet.confirm }).click();
-  await screens.step('накладная', page.getByRole('heading', { name: RCV.invoice.title }));
-  await page.locator('input[name="invoiceNumber"]').fill('N-10');
-  const uploaded = page.waitForResponse((r) => r.url().includes('/api/photos') && r.status() === 200);
-  await page.locator('input[type="file"]').first().setInputFiles({ name: 'nakladnaya.jpg', mimeType: 'image/jpeg', buffer: await cameraShot(page) });
-  await uploaded;
-  await expect(page.getByText(CAPTURE.retake)).toBeVisible();
-  await page.locator('input[name="invoice-qty-0"]').fill('20');
-  await page.locator('input[name="invoice-price-0"]').fill('10');
-  await page.locator('input[name="invoiceTotal"]').fill('200');
-  await page.getByRole('button', { name: RCV.invoice.submit }).click();
-  await screens.step('результат', page.getByRole('status').filter({ hasText: RCV.result.match }));
-  expectWithinLimit(screens.finish());
-});
-
 test('заявка ресторана: форма → «Отправлено»', async ({ page }) => {
   const screens = await atHome(page, 'rest1', '/l');
-  await page.getByRole('link', { name: MV.home.op.request, exact: true }).click();
+  await tapAction(page);
   await screens.step('форма', page.getByRole('heading', { name: MV.request.newTitle }));
   await addProduct(page, RCV.sheet.addProduct, 'Рис');
   await page.locator('input[name="qty-0"]').fill('10');
@@ -151,7 +155,7 @@ test('заявка ресторана: форма → «Отправлено»',
 
 test('сборка и отгрузка: лист сборки → «Кто везёт» + PIN → «Отгружено»', async ({ page }) => {
   const screens = await atHome(page, 'warehouse', '/l');
-  await page.getByRole('link', { name: new RegExp(`Заявка № ${requestNumber}\\b`) }).click();
+  await page.getByRole('link', { name: new RegExp(`заявку № ${requestNumber}\\b`) }).click();
   await screens.step('лист сборки', page.locator('input[name="picked-0"]'));
   await page.getByRole('button', { name: MV.pick.next }).click();
   await screens.step('«Кто везёт» + PIN', page.getByRole('heading', { name: MV.carrier.title }));
@@ -163,7 +167,7 @@ test('сборка и отгрузка: лист сборки → «Кто ве�
 
 test('выдача работнику: строки → экран работника с PIN → «Выдано»', async ({ page }) => {
   const screens = await atHome(page, 'cex', '/l');
-  await page.getByRole('link', { name: MV.issue.title, exact: true }).click();
+  await tapTile(page, 'issue');
   await screens.step('строки', page.getByRole('button', { name: 'Работник цеха 1', exact: true }));
   await page.getByRole('button', { name: 'Работник цеха 1', exact: true }).click();
   await addProduct(page, RCV.sheet.addProduct, 'Баранина');
@@ -177,7 +181,7 @@ test('выдача работнику: строки → экран работн�
 
 test('выпуск: форма → «Записано»', async ({ page }) => {
   const screens = await atHome(page, 'cex', '/l');
-  await page.getByRole('link', { name: MV.output.title, exact: true }).click();
+  await tapAction(page);
   await screens.step('форма', page.getByRole('button', { name: MV.output.submit, exact: true }));
   await addProduct(page, RCV.sheet.addProduct, 'Баранина');
   await page.locator('input[name="qty-0"]').fill('3');

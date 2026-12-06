@@ -27,13 +27,16 @@ export async function notify(tx: Tx, args: { to: { userIds?: Id[]; roles?: Role[
   await tx.insert(notifications).values(recipients.map((r) => ({ userId: r.id, kind: args.kind, payload: args.payload, createdAt: args.at })));
 }
 
+/** Пространство сети: только в нём адреса `/a/*` не сбрасывают выбранное место (`proxy` снимает `act_as` на `/a/*`). */
+export const inNetworkWorkspace = (ctx: Ctx): boolean => (ctx.workspace?.kind ?? 'network') === 'network';
+
 export function hrefFor(ctx: Ctx, kind: string, payload: Record<string, unknown>): string | null {
   if (typeof payload.documentId === 'string') return `/doc/${payload.documentId}`;
   if (typeof payload.alertId === 'string') {
-    if (ctx.actor.role === 'admin') return `/a/alerts#${payload.alertId}`;
+    if (ctx.actor.role === 'admin' && inNetworkWorkspace(ctx)) return `/a/alerts#${payload.alertId}`;
     if (kind === 'explanation_requested') return ctx.actor.role === 'purchaser' ? '/p' : '/l';
   }
-  if (kind === 'suggestion_new') return '/a/suggestions';
+  if (kind === 'suggestion_new') return inNetworkWorkspace(ctx) ? '/a/suggestions' : null;
   if (kind === 'suggestion_status') return '/profile/suggestions';
   return null;
 }

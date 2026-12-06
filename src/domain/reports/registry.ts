@@ -7,6 +7,7 @@ import { inventories } from './defs/inventories';
 import { issues_output } from './defs/issues_output';
 import { journal } from './defs/journal';
 import { locations_compare } from './defs/locations_compare';
+import { location_daily } from './defs/location_daily';
 import { locations } from './defs/locations';
 import { min_stock } from './defs/min_stock';
 import { my_history } from './defs/my_history';
@@ -21,6 +22,7 @@ import { receipts } from './defs/receipts';
 import { received } from './defs/received';
 import { requests } from './defs/requests';
 import { suggestions } from './defs/suggestions';
+import { supplier_receipts } from './defs/supplier_receipts';
 import { suppliers } from './defs/suppliers';
 import { transfers } from './defs/transfers';
 import { users } from './defs/users';
@@ -37,6 +39,7 @@ export const REPORTS: Record<ReportId, ReportDefinition> = {
   inventories,
   issues_output,
   journal,
+  location_daily,
   point_cash,
   locations,
   locations_compare,
@@ -53,6 +56,7 @@ export const REPORTS: Record<ReportId, ReportDefinition> = {
   received,
   requests,
   suggestions,
+  supplier_receipts,
   suppliers,
   transfers,
   users,

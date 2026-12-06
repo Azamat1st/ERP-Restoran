@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { resetE2eDb } from './support/db';
-import { addProduct, cameraShot, downloadXlsx, expandRows, exportFrom, localDate, msg, pressPin, signIn, visibleText } from './support/ui';
+import { addProduct, cameraShot, downloadXlsx, expandRows, exportFrom, localDate, msg, pressPin, signIn, visibleText, tapAction, awaitingRow } from './support/ui';
 
 // Таск 11: «день сети» (история 1, §18 № 2) — весь путь через браузер на собранной версии: закупка → слепая приёмка на складе с
 // недостачей → тревога → решение админа в карточке панели → заявка ресторана → отгрузка с грузчиком под PIN → слепая приёмка в
@@ -70,8 +70,8 @@ test('закупщик: закупка 20 кг риса на склад с фо�
 
 test('склад: слепая приёмка без чисел закупки, насчитали 18 из 20 → «Расхождение»', async ({ page }) => {
   await signIn(page, 'warehouse', password);
-  await page.goto('/l');
-  const item = page.getByRole('link', { name: new RegExp(`№ ${day.purchase}\\b`) });
+  await page.goto('/tasks?source=receiving.await');
+  const item = awaitingRow(page, day.purchase);
   await expect(item).not.toContainText(`${BOUGHT_KG} кг`);
   await item.click();
   await expect(page.getByText(RCV.sheet.hint)).toBeVisible();
@@ -97,7 +97,7 @@ test('админ: тревога «Расхождение при приёмке�
 test('ресторан 1: заявка на 10 кг риса → «Отправлено» на склад', async ({ page }) => {
   await signIn(page, 'rest1', password);
   await page.goto('/l');
-  await page.getByRole('link', { name: MV.home.op.request, exact: true }).click();
+  await tapAction(page);
   await addProduct(page, RCV.sheet.addProduct, RICE);
   await page.locator('input[name="qty-0"]').fill(String(REQUESTED_KG));
   await page.getByRole('button', { name: MV.request.submit }).click();
@@ -108,8 +108,8 @@ test('ресторан 1: заявка на 10 кг риса → «Отправ�
 
 test('склад: сборка заявки → «Кто везёт» → PIN грузчика → «Отгружено», накладная в пути', async ({ page }) => {
   await signIn(page, 'warehouse', password);
-  await page.goto('/l');
-  await page.getByRole('link', { name: new RegExp(`Заявка № ${day.request}\\b`) }).click();
+  await page.goto('/tasks?source=movement.pick');
+  await page.getByRole('link', { name: new RegExp(`заявку № ${day.request}\\b`) }).click();
   await expect(page.locator('input[name="picked-0"]')).toHaveValue(String(REQUESTED_KG));
   await expect(page.getByText(`По учёту: ${COUNTED_KG} кг`)).toBeVisible();
   await page.getByRole('button', { name: MV.pick.next }).click();
@@ -123,8 +123,8 @@ test('склад: сборка заявки → «Кто везёт» → PIN г
 
 test('ресторан 1: слепая приёмка отгрузки → «Сошлось»', async ({ page }) => {
   await signIn(page, 'rest1', password);
-  await page.goto('/l');
-  const item = page.getByRole('link', { name: new RegExp(`${COMMON.docKind.by_request} № ${day.transfer}\\b`) });
+  await page.goto('/tasks?source=receiving.await');
+  const item = awaitingRow(page, day.transfer);
   await expect(item).not.toContainText(`${REQUESTED_KG} кг`);
   await item.click();
   await page.locator('input[name="qty-0"]').fill(String(REQUESTED_KG));

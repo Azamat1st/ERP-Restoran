@@ -4,9 +4,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { Icon } from './Icon';
-
-/** На главной не больше трёх карточек: остальное — по «Все задачи». */
-export const TODAY_LIMIT = 3;
+import { TODAY_LIMIT } from './todayLimit';
 
 export type TaskCardData = {
   id: string;

@@ -39,8 +39,6 @@ const PENDING: { id: ReportId; group: ReportGroup; roles: Role[] }[] = [
   { id: 'payroll_payouts', group: 'payroll', roles: [CH, IP, PM] },
   { id: 'employee_debts', group: 'payroll', roles: [CH, PM] },
   { id: 'official_pay_register', group: 'payroll', roles: [CH, IP] },
-  { id: 'location_daily', group: 'goods', roles: [CH, PM, CEX, WH] },
-  { id: 'supplier_receipts', group: 'goods', roles: [CH, PM, CEX, WH] },
 ];
 
 /** Заготовки определений; управляющий и приёмщики видят свою точку, менеджер кассы — обслуживаемые, бух. по ИП — свои ИП. */

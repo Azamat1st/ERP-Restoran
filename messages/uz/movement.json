@@ -66,7 +66,18 @@
       "returnToWarehouse": "Omborga qaytarish",
       "stock": "Qoldiqlar",
       "received": "Davr uchun qabul qilingan"
-    }
+    },
+    "tile": {
+      "receive": "Qabul",
+      "requests": "Soʻrovlar",
+      "ship": "Joʻnatish",
+      "return": "Qaytarish",
+      "issue": "Berish",
+      "stock": "Qoldiqlar",
+      "noOrder": "Buyurtmasiz"
+    },
+    "cardAwaiting": "Qabul kutmoqda",
+    "cardPick": "Yigʻish kerak"
   },
   "request": {
     "newTitle": "Yangi soʻrov",

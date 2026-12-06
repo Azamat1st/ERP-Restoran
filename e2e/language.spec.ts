@@ -11,7 +11,7 @@ process.env.UPLOAD_DIR = '.data/e2e-uploads';
 test.describe.configure({ mode: 'serial', timeout: 90_000 });
 
 const RU_ID = msg('ru', 'identity');
-const UZ = { common: msg('uz', 'common'), reports: msg('uz', 'reports'), receiving: msg('uz', 'receiving'), feedback: msg('uz', 'feedback'), kit: msg('uz', 'kit'), nav: msg('uz', 'nav') };
+const UZ = { common: msg('uz', 'common'), reports: msg('uz', 'reports'), receiving: msg('uz', 'receiving'), movement: msg('uz', 'movement'), feedback: msg('uz', 'feedback'), kit: msg('uz', 'kit'), nav: msg('uz', 'nav') };
 const RU_REPORTS = msg('ru', 'reports');
 let password = '';
 let purchaseNumber = 0;
@@ -69,10 +69,11 @@ test('приёмщик склада на узбекском: главная, к�
   await uzButton.click();
   await expect(uzButton).toHaveAttribute('aria-pressed', 'true');
   await page.goto('/l');
-  await expect(page.getByRole('heading', { name: UZ.receiving.ui.home.awaiting })).toBeVisible();
+  await expect(page.getByTestId('home-card')).toContainText(UZ.movement.home.cardPick);
   await expect((await openHelp(page)).getByRole('button', { name: UZ.feedback.button })).toBeVisible();
   await page.keyboard.press('Escape');
-  await page.getByRole('link', { name: new RegExp(`${UZ.common.docKind.self} № ${purchaseNumber}\\b`) }).click();
+  await page.goto('/tasks?source=receiving.await');
+  await page.getByRole('link', { name: new RegExp(`№ ${purchaseNumber}\\b`) }).click();
   await expect(page.getByText(UZ.receiving.ui.sheet.hint)).toBeVisible();
   await expect(visibleText(page, 'Рис')).toBeVisible();
 });

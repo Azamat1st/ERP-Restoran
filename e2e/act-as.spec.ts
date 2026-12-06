@@ -59,7 +59,8 @@ test('админ за ресторан 1 принимает отгрузку: п
   await page.waitForURL((url) => url.pathname === '/l');
   const banner = page.getByRole('status').filter({ hasText: ID.actAs.banner.replace('{name}', 'Ресторан 1') });
   await expect(banner).toBeVisible();
-  await page.getByRole('link', { name: new RegExp(`${COMMON.docKind.without_request} № ${transferNumber}\\b`) }).click();
+  await page.goto('/tasks?source=receiving.await');
+  await page.getByRole('link', { name: new RegExp(`№ ${transferNumber}\\b`) }).click();
   await page.locator('input[name="qty-0"]').fill(String(COUNTED_KG));
   await page.getByRole('button', { name: RCV.sheet.confirm }).click();
   await expect(page.getByRole('status').filter({ hasText: RCV.result.discrepancy })).toBeVisible();

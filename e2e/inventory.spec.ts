@@ -76,26 +76,42 @@ const POINTS = [['warehouse', 'warehouse'], ['cex', 'cex'], ['rest1', 'restauran
 test('телефон: на главной склада, цеха, ресторана и Маркета каждая кнопка операций нажимается и ведёт на свой маршрут', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'телефонное окно сотрудника (§18)');
   const { POINT_OPERATIONS } = await import('../src/app/l/operations');
-  const operations = page.getByRole('navigation', { name: ru('movement').home.operations });
+  const { homePathOf } = await import('../src/app/l/homeLayout');
+  // Ширина экрана телефона, а не window.innerWidth: мобильный Chrome раздвигает под широкую страницу и сам вьюпорт.
+  const fitsScreen = async (who: string) =>
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), `${who}: страница шире экрана`).toBeLessThanOrEqual(page.viewportSize()!.width);
   for (const [login, type] of POINTS) {
     await signIn(page, login);
     for (const op of POINT_OPERATIONS[type]) {
       await page.goto('/l');
-      // На складе — две карточки «Спросили» (недостачи инвентаризаций № 2 и 3): длинная ссылка на документ не должна расширять страницу.
-      if (login === 'warehouse') await expect(page.getByRole('article', { name: SHORTAGE })).toHaveCount(2);
-      // Ширина экрана телефона, а не window.innerWidth: мобильный Chrome раздвигает под широкую страницу и сам вьюпорт.
-      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${login}: страница шире экрана`).toBeLessThanOrEqual(page.viewportSize()!.width);
-      await operations.getByRole('link', { name: label(op.labelKey), exact: true }).tap();
+      await fitsScreen(login);
+      const place = homePathOf(type, op.href);
+      if (place) {
+        await page.getByTestId(`section-${place.tileId}`).tap();
+        if (place.inSheet) await page.getByRole('dialog').getByRole('link', { name: label(place.entryLabelKey ?? op.labelKey), exact: true }).tap();
+      } else if (op.href === '/l/requests/new' && (type === 'warehouse' || type === 'cex')) {
+        // «Новая заявка» склада и цеха — главная кнопка списка «Заявки».
+        await page.getByTestId('section-requests').tap();
+        await page.waitForURL('**/l/requests');
+        await page.getByRole('link', { name: ru('movement').request.newTitle, exact: true }).first().tap();
+      } else {
+        await page.locator('[data-tour="action-row"]').tap();
+      }
       await page.waitForURL((url) => url.pathname + url.search === op.href);
     }
   }
+  // На складе — две карточки «Спросили» (недостачи инвентаризаций № 2 и 3) теперь в «Задачах»: длинная ссылка на документ не должна расширять страницу.
+  await signIn(page, 'warehouse');
+  await page.goto('/tasks');
+  await expect(page.getByRole('article', { name: SHORTAGE })).toHaveCount(2);
+  await fitsScreen('warehouse /tasks');
 });
 
 test('история 75: склад начинает → считает часть → второе устройство продолжает и завершает с недостачей → тревога у админа', async ({ page, browser }) => {
   await signIn(page, 'warehouse');
   await page.goto('/l');
-  // Настоящее нажатие кнопки «Инвентаризация» на главной склада — и на телефоне: карточки тревог «Спросили» больше не расширяют страницу.
-  await page.getByRole('link', { name: INV.button, exact: true }).click();
+  // Настоящее нажатие плитки «Инвентаризация» на главной склада — и на телефоне.
+  await page.getByTestId('section-inventory').click();
   await page.waitForURL('**/l/inventory');
   await page.getByRole('button', { name: INV.ui.start }).click();
   await expect(page.getByRole('heading', { name: new RegExp(INV.ui.sheetTitle.replace('{number}', '\\d+')) })).toBeVisible();

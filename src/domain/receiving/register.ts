@@ -1,13 +1,12 @@
 // Регистрация модуля `receiving` при старте: receipt_discrepancy (с обработчиком), not_received, unplanned_delivery и проверка сроков.
 import { alertActionLabelKey, registerAlertType, type AlertFieldDef, type AlertView } from '@/domain/alerts';
-import { desc, sql } from 'drizzle-orm';
-import { getDb } from '@/db/client';
-import { documents } from '@/db/schema';
 import { registerJob, withTx } from '@/domain/platform';
-import { awaitingReceiptWhere } from '@/domain/reports/awaiting';
-import { isoAt, registerTaskSource } from '@/domain/reports/tasks';
+import type { Ctx } from '@/domain/platform/types';
+import { registerTaskSource, type TaskRow } from '@/domain/reports/tasks';
+import { listAwaitingReceipt } from './awaiting';
 import { runOverdueCheck } from './overdue';
 import { onDiscrepancyAction } from './resolve';
+import type { AwaitingItem } from './types';
 
 const OVERDUE_CHECK_MS = 5 * 60_000;
 const field = (key: string, format: AlertFieldDef['format'], unitKey?: string): AlertFieldDef =>
@@ -16,21 +15,26 @@ const isPurchase = (a: AlertView) => a.document?.type === 'purchase';
 const action = (id: string, extra: { isAsk?: boolean; needsComment?: boolean; needsEmployee?: boolean; availableWhen?: (a: AlertView) => boolean } = {}) =>
   ({ id, labelKey: alertActionLabelKey(id), ...extra });
 
-/** «Ждут приёмки» в точке пространства: строки «Задач» и их счёт — одно условие `awaitingReceiptWhere`. */
+/** Адрес приёмки: слепой лист; на этапе «внесите накладную» — вместе с id приёмки. */
+const receiveHref = (item: AwaitingItem) =>
+  item.stage === 'invoice' && item.receiptId ? `/l/receive/${item.documentId}?receipt=${item.receiptId}` : `/l/receive/${item.documentId}`;
+
+/** «Ждут приёмки» в точке пространства: строки «Задач» и их счёт — один список `listAwaitingReceipt` (то же число на чёрной карточке главной). */
+async function awaitingRows(ctx: Ctx): Promise<TaskRow[]> {
+  if (!ctx.actingLocationId) return [];
+  const list = await listAwaitingReceipt(ctx);
+  if (!list.ok) return [];
+  return list.data.map((item) => ({
+    id: `await:${item.documentId}:${item.stage}`, titleKey: 'nav.task.await', titleValues: { number: item.number }, href: receiveHref(item),
+    at: item.sentAt, dueAt: item.dueAt, overdue: item.overdue, detail: { typeKey: `receiving.ui.home.stage.${item.stage}` },
+  }));
+}
+
 function registerAwaitingTask(): void {
   registerTaskSource({
     id: 'receiving.await', workspaces: ['location'], group: 'do',
-    list: async (ctx) => {
-      if (!ctx.actingLocationId) return [];
-      const rows = await getDb().select({ id: documents.id, number: documents.number, createdAt: documents.createdAt }).from(documents)
-        .where(awaitingReceiptWhere(ctx.actingLocationId)).orderBy(desc(documents.createdAt));
-      return rows.map((d) => ({ id: `await:${d.id}`, titleKey: 'nav.task.await', titleValues: { number: d.number }, href: `/doc/${d.id}`, at: isoAt(d.createdAt) }));
-    },
-    count: async (ctx) => {
-      if (!ctx.actingLocationId) return 0;
-      const [row] = await getDb().select({ n: sql<number>`count(*)::int` }).from(documents).where(awaitingReceiptWhere(ctx.actingLocationId));
-      return row?.n ?? 0;
-    },
+    list: awaitingRows,
+    count: async (ctx) => (await awaitingRows(ctx)).length,
   });
 }
 

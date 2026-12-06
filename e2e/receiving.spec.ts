@@ -106,12 +106,13 @@ test('закупщик открывает /l и /l/receive/… → «Нет до
 test('менеджер ресторана: «Ждут приёмки» с просрочкой и «Отправить админу» на главной', async ({ page }) => {
   await signIn(page, 'rest1');
   await page.goto('/l');
-  await expect(page.getByRole('heading', { name: UI.home.awaiting })).toBeVisible();
+  await expect(page.getByTestId('home-card')).toContainText(UI.home.awaiting);
+  await expect((await openHelp(page)).getByRole('button', { name: ADMIN_SEND })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.goto('/tasks?source=receiving.await');
   const item = page.getByRole('link', { name: new RegExp(`№ ${seed.staleNumber}`) });
   await expect(item).toContainText(/просрочено на \d+ ч/);
   await expect(item).not.toContainText('5 л');
-  await expect((await openHelp(page)).getByRole('button', { name: ADMIN_SEND })).toBeVisible();
-  await page.keyboard.press('Escape');
 });
 
 test('№ 5: заказ поставщику → слепой лист с черновиком → накладная дороже заказа → тревога «выше заказа»', async ({ page }) => {
@@ -119,7 +120,8 @@ test('№ 5: заказ поставщику → слепой лист с чер
   await page.goto('/l');
   await expect((await openHelp(page)).getByRole('button', { name: ADMIN_SEND })).toBeVisible();
   await page.keyboard.press('Escape');
-  const item = page.getByRole('link', { name: new RegExp(`Заказ поставщику № ${seed.orderNumber}`) });
+  await page.goto('/tasks?source=receiving.await');
+  const item = page.getByRole('link', { name: new RegExp(`№ ${seed.orderNumber}`) });
   await expect(item).toContainText(/осталось \d+ (ч|мин)/);
   await expect(item).toContainText(UI.home.stage.count);
   await item.click();
@@ -249,8 +251,7 @@ test('кнопки not_received и unplanned_delivery на /a/alerts; «Объя
   await expect(card(page, 'not_received')).toContainText(ACCEPT_COMMENT);
 
   await signIn(page, 'warehouse');
-  await page.goto('/l');
-  await expect(page.getByRole('heading', { name: UI.home.asked.replace('{count}', '1') })).toBeVisible();
+  await page.goto('/tasks');
   const asked = card(page, 'unplanned_delivery');
   await asked.locator('textarea').fill(EXPLANATION);
   await asked.getByRole('button', { name: ALERT.card.sendExplanation }).click();

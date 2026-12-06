@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
 import { resetE2eDb } from './support/db';
+import { tapTile, tapAction, awaitingRow } from './support/ui';
 
 // Таск 10, половина A: §18 № 6 — цех: выдача работнику под PIN (сначала неверный, «Не согласен» ничего не пишет) → выпуск →
 // отгрузка в Маркет → Маркет принимает туши «по одной». Дёшево рядом: списание с причиной и фото, возврат поставщику.
@@ -104,7 +105,7 @@ test('№ 6: цех — выдача под PIN (неверный, «Не сог
 
   // Выдача: работник и строка → «Передать» → экран работника → неверный PIN → «Не согласен» → строки целы, ничего не записано.
   await page.goto('/l');
-  await page.getByRole('link', { name: MV.issue.title, exact: true }).click();
+  await tapTile(page, 'issue');
   await page.getByRole('button', { name: ISSUE_WORKER, exact: true }).click();
   await addProduct(page, MEAT);
   await page.locator('input[name="qty-0"]').fill('5');
@@ -125,7 +126,7 @@ test('№ 6: цех — выдача под PIN (неверный, «Не сог
 
   // Выпуск: что получилось и кто делал → «Записано».
   await page.goto('/l');
-  await page.getByRole('link', { name: MV.output.title, exact: true }).click();
+  await tapAction(page);
   await addProduct(page, MEAT);
   await page.locator('input[name="qty-0"]').fill('8');
   await page.locator('select[name="worker-0"]').selectOption({ label: ISSUE_WORKER });
@@ -138,7 +139,7 @@ test('№ 6: цех — выдача под PIN (неверный, «Не сог
 
   // Отгрузка в Маркет: 2 туши на 40 кг → «Кто везёт» → PIN работника → «Отгружено».
   await page.goto('/l');
-  await page.getByRole('link', { name: MV.home.op.shipWithout, exact: true }).click();
+  await tapTile(page, 'ship');
   await page.getByLabel(MV.ship.to).selectOption({ label: 'Маркет' });
   await addProduct(page, CARCASS);
   await page.locator('input[name="qty-0"]').fill('40');
@@ -153,8 +154,8 @@ test('№ 6: цех — выдача под PIN (неверный, «Не сог
 
   // Маркет: «Ждут приёмки» → слепой лист → «По одной»: 19,5 и 20,5 кг → «Сошлось».
   await signIn(page, 'market');
-  await page.goto('/l');
-  await page.getByRole('link', { name: new RegExp(`${COMMON.docKind.without_request} № ${transferNumber}\\b`) }).click();
+  await page.goto('/tasks?source=receiving.await');
+  await awaitingRow(page, transferNumber).click();
   await page.getByRole('button', { name: COMMON.qty.byOne, exact: true }).click();
   await inputNextTo(page, COMMON.qty.pieceN.replace('{n}', '1'), 'after').fill('19,5');
   await page.getByRole('button', { name: COMMON.qty.addPiece, exact: true }).click();
@@ -167,7 +168,7 @@ test('№ 6: цех — выдача под PIN (неверный, «Не сог
 test('списание в цехе: причина и фото → «Записано»', async ({ page }) => {
   await signIn(page, 'cex');
   await page.goto('/l');
-  await page.getByRole('link', { name: MV.writeOff.title, exact: true }).click();
+  await tapTile(page, 'writeOff');
   await addProduct(page, MEAT);
   await page.locator('input[name="qty-0"]').fill('1');
   await page.getByRole('button', { name: MV.writeOff.reasonCodes.spoiled, exact: true }).click();
@@ -187,7 +188,7 @@ test('списание в цехе: причина и фото → «Запис�
 test('возврат поставщику из цеха: поставщик, причина, фото → «Записано»', async ({ page }) => {
   await signIn(page, 'cex');
   await page.goto('/l');
-  await page.getByRole('link', { name: MV.supplierReturn.title, exact: true }).click();
+  await tapTile(page, 'return', MV.supplierReturn.title);
   await page.locator('select[name="supplierId"]').selectOption({ label: 'Мясной двор' });
   await addProduct(page, MEAT);
   await page.locator('input[name="qty-0"]').fill('2');

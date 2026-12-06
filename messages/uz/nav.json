@@ -95,7 +95,7 @@
     "newPurchase": "Yangi xarid"
   },
   "task": {
-    "await": "{number}-qabulni qabul qilish",
+    "await": "Qabulni qabul qilish № {number}",
     "pick": "{number}-buyurtmani yig'ish",
     "purchase": "Xarid qilish: {product}"
   },

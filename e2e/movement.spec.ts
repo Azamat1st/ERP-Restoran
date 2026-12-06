@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
 import { resetE2eDb } from './support/db';
+import { tapAction, awaitingRow } from './support/ui';
 
 // Таск 09: §18 № 3 — заявка ресторана → сборка на складе → PIN грузчика (сначала неверный) → «в пути» → слепая приёмка в ресторане;
 // по пути — «Отправлено» с маршрутом, «Заявки на сборку» и «Мои заявки» на главной, «Остатки» склада после отгрузки.
@@ -89,7 +90,7 @@ test('№ 3: заявка ресторана → сборка на складе 
   // Ресторан: форма → «Отправлено» с маршрутом на склад.
   await signIn(page, 'rest1');
   await page.goto('/l');
-  await page.getByRole('link', { name: MV.home.op.request, exact: true }).click();
+  await tapAction(page);
   await expect(page.getByRole('heading', { name: MV.request.newTitle })).toBeVisible();
   await page.getByRole('button', { name: RCV.sheet.addProduct }).click();
   await page.getByPlaceholder(/товар/i).fill(RICE);
@@ -104,8 +105,8 @@ test('№ 3: заявка ресторана → сборка на складе 
   // Склад: «Заявки на сборку» → лист (собрано = остаток) → «Кто везёт» → грузчик → неверный PIN → верный → «Отгружено».
   await signIn(page, 'warehouse');
   await page.goto('/l');
-  await expect(page.getByRole('heading', { name: MV.home.toPick })).toBeVisible();
-  await page.getByRole('link', { name: new RegExp(`Заявка № ${requestNumber}\\b`) }).click();
+  await page.goto('/tasks?source=movement.pick');
+  await page.getByRole('link', { name: new RegExp(`заявку № ${requestNumber}\\b`) }).click();
   await expect(page.locator('input[name="picked-0"]')).toHaveValue('10');
   await expect(page.getByText('По учёту: 50 кг')).toBeVisible();
   await page.getByRole('button', { name: MV.pick.next }).click();
@@ -126,16 +127,16 @@ test('№ 3: заявка ресторана → сборка на складе 
 
   // Ресторан: «Ждут приёмки» → слепой лист без количеств → 10 кг → «Сошлось»; заявка — «принято».
   await signIn(page, 'rest1');
-  await page.goto('/l');
-  const item = page.getByRole('link', { name: new RegExp(`${ru('common').docKind.by_request} № ${transferNumber}\\b`) });
+  await page.goto('/tasks?source=receiving.await');
+  const item = awaitingRow(page, transferNumber);
   await expect(item).toBeVisible();
   await expect(item).not.toContainText('10 кг');
   await item.click();
   await page.locator('input[name="qty-0"]').fill('10');
   await page.getByRole('button', { name: RCV.sheet.confirm }).click();
   await expect(page.getByRole('status').filter({ hasText: RCV.result.match })).toBeVisible();
-  await page.goto('/l');
-  await page.getByRole('link', { name: new RegExp(`Заявка № ${requestNumber}\\b`) }).click();
+  await page.goto('/l/requests');
+  await page.getByRole('link', { name: String(requestNumber), exact: true }).click();
   await expect(page.getByText(MV.lineState.received, { exact: true })).toBeVisible();
 
   // «Мои заявки» — таблица отчёта my_requests: номер ведёт к той же заявке.
@@ -149,8 +150,8 @@ test('§7: склад отменяет свою отгрузку до приём
   const shipped = await shipRice(5);
   const title = `${COMMON.docType.transfer} № ${shipped.number}`;
   await signIn(page, 'rest1');
-  await page.goto('/l');
-  const item = page.getByRole('link', { name: new RegExp(`${COMMON.docKind.without_request} № ${shipped.number}\\b`) });
+  await page.goto('/tasks?source=receiving.await');
+  const item = awaitingRow(page, shipped.number);
   await expect(item).toBeVisible();
   await page.goto(`/doc/${shipped.documentId}`);
   await expect(page.getByRole('heading', { name: title })).toBeVisible();
@@ -168,7 +169,8 @@ test('§7: склад отменяет свою отгрузку до приём
 
   await signIn(page, 'rest1');
   await page.goto('/l');
-  await expect(page.getByRole('heading', { name: RCV.home.awaiting })).toBeVisible();
+  await page.goto('/tasks?source=receiving.await');
+  await expect(page.getByRole('heading', { name: 'Задачи' })).toBeVisible();
   await expect(item).toHaveCount(0);
 });
 

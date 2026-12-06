@@ -66,7 +66,18 @@
       "returnToWarehouse": "Возврат на склад",
       "stock": "Остатки",
       "received": "Получено за период"
-    }
+    },
+    "tile": {
+      "receive": "Приёмка",
+      "requests": "Заявки",
+      "ship": "Отгрузка",
+      "return": "Возврат",
+      "issue": "Выдача",
+      "stock": "Остатки",
+      "noOrder": "Без заказа"
+    },
+    "cardAwaiting": "Ждут приёмки",
+    "cardPick": "Собрать заявок"
   },
   "request": {
     "newTitle": "Новая заявка",

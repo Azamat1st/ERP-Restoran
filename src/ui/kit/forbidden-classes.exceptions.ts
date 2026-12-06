@@ -15,7 +15,6 @@ export const FORBIDDEN_CLASS_EXCEPTIONS: readonly string[] = [
   'src/app/l/issue/IssueForm.tsx',
   'src/app/l/issue/Posted.tsx',
   'src/app/l/issue/lines.tsx',
-  'src/app/l/page.tsx',
   'src/app/l/pick/[requestId]/PickFlow.tsx',
   'src/app/l/receive/InvoiceForm.tsx',
   'src/app/l/receive/ReceiveError.tsx',

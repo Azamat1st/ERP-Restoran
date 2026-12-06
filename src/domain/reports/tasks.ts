@@ -16,12 +16,16 @@ export type TaskRow = {
   href: string;
   /** ISO-время создания: свежие выше; null — без времени. */
   at: string | null;
+  /** Срок дела (ISO): экран рисует таймер «осталось / просрочено на». */
+  dueAt?: string;
   /** Срок вышел: строка идёт выше остальных и красная. */
   overdue?: boolean;
   /** Тревога, которую можно решить прямо в строке (карточка рисуется на /tasks). */
   alertId?: string;
   /** Вторая строка карточки: «Рост цены · Почему дороже?» — ключ вида тревоги и текст вопроса. */
   detail?: { typeKey?: string; text?: string };
+  /** Группа этой строки вместо группы источника — у источника с `perRowGroup` (тревоги: решает или только знает). */
+  group?: TaskGroup;
 };
 
 export type TaskItem = TaskRow & { sourceId: string; group: TaskGroup };
@@ -31,6 +35,8 @@ export type TaskSource = {
   /** Виды пространств, где источник работает (`Workspace['kind']`). */
   workspaces: readonly Workspace['kind'][];
   group: TaskGroup;
+  /** Строки сами называют группу (`TaskRow.group`), `group` источника — запасная. Счёт по группе берётся из строк. */
+  perRowGroup?: boolean;
   list: (ctx: Ctx) => Promise<TaskRow[]>;
   count: (ctx: Ctx) => Promise<number>;
 };
@@ -54,7 +60,7 @@ export function listTaskSources(): TaskSource[] {
 function activeSources(ctx: Ctx, filter: TaskFilter): TaskSource[] {
   const kind = (ctx.workspace ?? { kind: 'network' }).kind;
   return listTaskSources().filter(
-    (s) => s.workspaces.includes(kind) && (!filter.source || s.id === filter.source) && (!filter.group || s.group === filter.group),
+    (s) => s.workspaces.includes(kind) && (!filter.source || s.id === filter.source) && (!filter.group || s.perRowGroup || s.group === filter.group),
   );
 }
 
@@ -64,14 +70,15 @@ const byUrgency = (a: TaskItem, b: TaskItem) =>
 /** Строки «ждёт меня» в пространстве ctx: просроченные сверху, дальше свежие. */
 export async function listMyTasks(ctx: Ctx, opts: TaskFilter & { limit?: number } = {}): Promise<Result<{ items: TaskItem[]; total: number }>> {
   const lists = await Promise.all(activeSources(ctx, opts).map(async (s) =>
-    (await s.list(ctx)).map((row): TaskItem => ({ ...row, sourceId: s.id, group: s.group }))));
-  const items = lists.flat().sort(byUrgency);
+    (await s.list(ctx)).map((row): TaskItem => ({ ...row, sourceId: s.id, group: row.group ?? s.group }))));
+  const items = lists.flat().filter((row) => !opts.group || row.group === opts.group).sort(byUrgency);
   return ok({ items: opts.limit ? items.slice(0, opts.limit) : items, total: items.length });
 }
 
 /** Число на значке «Задачи»: Σ `count` источников пространства. */
 export async function countMyTasks(ctx: Ctx, filter: TaskFilter = {}): Promise<number> {
-  const counts = await Promise.all(activeSources(ctx, filter).map((s) => s.count(ctx)));
+  const counts = await Promise.all(activeSources(ctx, filter).map(async (s) =>
+    filter.group && s.perRowGroup ? (await s.list(ctx)).filter((row) => (row.group ?? s.group) === filter.group).length : s.count(ctx)));
   return counts.reduce((sum, n) => sum + n, 0);
 }
 

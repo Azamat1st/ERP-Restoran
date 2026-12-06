@@ -115,3 +115,20 @@ export const openHelp = async (page: Page) => {
   if ((await page.getByRole('dialog').count()) === 0) await page.locator('header [data-tour="help"]').click();
   return page.getByRole('dialog');
 };
+
+// Главная точки (таск 13): операции лежат на плитках и в листах выбора.
+/** С главной точки: плитка `tileId`; если у неё лист выбора — пункт листа `entryLabel`. */
+export async function tapTile(page: Page, tileId: string, entryLabel?: string) {
+  await page.getByTestId(`section-${tileId}`).click();
+  if (entryLabel) await page.getByRole('dialog').getByRole('link', { name: entryLabel, exact: true }).click();
+}
+
+/** Строка действия роли на главной: «Новая заявка» у ресторана, «Выпуск» у цеха, «Собрать заявку» у склада. */
+export async function tapAction(page: Page) {
+  await page.locator('[data-tour="action-row"]').click();
+}
+
+/** Список «Ждут приёмки» в «Задачах»: строка дела по номеру. */
+export function awaitingRow(page: Page, number: number | string) {
+  return page.getByRole('link', { name: new RegExp(`№ ${number}\\b`) });
+}

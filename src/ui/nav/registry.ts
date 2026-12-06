@@ -102,8 +102,8 @@ export const NAV_ITEMS: readonly NavRecord[] = [
   // Основной склад и цех
   item({ id: 'wh_home', labelKey: 'nav.shipRequests', icon: 'clipboard', href: '/l', match: ['/l?', '/l/pick'], ready: true, roles: STOCK_POINT }),
   item({ id: 'wh_output', labelKey: 'nav.output', icon: 'factory', href: '/l/output', match: ['/l/output'], ready: true, roles: ['admin', 'cex_receiver'], perm: 'output.create' }),
-  item({ id: 'wh_day', labelKey: 'nav.daily', icon: 'clipboard', href: '/l/day', match: ['/l/day'], ready: false, roles: STOCK_POINT }),
-  item({ id: 'wh_suppliers', labelKey: 'nav.supplierReport', icon: 'file', href: '/l/suppliers', match: ['/l/suppliers'], ready: false, roles: STOCK_POINT }),
+  item({ id: 'wh_day', labelKey: 'nav.daily', icon: 'clipboard', href: '/l/day', match: ['/l/day'], ready: true, roles: STOCK_POINT }),
+  item({ id: 'wh_suppliers', labelKey: 'nav.supplierReport', icon: 'file', href: '/l/suppliers', match: ['/l/suppliers'], ready: true, roles: STOCK_POINT }),
   item({ id: 'wh_stock', labelKey: 'nav.stockDocs', icon: 'warehouse', href: '/l/stock', match: ['/l/stock', '/history'], ready: true, roles: STOCK_POINT, perm: 'balances.view',
     tabs: [{ id: 'stock', labelKey: 'nav.tab.balances', href: '/l/stock' }, { id: 'docs', labelKey: 'nav.tab.documents', href: '/history' }] }),
   item({ id: 'wh_requests', labelKey: 'nav.purchaseRequests', icon: 'shopping-cart', href: '/l/requests', match: ['/l/requests'], ready: true, roles: STOCK_POINT }),
