@@ -51,7 +51,8 @@
     "supplier_receipts": "Yetkazib beruvchilar hisoboti",
     "cutting": "Boʻlish",
     "market_revisions": "Market reviziyalari",
-    "period_summary": "Davr hisoboti"
+    "period_summary": "Davr hisoboti",
+    "payroll_taxes": "Ish haqi fondidan soliq va badallar"
   },
   "col": {
     "at": "Vaqt",
@@ -250,6 +251,9 @@
     "card": "Kartaga",
     "ndfl": "JShDS",
     "contributions": "Badallar",
+    "accrued": "Hisoblangan",
+    "taxPaid": "Toʻlangan",
+    "toPay": "Toʻlanadigan qoldiq",
     "counted": "Sanaldi",
     "book": "Kitob boʻyicha",
     "shortage": "Kamomad",

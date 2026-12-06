@@ -6,14 +6,26 @@ import { getSettings } from '@/domain/catalog';
 import { DataTable } from '@/ui/table/DataTable';
 import { OfficialUploadForm } from './UploadForm';
 
-export const OFFICIAL_TABS = ['sheet', 'upload', 'register'] as const;
+export const OFFICIAL_TABS = ['sheet', 'upload', 'register', 'taxes'] as const;
 export type OfficialTab = (typeof OFFICIAL_TABS)[number];
 export const parseOfficialTab = (v: string | undefined): OfficialTab => (OFFICIAL_TABS as readonly string[]).includes(v ?? '') ? (v as OfficialTab) : 'sheet';
 
 type Props = { ctx: Ctx; tab: OfficialTab; month: string };
 
-/** «Зарплата — официальная часть» бухгалтера по ИП (M-79, M-100): ведомость по официальным, загрузка файла 1С, реестр выплат. Наличной части в ответах домена нет. */
+/** «Налоги»: начислено по 1С против уплаченного со счёта, остаток нарастающим итогом (R52) — все месяцы, новые сверху; область — в отчёте. */
+async function TaxesTab() {
+  const t = await getTranslations('payroll.official');
+  return (
+    <div className="space-y-3">
+      <p className="text-body text-ink-muted" data-testid="official-taxes-hint">{t('taxes.hint')}</p>
+      <DataTable reportId="payroll_taxes" />
+    </div>
+  );
+}
+
+/** «Зарплата — официальная часть» бухгалтера по ИП (M-79, M-100, R52): ведомость по официальным, загрузка файла 1С, реестр выплат, налоги. Наличной части в ответах домена нет. */
 export async function OfficialBody({ ctx, tab, month }: Props) {
+  if (tab === 'taxes') return <TaxesTab />;
   const [t, locale, settings] = await Promise.all([getTranslations('payroll.official'), getLocale() as Promise<Locale>, getSettings()]);
   const [sheet, overview] = await Promise.all([getPayrollScreen(ctx, { month }), getOfficialMonth(ctx, { month })]);
   if (!sheet.ok || !overview.ok) return <p className="text-body text-red-text">{t('noAccess')}</p>;

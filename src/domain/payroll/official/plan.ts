@@ -1,12 +1,20 @@
 // «На карту» по файлу 1С для ведомости и обзор месяца для экрана бухгалтера по ИП (M-79, M-100).
-import { sql } from 'drizzle-orm';
+import { type SQL, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { err, ok, validationError, withTx, type Tx } from '@/domain/platform';
 import type { Ctx, Id, Result } from '@/domain/platform/types';
 import { isMonth } from '../shared';
 
-/** Для месяца действует последний файл ИП: строки старых файлов в ведомость не идут. */
-const LATEST = sql`r.file_id = (select f.id from official_pay_files f where f.legal_entity_id = r.legal_entity_id and f.month = r.month order by f.created_at desc, f.id desc limit 1)`;
+/** Для месяца действует последний файл ИП: строки старых файлов в ведомость, реестр и налоги не идут. `row` — алиас `official_pay_rows`. */
+export const latestOfficialFileSql = (row: string): SQL => sql.raw(`${row}.file_id = (select ${row}_f.id from official_pay_files ${row}_f where ${row}_f.legal_entity_id = ${row}.legal_entity_id and ${row}_f.month = ${row}.month order by ${row}_f.created_at desc, ${row}_f.id desc limit 1)`);
+const LATEST = latestOfficialFileSql('r');
+
+/**
+ * Начисленные налоги ИП из 1С (R52, решение 8.1): производная таблица `(legal_entity_id, month, ndfl, contributions)` по всем строкам
+ * действующего файла ИП за месяц — сопоставленным и нет: налог ИП начислен, разобран ли сотрудник или нет. Алиасы — `ot_`.
+ */
+export const officialTaxAccruedSql = (): SQL => sql`(select ot_r.legal_entity_id, ot_r.month, sum(ot_r.ndfl)::bigint as ndfl, sum(ot_r.contributions)::bigint as contributions
+  from official_pay_rows ot_r where ${latestOfficialFileSql('ot_r')} group by ot_r.legal_entity_id, ot_r.month)`;
 
 /** «На карту» по сотруднику за месяц (копейки) из действующих файлов; нет файла — нет записи. Читает ведомость. */
 export async function cardPlannedByEmployee(tx: Tx, month: string, employeeIds: readonly Id[]): Promise<Map<Id, number>> {

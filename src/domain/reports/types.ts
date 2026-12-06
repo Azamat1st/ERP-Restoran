@@ -37,6 +37,8 @@ export const REPORT_IDS = [
   'market_revisions',
   // третий круг: отчёт за период (R40)
   'period_summary',
+  // третий круг: налоги и взносы с ФОТ (R52)
+  'payroll_taxes',
 ] as const;
 export type ReportId = (typeof REPORT_IDS)[number];
 

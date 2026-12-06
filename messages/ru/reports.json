@@ -51,7 +51,8 @@
     "supplier_receipts": "Отчёт поставщиков",
     "cutting": "Разделка",
     "market_revisions": "Ревизии Маркета",
-    "period_summary": "Отчёт за период"
+    "period_summary": "Отчёт за период",
+    "payroll_taxes": "Налоги и взносы с ФОТ"
   },
   "col": {
     "at": "Время",
@@ -250,6 +251,9 @@
     "card": "На карту",
     "ndfl": "НДФЛ",
     "contributions": "Взносы",
+    "accrued": "Начислено",
+    "taxPaid": "Уплачено",
+    "toPay": "Остаток к уплате",
     "counted": "Насчитано",
     "book": "По книге",
     "shortage": "Недостача",

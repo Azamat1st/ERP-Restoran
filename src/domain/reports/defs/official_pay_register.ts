@@ -1,4 +1,5 @@
 import { type SQL, sql } from 'drizzle-orm';
+import { latestOfficialFileSql } from '@/domain/payroll';
 import { moneyReportScope } from './moneyPending';
 import { num, sqlReport, str, where } from '../queries/sql';
 import type { QueryArgs, ReportDefinition, ReportQuery } from '../types';
@@ -20,7 +21,7 @@ function base({ filters: f, scope, ctx }: QueryArgs): SQL {
     FROM official_pay_rows r JOIN employees e ON e.id = r.employee_id JOIN legal_entities le ON le.id = r.legal_entity_id
     ${where([
       scoped || undefined,
-      sql`r.file_id = (SELECT f.id FROM official_pay_files f WHERE f.legal_entity_id = r.legal_entity_id AND f.month = r.month ORDER BY f.created_at DESC, f.id DESC LIMIT 1)`,
+      latestOfficialFileSql('r'),
       month && MONTH_RE.test(month) ? sql`r.month = ${month}` : undefined,
       ip && /^[0-9a-f-]{36}$/i.test(ip) ? sql`r.legal_entity_id = ${ip}::uuid` : undefined,
     ])}`;

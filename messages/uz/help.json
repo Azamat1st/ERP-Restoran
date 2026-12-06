@@ -21,7 +21,7 @@
       "prev-month": "Oʻtgan oy",
       "prev-week": "Oʻtgan hafta"
     },
-    "what": "Rahbarlar uchun guruhlarga boʻlingan hisobotlar. Guruhni, keyin hisobotni tanlang va davrni belgilang. Aylanma — pul kirimi + chiqimi, sof pul harakati — kirim − chiqim; ichki oʻtkazmalar kirmaydi."
+    "what": "Rahbarlar uchun guruhlarga boʻlingan hisobotlar. Guruhni, keyin hisobotni tanlang va davrni belgilang. Aylanma — pul kirimi + chiqimi, sof pul harakati — kirim − chiqim; ichki oʻtkazmalar kirmaydi. Ish haqi fondidan soliqlarda toʻlangan — faqat «IP soligʻi (ish haqi fondidan)» turidagi koʻchirma qatorlari."
   },
   "net_report_log": {
     "hint": "Filtrli kun hisobotlari arxivi",
@@ -147,8 +147,14 @@
     "what": "YaTTlaringiz uchun kartalarni bank bilan solishtirish va bank haftasi."
   },
   "ip_payroll": {
+    "btn": {
+      "taxes": "Soliqlar: 1C dagi JShDS va badallar, hisobdan toʻlangani va oylar boʻyicha toʻlanadigan qoldiq."
+    },
     "hint": "Ish haqining rasmiy qismi",
-    "what": "Oylikning rasmiy qismi: 1C fayli, xodimlar va toʻlovlar."
+    "label": {
+      "taxes": "Soliqlar"
+    },
+    "what": "Oylikning rasmiy qismi: 1C fayli, xodimlar, toʻlovlar va ish haqi fondidan soliqlar."
   },
   "cash_overview": {
     "hint": "Qoʻlingizda qancha va nimani olish kerak",

@@ -75,7 +75,7 @@ const text = (rows: unknown[]) => JSON.stringify(rows);
 
 describe('бухгалтер по ИП: области во всех доступных отчётах реестра', () => {
   it('реестр содержит ожидаемые отчёты бухгалтера по ИП (новый отчёт — осознанно добавить сюда и сидом выше)', () => {
-    expect(reportsOf(w.ctx.ipacc).sort()).toEqual(['bank_lines', 'card_reconciliation', 'expenses', 'incomes', 'money_flow', 'official_pay_register', 'payment_requests', 'payroll_payouts']);
+    expect(reportsOf(w.ctx.ipacc).sort()).toEqual(['bank_lines', 'card_reconciliation', 'expenses', 'incomes', 'money_flow', 'official_pay_register', 'payment_requests', 'payroll_payouts', 'payroll_taxes']);
   });
 
   it('ИП-1 и ИП-2 видят свои строки в каждом отчёте и ни одной строки ИП-3; ИП-3 — наоборот', async () => {

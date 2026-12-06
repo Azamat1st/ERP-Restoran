@@ -557,7 +557,8 @@
     "tabs": {
       "sheet": "Qaydnoma",
       "upload": "1C dan yuklash",
-      "register": "Toʻlovlar reestri"
+      "register": "Toʻlovlar reestri",
+      "taxes": "Soliqlar"
     },
     "sheet": {
       "empty": "Bu oyda YaTTingizda rasmiy xodimlar yoʻq.",
@@ -585,6 +586,9 @@
     },
     "register": {
       "unmatched": "Xodimsiz qatorlar: {count}. Ular reestrga kirmadi."
+    },
+    "taxes": {
+      "hint": "JShDS va badallar — 1C faylidan, faylning barcha qatorlari. Toʻlangan — «IP soligʻi (ish haqi fondidan)» deb taqsimlangan koʻchirma qatorlari; «YaTT soliqlari: ish haqidan» moddasi bilan xarajat bu yerga kirmaydi. Toʻlanadigan qoldiq birinchi oydan yigʻiladi; minus — ortiqcha toʻlov."
     },
     "err": {
       "format": "Bu fayl formati hozircha qoʻllab-quvvatlanmaydi.",
