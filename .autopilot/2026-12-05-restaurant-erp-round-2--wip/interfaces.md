@@ -783,3 +783,12 @@ id». E2E: смена на `phone`, зарплата на `desktop` и `phone`, 
 - Выплаты зарплаты — `src/domain/payroll/payouts/`: выдача наличными, отмена выдачи с разворотом зачётов (`reverseSheetOffsets`), аванс с проверкой 50 % (учитывает и открытые предложения — `monthAdvanceTotal`), увольнение с суммой «к взысканию», печатный акт аванса (`/money/doc/[id]/print`).
 - Отчёт `payroll_payouts` в реестре (из `moneyPending` убран). Миграция 0027; следующая свободная после 17 — 0030.
 - Чистая проверка: tsc 0, vitest 1190/1191 — единственный красный `receiving.test.ts:274`, известный флак (UUID содержит «50»), к 19 не относится.
+
+### Таск 22 закоммичен (b11c41d) — экраны сети
+
+- Экраны сети первого круга (тревоги, журнал, предложения, справочники, настройки, импорт) — на ките D·Nur; их файлы убраны из списка исключений запрещённых классов.
+- `ColumnDef.shortCode?: boolean` (src/domain/reports/types.ts) — на экране «…7F3A», в xlsx полное значение; `shortCode(id)` в src/ui/table/cells.tsx. Колонка `device` журнала — с `shortCode`.
+- `settingsInputFromForm(v): SettingsInput` (src/app/a/directory/settingsInput.ts) — `saveSettingsAction` только зовёт её; пороги в рублях → копейки, группа порогов не трогает другие группы и пояс/валюту.
+- `screenTitle(stored)` (src/ui/feedback/screenTitle.ts) — админу в карточке предложения название экрана без адреса; без названия строка «Экран» скрыта.
+- «Отключить» пользователя — через `ConfirmSheet` (`DeactivateUser` в users/AccessExtras.tsx), ключи network.users.deactivate{Ask,Consequence,Back}.
+- Вкладки `net_locations` в меню: tab.locations / plan / settings (messages/*/nav.json).

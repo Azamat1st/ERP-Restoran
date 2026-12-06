@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/azamat/.codex/skills/autopilot",
   "startedAt": "2026-12-05T21:19:45+05:00",
-  "updatedAt": "2026-12-06T07:12:22+05:00",
+  "updatedAt": "2026-12-06T07:19:59+05:00",
   "finishedAt": null,
   "stages": [
     {
@@ -49,7 +49,7 @@ window.STATE =
       "id": "build",
       "status": "active",
       "startedAt": "2026-12-06T00:21:57+05:00",
-      "note": "18 из 33 тасков готовы"
+      "note": "19 из 33 тасков готовы"
     },
     {
       "id": "review",
@@ -1611,15 +1611,57 @@ window.STATE =
         "src/ui/alerts/ (обёртка, не AlertCard)",
         "src/ui/dashboard/"
       ],
-      "status": "in-progress",
+      "status": "done",
       "retries": 0,
-      "repairs": 0,
+      "repairs": 1,
       "handoffs": 1,
       "agent": "t22b-network-screens",
       "startedAt": "2026-12-06T03:16:13+05:00",
       "review": {
-        "main": "findings: U.3.7 rows 27, 36, M-9 tests, full e2e not run → t22b queued"
-      }
+        "main": "findings: U.3.7 rows 27, 36, M-9 tests, full e2e not run → t22b queued → repaired (t22b) → re-review: closed, no blocking"
+      },
+      "finishedAt": "2026-12-06T07:19:59+05:00",
+      "commit": "b11c41d",
+      "tests": {
+        "passed": 1203,
+        "failed": 0
+      },
+      "files": [
+        "e2e/feedback.spec.ts",
+        "e2e/screens.spec.ts",
+        "messages/ru/catalog.json",
+        "messages/ru/network.json",
+        "messages/uz/catalog.json",
+        "messages/uz/network.json",
+        "src/app/a/act-as/page.tsx",
+        "src/app/a/alerts/page.tsx",
+        "src/app/a/directory/actions.ts",
+        "src/app/a/directory/min-stock/page.tsx",
+        "src/app/a/directory/products/import/ImportForm.tsx",
+        "src/app/a/directory/settingsInput.test.ts",
+        "src/app/a/directory/settingsInput.ts",
+        "src/app/a/directory/users/AccessExtras.tsx",
+        "src/app/a/directory/users/page.tsx",
+        "src/app/a/journal/page.tsx",
+        "src/app/a/settings/page.tsx",
+        "src/app/a/suggestions/ExportMenu.tsx",
+        "src/app/a/suggestions/page.tsx",
+        "src/domain/catalog/settingsGroups.test.ts",
+        "src/domain/identity/servedList.ts",
+        "src/domain/reports/defs/journal.ts",
+        "src/domain/reports/types.ts",
+        "src/ui/alerts/AlertFilters.tsx",
+        "src/ui/alerts/AlertList.tsx",
+        "src/ui/feedback/SuggestionAdminCard.tsx",
+        "src/ui/feedback/screenTitle.test.ts",
+        "src/ui/feedback/screenTitle.ts",
+        "src/ui/identity/EntityForm.tsx",
+        "src/ui/table/cells.tsx",
+        "messages/uz/nav.json",
+        "messages/ru/nav.json",
+        "src/ui/kit/forbidden-classes.exceptions.ts",
+        "src/ui/nav/registry.ts"
+      ]
     },
     {
       "id": "23",
@@ -1689,10 +1731,12 @@ window.STATE =
         "src/app/ip/income/",
         "src/app/ip/expenses/"
       ],
-      "status": "pending",
+      "status": "in-progress",
       "retries": 0,
       "repairs": 0,
-      "handoffs": 0
+      "handoffs": 0,
+      "startedAt": "2026-12-06T07:17:29+05:00",
+      "agent": "t25-income-expenses"
     },
     {
       "id": "26",
@@ -2938,6 +2982,20 @@ window.STATE =
       "where": "M-102",
       "what": "подтверждение аванса — подпись на печатном акте /money/doc/<id>/print, без PIN",
       "at": "2026-12-06T07:06:38+05:00"
+    },
+    {
+      "ticket": "22",
+      "axis": "e2e",
+      "where": "e2e/receiving.spec.ts:157",
+      "what": "красный в общем дереве из-за незакоммиченной правки resolve.ts таска 17 («Вина закупщика» требует карточку сотрудника); передано t17b — проверить в его полном e2e",
+      "at": "2026-12-06T07:19:59+05:00"
+    },
+    {
+      "ticket": "22",
+      "axis": "test",
+      "where": "e2e/screens.spec.ts (360 px)",
+      "what": "проверяет ширину страницы и видимость строки групп порогов, но не что вкладок ровно две строки",
+      "at": "2026-12-06T07:19:59+05:00"
     }
   ],
   "reviewers": {
