@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/azamat/.codex/skills/autopilot",
   "startedAt": "2026-12-05T21:19:45+05:00",
-  "updatedAt": "2026-12-06T08:47:01+05:00",
+  "updatedAt": "2026-12-06T08:59:13+05:00",
   "finishedAt": null,
   "stages": [
     {
@@ -1596,10 +1596,16 @@ window.STATE =
       ],
       "status": "in-progress",
       "retries": 0,
-      "repairs": 0,
+      "repairs": 1,
       "handoffs": 1,
       "startedAt": "2026-12-06T08:09:17+05:00",
-      "agent": "t20b-payment-requests"
+      "agent": "t20c-request-form",
+      "commit": "58d612d",
+      "review": {
+        "main": "no blocking; criterion 33 closed (cancel of paid → reversePaymentBySource)",
+        "risk": "no blocking; request invoice photo unreadable by approver → fixed before commit",
+        "orchestrator": "M-49 form lacks invoice selection, article, invoice photo, MoneyInput → t20c (separate commit)"
+      }
     },
     {
       "id": "21",
@@ -2022,10 +2028,14 @@ window.STATE =
       ],
       "status": "in-progress",
       "retries": 0,
-      "repairs": 0,
+      "repairs": 1,
       "handoffs": 0,
       "startedAt": "2026-12-06T08:18:32+05:00",
-      "agent": "t31-shift-offline"
+      "agent": "t31b-offline-hardening",
+      "review": {
+        "main": "no blocking",
+        "risk": "no blocking; worker PIN stays in IndexedDB after failure and logout, orphan shift photos, no body limit → t31b"
+      }
     },
     {
       "id": "32",
@@ -3217,6 +3227,34 @@ window.STATE =
       "where": "/api/hr/documents, /api/photos",
       "what": "прокси Next режет тело на ~10 МБ: практический предел файла чуть меньше 10 МБ (порог по телу запроса)",
       "at": "2026-12-06T08:47:01+05:00"
+    },
+    {
+      "ticket": "20",
+      "axis": "risk",
+      "where": "approvals soleFounder (таск 04)",
+      "what": "единственный учредитель при пустом гл. бухгалтере проходит оба шага и по своей заявке — шире M-50 «свою не утвердить даже учредителю»; общее правило таска 04",
+      "at": "2026-12-06T08:59:13+05:00"
+    },
+    {
+      "ticket": "20",
+      "axis": "flow",
+      "where": "payables/requests returned",
+      "what": "статус «возвращена» — тупик: правки и повторной отправки нет, только отмена (spec для заявки на оплату продолжения не задаёт)",
+      "at": "2026-12-06T08:59:13+05:00"
+    },
+    {
+      "ticket": "20",
+      "axis": "tests",
+      "where": "requests.test.ts cancel",
+      "what": "нет теста отмены оплаченной заявки, где платёж шёл за другое ИП или дал предоплату (код откатывает и их)",
+      "at": "2026-12-06T08:59:13+05:00"
+    },
+    {
+      "ticket": "20",
+      "axis": "ux",
+      "where": "/p/requests, /l/debts?tab=requests, /ip",
+      "what": "на 360 px глазами не проверены (ширина — только /a/money/requests и календарь)",
+      "at": "2026-12-06T08:59:13+05:00"
     }
   ],
   "reviewers": {

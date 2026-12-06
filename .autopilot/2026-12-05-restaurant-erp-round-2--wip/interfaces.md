@@ -831,3 +831,12 @@ id». E2E: смена на `phone`, зарплата на `desktop` и `phone`, 
 - `files`: назначение `hr_document`; `storePhoto` с ним — FORBIDDEN (кладёт только payroll/hr); `sniffPdf` — PDF только для кадровых; `readPhoto` отдаёт `isSensitive`; `/api/files/:id` — кадровый PDF `attachment`, `private, no-store`; сирот кадровых файлов `deleteOrphanPhotos` не трогает.
 - Тревоги `hr_document_due` (done), `mvd_notice_overdue` (mark_sent, needsComment: дата в комментарии; employeeId читается из строки тревоги — у ролей без денег `alert.data` урезан). Задача `payroll.hrDocumentsCheck` (час).
 - Экран: блок `HrSection` в `/employee/[id]`.
+
+### Таск 20 закоммичен (58d612d) — заявки на оплату (форма M-49 доделывается отдельным коммитом)
+
+- Таблица `payment_requests` (0034). Статусы: `submitted` → (`checked`, выше `thresholds.paymentRequestFounderMin`) → `approved` | `rejected` | `returned` → `sent` → `paid`; `cancelled` из любого до `paid`, оплаченную отменяет только `debts.pay`.
+- `@/domain/payables`: `createPaymentRequest(ctx,{idempotencyKey,supplierId?,payeeName?,amount,legalEntityId,locationId?,articleId?,purpose,dueDate,invoiceFileId?,allocations?})`, `decidePaymentRequest`, `markRequestSent` (только `approved`, бух. по ИП своего ИП), `cancelPaymentRequest` (оплаченная → `reversePaymentBySource`), `settleRequestByBankLine` (без сверки суммы/получателя/ИНН — её делает разнос таска 23), `listPaymentRequests`, `getPaymentCalendar` (14 дней, просроченные сверху), `listRequestEntities` (id и name ИП для формы), `canSeeRequestFile` (фото счёта видит всякий, кто видит заявку; ветка в `files/photos.ts` mayRead), `reversePaymentBySource`.
+- Книга долгов: `reconcileAllocations` — устаревший план между шагами урезается до остатка, добирается старыми накладными того же ИП, остаток — в предоплату; решение утверждения не откатывается.
+- Тревоги: флаг `onlyResponsible` в `ALERT_POLICY` / `registerAlertType` — роль из audience видит тревогу только как ответственная (`canSeeAlert`, `visibleAlertsCondition`, рассылка в `raise`); `supplier_debt_overdue` — закупщик только свою.
+- Источник «Задач» `payables.pay` (decide). Экраны: `/a/money/requests`, `/ip/requests`, `/p/requests`, `/l/debts?tab=requests`, `/a/money/flow?tab=calendar`, карточка «К оплате» на `/ip` (`RoleHome` принимает `card`). `EntityForm` — вид поля `date`.
+- Для таска 23: связь строки выписки с заявкой — через `settleRequestByBankLine` после своей сверки; отмена оплаченной заявки откатывает долг, но не банк — связь строки снимает 23.
