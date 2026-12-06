@@ -18,7 +18,7 @@ const M: Partial<Record<Permission, [Cell, Cell, Cell, Cell]>> = {
   'issue.create':           ['-',      '-',   'own', 'own'],
   'output.create':          ['-',      '-',   'own', '-'],
   'write_off.create':       ['-',      'own', 'own', 'own'],
-  'inventory.run':          ['-',      '-',   'own', 'own'],
+  'inventory.run':          ['-',      'own', 'own', 'own'],
   'balances.view':          ['stock',  'own', 'own', 'own'],
   'tasks.work':             ['yes',    '-',   '-',   '-'],
   'tasks.cancel':           ['-',      '-',   '-',   '-'],
