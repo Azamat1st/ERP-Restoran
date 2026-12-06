@@ -2,7 +2,7 @@
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { cashShortages, dailyReports, employees, shiftDrafts, shiftLines, shifts, zReports } from '@/db/schema';
-import { raise } from '@/domain/alerts';
+import { autoClose, raise } from '@/domain/alerts';
 import { getSettings } from '@/domain/catalog';
 import { verifyWorkerPin } from '@/domain/identity';
 import { catchFailure } from '@/domain/ledger/failure';
@@ -10,6 +10,8 @@ import { assertPeriodOpen, postMoneyMovements, requireApproval } from '@/domain/
 import { err, ok, validationError, withTx } from '@/domain/platform';
 import type { Ctx, Id, Money, Result } from '@/domain/platform/types';
 import { closingDiff, expectedClosing } from './formula';
+import { overdueKey } from './control/overdue';
+import { scanZGaps } from './control/zgaps';
 import { buildMovements, linesSchema, prepareLines, type PreparedLine } from './lines';
 import { canWork, loadPoint, lockShift, refreshReportStatus } from './shared';
 import { postShortageWriteOff } from './shortage';
@@ -127,11 +129,13 @@ export async function submitShift(ctx: Ctx, input: z.input<typeof submitSchema>)
       submitKey: s.submitKey, clientSubmittedAt: s.clientSubmittedAt ? new Date(s.clientSubmittedAt) : null }).where(eq(shifts.id, shift.id));
     await tx.delete(shiftDrafts).where(eq(shiftDrafts.shiftId, shift.id));
     const reportStatus = await refreshReportStatus(tx, { reportId: report.id, mode: point.shiftMode, now: ctx.now });
+    if (reportStatus === 'submitted') await autoClose(tx, { dedupeKey: overdueKey(report.locationId, report.businessDate), reasonKey: 'cashctl.alert.submitted', at: ctx.now });
+    await scanZGaps(tx, ctx, shift.id);
     return ok({ shiftId: shift.id, expected, diff, reportStatus, shortageId });
   }));
 }
 
-function lineRow(shiftId: Id, revision: number, p: PreparedLine, now: Date) {
+export function lineRow(shiftId: Id, revision: number, p: PreparedLine, now: Date) {
   const l = p.input;
   const base = { shiftId, revision, kind: l.kind, amount: l.amount, commission: p.commission, pinConfirmed: p.pinConfirmed, overLimitAck: p.overLimitAck, createdAt: now };
   switch (l.kind) {

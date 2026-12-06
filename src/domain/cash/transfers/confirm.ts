@@ -9,6 +9,7 @@ import { catchFailure } from '@/domain/ledger/failure';
 import { confirmMoneyDoc, requireApproval, transitionMoneyDoc } from '@/domain/money';
 import { err, ok, validationError, withTx } from '@/domain/platform';
 import type { Ctx, Id, Money, Result } from '@/domain/platform/types';
+import { closeHeldIfCleared } from './held';
 import { kopecks, lockTransfer, reasonText, uuid, type DocRow, type TransferKind, type TransferRow } from './shared';
 
 const confirmSchema = z.object({ docId: uuid, countedByReceiver: kopecks.nullish() });
@@ -67,7 +68,10 @@ export async function confirmCashTransfer(ctx: Ctx, input: z.input<typeof confir
     if (row.kind === 'handover' && a.countedByReceiver == null) return err('VALIDATION', 'transfers.err.countRequired');
     const done = await confirmMoneyDoc(tx, ctx, { docId: doc.id, allowOverdraft: row.kind === 'pickup' });
     let shortage = 0;
-    if (row.kind === 'handover') shortage = await afterHandover(tx, ctx, doc, row, a.countedByReceiver as Money);
+    if (row.kind === 'handover') {
+      shortage = await afterHandover(tx, ctx, doc, row, a.countedByReceiver as Money);
+      await closeHeldIfCleared(tx, doc.authorUserId, ctx.now); // акт приёма закрывает тревогу сразу, не дожидаясь часовой проверки
+    }
     if (row.kind === 'recount') await afterRecount(tx, ctx, doc, row);
     if (row.kind === 'pickup') await raisePickupDiff(tx, ctx, doc, row);
     return ok({ docId: doc.id, status: done.status, shortage });

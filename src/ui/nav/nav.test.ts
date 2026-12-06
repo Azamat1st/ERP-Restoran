@@ -45,10 +45,11 @@ describe('реестр меню', () => {
   it('неготовый пункт не показывается, готовый — показывается', () => {
     const all = new Set(NAV_ITEMS.map((r) => r.id));
     const ready = navFor('network', all).items.map((i) => i.id);
-    const notReady = NAV_ITEMS.find((r) => !r.ready && r.id.startsWith('net_'))!.id; // пока у сети есть неготовые пункты
-    expect(ready).not.toContain(notReady);
+    const withHidden = navFor('network', all, { includeNotReady: true }).items.map((i) => i.id);
+    const notReady = withHidden.filter((id) => !ready.includes(id)); // неготовые пункты сети — пока они есть, их не показывают; когда все готовы — список пуст
+    for (const id of notReady) expect(NAV_ITEMS.find((r) => r.id === id)?.ready).toBe(false);
     expect(ready).toContain('net_control');
-    expect(navFor('network', all, { includeNotReady: true }).items.map((i) => i.id)).toContain(notReady);
+    expect(withHidden).toEqual(expect.arrayContaining(ready));
   });
 });
 

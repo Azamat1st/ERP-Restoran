@@ -176,6 +176,20 @@
       "when": 1796515828545,
       "tag": "0024_documents_payment_header",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796517444809,
+      "tag": "0025_yielding_juggernaut",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796517448847,
+      "tag": "0026_daily_report_events_guard",
+      "breakpoints": true
     }
   ]
 }

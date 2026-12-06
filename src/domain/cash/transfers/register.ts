@@ -8,6 +8,7 @@ import { approvalState } from '@/domain/money';
 import { localDateIn, registerJob, withTx } from '@/domain/platform';
 import type { Ctx, Id } from '@/domain/platform/types';
 import { isoAt, registerTaskSource, type TaskRow } from '@/domain/reports/tasks';
+import { closeHeldIfCleared } from './held';
 import { handoverStateOf } from './read';
 
 const HOUR_MS = 3_600_000;
@@ -103,9 +104,7 @@ export async function managerCashCheck(sys: { now: Date }): Promise<void> {
           data: { userId: m.id, manager: m.name, amount: state.onHand, days: state.heldDays } });
         continue;
       }
-      const open = await tx.select({ key: alerts.dedupeKey }).from(alerts).where(and(eq(alerts.type, 'manager_cash_held'), sql`${alerts.data}->>'userId' = ${m.id}`,
-        inArray(alerts.status, ['open', 'waiting_explanation'])));
-      for (const o of open) await autoClose(tx, { dedupeKey: o.key, reasonKey: 'transfers.alert.handedOver', at: sys.now });
+      await closeHeldIfCleared(tx, m.id, sys.now);
     }
   });
 }

@@ -28,6 +28,7 @@ import { transfers } from './defs/transfers';
 import { users } from './defs/users';
 import { workers } from './defs/workers';
 import { advances } from './defs/advances';
+import { daily_reports } from './defs/daily_reports';
 import { MONEY_PENDING_REPORTS } from './defs/moneyPending';
 import { point_cash } from './defs/point_cash';
 import { write_offs_returns } from './defs/write_offs_returns';
@@ -35,6 +36,7 @@ import { write_offs_returns } from './defs/write_offs_returns';
 export const REPORTS: Record<ReportId, ReportDefinition> = {
   ...(MONEY_PENDING_REPORTS as Record<ReportId, ReportDefinition>),
   advances,
+  daily_reports,
   alerts,
   balances,
   discrepancies,

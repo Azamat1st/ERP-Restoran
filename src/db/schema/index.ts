@@ -16,3 +16,4 @@ export * from './payroll';
 export * from './cash';
 export * from './payrollSheet';
 export * from './advances';
+export * from './cashControl';

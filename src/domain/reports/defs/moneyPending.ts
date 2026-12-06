@@ -19,7 +19,6 @@ export function moneyReportScope(actor: Actor): ReportScope | null {
 const CH: Role = 'chief_accountant', IP: Role = 'ip_accountant', PM: Role = 'point_manager', CM: Role = 'cash_manager', PU: Role = 'purchaser';
 const CEX: Role = 'cex_receiver', WH: Role = 'warehouse_receiver';
 const PENDING: { id: ReportId; group: ReportGroup; roles: Role[] }[] = [
-  { id: 'daily_reports', group: 'money', roles: [CH, PM] },
   { id: 'cash_book', group: 'money', roles: [CH, PM, CM] },
   { id: 'cash_transfers', group: 'money', roles: [CH, PM, CM] },
   { id: 'money_flow', group: 'money', roles: [CH, IP] },

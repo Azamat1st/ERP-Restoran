@@ -12,9 +12,11 @@ import { addDays, reportDeadline } from './dates';
 import { decideShortageInternal } from './shortage';
 import { loadPoint } from './shared';
 import { decideTransferShortageInternal } from './transfers/mainCash';
+import { registerControl } from './control/register';
 import { registerTransfers } from './transfers/register';
 
-const transferShortageOrShift = (alert: { data: Record<string, unknown> }): boolean => !alert.data.transferId || alert.data.shortage === true;
+// у «Проверки» (`auditId`) решать нечего: недостача — не смены и не акта приёма
+const transferShortageOrShift = (alert: { data: Record<string, unknown> }): boolean => !alert.data.auditId && (!alert.data.transferId || alert.data.shortage === true);
 const field = (key: string, format: AlertFieldDef['format'], moneyKind?: AlertFieldDef['moneyKind']): AlertFieldDef => ({ key, labelKey: `cash.alert.field.${key}`, format, ...(moneyKind ? { moneyKind } : {}) });
 const money = (key: string) => field(key, 'money', 'finance');
 
@@ -39,6 +41,7 @@ export async function reportDueRows(ctx: Ctx): Promise<TaskRow[]> {
 
 export function register(): void {
   registerTransfers();
+  registerControl();
   registerAlertType({ type: 'shift_gap', actions: [{ id: 'explanation_accepted', labelKey: alertActionLabelKey('explanation_accepted') },
     { id: 'ask_manager', labelKey: alertActionLabelKey('ask_manager'), isAsk: true }],
   fields: [field('location', 'text'), field('date', 'text'), { ...field('kind', 'text'), valueKeyPrefix: 'cash.shiftKind' }, money('expected'), money('counted'), money('diff'), field('linesChangedAfterCount', 'text')] });
@@ -47,8 +50,9 @@ export function register(): void {
   registerAlertType({ type: 'cash_discrepancy',
     // у расхождений снятия и пересчёта нечего списывать или удерживать: решение — только у недостачи по акту приёма (`shortage`) и у смен
     actions: [{ id: 'write_off', labelKey: alertActionLabelKey('write_off'), availableWhen: transferShortageOrShift }, { id: 'deduct', labelKey: alertActionLabelKey('deduct'), availableWhen: transferShortageOrShift }],
-    fields: [field('location', 'text'), field('date', 'text'), { ...field('kind', 'text'), valueKeyPrefix: 'cash.shiftKind' }, money('amount'), field('comment', 'text'), field('linesChangedAfterCount', 'text')],
+    fields: [field('location', 'text'), field('date', 'text'), { ...field('kind', 'text'), valueKeyPrefix: 'cash.shiftKind' }, money('amount'), field('comment', 'text'), field('linesChangedAfterCount', 'text'), field('auditId', 'text')],
     onAction: async (tx, ctx, alert, actionId) => {
+      if (alert.data.auditId) fail('CONFLICT', 'cashctl.err.auditNoDecision');
       const transferId = alert.data.transferId as string | undefined;
       if (transferId && (actionId === 'deduct' || actionId === 'write_off')) {
         // отказ вместо тихого закрытия: тревога остаётся открытой, если решать нечего или уже решено

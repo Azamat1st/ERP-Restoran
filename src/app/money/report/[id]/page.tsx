@@ -1,15 +1,17 @@
 import { getLocale, getTranslations } from 'next-intl/server';
-import { getDailyReport } from '@/domain/cash';
+import { getClosedEditRequest, getDailyReport, linesAsInput, listReportEvents } from '@/domain/cash';
 import { getSettings } from '@/domain/catalog';
 import { can } from '@/domain/identity';
 import { listEmployees } from '@/domain/payroll';
-import { formatMoney } from '@/i18n/format';
+import { formatDateTime, formatMoney } from '@/i18n/format';
 import { resolveLocale } from '@/i18n/locale';
 import { currentCtx } from '@/ui/identity/server';
 import { ListCard } from '@/ui/kit/ListCard';
 import { NoAccess } from '@/ui/kit/NoAccess';
 import { Screen } from '@/ui/kit/Screen';
 import { Tag } from '@/ui/kit/Tag';
+import { ReportControl } from './ReportControl';
+import { ReviseForm } from './ReviseForm';
 import { ShortageDecision } from './ShortageDecision';
 
 /** Карточка отчёта дня: итоги, смены (пересчёты, разница, Z), строки и решение по недостаче. Своя точка и бухгалтерия; чужое — «Не найдено». */
@@ -17,23 +19,32 @@ export default async function DailyReportPage({ params }: { params: Promise<{ id
   const ctx = await currentCtx();
   if (!ctx) return null;
   const { id } = await params;
-  const [t, locale, settings, card] = await Promise.all([getTranslations('cash.card'), getLocale(), getSettings(), getDailyReport(ctx, { id })]);
+  const [t, tc, locale, settings, card, events, closedEditRes] = await Promise.all([getTranslations('cash.card'), getTranslations('cashctl.card'), getLocale(), getSettings(), getDailyReport(ctx, { id }),
+    listReportEvents(ctx, { reportId: id }), getClosedEditRequest(ctx, { reportId: id })]);
   if (!card.ok) return card.error.code === 'FORBIDDEN' ? <NoAccess /> : <Screen titleKey="cash.card.title" backHref="/l"><p className="text-body text-ink-muted">{t('notFound')}</p></Screen>;
   const r = card.data;
   const money = (v: number) => formatMoney(v, { locale: resolveLocale(locale), symbol: settings.currencySymbol });
   const canDecide = can(ctx.actor, 'approval.check');
+  const canCheck = can(ctx.actor, 'cash.report.check');
+  const closedEdit = closedEditRes.ok ? closedEditRes.data : null;
+  const canRevise = can(ctx.actor, 'cash.shift.work', { locationId: r.locationId }) && (r.status !== 'closed' ? r.status !== 'draft' : closedEdit?.state === 'approved');
+  const at = (d: Date) => formatDateTime(d, { locale: resolveLocale(locale), timeZone: settings.timezone });
+  const backHref = canCheck ? '/a/money/daily' : ctx.actor.role === 'cash_manager' ? '/cash/daily' : '/l/report';
   const people = canDecide ? await listEmployees(ctx, { locationId: r.locationId, status: ['active'] }) : null;
   const employees = people?.ok ? people.data.map((e) => ({ id: e.id, fullName: e.fullName })) : [];
   const totals: [string, number][] = [['revenue', r.totals.revenue], ['cash', r.totals.cash], ['card', r.totals.card], ['delivery', r.totals.delivery], ['refunds', r.totals.refunds],
     ['commission', r.totals.commission], ['expensesCash', r.totals.expensesCash], ['expensesDebt', r.totals.expensesDebt], ['advances', r.totals.advances]];
   return (
-    <Screen titleKey="cash.card.title" backHref="/l/report">
+    <Screen titleKey="cash.card.title" backHref={backHref}>
       <div className="space-y-4" data-testid="daily-report">
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-body font-semibold">{r.locationName} · {r.businessDate}</p>
           <Tag tone={r.status === 'draft' ? 'warn' : 'ok'}>{t(`status.${r.status}`)}</Tag>
           {r.preliminary && <Tag tone="warn">{t('preliminary')}</Tag>}
         </div>
+        <ReportControl reportId={r.id} status={r.status} canCheck={canCheck} canAskEdit={canCheck || can(ctx.actor, 'cash.shift.work', { locationId: r.locationId })}
+          canDecide={can(ctx.actor, 'cash.report.closed_edit')} closedEdit={closedEdit} />
+        <a href={`/money/report/${r.id}/print`} className="inline-block text-body font-semibold text-brand underline" data-testid="print-report">{tc('print')}</a>
         <div className="flex flex-col gap-2">
           {totals.map(([k, v]) => <ListCard key={k} title={t(`totals.${k}`)} meta="" value={money(v)} />)}
         </div>
@@ -51,17 +62,38 @@ export default async function DailyReportPage({ params }: { params: Promise<{ id
               </dl>
             )}
             {s.diffComment && <p className="text-body">{t('diffComment', { text: s.diffComment })}</p>}
-            {s.zReports.map((z) => <p key={z.id} className="text-small text-ink-muted">{t('z', { number: z.zNumber ?? '—', checks: z.checksCount ?? '—' })}</p>)}
+            {s.zReports.map((z) => (
+              <div key={z.id} className="flex items-center gap-3" data-testid="z-report">
+                <p className="text-small text-ink-muted">{t('z', { number: z.zNumber ?? '—', checks: z.checksCount ?? '—' })}</p>
+                {z.photoFileId && (
+                  <a href={`/api/files/${z.photoFileId}`} target="_blank" rel="noreferrer" data-testid="z-photo">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- фото Z из защищённого /api/files, оптимизатор не нужен */}
+                    <img src={`/api/files/${z.photoFileId}`} alt={tc('zPhoto')} className="h-16 w-16 rounded-control object-cover" />
+                  </a>
+                )}
+              </div>
+            ))}
             {s.lines.length > 0 && (
               <div className="flex flex-col gap-2">
                 {s.lines.map((l) => <ListCard key={l.id} title={t(`lineKind.${l.kind}`)} meta={l.reason ?? l.payee ?? ''} value={money(l.amount)} />)}
               </div>
             )}
+            {canRevise && s.status === 'submitted' && <ReviseForm shiftId={s.id} shiftLabel={t(`shiftKind.${s.kind}`)} lines={linesAsInput(s.lines, s.zReports)} currencySymbol={settings.currencySymbol}
+              closedEditId={r.status === 'closed' ? closedEdit?.requestId ?? null : null} />}
             {s.shortage?.status === 'pending' && canDecide && <ShortageDecision shiftId={s.id} amountLabel={money(s.shortage.amount)} employees={employees} />}
             {s.shortage?.status === 'pending' && !canDecide && <Tag tone="warn">{t('shortageWaiting', { amount: money(s.shortage.amount) })}</Tag>}
             {s.shortage && s.shortage.status !== 'pending' && <Tag tone="neutral">{t(`shortage.${s.shortage.status}`, { amount: money(s.shortage.amount) })}</Tag>}
           </section>
         ))}
+        {events.ok && events.data.length > 0 && (
+          <section className="space-y-2" data-testid="report-history">
+            <h2 className="text-h2">{tc('history')}</h2>
+            {events.data.map((e) => (
+              <ListCard key={e.id} title={tc(`event.${e.kind}`, { revision: e.revision ?? 0 })} meta={`${e.by} · ${at(e.at)}${e.reason ? ` · ${e.reason}` : ''}`}
+                value={e.before ? tc('before', { expected: e.before.expected === null ? '—' : money(e.before.expected), diff: e.before.diff === null ? '—' : money(e.before.diff) }) : ''} />
+            ))}
+          </section>
+        )}
       </div>
     </Screen>
   );
