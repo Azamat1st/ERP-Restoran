@@ -7,7 +7,7 @@ export type RefundRow = { key: string; method: 'cash' | 'card'; terminalId: Id |
 export type DiscountRow = { key: string; amount: Money | null; reason: string };
 export type ExpenseRow = { key: string; articleId: Id | null; payee: string; amount: Money | null; paidBy: 'cash' | 'debt'; supplierId: Id | null; photoFileId: Id | null };
 export type AdvanceRow = { key: string; employeeId: Id | null; month: string; amount: Money | null; acknowledged: boolean; pinConfirmed: boolean };
-export type MoveRow = { key: string; moveKind: CashMoveKind; amount: Money | null; comment: string };
+export type MoveRow = { key: string; moveKind: CashMoveKind; amount: Money | null; comment: string; incomeArticleId: string | null };
 
 export type FormState = {
   /** Ключ — id ККТ, а у точки без ККТ — NO_REGISTER. */
@@ -26,7 +26,7 @@ export const emptyRefund = (): RefundRow => ({ key: newKey(), method: 'cash', te
 export const emptyDiscount = (): DiscountRow => ({ key: newKey(), amount: null, reason: '' });
 export const emptyExpense = (): ExpenseRow => ({ key: newKey(), articleId: null, payee: '', amount: null, paidBy: 'cash', supplierId: null, photoFileId: null });
 export const emptyAdvance = (month: string): AdvanceRow => ({ key: newKey(), employeeId: null, month, amount: null, acknowledged: false, pinConfirmed: false });
-export const emptyMove = (): MoveRow => ({ key: newKey(), moveKind: 'encashment', amount: null, comment: '' });
+export const emptyMove = (): MoveRow => ({ key: newKey(), moveKind: 'encashment', amount: null, comment: '', incomeArticleId: null });
 
 export const emptyState = (): FormState => ({ cash: {}, card: {}, delivery: {}, refunds: [], discounts: [], expenses: [], advances: [], moves: [], closing: null, diffComment: '', signerId: null });
 
@@ -55,7 +55,7 @@ export function incompleteCount(s: FormState, rules: ExpenseRules): number {
     const started = !isRowEmpty(a.amount) || a.employeeId !== null;
     if (started && !(filled(a.amount) && a.employeeId)) count += 1;
   }
-  for (const m of s.moves) if (!isRowEmpty(m.amount, m.comment) && !filled(m.amount)) count += 1;
+  for (const m of s.moves) if ((!isRowEmpty(m.amount, m.comment) && !filled(m.amount)) || (m.moveKind === 'other_income' && filled(m.amount) && !m.incomeArticleId)) count += 1;
   return count;
 }
 
@@ -77,7 +77,7 @@ export function toLines(s: FormState): ShiftLineInput[] {
     }
   }
   for (const a of s.advances) if (filled(a.amount) && a.employeeId) lines.push({ kind: 'advance', employeeId: a.employeeId, month: a.month, amount: a.amount, acknowledged: a.acknowledged });
-  for (const m of s.moves) if (filled(m.amount)) lines.push({ kind: 'cash_move', moveKind: m.moveKind, amount: m.amount, comment: m.comment.trim() || null });
+  for (const m of s.moves) if (filled(m.amount)) lines.push({ kind: 'cash_move', moveKind: m.moveKind, amount: m.amount, comment: m.comment.trim() || null, incomeArticleId: m.moveKind === 'other_income' ? m.incomeArticleId : null });
   return lines;
 }
 
@@ -97,7 +97,7 @@ export function fromLines(lines: readonly unknown[]): FormState {
       case 'discount': discounts.push({ key: newKey(), amount: raw.amount, reason: raw.reason }); break;
       case 'expense': expenses.push({ key: newKey(), articleId: raw.articleId, payee: raw.payee, amount: raw.amount, paidBy: raw.paidBy, supplierId: raw.supplierId ?? null, photoFileId: raw.photoFileId ?? null }); break;
       case 'advance': advances.push({ key: newKey(), employeeId: raw.employeeId, month: raw.month, amount: raw.amount, acknowledged: raw.acknowledged === true, pinConfirmed: false }); break;
-      case 'cash_move': moves.push({ key: newKey(), moveKind: raw.moveKind, amount: raw.amount, comment: raw.comment ?? '' }); break;
+      case 'cash_move': moves.push({ key: newKey(), moveKind: raw.moveKind, amount: raw.amount, comment: raw.comment ?? '', incomeArticleId: raw.incomeArticleId ?? null }); break;
     }
   }
   return { ...s, cash, card, delivery, refunds, discounts, expenses, advances, moves };

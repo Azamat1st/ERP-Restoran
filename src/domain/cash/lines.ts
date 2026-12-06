@@ -1,7 +1,7 @@
 // Строки смены: схема входа, проверка против справочников точки и сборка денежных движений (источник `shift`, M.3.3).
 import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
-import { cardTerminals, cashRegisters, deliveryAggregators, employees, expenseArticles, files, shiftPinConfirmations, suppliers } from '@/db/schema';
+import { cardTerminals, cashRegisters, deliveryAggregators, employees, expenseArticles, files, incomeArticles, shiftPinConfirmations, suppliers } from '@/db/schema';
 import { getSettings } from '@/domain/catalog';
 import { commissionOf, commissionPctAt, ensurePlace, type MoneyLine } from '@/domain/money';
 import { employeesAssignedAt, expectedSalary, monthAdvanceTotal } from '@/domain/payroll';
@@ -27,7 +27,7 @@ export const lineSchema = z.discriminatedUnion('kind', [
     supplierId: uuid.nullish(), photoFileId: uuid.nullish() }),
   z.object({ kind: z.literal('advance'), employeeId: uuid, month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'errors.field.invalid'), amount: positive,
     acknowledged: z.boolean().optional() }),
-  z.object({ kind: z.literal('cash_move'), moveKind: z.enum(CASH_MOVE_KINDS), amount: positive, comment: z.string().trim().max(300).nullish() }),
+  z.object({ kind: z.literal('cash_move'), moveKind: z.enum(CASH_MOVE_KINDS), amount: positive, comment: z.string().trim().max(300).nullish(), incomeArticleId: uuid.nullish() }),
 ]);
 export const linesSchema = z.array(lineSchema).max(200);
 
@@ -75,6 +75,7 @@ export async function prepareLines(tx: Tx, args: { shiftId: Id; locationId: Id; 
   const knownSuppliers = supplierIds.length ? new Set((await tx.select({ id: suppliers.id }).from(suppliers).where(inArray(suppliers.id, supplierIds))).map((s) => s.id)) : new Set<Id>();
   const knownArticles = new Map((articleIds.length ? await tx.select({ id: expenseArticles.id, receiptPhotoMin: expenseArticles.receiptPhotoMin }).from(expenseArticles)
     .where(and(inArray(expenseArticles.id, articleIds), eq(expenseArticles.isActive, true))) : []).map((a) => [a.id, a.receiptPhotoMin] as const));
+  const incomeArticleById = await loadIncomeArticles(tx, lines);
   const advances = await checkAdvances(tx, args, lines, settings.thresholds.payrollAdvanceWarnPct);
   if (!advances.ok) return advances;
   const prepared: PreparedLine[] = [];
@@ -107,6 +108,11 @@ export async function prepareLines(tx: Tx, args: { shiftId: Id; locationId: Id; 
         if (!knownArticles.has(line.articleId)) return invalid('lines', 'cash.err.articleUnknown');
         if (line.paidBy === 'debt' && (!line.supplierId || !knownSuppliers.has(line.supplierId))) return invalid('lines', 'cash.err.supplierRequired');
         if (line.amount >= (knownArticles.get(line.articleId) ?? settings.thresholds.receiptPhotoMin) && !line.photoFileId) return invalid('lines', 'cash.err.receiptPhotoRequired');
+        break;
+      }
+      case 'cash_move': {
+        const problem = checkIncomeArticle(line, incomeArticleById, locationId);
+        if (problem) return problem;
         break;
       }
       case 'advance': {
@@ -229,10 +235,35 @@ async function moveLines(tx: Tx, now: Date, till: Id, line: Extract<ShiftLineInp
   const amount = line.amount;
   if (line.moveKind === 'to_founder') return [{ ...base, placeId: till, amountDelta: -amount, flow: 'founder_payout' }];
   if (line.moveKind === 'from_founder') return [{ ...base, placeId: till, amountDelta: amount, flow: 'founder_deposit' }];
-  if (line.moveKind === 'other_income') return [{ ...base, placeId: till, amountDelta: amount, flow: 'other_income' }];
+  if (line.moveKind === 'other_income') return [{ ...base, placeId: till, amountDelta: amount, flow: 'other_income', articleId: line.incomeArticleId ?? null }];
   // инкассация, подотчёт и размен — перемещение между кассой точки и «в пути» этой точки: в расходы не попадает
   const transit = await ensurePlace(tx, { kind: 'transit_encashment', locationId: base.locationId }, now);
   const sign = direction === 'out' ? -1 : 1;
   return [{ ...base, placeId: till, amountDelta: sign * amount, flow: 'transfer' }, { ...base, placeId: transit, amountDelta: -sign * amount, flow: 'transfer' }];
 }
 
+
+type IncomeArticleRow = { isRent: boolean; isActive: boolean; systemCode: string | null; locationId: Id | null };
+
+/** Статьи прочего дохода, названные в движениях «прочий доход» (M-16). */
+async function loadIncomeArticles(tx: Tx, lines: ShiftLineInput[]): Promise<Map<Id, IncomeArticleRow>> {
+  const ids = unique(lines.map((l) => (l.kind === 'cash_move' && l.moveKind === 'other_income' ? l.incomeArticleId : null)));
+  if (ids.length === 0) return new Map();
+  const rows = await tx.select({ id: incomeArticles.id, isRent: incomeArticles.isRent, isActive: incomeArticles.isActive, systemCode: incomeArticles.systemCode, locationId: incomeArticles.locationId }).from(incomeArticles).where(inArray(incomeArticles.id, ids));
+  return new Map(rows.map((r) => [r.id, r]));
+}
+
+/**
+ * Прочий доход наличными идёт по статье дохода; «Аренда (доход)» в кассе заблокирована — аренду принимает только банк (M-16, M-34).
+ * Остальные движения кассы статьи не несут.
+ */
+function checkIncomeArticle(line: Extract<ShiftLineInput, { kind: 'cash_move' }>, articles: Map<Id, IncomeArticleRow>, shiftLocationId: Id): Result<never> | null {
+  if (line.moveKind !== 'other_income') return line.incomeArticleId ? invalid('lines', 'cash.err.incomeArticleNotAllowed') : null;
+  if (!line.incomeArticleId) return invalid('lines', 'cash.err.incomeArticleRequired');
+  const article = articles.get(line.incomeArticleId);
+  if (!article || !article.isActive) return invalid('lines', 'cash.err.incomeArticleUnknown');
+  if (article.isRent) return invalid('lines', 'cash.err.rentNotInCash');
+  // системные статьи («Излишки кассы» и др.) ведёт сам модуль, а статья другой точки гасила бы чужую тревогу «прочий доход не пришёл»
+  if (article.systemCode !== null || (article.locationId !== null && article.locationId !== shiftLocationId)) return invalid('lines', 'cash.err.incomeArticleNotAllowed');
+  return null;
+}

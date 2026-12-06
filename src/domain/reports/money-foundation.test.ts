@@ -27,7 +27,7 @@ describe('заготовки денежных отчётов (M.3.11)', () => {
     const newIds = REPORT_IDS.slice(firstRound);
     expect(newIds).toHaveLength(24);
     // Определения, которые таски-владельцы уже построили (с query), из заготовок выходят: locations_compare — таск 09; location_daily и supplier_receipts — таск 13; point_cash — таск 11; advances — таск 14; daily_reports — таск 15; payroll_payouts — таск 19.
-    const BUILT: readonly string[] = ['locations_compare', 'location_daily', 'supplier_receipts', 'point_cash', 'advances', 'daily_reports', 'payroll_payouts'];
+    const BUILT: readonly string[] = ['locations_compare', 'location_daily', 'supplier_receipts', 'point_cash', 'advances', 'daily_reports', 'payroll_payouts', 'incomes', 'expenses', 'rent'];
     for (const id of newIds) {
       expect(REPORT_GROUPS, id).toContain(REPORTS[id].group);
       if (BUILT.includes(id)) continue;

@@ -1,7 +1,7 @@
 // Чтение для экранов: форма смены точки на день и карточка отчёта дня.
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { z } from 'zod';
-import { cardTerminals, cashRegisters, cashShortages, dailyReports, deliveryAggregators, employees, expenseArticles, expenseTemplates, shiftDrafts, shiftLines, shifts, suppliers, zReports } from '@/db/schema';
+import { cardTerminals, cashRegisters, cashShortages, dailyReports, deliveryAggregators, employees, expenseArticles, expenseTemplates, incomeArticles, shiftDrafts, shiftLines, shifts, suppliers, zReports } from '@/db/schema';
 import { getSettings } from '@/domain/catalog';
 import { catchFailure } from '@/domain/ledger/failure';
 import { commissionPctAt } from '@/domain/money';
@@ -31,6 +31,8 @@ export type ShiftFormData = {
   refs: {
     registers: { id: Id; name: string }[]; terminals: { id: Id; label: string; pct: number | null }[]; aggregators: { id: Id; name: string; pct: number | null }[];
     templates: { id: Id; label: string; articleId: Id }[]; articles: { id: Id; name: string; receiptPhotoMin: Money | null }[];
+    /** Статьи прочего дохода для «прочий доход» в кассе: без «Аренды (доход)» (M-16). */
+    incomeArticles: { id: Id; name: string; systemCode: string | null }[];
     suppliers: { id: Id; name: string }[]; employees: { id: Id; fullName: string; hasPin: boolean }[];
   };
   thresholds: { receiptPhotoMin: Money; cashDiscrepancyCommentMax: Money; payrollAdvanceWarnPct: number };
@@ -73,11 +75,13 @@ export async function getShiftForm(ctx: Ctx, input: z.input<typeof formSchema>):
     const templates = await tx.select({ id: expenseTemplates.id, label: expenseTemplates.label, articleId: expenseTemplates.articleId }).from(expenseTemplates)
       .where(and(eq(expenseTemplates.locationId, point.id), eq(expenseTemplates.isActive, true))).orderBy(asc(expenseTemplates.label));
     const articles = await tx.select({ id: expenseArticles.id, name: expenseArticles.name, receiptPhotoMin: expenseArticles.receiptPhotoMin }).from(expenseArticles).where(eq(expenseArticles.isActive, true)).orderBy(asc(expenseArticles.name));
+    const cashIncomeArticles = await tx.select({ id: incomeArticles.id, name: incomeArticles.name, systemCode: incomeArticles.systemCode }).from(incomeArticles)
+      .where(and(eq(incomeArticles.isActive, true), eq(incomeArticles.isRent, false), isNull(incomeArticles.systemCode))).orderBy(asc(incomeArticles.name));
     const supplierRows = await tx.select({ id: suppliers.id, name: suppliers.name }).from(suppliers).where(eq(suppliers.isActive, true)).orderBy(asc(suppliers.name)).limit(MAX_SUPPLIERS);
     return ok({
       location: { id: point.id, name: point.name, shiftMode: point.shiftMode, hasCashRegister: point.hasCashRegister }, businessDate, reportId: report?.id ?? null,
       reportStatus: report?.status ?? 'none', requiredKinds: requiredKinds(point.shiftMode), shifts: states,
-      refs: { registers, terminals, aggregators, templates, articles, suppliers: supplierRows,
+      refs: { registers, terminals, aggregators, templates, articles, incomeArticles: cashIncomeArticles, suppliers: supplierRows,
         employees: people.map((p) => ({ id: p.id, fullName: p.fullName, hasPin: Boolean(pins.find((x) => x.id === p.id)?.workerId) })) },
       thresholds: { receiptPhotoMin: settings.thresholds.receiptPhotoMin, cashDiscrepancyCommentMax: settings.thresholds.cashDiscrepancyCommentMax, payrollAdvanceWarnPct: settings.thresholds.payrollAdvanceWarnPct },
       currencySymbol: settings.currencySymbol, timezone: settings.timezone,

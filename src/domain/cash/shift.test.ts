@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, isNotNull, sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from '@/db/client';
-import { alerts, cardTerminals, cashRegisters, commissionRates, cashShortages, deliveryAggregators, employees, locations, moneyMovements, shiftLines, shifts } from '@/db/schema';
+import { alerts, cardTerminals, incomeArticles, cashRegisters, commissionRates, cashShortages, deliveryAggregators, employees, locations, moneyMovements, shiftLines, shifts } from '@/db/schema';
 import { employeeDebtBalance } from '@/domain/payroll';
-import { upsertExpenseArticle } from '@/domain/money';
+import { upsertExpenseArticle, upsertIncomeArticle } from '@/domain/money';
 import { makePayrollWorld, type PayrollWorld } from '@/testkit/payrollWorld';
 import { REST_WORKER_PIN } from '@/testkit/moneyWorld';
 import { fakePhoto, makeWorld, resetDb, type World } from '@/testkit';
@@ -13,7 +13,7 @@ import { confirmAdvancePin, countShiftClose, decideShortage, getDailyReport, get
 
 let w: World;
 let pw: PayrollWorld;
-let reg: string; let term: string; let agg: string; let article: string; let photo: string; let receipt: string;
+let reg: string; let term: string; let agg: string; let article: string; let incomeArticle: string; let rentArticle: string; let photo: string; let receipt: string;
 const DEC4 = new Date('2026-12-04T07:00:00Z');
 const DAY = '2026-12-04';
 const db = () => getDb();
@@ -32,6 +32,11 @@ beforeEach(async () => {
   const made = await upsertExpenseArticle(w.ctx.chief, { idempotencyKey: randomUUID(), name: 'Хозтовары' });
   if (!made.ok) throw new Error('article');
   article = made.data.id;
+  const income = await upsertIncomeArticle(w.ctx.chief, { idempotencyKey: randomUUID(), name: 'Продажа тары' });
+  const rent = await upsertIncomeArticle(w.ctx.chief, { idempotencyKey: randomUUID(), name: 'Аренда кафе', isRent: true, tenant: 'ООО Кафе', recurrence: 'monthly', expectedAmount: 50_000_00 });
+  if (!income.ok || !rent.ok) throw new Error('income article');
+  incomeArticle = income.data.id;
+  rentArticle = rent.data.id;
   photo = await fakePhoto(w.ctx.rest1, { purpose: 'z_report' });
   receipt = await fakePhoto(w.ctx.rest1, { purpose: 'receipt' });
 });
@@ -240,7 +245,7 @@ describe('возвраты, расходы, авансы, движения ка�
   });
 
   it('движения кассы не попадают в расходы: инкассация — перемещение, учредителю и от учредителя — свои виды', async () => {
-    const move = (moveKind: 'encashment' | 'to_founder' | 'from_founder' | 'other_income', amount: number): ShiftLineInput => ({ kind: 'cash_move', moveKind, amount });
+    const move = (moveKind: 'encashment' | 'to_founder' | 'from_founder' | 'other_income', amount: number): ShiftLineInput => ({ kind: 'cash_move', moveKind, amount, incomeArticleId: moveKind === 'other_income' ? incomeArticle : null });
     const lines = [...revenue().slice(0, 1), move('encashment', 20_000_00), move('to_founder', 5_000_00), move('from_founder', 1_000_00), move('other_income', 500_00)];
     const { shiftId, done } = await runShift(0, 26_500_00, lines);
     expect(must(done).expected).toBe(26_500_00);
@@ -248,6 +253,55 @@ describe('возвраты, расходы, авансы, движения ка�
     expect(await flowSum(shiftId, 'founder_deposit')).toBe(1_000_00);
     expect(await flowSum(shiftId, 'expense')).toBe(0);
     expect(await flowSum(shiftId, 'transfer')).toBe(0);
+  });
+});
+
+describe('прочие движения кассы и «Аренда (доход)» (M-16)', () => {
+  const income = (incomeArticleId: string | null): ShiftLineInput => ({ kind: 'cash_move', moveKind: 'other_income', amount: 700_00, incomeArticleId });
+  const rejection = async (shiftId: string, line: ShiftLineInput, closing = 50_700_00) => {
+    const lines = [...revenue().slice(0, 1), line];
+    await count(shiftId, closing, lines);
+    const res = await submit(shiftId, lines);
+    return !res.ok ? res.error.fields : null;
+  };
+
+  it('«Аренда (доход)» в кассе отклоняется — и своя статья аренды, и системная', async () => {
+    const { shiftId } = must(await open(0));
+    expect(await rejection(shiftId, income(rentArticle))).toMatchObject({ lines: 'cash.err.rentNotInCash' });
+    const [system] = await db().select({ id: incomeArticles.id }).from(incomeArticles).where(eq(incomeArticles.systemCode, 'rent_income'));
+    expect(await rejection(shiftId, income(system.id))).toMatchObject({ lines: 'cash.err.rentNotInCash' });
+  });
+
+  it('прочий доход без статьи или с неизвестной статьёй отклоняется; статья у другого движения не принимается', async () => {
+    const { shiftId } = must(await open(0));
+    expect(await rejection(shiftId, income(null))).toMatchObject({ lines: 'cash.err.incomeArticleRequired' });
+    expect(await rejection(shiftId, income(randomUUID()))).toMatchObject({ lines: 'cash.err.incomeArticleUnknown' });
+    expect(await rejection(shiftId, { kind: 'cash_move', moveKind: 'change_in', amount: 100_00, incomeArticleId: incomeArticle }, 50_100_00)).toMatchObject({ lines: 'cash.err.incomeArticleNotAllowed' });
+  });
+
+  it('системная статья и статья другой точки в кассе отклоняются, своя принимается (общая — в тесте ниже)', async () => {
+    const mk = async (name: string, locationId?: string) => {
+      const made = await upsertIncomeArticle(w.ctx.chief, { idempotencyKey: randomUUID(), name, ...(locationId ? { locationId } : {}) });
+      if (!made.ok) throw new Error('income article');
+      return made.data.id;
+    };
+    const foreign = await mk('Чужая точка', w.loc.rest2);
+    const own = await mk('Своя точка', w.loc.rest1);
+    const [system] = await db().select({ id: incomeArticles.id }).from(incomeArticles).where(and(isNotNull(incomeArticles.systemCode), eq(incomeArticles.isRent, false)));
+    const { shiftId } = must(await open(0));
+    expect(await rejection(shiftId, income(system.id))).toMatchObject({ lines: 'cash.err.incomeArticleNotAllowed' });
+    expect(await rejection(shiftId, income(foreign))).toMatchObject({ lines: 'cash.err.incomeArticleNotAllowed' });
+    expect(await rejection(shiftId, income(own))).toBeNull();
+  });
+
+  it('размен и возврат подотчёта — не доход и не расход; прочий доход пишется по статье', async () => {
+    const lines: ShiftLineInput[] = [...revenue().slice(0, 1), { kind: 'cash_move', moveKind: 'change_out', amount: 1_000_00 },
+      { kind: 'cash_move', moveKind: 'change_in', amount: 400_00 }, { kind: 'cash_move', moveKind: 'accountable_return', amount: 300_00 }, income(incomeArticle)];
+    const { shiftId } = await runShift(0, 50_400_00, lines);
+    expect(await flowSum(shiftId, 'expense')).toBe(0);
+    expect(await flowSum(shiftId, 'other_income')).toBe(700_00);
+    const [row] = await db().select({ articleId: moneyMovements.articleId }).from(moneyMovements).where(and(eq(moneyMovements.sourceId, shiftId), eq(moneyMovements.flow, 'other_income')));
+    expect(row.articleId).toBe(incomeArticle);
   });
 });
 

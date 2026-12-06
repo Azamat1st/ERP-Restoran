@@ -9,6 +9,7 @@ import type { Ctx } from '@/domain/platform/types';
 import { makeWorld, resetDb, type World } from '@/testkit';
 import { MONEY_WORLD_LEGAL_ENTITY_IDS } from '@/testkit/moneyWorld';
 import { act, getAlert, listAlerts, listNotifications, raise, registerAlertType } from './index';
+import type { AlertType } from './types';
 import { escalateAlerts } from './handover';
 import { alertTypeDef } from './registry';
 
@@ -85,10 +86,11 @@ describe('audience и resolvers (M.3.9)', () => {
   });
 
   it('денежное поле moneyKind finance видят все, кому видна тревога; товарные деньги — только роли с ценами', async () => {
-    // вид other_income_missing без реального владельца в этом файле: временное объявление с финансовым и товарным полем
-    registerAlertType({ type: 'other_income_missing', actions: [], audience: ['point_manager', 'chief_accountant', 'admin'],
+    // вид test_only_alert, который никто не регистрирует: временное объявление с финансовым и товарным полем
+    const testOnly = 'test_only_alert' as AlertType; // вне списка видов: чужому будущему виду имя не мешает
+    if (!alertTypeDef(testOnly)) registerAlertType({ type: testOnly, actions: [], audience: ['point_manager', 'chief_accountant', 'admin'],
       fields: [{ key: 'diff', labelKey: 'test.diff', format: 'money', moneyKind: 'finance' }, { key: 'goodsCost', labelKey: 'test.goods', format: 'money' }] });
-    const a = await raiseAt({ type: 'other_income_missing', dedupeKey: 'other_income_missing:6', at: T0, locationId: w.loc.rest1, data: { diff: 30_000, goodsCost: 5 } });
+    const a = await raiseAt({ type: testOnly, dedupeKey: 'test_only_alert:6', at: T0, locationId: w.loc.rest1, data: { diff: 30_000, goodsCost: 5 } });
     const asManager = await getAlert(w.ctx.rest1, { alertId: a.alertId });
     expect(asManager.ok && asManager.data.data).toEqual({ diff: 30_000 });
     expect(asManager.ok && asManager.data.details.map((d) => d.key)).toEqual(['diff']);

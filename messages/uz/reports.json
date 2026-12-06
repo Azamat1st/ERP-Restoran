@@ -174,7 +174,14 @@
     "balance": "Qoldiq",
     "month": "Oy",
     "legalEntity": "YaTT",
-    "signed": "Imzo olindi"
+    "signed": "Imzo olindi",
+    "entity": "YaTT",
+    "article": "Modda",
+    "flow": "Turi",
+    "sourceRef": "Qayerdan",
+    "amount": "Summa",
+    "tenant": "Ijarachi",
+    "premises": "Xona"
   },
   "filter": {
     "period": "Davr",
@@ -191,7 +198,8 @@
     "interval": "Oraliq",
     "flag": "Belgi",
     "source": "Manba",
-    "resolution": "Qaror"
+    "resolution": "Qaror",
+    "month": "Oy (YYYY-MM)"
   },
   "bool": {
     "true": "ha",

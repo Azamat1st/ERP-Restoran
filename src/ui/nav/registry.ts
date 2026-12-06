@@ -68,8 +68,8 @@ export const NAV_ITEMS: readonly NavRecord[] = [
   item({ id: 'ip_overview', labelKey: 'nav.overview.ip', icon: 'layout', href: '/ip', match: ['/ip?'], ready: true, roles: ['ip_accountant'] }),
   item({ id: 'ip_accounts', labelKey: 'nav.accounts', icon: 'arrow-left-right', href: '/ip/accounts', match: ['/ip/accounts'], ready: false, roles: ['ip_accountant'] }),
   item({ id: 'ip_requests', labelKey: 'nav.paymentRequests', icon: 'coins', href: '/ip/requests', match: ['/ip/requests'], ready: false, roles: ['ip_accountant'] }),
-  item({ id: 'ip_income', labelKey: 'nav.income', icon: 'arrow-down-right', href: '/ip/income', match: ['/ip/income'], ready: false, roles: ['ip_accountant'] }),
-  item({ id: 'ip_expenses', labelKey: 'nav.expenses', icon: 'receipt', href: '/ip/expenses', match: ['/ip/expenses'], ready: false, roles: ['ip_accountant'] }),
+  item({ id: 'ip_income', labelKey: 'nav.income', icon: 'arrow-down-right', href: '/ip/income', match: ['/ip/income'], ready: true, roles: ['ip_accountant'] }),
+  item({ id: 'ip_expenses', labelKey: 'nav.expenses', icon: 'receipt', href: '/ip/expenses', match: ['/ip/expenses'], ready: true, roles: ['ip_accountant'] }),
   item({ id: 'ip_acquiring', labelKey: 'nav.acquiring', icon: 'card', href: '/ip/acquiring', match: ['/ip/acquiring'], ready: true, roles: ['ip_accountant'] }),
   item({ id: 'ip_payroll', labelKey: 'nav.payrollOfficial', icon: 'users', href: '/ip/payroll', match: ['/ip/payroll'], ready: false, roles: ['ip_accountant'] }),
 
@@ -82,7 +82,7 @@ export const NAV_ITEMS: readonly NavRecord[] = [
   // Ресторан и Маркет
   item({ id: 'pt_overview', labelKey: 'nav.overview.restaurant', icon: 'layout', href: '/l', match: ['/l?'], ready: true, roles: POINT }),
   item({ id: 'pt_report', labelKey: 'nav.daily', icon: 'clipboard', href: '/l/report', match: ['/l/report', '/money/report'], taskSource: 'cash.report_fix', ready: true, roles: POINT }),
-  item({ id: 'pt_expenses', labelKey: 'nav.expenses', icon: 'receipt', href: '/l/expenses', match: ['/l/expenses'], ready: false, roles: POINT }),
+  item({ id: 'pt_expenses', labelKey: 'nav.expenses', icon: 'receipt', href: '/l/expenses', match: ['/l/expenses'], ready: true, roles: POINT }),
   item({ id: 'pt_cash_book', labelKey: 'nav.moneyFlow', icon: 'wallet', href: '/l/cash-book', match: ['/l/cash-book'], taskSource: 'money.confirm', ready: true, roles: POINT }),
   item({ id: 'pt_transfers', labelKey: 'nav.accounts', icon: 'arrow-left-right', href: '/l/transfers', match: ['/l/transfers'], taskSource: 'money.confirm', ready: true, roles: POINT }),
   item({ id: 'pt_report_log', labelKey: 'nav.reportLog', icon: 'file', href: '/l/report-log', match: ['/l/report-log'], ready: true, roles: POINT }),

@@ -41,7 +41,7 @@ export function linesAsInput(lines: LineRow[], zs: ZRow[]): ShiftLineInput[] {
       case 'discount': return { kind: 'discount', amount: l.amount, reason: l.reason ?? '' };
       case 'expense': return { kind: 'expense', articleId: l.articleId as Id, payee: l.payee ?? '', amount: l.amount, paidBy: l.paidBy ?? 'cash', supplierId: l.supplierId, photoFileId: l.photoFileId };
       case 'advance': return { kind: 'advance', employeeId: l.employeeId as Id, month: l.payrollMonth ?? '', amount: l.amount, acknowledged: l.overLimitAck };
-      case 'cash_move': return { kind: 'cash_move', moveKind: l.moveKind as Extract<ShiftLineInput, { kind: 'cash_move' }>['moveKind'], amount: l.amount, comment: l.reason };
+      case 'cash_move': return { kind: 'cash_move', moveKind: l.moveKind as Extract<ShiftLineInput, { kind: 'cash_move' }>['moveKind'], amount: l.amount, comment: l.reason, incomeArticleId: l.incomeArticleId };
     }
   });
 }

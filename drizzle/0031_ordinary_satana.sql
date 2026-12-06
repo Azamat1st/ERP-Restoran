@@ -1,0 +1,2 @@
+ALTER TABLE "shift_lines" ADD COLUMN "income_article_id" uuid;--> statement-breakpoint
+ALTER TABLE "shift_lines" ADD CONSTRAINT "shift_lines_income_article_id_income_articles_id_fk" FOREIGN KEY ("income_article_id") REFERENCES "public"."income_articles"("id") ON DELETE no action ON UPDATE no action;

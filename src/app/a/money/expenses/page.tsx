@@ -8,13 +8,16 @@ import { Screen } from '@/ui/kit/Screen';
 import { ImportLink } from '@/ui/money/ImportLink';
 import { Tag } from '@/ui/kit/Tag';
 import { EditSheet, RefBlock } from '@/ui/money/RefBlock';
+import { DataTable } from '@/ui/table/DataTable';
+import type { TabItem } from '@/ui/kit/tabSplit';
+import { GeneralShares } from './GeneralShares';
 import { saveExpenseArticleAction, saveTemplateAction, setRefActiveAction } from '../actions';
 
 type Sp = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (typeof v === 'string' ? v : undefined);
 
-/** «Расходы» сети: справочная часть — статьи (подкатегория, «общий», порог фото) и шаблоны расходов точек. Отчёт расходов — таск 25. */
-export default async function ExpensesRefsPage({ searchParams }: { searchParams: Promise<Sp> }) {
+/** «Расходы» сети: справочная часть — статьи (подкатегория, «общий», порог фото) и шаблоны расходов точек. Вкладки «Отчёт» и «Общие по точкам» — отчёт expenses и доли выручки (M-36, M-38). */
+async function ExpensesRefs({ searchParams, tabs }: { searchParams: Promise<Sp>; tabs: readonly TabItem[] }) {
   const ctx = await currentCtx();
   if (!ctx) return null;
   const [t, sp] = await Promise.all([getTranslations(), searchParams]);
@@ -45,7 +48,7 @@ export default async function ExpensesRefsPage({ searchParams }: { searchParams:
       <div className="pt-3"><EntityForm submitLabelKey="common.action.save" action={action} fields={fields} /></div></details>
   );
   return (
-    <Screen titleKey="money.refs.title.expenses">
+    <Screen titleKey="money.refs.title.expenses" tabs={{ items: tabs, activeId: 'refs' }}>
       {canManage && <ImportLink kind="expense_article" />}
       <div className="space-y-6">
         <RefBlock title={t('money.refs.block.expenseArticles')} empty={t('money.refs.empty')}
@@ -72,6 +75,20 @@ export default async function ExpensesRefsPage({ searchParams }: { searchParams:
             </EditSheet>) : undefined}
           newForm={canManage ? fold(tplFields, saveTemplateAction.bind(null, null)) : undefined} />
       </div>
+    </Screen>
+  );
+}
+
+/** «Расходы»: вкладки «Отчёт» (все расходы из всех источников), «Общие по точкам» (доли выручки месяца) и «Статьи и шаблоны». */
+export default async function ExpensesPage({ searchParams }: { searchParams: Promise<Sp> }) {
+  const [sp, t] = await Promise.all([searchParams, getTranslations('incomes.screen')]);
+  const tab = one(sp.tab) === 'refs' || one(sp.edit) ? 'refs' : one(sp.tab) === 'shares' ? 'shares' : 'report';
+  const tabs: TabItem[] = [{ id: 'report', label: t('report'), href: '/a/money/expenses' }, { id: 'shares', label: t('shares'), href: '/a/money/expenses?tab=shares' },
+    { id: 'refs', label: t('refs'), href: '/a/money/expenses?tab=refs' }];
+  if (tab === 'refs') return <ExpensesRefs searchParams={searchParams} tabs={tabs} />;
+  return (
+    <Screen titleKey="money.refs.title.expenses" tabs={{ items: tabs, activeId: tab }}>
+      {tab === 'shares' ? <GeneralShares month={one(sp.month)} /> : <div data-testid="expenses-report"><DataTable reportId="expenses" /></div>}
     </Screen>
   );
 }

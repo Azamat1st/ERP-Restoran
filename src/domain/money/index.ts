@@ -18,3 +18,4 @@ export { postOpeningBalance, type OpeningBalanceInput, type OpeningBalanceResult
 export { getWhereMoney, type WhereGroup, type WhereMoney, type WherePlace } from './where';
 export * from './refs';
 export { getMoneyDocCard, type MoneyDocCard } from './card';
+export { allocateByRevenue, checkExpenseDuplicate, checkOtherIncome, getGeneralExpenseShares, type GeneralExpenseShares, type Share } from './incomeExpense';

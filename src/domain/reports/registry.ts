@@ -30,6 +30,9 @@ import { workers } from './defs/workers';
 import { advances } from './defs/advances';
 import { daily_reports } from './defs/daily_reports';
 import { payrollPayouts } from './defs/payroll_payouts';
+import { expenses } from './defs/expenses';
+import { incomes } from './defs/incomes';
+import { rent } from './defs/rent';
 import { MONEY_PENDING_REPORTS } from './defs/moneyPending';
 import { point_cash } from './defs/point_cash';
 import { write_offs_returns } from './defs/write_offs_returns';
@@ -39,6 +42,9 @@ export const REPORTS: Record<ReportId, ReportDefinition> = {
   advances,
   payroll_payouts: payrollPayouts,
   daily_reports,
+  expenses,
+  incomes,
+  rent,
   alerts,
   balances,
   discrepancies,

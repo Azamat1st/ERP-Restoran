@@ -9,6 +9,7 @@ import { assertClosedEditPermit } from './closedEdit';
 import { FREE_NEGATIVE_PLACES, MONEY_FLOW_RULE, NO_NEGATIVE_PLACES } from './flow';
 import { assertPeriodOpen } from './periods';
 import type { MoneyFlow, MoneyLine, MoneyPlaceKind, MoneySource } from './types';
+import { checkExpenseDuplicate } from './incomeExpense';
 
 export const MONEY_LOCK_NAMESPACE = 7002;
 /** Блокировка источника движений: повтор и гонка двух вызовов по одному (источник, ревизия) идут по очереди. */
@@ -112,12 +113,13 @@ export async function postMoneyMovements(tx: Tx, sys: SysCtx, args: PostMovement
   await checkPeriods(tx, args.lines, args.source, args.closedEditId);
   checkOverdraft(args.lines, kinds, await balancesOf(tx, [...new Set(placeIds)]), args.allowOverdraft ?? false);
   const at = args.at ?? sys.now;
-  await tx.insert(moneyMovements).values(args.lines.map((l) => ({
+  const inserted = await tx.insert(moneyMovements).values(args.lines.map((l) => ({
     sourceKind: args.source.kind, sourceId: args.source.id, revision: args.revision, placeId: l.placeId, amountDelta: l.amountDelta, flow: l.flow,
     articleId: l.articleId ?? null, locationId: l.locationId ?? null, legalEntityId: l.legalEntityId ?? null, employeeId: l.employeeId ?? null,
     payrollMonth: l.payrollMonth ?? null, supplierId: l.supplierId ?? null, businessDate: l.businessDate ?? null,
     closedEditId: args.closedEditId ?? null, at,
-  })));
+  }))).returning({ id: moneyMovements.id, flow: moneyMovements.flow });
+  await checkExpenseDuplicate(tx, sys, { movementIds: inserted.filter((r) => r.flow === 'expense').map((r) => r.id) });
 }
 
 /**

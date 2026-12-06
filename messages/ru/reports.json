@@ -174,7 +174,14 @@
     "balance": "Остаток",
     "month": "Месяц",
     "legalEntity": "ИП",
-    "signed": "Подпись получена"
+    "signed": "Подпись получена",
+    "entity": "ИП",
+    "article": "Статья",
+    "flow": "Вид",
+    "sourceRef": "Откуда",
+    "amount": "Сумма",
+    "tenant": "Арендатор",
+    "premises": "Помещение"
   },
   "filter": {
     "period": "Период",
@@ -191,7 +198,8 @@
     "interval": "Интервал",
     "flag": "Метка",
     "source": "Источник",
-    "resolution": "Решение"
+    "resolution": "Решение",
+    "month": "Месяц (ГГГГ-ММ)"
   },
   "bool": {
     "true": "да",

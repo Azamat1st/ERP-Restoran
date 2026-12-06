@@ -149,7 +149,7 @@ export function lineRow(shiftId: Id, revision: number, p: PreparedLine, now: Dat
     case 'discount': return { ...base, reason: l.reason };
     case 'expense': return { ...base, articleId: l.articleId, payee: l.payee, paidBy: l.paidBy, supplierId: l.supplierId ?? null, photoFileId: l.photoFileId ?? null };
     case 'advance': return { ...base, employeeId: l.employeeId, payrollMonth: l.month };
-    case 'cash_move': return { ...base, moveKind: l.moveKind, reason: l.comment ?? null };
+    case 'cash_move': return { ...base, moveKind: l.moveKind, reason: l.comment ?? null, incomeArticleId: l.incomeArticleId ?? null };
   }
 }
 

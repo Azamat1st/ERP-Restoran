@@ -59,7 +59,11 @@
     "zPhotoRequired": "Har bir KKT uchun Z-hisobot surati kerak",
     "zPhotoPurpose": "Z-hisobot suratini Z-hisobot sifatida oling, chek sifatida emas",
     "receiptPhotoPurpose": "Xarajat chekining suratini chek sifatida oling",
-    "photoUnknown": "Surat topilmadi, qaytadan oling"
+    "photoUnknown": "Surat topilmadi, qaytadan oling",
+    "incomeArticleRequired": "Boshqa daromad moddasini tanlang",
+    "incomeArticleUnknown": "Daromad moddasi topilmadi yoki o‘chirilgan",
+    "incomeArticleNotAllowed": "Daromad moddasi faqat «boshqa daromad» harakatida kerak",
+    "rentNotInCash": "Ijarani faqat bank qabul qiladi: kassada «Ijara (daromad)» moddasi yopiq"
   },
   "report": {
     "title": "Smena va kun hisoboti",
@@ -183,7 +187,9 @@
     "diffComment": "Kamomad izohi",
     "diffCommentRequired": "majburiy",
     "incomplete": "Tugallanmagan qatorlar: {count}. To‘ldiring yoki olib tashlang.",
-    "draftNotSaved": "Qoralama serverda saqlanmadi, u shu telefonda qoldi."
+    "draftNotSaved": "Qoralama serverda saqlanmadi, u shu telefonda qoldi.",
+    "incomeArticle": "Daromad moddasi",
+    "noIncomeArticles": "Boshqa daromad moddalari yo‘q: «Daromadlar» bo‘limida modda qo‘shing"
   },
   "card": {
     "title": "Kun hisoboti",

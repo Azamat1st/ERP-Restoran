@@ -134,6 +134,10 @@ export function Moves({ data, state, onChange }: Props) {
           <RowCard key={m.key} removeLabel={t('remove')} onRemove={() => onChange({ moves: state.moves.filter((x) => x.key !== m.key) })}>
             <SelectField label={t('moveKind')} placeholder={t('choose')} value={m.moveKind} onChange={(moveKind) => moveKind && set(m.key, { moveKind: moveKind as typeof m.moveKind })}
               options={CASH_MOVE_KINDS.map((k) => ({ id: k, label: t(`move.${k}`) }))} />
+            {m.moveKind === 'other_income' && (data.refs.incomeArticles.length > 0
+              ? <SelectField label={t('incomeArticle')} placeholder={t('choose')} value={m.incomeArticleId} onChange={(incomeArticleId) => set(m.key, { incomeArticleId })}
+                  options={data.refs.incomeArticles.map((a) => ({ id: a.id, label: a.name }))} />
+              : <p className="text-small text-ink-muted">{t('noIncomeArticles')}</p>)}
             <MoneyInput label={t('amount')} value={m.amount} currencySymbol={data.currencySymbol} onChange={(amount) => set(m.key, { amount })} />
             <TextField label={t('comment')} value={m.comment} maxLength={300} onChange={(comment) => set(m.key, { comment })} />
           </RowCard>

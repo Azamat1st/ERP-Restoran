@@ -8,10 +8,12 @@ import { Screen } from '@/ui/kit/Screen';
 import { ImportLink } from '@/ui/money/ImportLink';
 import { Tag } from '@/ui/kit/Tag';
 import { EditSheet, RefBlock } from '@/ui/money/RefBlock';
+import { DataTable } from '@/ui/table/DataTable';
+import type { TabItem } from '@/ui/kit/tabSplit';
 import { saveIncomeArticleAction, setRefActiveAction } from '../actions';
 
-/** «Доходы» сети: справочная часть — статьи прочих доходов и арендаторы. Отчёт доходов — таск 25. */
-export default async function IncomeRefsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+/** «Доходы» сети: справочная часть — статьи прочих доходов и арендаторы. Вкладки «Отчёт» и «Аренда» — отчёты incomes и rent (M-34). */
+async function IncomeRefs({ searchParams, tabs }: { searchParams: Promise<Record<string, string | string[] | undefined>>; tabs: readonly TabItem[] }) {
   const ctx = await currentCtx();
   if (!ctx) return null;
   const [t, sp] = await Promise.all([getTranslations(), searchParams]);
@@ -35,7 +37,7 @@ export default async function IncomeRefsPage({ searchParams }: { searchParams: P
   const editing = arts.find((a) => a.id === editId);
   const closeHref = '/a/money/income';
   return (
-    <Screen titleKey="money.refs.title.income">
+    <Screen titleKey="money.refs.title.income" tabs={{ items: tabs, activeId: 'refs' }}>
       {canManage && <ImportLink kind="income_article" />}
       <RefBlock title={t('money.refs.block.incomeArticles')} empty={t('money.refs.empty')}
         items={arts.map((a) => ({
@@ -54,6 +56,23 @@ export default async function IncomeRefsPage({ searchParams }: { searchParams: P
         newForm={canManage ? (
           <details className="rounded-card bg-white p-4"><summary className="min-h-tap cursor-pointer text-body font-semibold">{t('money.refs.new')}</summary>
             <div className="pt-3"><EntityForm submitLabelKey="common.action.save" action={saveIncomeArticleAction.bind(null, null)} fields={fields} /></div></details>) : undefined} />
+    </Screen>
+  );
+}
+
+type Sp = Record<string, string | string[] | undefined>;
+const one = (v: string | string[] | undefined) => (typeof v === 'string' ? v : undefined);
+
+/** «Доходы»: вкладки «Отчёт» (выручка и прочие доходы), «Аренда» (кто заплатил за месяц) и справочная часть — статьи. */
+export default async function IncomePage({ searchParams }: { searchParams: Promise<Sp> }) {
+  const [sp, t] = await Promise.all([searchParams, getTranslations('incomes.screen')]);
+  const tab = one(sp.tab) === 'refs' || one(sp.edit) ? 'refs' : one(sp.tab) === 'rent' ? 'rent' : 'report';
+  const tabs: TabItem[] = [{ id: 'report', label: t('report'), href: '/a/money/income' }, { id: 'rent', label: t('rent'), href: '/a/money/income?tab=rent' },
+    { id: 'refs', label: t('refs'), href: '/a/money/income?tab=refs' }];
+  if (tab === 'refs') return <IncomeRefs searchParams={searchParams} tabs={tabs} />;
+  return (
+    <Screen titleKey="money.refs.title.income" tabs={{ items: tabs, activeId: tab }}>
+      <div data-testid={`income-${tab}`}><DataTable reportId={tab === 'rent' ? 'rent' : 'incomes'} /></div>
     </Screen>
   );
 }

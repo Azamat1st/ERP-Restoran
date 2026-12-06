@@ -4,7 +4,7 @@ import { locations } from './catalog';
 import { money, pk, ts } from './columns';
 import { users } from './identity';
 import { employees } from './payroll';
-import { cardTerminals, cashRegisters, deliveryAggregators, expenseArticles } from './moneyRefs';
+import { cardTerminals, cashRegisters, deliveryAggregators, expenseArticles, incomeArticles } from './moneyRefs';
 
 // Ежедневный отчёт и смена точки (M.3.2, cash). Строки смены, Z-отчёты, подтверждения PIN и недостачи — только вставка
 // (триггеры 0017); у `shifts` защищены счёт открытия и закрытия, ревизия растёт ровно на 1.
@@ -79,6 +79,8 @@ export const shiftLines = pgTable('shift_lines', {
   employeeId: uuid('employee_id').references(() => employees.id),
   payrollMonth: text('payroll_month'),
   moveKind: text('move_kind'),
+  /** Статья прочего дохода у движения кассы «прочий доход» (M-16); «Аренда (доход)» сюда не попадает. */
+  incomeArticleId: uuid('income_article_id').references(() => incomeArticles.id),
   pinConfirmed: boolean('pin_confirmed').notNull().default(false),
   overLimitAck: boolean('over_limit_ack').notNull().default(false),
   photoFileId: uuid('photo_file_id'),

@@ -32,7 +32,7 @@ export type ShiftLineInput =
   | { kind: 'discount'; amount: Money; reason: string }
   | { kind: 'expense'; articleId: Id; payee: string; amount: Money; paidBy: 'cash' | 'debt'; supplierId?: Id | null; photoFileId?: Id | null }
   | { kind: 'advance'; employeeId: Id; month: string; amount: Money; acknowledged?: boolean }
-  | { kind: 'cash_move'; moveKind: CashMoveKind; amount: Money; comment?: string | null };
+  | { kind: 'cash_move'; moveKind: CashMoveKind; amount: Money; comment?: string | null; incomeArticleId?: Id | null };
 
 /** Пробел формы («Что осталось заполнить»): `field` ведёт к полю, `ref` — id ККТ, терминала, агрегатора или вид смены. */
 export type ShiftGap = { key: string; field: 'opened' | 'z' | 'card' | 'delivery' | 'closing' | 'signer' | 'timesheet' | 'shift'; ref?: string };
