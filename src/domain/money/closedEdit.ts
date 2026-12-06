@@ -87,9 +87,10 @@ export async function decideClosedEditInternal(tx: Tx, ctx: Ctx, s: { requestId:
   return { requestId: s.requestId, state };
 }
 
-/** Разрешение годится для строки периода: утверждено, на этот период и ещё не потрачено другим источником. */
+/** Разрешение годится для строки закрытого дня: утверждено, на этот день (вид `day`) и ещё не потрачено другим источником. */
 export async function assertClosedEditPermit(tx: Tx, requestId: Id, period: { scopeKey: string; periodKey: string }, source: MoneySource): Promise<void> {
-  await checkClosedEditPermit(tx, requestId, period);
+  // вид обязателен: иначе разрешение другого вида с совпавшими ключами (точка, дата) годилось бы для дня
+  await checkClosedEditPermit(tx, requestId, { kind: 'day', ...period });
   // «одно разрешение — один источник» и при параллельных вызовах: проверка идёт под замком на id просьбы
   await tx.execute(sql`select pg_advisory_xact_lock(7005, hashtext(${requestId}))`);
   const [other] = await tx.select({ one: sql`1` }).from(moneyMovements).where(and(eq(moneyMovements.closedEditId, requestId),

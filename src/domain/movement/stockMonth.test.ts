@@ -2,7 +2,7 @@
 // просьба → решение учредителя → правка с `closedEditId`; закупки, накладная и приёмка покупателем остаются открытыми.
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getDb } from '@/db/client';
 import { reviseDocument } from '@/domain/ledger';
 import { decideClosedEdit, requestClosedEdit } from '@/domain/money';
@@ -10,6 +10,7 @@ import { withTx } from '@/domain/platform';
 import type { Ctx, Id } from '@/domain/platform/types';
 import { cancelPurchase, submitPurchase } from '@/domain/purchasing';
 import { confirmReceipt, correctReceipt, getBlindSheet, submitInvoice } from '@/domain/receiving';
+import * as recountWindow from '@/domain/receiving/window';
 import { deactivateRestWorker, fakePhoto, makeWorld, resetDb, type World } from '@/testkit';
 import {
   cancelInventory, cancelRecent, cancelTransfer, closeStockMonth, correctTransfer, finishInventory, getStockEditState, listStockMonths,
@@ -76,6 +77,23 @@ describe('закрытие месяца', () => {
     expect(code(await closeStockMonth(w.ctx.admin, { month: '2026-12' }))).toBe('VALIDATION movement.stockMonth.err.notEnded');
     expect(code(await closeStockMonth(w.ctx.admin, { month: '2027-01' }))).toBe('VALIDATION movement.stockMonth.err.notEnded');
     for (const ctx of [w.ctx.chief, w.ctx.warehouse, w.ctx.rest1, w.ctx.purchaser]) expect(code(await closeStockMonth(ctx, { month: '2026-10' }))).toBe('FORBIDDEN');
+  });
+
+  it('пока у приёмки месяца открыто окно пересчёта — CONFLICT movement.stockMonth.err.recountOpen; окно закрылось — месяц закрывается', async () => {
+    w.setNow(NOV);
+    await receive(w.ctx.warehouse, await purchaseRice('self', 50), 50);
+    await receive(w.ctx.rest1, await shipToRest(10), 7); // 7 из 10 — вне допуска: у приёмки ресторана открыто окно пересчёта
+    w.setNow(DEC);
+    // Правило receiving держит окно только в день приёмки, и прошедший месяц его не застаёт. Здесь окно живёт, как будто день
+    // приёмки ещё идёт (прочие условия правила — те же): закрытие обязано спросить правило владельца, а не свою копию.
+    const rule = recountWindow.isRecountWindowOpen;
+    const spy = vi.spyOn(recountWindow, 'isRecountWindowOpen').mockImplementation((s) => (s ? rule({ ...s, now: s.receipt.createdAt }) : false));
+    try {
+      expect(code(await closeStockMonth(w.ctx.admin, { month: '2026-11' }))).toBe('CONFLICT movement.stockMonth.err.recountOpen');
+    } finally {
+      spy.mockRestore();
+    }
+    expect(data(await closeStockMonth(w.ctx.admin, { month: '2026-11' })).replayed).toBe(false);
   });
 
   it('список месяцев: от первого документа до прошлого; гл. бухгалтер видит без кнопки, приёмщик — FORBIDDEN', async () => {

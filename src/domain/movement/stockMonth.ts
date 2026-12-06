@@ -1,6 +1,6 @@
 // Закрытый месяц по товару (часть A1, решение 6.5): список месяцев, закрытие учредителем, просьба по документу и её состояние.
 // Саму проверку правок держит ledger (`ledger/stockMonth.ts`); разрешение — механизм закрытого дня денег (`closed_period_edit`).
-import { and, desc, eq, min, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, min, ne, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { approvals, closedPeriods, documents, users } from '@/db/schema';
 import { can } from '@/domain/identity/permissions';
@@ -9,6 +9,9 @@ import { canSee } from '@/domain/ledger/access';
 import { catchFailure, fail } from '@/domain/ledger/failure';
 import { approvalState, closePeriod, requestClosedEditInternal, type ClosedEditData } from '@/domain/money';
 import { err, ok, validationError, withTx, type Tx } from '@/domain/platform';
+import { previousMonth } from '@/domain/platform/businessDay';
+import { inLocalDaysSql } from '@/domain/platform/businessDaySql';
+import { isRecountWindowOpen, recountWindowFor } from '@/domain/receiving/window';
 import type { ApprovalState } from '@/domain/money/types';
 import type { Ctx, Id, IsoDateTime, Result } from '@/domain/platform/types';
 import { uuid } from './common';
@@ -29,6 +32,30 @@ const monthSchema = z.string().regex(MONTH_RE, 'errors.field.invalid');
 export function previousStockMonth(month: string): string {
   const [y, m] = month.split('-').map(Number);
   return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
+}
+
+/** Следующий месяц `YYYY-MM`. */
+const nextStockMonth = (month: string): string => {
+  const [y, m] = month.split('-').map(Number);
+  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
+};
+
+/**
+ * Входящие, у приёмки которых в месяце `month` ещё открыто окно пересчёта: пересчёт правит приёмку, и в закрытом месяце
+ * приёмщик получил бы `ledger.err.monthClosed` без пути к разрешению. Окно решает правило владельца (`receiving`), без копии.
+ */
+async function openRecountsOf(tx: Tx, month: string, timeZone: string, now: Date): Promise<Id[]> {
+  const days = previousMonth(`${nextStockMonth(month)}-01`);
+  const receiptsOfMonth = tx.select({ id: documents.sourceDocumentId }).from(documents)
+    .where(and(eq(documents.type, 'receipt'), ne(documents.status, 'cancelled'), inLocalDaysSql(sql`${documents.createdAt}`, days, timeZone)));
+  const incoming = await tx.select({ id: documents.id, type: documents.type, status: documents.status }).from(documents)
+    .where(inArray(documents.id, receiptsOfMonth));
+  const open: Id[] = [];
+  for (const doc of incoming) {
+    const window = await recountWindowFor(tx, doc, now);
+    if (window && isRecountWindowOpen(window) && stockMonthOf(window.receipt.createdAt, timeZone) === month) open.push(doc.id);
+  }
+  return open;
 }
 
 /** Месяцы от первого документа до прошлого (новые сверху, не больше 24) и закрыт ли каждый. Учредитель и гл. бухгалтер. */
@@ -53,16 +80,22 @@ export async function listStockMonths(ctx: Ctx): Promise<Result<StockMonthRow[]>
   });
 }
 
-/** Учредитель закрывает прошедший месяц для всей сети; текущий и будущий — VALIDATION; повтор — та же строка (`replayed`). */
+/**
+ * Учредитель закрывает прошедший месяц для всей сети; текущий и будущий — VALIDATION; у приёмки месяца открыто окно пересчёта —
+ * CONFLICT `movement.stockMonth.err.recountOpen` {month, documentIds}; повтор — та же строка (`replayed`).
+ */
 export async function closeStockMonth(ctx: Ctx, input: { month: string }): Promise<Result<{ periodId: Id; replayed: boolean }>> {
   const parsed = z.object({ month: monthSchema }).safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
   if (!can(ctx.actor, 'stock.month.close')) return err('FORBIDDEN');
   const { month } = parsed.data;
   return catchFailure(() => withTx(async (tx) => {
-    if (month >= stockMonthOf(ctx.now, await businessTimeZone(tx))) {
+    const timeZone = await businessTimeZone(tx);
+    if (month >= stockMonthOf(ctx.now, timeZone)) {
       return err('VALIDATION', 'movement.stockMonth.err.notEnded', { fields: { month: 'movement.stockMonth.err.notEnded' } });
     }
+    const documentIds = await openRecountsOf(tx, month, timeZone, ctx.now);
+    if (documentIds.length > 0) return err('CONFLICT', 'movement.stockMonth.err.recountOpen', { meta: { month, documentIds } });
     const { id, replayed } = await closePeriod(tx, ctx, { kind: STOCK_MONTH_KIND, scopeKey: STOCK_MONTH_SCOPE, periodKey: month });
     const data: { periodId: Id; replayed: boolean } = { periodId: id, replayed };
     return replayed ? { ok: true as const, data, replayed: true } : ok(data);

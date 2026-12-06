@@ -6,6 +6,7 @@ import { msg, must, signIn } from './support/ui';
 // Таск 05 (часть A1, истории 14–16, решение 6.7): учредитель закрывает прошлый месяц по товару → на карточке отгрузки того месяца
 // у отправителя нет «Исправить» / «Отменить», вместо них полоса «Месяц закрыт» → просьба → «Разрешить» в /a/alerts → отмена проходит.
 // Второй сценарий (условие ревью 04): админ «за Маркет» завершает ревизию — «Сравнить с выручкой» ведёт в отчёт «Ревизии Маркета» этой точки.
+// Третий (решение 6.7, починка ревью 05): «Исправить приёмку» прячет закрытый месяц самой приёмки, а не документа карточки.
 process.env.DATABASE_URL = process.env.DATABASE_URL_E2E;
 process.env.UPLOAD_DIR = '.data/e2e-uploads';
 
@@ -19,6 +20,7 @@ const DV = msg('ru', 'docview');
 const COMMON = msg('ru', 'common');
 const ALERTS = msg('ru', 'alerts');
 const REPORTS = msg('ru', 'reports');
+const RV = msg('ru', 'receiving');
 const DAY_MS = 86_400_000;
 
 type World = Awaited<ReturnType<(typeof import('../src/testkit'))['makeWorld']>>;
@@ -27,6 +29,10 @@ let password = '';
 /** Отгрузка склада в ресторан 1, записанная в прошлом месяце (не принята). */
 let shipped: { documentId: string; number: number };
 let lastMonth = '';
+/** Отгрузка прошлого месяца, принятая рестораном в этом (приёмка — в открытом месяце). */
+let lateReceivedTransferId = '';
+/** Закупка прошлого месяца с приёмкой того же месяца (закупка остаток не двигает, приёмка — двигает). */
+let closedReceiptPurchaseId = '';
 
 /** Пять дней до первого числа текущего месяца — прошлый месяц в любом поясе бизнеса. */
 function lastMonthMoment(): Date {
@@ -34,8 +40,18 @@ function lastMonthMoment(): Date {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1, 12) - 5 * DAY_MS);
 }
 
+type Ctx = import('../src/domain/platform/types').Ctx;
+/** Приёмка вслепую: все строки листа — по `qty`. */
+async function receiveAll(ctx: Ctx, documentId: string, qty: number) {
+  const { confirmReceipt, getBlindSheet } = await import('../src/domain/receiving');
+  const sheet = must(await getBlindSheet(ctx, { documentId }));
+  must(await confirmReceipt(ctx, { idempotencyKey: randomUUID(), documentId, photoIds: [], clientCreatedAt: ctx.now.toISOString(),
+    lines: sheet.lines.map((l) => ({ lineId: l.lineId, productId: l.productId, qty })) }));
+}
+
 test.beforeAll(async () => {
-  const { makeWorld, WORLD_PASSWORD } = await import('../src/testkit');
+  const { fakePhoto, makeWorld, WORLD_PASSWORD } = await import('../src/testkit');
+  const { submitPurchase } = await import('../src/domain/purchasing');
   const { withTx } = await import('../src/domain/platform');
   const { createDocument, postMovements } = await import('../src/domain/ledger');
   const { ship, startInventory, saveInventoryCounts, finishInventory } = await import('../src/domain/movement');
@@ -60,6 +76,20 @@ test.beforeAll(async () => {
     requestId: null, toLocationId: w.loc.rest1, lines: [{ productId: w.products.rice, qty: 5 }], reasonCode: null, reasonText: 'на банкет',
     photoIds: [], carrier: { workerId: w.workers.loader.id, pin: w.workers.loader.pin }, overdraftConfirmed: false, clientCreatedAt: at.toISOString() }));
   shipped = { documentId: s.documentId, number: s.number };
+
+  // Решение 6.7: признак «месяц закрыт» у ссылки «Исправить приёмку» — у самой приёмки.
+  const late = must(await ship({ ...w.ctx.warehouse, now: new Date(at.getTime() + 120_000) }, { idempotencyKey: randomUUID(), kind: 'without_request',
+    requestId: null, toLocationId: w.loc.rest1, lines: [{ productId: w.products.rice, qty: 3 }], reasonCode: null, reasonText: 'в ресторан',
+    photoIds: [], carrier: { workerId: w.workers.loader.id, pin: w.workers.loader.pin }, overdraftConfirmed: false, clientCreatedAt: at.toISOString() }));
+  await receiveAll({ ...w.ctx.rest1, now: new Date() }, late.documentId, 3);
+  lateReceivedTransferId = late.documentId;
+  const asPurchaser = { ...w.ctx.purchaser, now: new Date(at.getTime() + 180_000) };
+  const purchase = must(await submitPurchase(asPurchaser, { idempotencyKey: randomUUID(), kind: 'self', supplierId: w.suppliers.dairy,
+    toLocationId: w.loc.warehouse, invoiceNumber: null, noReceipt: false, receiptTotal: 4_000, totalMismatchReason: null, deliveryDate: null,
+    deliveryNote: null, clientCreatedAt: asPurchaser.now.toISOString(), lines: [{ productId: w.products.rice, qty: 4, unit: null, pricePerUnit: 1_000, priceConfirmed: true }],
+    photos: [{ fileId: await fakePhoto(asPurchaser), role: 'receipt' as const }] }));
+  await receiveAll({ ...w.ctx.warehouse, now: new Date(at.getTime() + 240_000) }, purchase.documentId, 4);
+  closedReceiptPurchaseId = purchase.documentId;
 
   // Маркет: первая ревизия — «Начальные остатки» (доменом), вторую завершает админ в браузере.
   const market = () => ({ ...w.ctx.market, now: new Date() });
@@ -149,4 +179,20 @@ test('админ за Маркет завершает ревизию — «Ср�
   await page.getByRole('link', { name: INV.ui.market.compare, exact: true }).click();
   await page.waitForURL((url) => url.pathname === '/a/reports/market_revisions' && url.searchParams.get('location') === w.loc.market);
   await expect(page.getByRole('heading', { name: REPORTS.title.market_revisions })).toBeVisible();
+});
+
+test('«Исправить приёмку» смотрит на месяц самой приёмки: отгрузка закрытого месяца с приёмкой в открытом — есть, закупка с приёмкой закрытого — нет', async ({ page }) => {
+  // Прошлый месяц закрыт первым сценарием.
+  const comparison = (p: Page) => p.getByRole('heading', { name: RV.ui.doc.comparison, exact: true });
+  const fixReceipt = (p: Page) => p.getByRole('link', { name: RV.ui.doc.correctReceipt, exact: true });
+  await signIn(page, 'admin', password);
+  await page.goto(`/doc/${lateReceivedTransferId}`);
+  await expect(comparison(page)).toBeVisible();
+  await expect(band(page)).toBeVisible();
+  await expect(fixReceipt(page)).toBeVisible();
+
+  await page.goto(`/doc/${closedReceiptPurchaseId}`);
+  await expect(comparison(page)).toBeVisible();
+  await expect(page.getByRole('link', { name: RV.ui.doc.correctPurchase, exact: true })).toBeVisible();
+  await expect(fixReceipt(page)).toHaveCount(0);
 });

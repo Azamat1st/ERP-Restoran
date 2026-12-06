@@ -339,7 +339,8 @@
   "stockMonth": {
     "err": {
       "notEnded": "Faqat oʻtgan oyni yopish mumkin",
-      "notClosed": "Bu hujjatning oyi yopilmagan — odatdagidek tuzating"
+      "notClosed": "Bu hujjatning oyi yopilmagan — odatdagidek tuzating",
+      "recountOpen": "Bu oy qabullarida qayta sanash hali ochiq — oyni keyinroq yoping"
     },
     "ui": {
       "approved": "Taʼsischi tuzatishga ruxsat berdi — hujjatni tuzatish yoki bekor qilish mumkin",

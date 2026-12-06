@@ -2,11 +2,12 @@ import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { getSettings } from '@/domain/catalog';
 import type { DocumentView } from '@/domain/ledger';
-import type { Ctx } from '@/domain/platform/types';
+import type { Ctx, Id } from '@/domain/platform/types';
 import { type Comparison, type ComparisonStatus, getComparison, getIncomingComparison } from '@/domain/receiving';
 import { SECONDARY_BUTTON, type Tone, TONE_CLASSES } from '@/ui/kit/tone';
 import { ComparisonTable } from '@/ui/receiving/ComparisonTable';
 import { correctionKind } from './correction';
+import { stockEditView } from './stockMonth';
 
 const STATUS_TONE: Record<ComparisonStatus, Tone> = { match: 'ok', within_tolerance: 'warn', discrepancy: 'bad' };
 const ACCEPTED = ['received', 'received_with_discrepancy'];
@@ -24,16 +25,23 @@ async function comparisonFor(ctx: Ctx, doc: DocumentView): Promise<Comparison | 
   return null;
 }
 
+/** Месяц приёмки закрыт без разрешения — признак самой приёмки, которую правит ссылка, а не документа карточки (решение 6.7 части A1). */
+async function receiptLocked(ctx: Ctx, doc: DocumentView, receiptId: Id, cardLocked: boolean): Promise<boolean> {
+  return receiptId === doc.id ? cardLocked : (await stockEditView(ctx, receiptId)).locked;
+}
+
 /**
  * Блок «Сверка приёмки» и кнопки админа «Исправить закупку» / «Исправить приёмку» (история 37). У закупщика после приёмки кнопок нет;
- * `locked` — месяц документа закрыт без разрешения: кнопок нет, вместо них полоса с просьбой (решение 6.7 части A1).
+ * `locked` — месяц документа карточки закрыт без разрешения: нет «Исправить закупку», вместо кнопок полоса с просьбой (решение 6.7 части A1);
+ * «Исправить приёмку» прячет закрытый месяц самой приёмки.
  */
 export async function ReceivingBlock({ ctx, doc, locked = false }: { ctx: Ctx; doc: DocumentView; locked?: boolean }) {
   const comparison = await comparisonFor(ctx, doc);
-  const isAdmin = ctx.actor.role === 'admin' && !locked;
-  const fixPurchase = isAdmin && correctionKind(doc) === 'purchase';
+  const isAdmin = ctx.actor.role === 'admin';
+  const fixPurchase = isAdmin && !locked && correctionKind(doc) === 'purchase';
   const receiptId = doc.type === 'receipt' ? doc.id : comparison?.receiptId ?? null;
-  const fixReceipt = isAdmin && receiptId !== null && (doc.type !== 'receipt' || correctionKind(doc) === 'receipt');
+  const fixReceipt = isAdmin && receiptId !== null && (doc.type !== 'receipt' || correctionKind(doc) === 'receipt')
+    && !(await receiptLocked(ctx, doc, receiptId, locked));
   if (!comparison && !fixPurchase) return null;
   const [t, settings] = await Promise.all([getTranslations('receiving.ui'), getSettings()]);
   return (

@@ -58,7 +58,7 @@ describe('D10: учёт скрыт от работников точки на в�
     expect(await books(w.ctx.warehouse)).toEqual([9]);
   });
 
-  it('отчёт «Остатки»: приёмщику считающей точки — строки без количеств; админу и закупщику — с цифрами; после завершения — снова цифры', async () => {
+  it('отчёт «Остатки»: приёмщику считающей точки и закупщику — строки без количеств; админу — с цифрами; после завершения — снова цифры', async () => {
     const rice = async (c: Ctx) => data(await runReport(c, { reportId: 'balances', filters: {} })).rows
       .find((r) => r.locationId === w.loc.warehouse && r.productId === w.products.rice);
     expect(await rice(w.ctx.warehouse)).toMatchObject({ qty: 10 });

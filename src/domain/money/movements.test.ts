@@ -191,4 +191,16 @@ describe('закрытые периоды', () => {
     expect(otherDay.ok && otherDay.data.state.complete).toBe(true); // учредитель правит сам
     expect((await requestClosedEdit(w.ctx.rest2, { idempotencyKey: randomUUID(), ...day(w.loc.rest1), reason: 'чужая точка' })).ok).toBe(false);
   });
+
+  it('разрешение другого вида с теми же ключами (точка, дата) правку закрытого дня не открывает — CONFLICT money.err.closedEditOtherPeriod', async () => {
+    const till = await place({ kind: 'point_till', locationId: w.loc.rest1 });
+    await withTx((tx) => closePeriod(tx, sys, day(w.loc.rest1)));
+    const sameKeys = { ...day(w.loc.rest1), kind: 'timesheet_month' as const };
+    await withTx((tx) => closePeriod(tx, sys, sameKeys));
+    const requestId = randomUUID();
+    const own = await requestClosedEdit(w.ctx.admin, { idempotencyKey: requestId, ...sameKeys, reason: 'табель' });
+    expect(own.ok && own.data.state.complete).toBe(true);
+    const refused = await failure(() => post([lineAt(till, w.loc.rest1, '2026-12-03')], { closedEditId: requestId }));
+    expect(refused).toMatchObject({ code: 'CONFLICT', messageKey: 'money.err.closedEditOtherPeriod' });
+  });
 });
