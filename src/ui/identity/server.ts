@@ -2,7 +2,7 @@ import 'server-only';
 import { cookies, headers } from 'next/headers';
 import { getTranslations } from 'next-intl/server';
 import { cache } from 'react';
-import { buildCtx, getSession, isSetupDone, listWorkspaces, type DeviceInfo } from '@/domain/identity';
+import { buildCtx, getSession, isSetupDone, listSeenTours, listWorkspaces,type DeviceInfo } from '@/domain/identity';
 import { WORKSPACE_NETWORK, type WorkspaceOption } from '@/domain/identity/types';
 import { navForCtx } from '@/ui/nav/server';
 import { clock, config, err, ok } from '@/domain/platform';
@@ -94,11 +94,13 @@ export async function getViewer(): Promise<Viewer | null> {
   } else if (ctx.actingLocationId) {
     actingLocation = { id: ctx.actingLocationId, name: place?.name ?? '' };
   }
+  const seen = await listSeenTours(ctx);
   const { actor } = ctx;
   const labels = place ? placeLabels(t, place, ctx, restaurants) : { label: '', detail: null };
   return {
     userId: actor.userId, fullName: actor.fullName, role: actor.role, locationId: actor.locationId, actingLocation,
     workspace: { kind: nav.kind, value: place?.value ?? WORKSPACE_NETWORK, ...labels }, allowedNav: nav.allowed, places,
+    seenTours: seen.ok ? seen.data : {},
   };
 }
 

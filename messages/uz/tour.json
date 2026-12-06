@@ -1,0 +1,85 @@
+{
+  "call": "Bu yerda nima borligini bilish uchun bosing",
+  "progress": "{n}-qadam, jami {total} ta",
+  "next": "Keyingisi",
+  "done": "Tayyor",
+  "skip": "Tanishuvni o‘tkazib yuborish",
+  "noMoreSections": "Boshqa bo‘limlarda ko‘rsatilmasin",
+  "dialogLabel": "Platforma bilan tanishuv",
+  "targetLabel": "Ajratilgan: {name}",
+  "restart": {
+    "title": "Platforma bilan tanishuv",
+    "hint": "Har bir tugma haqida maslahat: ichida nima bor va nima uchun kerak.",
+    "button": "Tanishuvni qaytadan o‘tish",
+    "failed": "Bo‘lmadi. Yana urinib ko‘ring."
+  },
+  "title": {
+    "switcher": "Ish joyi",
+    "kpi": "Asosiy raqam",
+    "action": "Asosiy amal",
+    "today": "Bugun",
+    "indicators": "Barcha ko‘rsatkichlar",
+    "primary": "Asosiy tugma",
+    "search": "Qidiruv",
+    "filters": "Filtrlar",
+    "overflow": "Boshqa amallar",
+    "help": "Maslahat",
+    "tabs-more": "Boshqa bo‘limchalar",
+    "first-row": "Ro‘yxatning birinchi qatori"
+  },
+  "common": {
+    "switcher": "Bu sizning ish joyingiz. Ekrandagi hamma narsa faqat shu joy haqida.",
+    "switcherFounder": "Bu yerda ish joyini tanlaysiz: butun tarmoq, restoran, Market, ombor, sex yoki xaridlar. Menyu shu joyga qarab o‘zgaradi.",
+    "kpi": "Bu joyning asosiy raqami. Batafsil ko‘rish uchun kartani bosing.",
+    "action": "Bu joyning asosiy amali: bosing, kerakli ekran ochiladi.",
+    "today": "Bugun — hozir sizni kutayotgan ishlar. Ishni oching va bajaring.",
+    "home": "Bosh sahifa — istalgan bo‘limdan shu yerga qaytish mumkin.",
+    "tasks": "Vazifalar — hozir sizni kutayotgan hamma narsa. Belgidagi raqam — nechta ish qolgani.",
+    "history": "Tarix — barcha xaridlaringiz va buyurtmalaringiz. Yo‘ldagilari tepada.",
+    "sections": "Bo‘limlar — bu joyning butun menyusi. Kompyuterda u chap tomonda.",
+    "profile": "Profil — til, parol va chiqish. Tanishuvni qaytadan o‘tish ham shu yerda.",
+    "help": "«?» belgisi har bir bo‘limda bor: u yerda barcha tugmalar ro‘yxat bilan tushuntirilgan."
+  },
+  "network": {
+    "kpi": "Kechagi tushum — tarmoq qancha topdi va bu rejaga nisbatan qanday. Ichida nuqtalar hisobotlari.",
+    "today": "Qaror kutmoqda — faqat siz hal qila oladigan ishlar. Kartaning o‘zida hal qiling.",
+    "action": "Qidiruv: nuqta yoki bo‘lim nomini yozing.",
+    "indicators": "Barcha ko‘rsatkichlar — tarmoq raqamlarining to‘liq ro‘yxati: tovar, pul, reja va fakt."
+  },
+  "accounting": {
+    "kpi": "Tekshiruv kutmoqda — tekshirilishi kerak bo‘lgan kun hisobotlari, to‘lov so‘rovlari va hisobdor pullar.",
+    "action": "Kun hisobotlarini tekshirish — hali tekshirilmagan nuqtalar hisobotlari."
+  },
+  "ip_bank": {
+    "switcher": "Sizning YaTTlaringiz. Ekrandagi hamma narsa faqat ular haqida.",
+    "kpi": "To‘lash kerak — to‘lanishi lozim bo‘lgan tasdiqlangan so‘rovlar.",
+    "action": "Ko‘chirma yuklash — bankdan olingan ko‘chirma faylini qo‘shish."
+  },
+  "cash": {
+    "kpi": "Qo‘lda — hozir sizda qancha naqd pul bor. Pastda — limit.",
+    "action": "Kassani olish — nuqtadan naqd pulni olish. Olishni boshqaruvchi tasdiqlaydi."
+  },
+  "restaurant": {
+    "kpi": "Qabul kutmoqda — sizga kelayotgan tovar. Olib kelishganda uni sanab chiqing.",
+    "action": "Yangi so‘rov — ombor yoki sexdan tovar so‘rash. Har bir qator o‘zi kerakli joyga ketadi."
+  },
+  "market": {
+    "kpi": "Qabul kutmoqda — sizga kelayotgan tovar. Olib kelishganda uni sanab chiqing.",
+    "action": "Yangi so‘rov — ombor yoki sexdan tovar so‘rash. Har bir qator o‘zi kerakli joyga ketadi."
+  },
+  "warehouse": {
+    "kpi": "Yig‘ish kerak — shuncha so‘rov yig‘ishni kutmoqda.",
+    "action": "So‘rovni yig‘ish — birinchi so‘rovni ochadi: tovarni yig‘ib, olib ketuvchiga bering."
+  },
+  "cex": {
+    "kpi": "Yig‘ish kerak — shuncha so‘rov yig‘ishni kutmoqda.",
+    "action": "Ishlab chiqarish — sex nima ishlab chiqarganini yozish."
+  },
+  "purchasing": {
+    "kpi": "Sotib olish kerak — shuncha tovar so‘rovlar va minimumlar bo‘yicha xaridni kutmoqda.",
+    "action": "Yangi xarid — yetkazib beruvchi, tovarlar, narxlar va chek surati. Internetsiz ham ishlaydi."
+  },
+  "items": {
+    "pur_order": "Yetkazib beruvchiga buyurtma — kerakli tovarlar uchun buyurtma berish. U kutilayotganlar ro‘yxatiga tushadi."
+  }
+}

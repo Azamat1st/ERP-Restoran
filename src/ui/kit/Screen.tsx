@@ -45,7 +45,7 @@ type ScreenProps = {
 };
 
 /** Роли с боковой панелью на компьютере: рабочие места за столом. Остальные работают с телефона. */
-const SIDEBAR_ROLES = ['admin', 'chief_accountant', 'ip_accountant'] as const;
+export const SIDEBAR_ROLES = ['admin', 'chief_accountant', 'ip_accountant'] as const;
 /** Пункты, у которых на значке открытые тревоги и новые предложения (U-25). */
 const CONTROL_ID = 'net_control';
 

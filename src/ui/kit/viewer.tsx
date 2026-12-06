@@ -17,6 +17,8 @@ export type Viewer = {
   allowedNav: readonly string[];
   /** Места для переключателя; у сотрудника одно (без выбора). */
   places: readonly { value: string; label: string; detail: string | null; kind: WorkspaceKind }[];
+  /** Экскурсии, которые человек уже видел: ключ → версия (U.3.6). Приходят при входе, чтобы телефон не спрашивал сервер. */
+  seenTours: Readonly<Record<string, number>>;
 };
 
 const ViewerContext = createContext<Viewer | null>(null);

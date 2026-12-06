@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, Suspense } from 'react';
+import { TourLayer } from '@/ui/tour/TourLayer';
 import { ViewerProvider } from '@/ui/kit/viewer';
 import { GateRedirect } from './GateRedirect';
 import { getSessionState, getViewer } from './server';
@@ -11,6 +12,11 @@ export async function SessionGate({ children }: { children: ReactNode }) {
   return (
     <ViewerProvider viewer={viewer}>
       <GateRedirect state={state}>{children}</GateRedirect>
+      {viewer && (
+        <Suspense fallback={null}>
+          <TourLayer />
+        </Suspense>
+      )}
     </ViewerProvider>
   );
 }

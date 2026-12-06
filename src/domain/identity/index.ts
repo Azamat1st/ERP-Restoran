@@ -12,3 +12,4 @@ export { activeAdminCount } from './guards';
 export { listMySessions, revokeAllSessions } from './deviceSessions';
 export { disableAndTransfer, setServedLocations } from './staff';
 export { accountantResolver, registerAccountantResolver, servedLocationIdsOf, type AccountantResolver } from './actorScope';
+export { listSeenTours, markTourSeen, resetTours, type MarkTourInput } from './tours';

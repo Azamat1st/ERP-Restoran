@@ -9,6 +9,7 @@ import { currentCtx } from '@/ui/identity/server';
 import { Screen } from '@/ui/kit/Screen';
 import { SECONDARY_BUTTON } from '@/ui/kit/tone';
 import { DevicesSection } from './DevicesSection';
+import { RestartTour } from './RestartTour';
 
 /**
  * Профиль (U-10, M-4): кто я, язык, «Входы и устройства», подсказка для iPhone, смена пароля, выход.
@@ -31,7 +32,7 @@ export default async function ProfilePage() {
           <h2 className="text-h2">{t('identity.profile.language')}</h2>
           <LocaleSwitch signedIn />
         </section>
-        {/* TOUR-RESTART: сюда таск 21 кладёт «Пройти знакомство заново» (между языком и входами). */}
+        <RestartTour />
         <DevicesSection ctx={ctx} />
         <section className="space-y-2">
           {ctx.actor.role !== 'admin' && <AdminSendButton />}
