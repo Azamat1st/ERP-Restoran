@@ -1,6 +1,7 @@
 // navFor: из реестра, вида пространства и набора разрешённых пунктов строит всё меню (U.3.4). Чистая функция,
 // без React и базы: ей пользуются панель, нижнее меню, «Разделы», плитки, заголовок, «?» и экскурсия.
 import type { WorkspaceKind } from '@/domain/identity/types';
+import type { CexKind } from '@/domain/platform/types';
 import type { IconName } from '@/ui/kit/Icon';
 import { type ActionRowDef, NAV_BY_ID, type NavRecord, type NavTab, WORKSPACE_LAYOUT } from './registry';
 
@@ -26,7 +27,7 @@ export type BottomLink = { id: 'home' | 'tasks' | 'history' | 'sections' | 'prof
 /** Экраны операций точки не пункты меню, но у них свои объяснения: `help.<id>.what` и `help.<id>.btn.*`. */
 export const OPERATION_HELP: readonly (readonly [string, string])[] = [
   ['/l/receive', 'op_receive'], ['/l/ship', 'op_ship'], ['/l/issue', 'op_issue'], ['/l/output', 'op_output'], ['/l/write-off', 'op_write_off'],
-  ['/l/supplier-return', 'op_supplier_return'], ['/l/inventory', 'op_inventory'], ['/l/requests/new', 'op_request'],
+  ['/l/supplier-return', 'op_supplier_return'], ['/l/inventory', 'op_inventory'], ['/l/requests/new', 'op_request'], ['/l/cutting', 'op_cutting'],
 ];
 const operationHelpId = (pathname: string): string | null =>
   OPERATION_HELP.find(([prefix]) => pathname === prefix || pathname.startsWith(`${prefix}/`))?.[1] ?? null;
@@ -52,6 +53,8 @@ export type NavView = {
 type Options = {
   /** Показать и неготовые пункты: для проверки состава по картинкам клиента. */
   includeNotReady?: boolean;
+  /** Вид цеха места: строка действия берётся из `actionByCexKind`, если её пункт виден. */
+  cexKind?: CexKind | null;
 };
 
 const toLink = (record: NavRecord, labelKey: string): NavLink => ({
@@ -87,6 +90,9 @@ export function navFor(kind: WorkspaceKind, allowed: ReadonlySet<string>, option
   const home = linkOf(layout.home);
   const tiles = layout.tiles.map(linkOf).filter((l): l is NavLink => l !== null);
 
+  const byKind = options.cexKind ? layout.actionByCexKind?.[options.cexKind] : undefined;
+  const actionRow = byKind && visible(byKind.navId) ? { labelKey: byKind.labelKey, href: byKind.href, icon: byKind.icon } : layout.action;
+
   const tileIds = new Set(tiles.map((t) => t.id));
   const othersAreTiles = items.every((i) => i.id === layout.home || tileIds.has(i.id));
   const third: BottomLink = layout.historyHref && othersAreTiles
@@ -111,6 +117,6 @@ export function navFor(kind: WorkspaceKind, allowed: ReadonlySet<string>, option
   const titleFor = (pathname: string, query?: URLSearchParams) => items.find((i) => i.id === activeId(pathname, query))?.labelKey ?? null;
   const helpFor = (pathname: string, query?: URLSearchParams) => activeId(pathname, query) ?? operationHelpId(pathname);
 
-  return { kind, switcherKey: layout.switcherKey, groups, items, home, tiles, actionRow: layout.action, bottom, historyHref: layout.historyHref ?? null,
+  return { kind, switcherKey: layout.switcherKey, groups, items, home, tiles, actionRow, bottom, historyHref: layout.historyHref ?? null,
     activeId, titleFor, helpFor };
 }

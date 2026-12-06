@@ -93,7 +93,8 @@ export async function getViewer(): Promise<Viewer | null> {
   const current = ctx.workspace?.kind === 'location' ? options.find((o) => o.workspace.kind === 'location' && o.workspace.locationId === ctx.actingLocationId)
     : options.find((o) => o.kind === (ctx.workspace?.kind ?? 'network'));
   const place = current ?? options[0];
-  const nav = navForCtx(ctx, place && ['restaurant', 'market', 'warehouse', 'cex'].includes(place.kind) ? (place.kind as 'restaurant') : null);
+  const nav = navForCtx(ctx, place && ['restaurant', 'market', 'warehouse', 'cex'].includes(place.kind) ? (place.kind as 'restaurant') : null,
+    place?.cexKind ?? null);
   let actingLocation: Viewer['actingLocation'] = null;
   if (actAs === ACT_AS_PURCHASER) {
     actingLocation = { id: ACT_AS_PURCHASER, name: t('identity.actAs.purchaser') };
@@ -105,7 +106,7 @@ export async function getViewer(): Promise<Viewer | null> {
   const labels = place ? placeLabels(t, place, ctx, restaurants) : { label: '', detail: null };
   return {
     userId: actor.userId, fullName: actor.fullName, role: actor.role, locationId: actor.locationId, actingLocation,
-    workspace: { kind: nav.kind, value: place?.value ?? WORKSPACE_NETWORK, ...labels }, allowedNav: nav.allowed, places,
+    workspace: { kind: nav.kind, value: place?.value ?? WORKSPACE_NETWORK, ...labels, cexKind: nav.cexKind }, allowedNav: nav.allowed, places,
     seenTours: seen.ok ? seen.data : {},
   };
 }

@@ -32,8 +32,14 @@
     "what": "Tarmoq va nuqtalarning moddalar boʻyicha xarajatlari. Umumiy xarajatlar va shablonlar ham shu yerda."
   },
   "net_money_flow": {
+    "btn": {
+      "forecast-days": "Prognoz muddati: 7, 14 yoki 30 kun. Prognoz nuqtaning hozirgi puli va rejalashtirilgan toʻlovlarini hisoblaydi, kelgusi tushumsiz."
+    },
     "hint": "Pul qayerda, toʻlov kalendari va taʼsischilarga toʻlovlar",
-    "what": "Pul qayerda turibdi, toʻlov kalendari va taʼsischilarga toʻlovlar."
+    "label": {
+      "forecast-days": "* kun"
+    },
+    "what": "Pul qayerda turibdi, toʻlov kalendari, taʼsischilarga toʻlovlar, rejalashtirilgan toʻlovlar va nuqta pulining prognozi."
   },
   "net_accounts": {
     "hint": "Hisoblar, koʻchirmalar, bosh kassa va topshirishlar",
@@ -205,7 +211,7 @@
   },
   "pur_advance": {
     "hint": "Hisobdagi pul: qoʻlda bor va hisobot",
-    "what": "Hisobdor mablagʻ: qoʻlingizda qancha pul bor va u nimaga sarflangani haqida hisobot."
+    "what": "Hisobdor mablagʻ: qoʻlingizda qancha pul bor va u nimaga sarflangani haqida hisobot. Har bir berilgan pul boʻyicha xarid va qaytarilgan summa koʻrinadi; qoldiqni qayerdan berilgan boʻlsa, oʻsha yerga qaytaring."
   },
   "pur_min_stock": {
     "hint": "Tugayotgan tovarlar",

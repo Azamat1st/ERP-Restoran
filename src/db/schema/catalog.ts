@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
-import { bigserial, boolean, check, integer, jsonb, pgTable, primaryKey, text, uuid } from 'drizzle-orm/pg-core';
-import type { BaseUnit, LocationType } from '../../domain/platform/types';
+import { bigserial, boolean, check, integer, jsonb, numeric, pgTable, primaryKey, text, uuid, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import type { BaseUnit, CexKind, LocationType } from '../../domain/platform/types';
 import { money, pk, qty, ts } from './columns';
 
 export const settings = pgTable(
@@ -27,8 +27,13 @@ export const locations = pgTable('locations', {
   shiftMode: text('shift_mode').notNull().default('single'),
   hasCashRegister: boolean('has_cash_register').notNull().default(false),
   managerUserId: uuid('manager_user_id'),
+  /** Вид цеха (круг 3, R01): есть ровно у точки типа `cex`. */
+  cexKind: text('cex_kind').$type<CexKind>(),
   createdAt: ts('created_at').notNull(),
-});
+}, (t) => [
+  check('locations_cex_kind_only_cex', sql`(${t.type} = 'cex') = (${t.cexKind} IS NOT NULL)`),
+  check('locations_cex_kind_valid', sql`${t.cexKind} IN ('meat', 'production')`),
+]);
 
 export const products = pgTable('products', {
   id: pk(),
@@ -42,9 +47,15 @@ export const products = pgTable('products', {
   supplyLocationId: uuid('supply_location_id').references(() => locations.id),
   isActive: boolean('is_active').notNull().default(true),
   needsReview: boolean('needs_review').notNull().default(false),
+  /** Часть туши (круг 3, В3): из какого сырья и норма выхода, % от веса сырья; оба заданы или оба пусты. */
+  cutFromProductId: uuid('cut_from_product_id').references((): AnyPgColumn => products.id),
+  yieldPct: numeric('yield_pct', { precision: 5, scale: 2, mode: 'number' }),
   createdAt: ts('created_at').notNull(),
   createdBy: uuid('created_by'),
-});
+}, (t) => [
+  check('products_yield_pct_range', sql`${t.yieldPct} > 0 AND ${t.yieldPct} <= 100`),
+  check('products_cut_pair', sql`(${t.cutFromProductId} IS NULL) = (${t.yieldPct} IS NULL)`),
+]);
 
 export const minStock = pgTable(
   'min_stock',

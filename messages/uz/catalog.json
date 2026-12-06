@@ -18,7 +18,9 @@
     "type": "Turi",
     "nameTaken": "Bunday nomli nuqta bor",
     "placeholder": "vaqtinchalik nom",
-    "inTransit": "Oʻchirib boʻlmaydi: yoʻldagi hujjatlar — {inTransit}"
+    "inTransit": "Oʻchirib boʻlmaydi: yoʻldagi hujjatlar — {inTransit}",
+    "cexKind": "Sex turi",
+    "cexKindOnlyCex": "Tur faqat sex uchun"
   },
   "product": {
     "title": "Tovarlar",
@@ -43,7 +45,17 @@
     "empty": "Hozircha tovarlar yoʻq",
     "add": "Tovar qoʻshish",
     "import": "Excel dan yuklash",
-    "template": "Shablonni yuklab olish"
+    "template": "Shablonni yuklab olish",
+    "cutFrom": "Qaysi xom ashyodan",
+    "cutFromNone": "yoʻq",
+    "yieldPct": "Chiqish meʼyori, %",
+    "yieldHint": "Faqat tana qismi uchun: xom ashyo vaznining necha foizi shu qismga chiqadi",
+    "cutPair": "Xom ashyo va chiqish meʼyorini birga kiriting",
+    "cutSelf": "Tovar oʻzining qismi boʻla olmaydi",
+    "cutOnlyKg": "Qism va xom ashyo — faqat kg da",
+    "cutFromInvalid": "Bunday xom ashyo yoʻq",
+    "yieldRange": "Meʼyor — 0,01 dan 100 % gacha",
+    "yieldOver100": "Bu xom ashyo qismlari meʼyorlari yigʻindisi 100 % dan oshdi"
   },
   "supplier": {
     "title": "Yetkazuvchilar",

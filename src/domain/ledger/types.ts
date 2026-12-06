@@ -10,6 +10,8 @@ export type LineInput = {
   enteredQty?: number | null; enteredUnit?: string | null; pricePerUnit?: Money | null; orderedQty?: Qty | null;
   taskIds?: Id[] | null; requestLineId?: Id | null; workerId?: Id | null; overTaskReason?: string | null;
   priceConfirmed?: boolean; notReceived?: boolean; note?: string | null;
+  /** Знак строки у видов с правилом `line` (разделка, выпуск по рецепту): −1 сырьё уходит, +1 результат приходит; у прочих видов пусто. */
+  direction?: 1 | -1 | null;
 };
 
 export type Carrier = { workerId: Id } | { text: string } | { unsignedReason: string } | null;

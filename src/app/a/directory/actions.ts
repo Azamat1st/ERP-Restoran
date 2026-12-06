@@ -8,7 +8,7 @@ import {
 import {
   createUser, createWorker, disableAndTransfer, resetUserPassword, setServedLocations, resetWorkerPin, setUserActive, setWorkerActive, updateUser, updateWorker,
 } from '@/domain/identity';
-import type { BaseUnit, Ctx, Locale, LocationType, Result, Role } from '@/domain/platform/types';
+import type { BaseUnit, CexKind, Ctx, Locale, LocationType, Result, Role } from '@/domain/platform/types';
 import type { FormValues } from '@/ui/identity/EntityForm';
 import { actionCtx } from '@/ui/identity/server';
 import { guardAction } from '@/ui/kit/guard-action';
@@ -56,7 +56,9 @@ export async function setWorkerActiveAction(id: string, active: boolean) {
 }
 
 export async function saveLocationAction(id: string | null, v: FormValues, key: string) {
-  const data = { name: str(v.name), type: str(v.type) as LocationType };
+  const type = str(v.type) as LocationType;
+  // Вид цеха виден в форме только у цеха: у другого типа поле скрыто и не уходит в команду.
+  const data = { name: str(v.name), type, cexKind: type === 'cex' ? (str(v.cexKind) as CexKind) : undefined };
   return run('directory.location', (ctx) => (id ? updateLocation(ctx, { id, ...data }) : createLocation(ctx, { idempotencyKey: key, ...data })));
 }
 export async function setLocationActiveAction(id: string, active: boolean) {
@@ -67,6 +69,7 @@ function productInput(v: FormValues) {
   return {
     name: str(v.name), group: orNull(v.group), baseUnit: str(v.baseUnit) as BaseUnit, isMeat: v.isMeat === true, hasPieces: v.hasPieces === true,
     supplyLocationId: orNull(v.supplyLocationId),
+    cutFromProductId: orNull(v.cutFromProductId), yieldPct: decimal(v.yieldPct),
     packUnits: PACK_SLOTS.filter((n) => str(v[`pack${n}Name`]) || str(v[`pack${n}Factor`]))
       .map((n) => ({ name: str(v[`pack${n}Name`]), factor: decimal(v[`pack${n}Factor`]) ?? Number.NaN })),
   };

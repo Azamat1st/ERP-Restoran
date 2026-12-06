@@ -1,8 +1,10 @@
 // Кнопки операций на главной точки (§13, таблица «Главные экраны ролей») — по типу точки, в порядке спецификации.
 // Таск 10 вставляет сюда свои маршруты (/l/issue, /l/output, /l/write-off, /l/supplier-return, /l/inventory) на их места.
-import type { LocationType } from '@/domain/platform/types';
+import type { CexKind, LocationType } from '@/domain/platform/types';
+import { NAV_BY_ID } from '@/ui/nav/registry';
 
-export type PointOperation = { href: string; labelKey: string };
+/** `cexKind` — операция только цеха этого вида; `navId` — пункт меню её экрана: пока он `ready: false`, операции на главной нет. */
+export type PointOperation = { href: string; labelKey: string; cexKind?: CexKind; navId?: string };
 
 const REQUEST: PointOperation = { href: '/l/requests/new', labelKey: 'movement.home.op.request' };
 const UNPLANNED: PointOperation = { href: '/l/receive/unplanned', labelKey: 'receiving.ui.home.unplanned' };
@@ -15,12 +17,23 @@ const OUTPUT: PointOperation = { href: '/l/output', labelKey: 'movement.output.t
 const WRITE_OFF: PointOperation = { href: '/l/write-off', labelKey: 'movement.writeOff.title' };
 const SUPPLIER_RETURN: PointOperation = { href: '/l/supplier-return', labelKey: 'movement.supplierReturn.title' };
 const INVENTORY: PointOperation = { href: '/l/inventory', labelKey: 'movement.inventory.button' };
+const CUTTING: PointOperation = { href: '/l/cutting', labelKey: 'common.docType.cutting', cexKind: 'meat', navId: 'wh_cutting' };
+const PRODUCTION: PointOperation = { href: '/l/production', labelKey: 'common.docType.production', cexKind: 'production', navId: 'wh_production' };
 
 export const POINT_OPERATIONS: Record<LocationType, PointOperation[]> = {
   warehouse: [SHIP_WITHOUT, ISSUE, UNPLANNED, REQUEST, SUPPLIER_RETURN, WRITE_OFF, INVENTORY, STOCK, MY_REQUESTS],
-  cex: [ISSUE, OUTPUT, SHIP_WITHOUT, UNPLANNED, REQUEST, RETURN, SUPPLIER_RETURN, WRITE_OFF, INVENTORY, STOCK, MY_REQUESTS],
+  cex: [ISSUE, OUTPUT, CUTTING, PRODUCTION, SHIP_WITHOUT, UNPLANNED, REQUEST, RETURN, SUPPLIER_RETURN, WRITE_OFF, INVENTORY, STOCK, MY_REQUESTS],
   restaurant: [REQUEST, UNPLANNED, RETURN, { ...SHIP_WITHOUT, labelKey: 'movement.home.op.shipToPoint' }, WRITE_OFF,
     { href: '/l/stock', labelKey: 'movement.home.op.received' }, MY_REQUESTS],
   market: [REQUEST, UNPLANNED, RETURN, { ...SHIP_WITHOUT, labelKey: 'movement.home.op.shipToPoint' }, WRITE_OFF,
     { href: '/l/stock', labelKey: 'movement.home.op.received' }, MY_REQUESTS],
 };
+
+export type OperationOptions = { includeNotReady?: boolean };
+
+/** Операции места: у цеха — только своего вида (`cex_kind`) и только с готовым экраном. Звать её, а не `POINT_OPERATIONS` напрямую. */
+export function operationsFor(type: LocationType, cexKind: CexKind | null = null, options: OperationOptions = {}): PointOperation[] {
+  const kind = type === 'cex' ? cexKind : null;
+  const isReady = (o: PointOperation) => !o.navId || options.includeNotReady === true || NAV_BY_ID.get(o.navId)?.ready === true;
+  return POINT_OPERATIONS[type].filter((o) => (!o.cexKind || o.cexKind === kind) && isReady(o));
+}

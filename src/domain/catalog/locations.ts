@@ -6,9 +6,9 @@ import { can } from '@/domain/identity/permissions';
 import { idempotentId, uniqueViolation } from '@/domain/identity/idempotency';
 import { hasMovements } from '@/domain/ledger/documents';
 import { err, ok, validationError, withTx, type Tx } from '@/domain/platform';
-import { LOCATION_TYPES, type Ctx, type Id, type LocationType, type Result } from '@/domain/platform/types';
+import { CEX_KINDS, LOCATION_TYPES, type CexKind, type Ctx, type Id, type LocationType, type Result } from '@/domain/platform/types';
 import { fieldError, forbidden, idempotencyKeySchema, nameSchema, uuid } from './common';
-import { recordChange } from './internal';
+import { cexKindFor, recordChange } from './internal';
 import { normName } from './normalize';
 import { SOURCE_LOCATION_TYPES, STOCK_LOCATION_TYPES, type Location } from './types';
 
@@ -19,7 +19,10 @@ export const toLocation = (row: typeof locations.$inferSelect): Location => ({
   id: row.id, name: row.name, type: row.type, isActive: row.isActive, isPlaceholderName: row.isPlaceholderName,
   tracksStock: STOCK_LOCATION_TYPES.includes(row.type), canBeSource: SOURCE_LOCATION_TYPES.includes(row.type),
   shiftMode: row.shiftMode as Location['shiftMode'], hasCashRegister: row.hasCashRegister, managerUserId: row.managerUserId,
+  cexKind: row.cexKind ?? null,
 });
+
+const cexKindOnlyCex = () => fieldError('cexKind', 'catalog.location.cexKindOnlyCex');
 
 async function nameIsTaken(tx: Tx, name: string, exceptId?: Id): Promise<boolean> {
   const where = [sql`lower(${locations.name}) = ${normName(name)}`];
@@ -38,20 +41,22 @@ export async function listLocations(ctx: Ctx, input: { activeOnly?: boolean; typ
   return ok(rows.map(toLocation));
 }
 
-export async function createLocation(ctx: Ctx, input: { idempotencyKey: string; name: string; type: LocationType }): Promise<Result<{ id: Id }>> {
+export async function createLocation(ctx: Ctx, input: { idempotencyKey: string; name: string; type: LocationType; cexKind?: CexKind | null }): Promise<Result<{ id: Id }>> {
   if (!can(ctx.actor, 'catalog.manage')) return forbidden();
-  const parsed = z.object({ idempotencyKey: idempotencyKeySchema, name: nameSchema(LOCATION_NAME_MAX), type: z.enum(LOCATION_TYPES) }).safeParse(input);
+  const parsed = z.object({ idempotencyKey: idempotencyKeySchema, name: nameSchema(LOCATION_NAME_MAX), type: z.enum(LOCATION_TYPES),
+    cexKind: z.enum(CEX_KINDS).nullish() }).safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
-  const data = parsed.data;
+  if (parsed.data.cexKind && parsed.data.type !== 'cex') return cexKindOnlyCex();
+  const data = { ...parsed.data, cexKind: cexKindFor(parsed.data.type, parsed.data.cexKind) };
   const id = idempotentId('location', ctx.actor.userId, data.idempotencyKey);
   const replay = { ok: true as const, data: { id }, replayed: true };
   try {
     return await withTx(async (tx) => {
       if ((await tx.select({ id: locations.id }).from(locations).where(eq(locations.id, id))).length > 0) return replay;
       if (await nameIsTaken(tx, data.name)) return nameTaken();
-      await tx.insert(locations).values({ id, name: data.name, type: data.type, isPlaceholderName: false, createdAt: ctx.now });
+      await tx.insert(locations).values({ id, name: data.name, type: data.type, cexKind: data.cexKind, isPlaceholderName: false, createdAt: ctx.now });
       await recordChange(tx, { at: ctx.now, actorUserId: ctx.actor.userId, entity: 'location', entityId: id, action: 'create', before: null,
-        after: { name: data.name, type: data.type } });
+        after: { name: data.name, type: data.type, cexKind: data.cexKind } });
       return ok({ id });
     });
   } catch (error) {
@@ -62,10 +67,14 @@ export async function createLocation(ctx: Ctx, input: { idempotencyKey: string; 
   }
 }
 
-/** Переименование снимает «название-заготовка». Тип не меняется после первого движения на точке (история 3) — CONFLICT. */
-export async function updateLocation(ctx: Ctx, input: { id: Id; name?: string; type?: LocationType }): Promise<Result<void>> {
+/**
+ * Переименование снимает «название-заготовка». Тип не меняется после первого движения на точке (история 3) — CONFLICT.
+ * Вид цеха меняется в любой момент; уход из `cex` обнуляет вид, переход в `cex` без вида пишет «мясной».
+ */
+export async function updateLocation(ctx: Ctx, input: { id: Id; name?: string; type?: LocationType; cexKind?: CexKind | null }): Promise<Result<void>> {
   if (!can(ctx.actor, 'catalog.manage')) return forbidden();
-  const parsed = z.object({ id: uuid, name: nameSchema(LOCATION_NAME_MAX).optional(), type: z.enum(LOCATION_TYPES).optional() }).safeParse(input);
+  const parsed = z.object({ id: uuid, name: nameSchema(LOCATION_NAME_MAX).optional(), type: z.enum(LOCATION_TYPES).optional(),
+    cexKind: z.enum(CEX_KINDS).nullish() }).safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
   const data = parsed.data;
   try {
@@ -74,11 +83,14 @@ export async function updateLocation(ctx: Ctx, input: { id: Id; name?: string; t
       if (!row) return err('NOT_FOUND');
       if (data.name && (await nameIsTaken(tx, data.name, row.id))) return nameTaken();
       if (data.type && data.type !== row.type && (await hasMovements(tx, { locationId: row.id }))) return err('CONFLICT', 'movement.err.locationTypeLocked');
+      const type = data.type ?? row.type;
+      if (data.cexKind && type !== 'cex') return cexKindOnlyCex();
       const renamed = data.name !== undefined && data.name !== row.name;
-      const after = { name: data.name ?? row.name, type: data.type ?? row.type, isPlaceholderName: renamed ? false : row.isPlaceholderName };
+      const after = { name: data.name ?? row.name, type, cexKind: cexKindFor(type, data.cexKind ?? row.cexKind),
+        isPlaceholderName: renamed ? false : row.isPlaceholderName };
       await tx.update(locations).set(after).where(eq(locations.id, row.id));
       await recordChange(tx, { at: ctx.now, actorUserId: ctx.actor.userId, entity: 'location', entityId: row.id, action: 'update',
-        before: { name: row.name, type: row.type, isPlaceholderName: row.isPlaceholderName }, after });
+        before: { name: row.name, type: row.type, cexKind: row.cexKind, isPlaceholderName: row.isPlaceholderName }, after });
       return ok(undefined);
     });
   } catch (error) {

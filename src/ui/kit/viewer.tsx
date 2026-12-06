@@ -2,7 +2,7 @@
 
 import { createContext, type ReactNode, useContext } from 'react';
 import type { WorkspaceKind } from '@/domain/identity/types';
-import type { Id, Role } from '@/domain/platform/types';
+import type { CexKind, Id, Role } from '@/domain/platform/types';
 
 /** Кто смотрит экран. Заполняет SessionGate (таск 02) из сессии; null — до входа. */
 export type Viewer = {
@@ -12,8 +12,8 @@ export type Viewer = {
   locationId: Id | null;
   /** Точка, выбранная админом в «Работать за точку». */
   actingLocation: { id: Id; name: string } | null;
-  /** Где человек работает: вид для меню, подпись и уточнение для переключателя; `allowedNav` — id пунктов, которые разрешает can(). */
-  workspace: { kind: WorkspaceKind; value: string; label: string; detail: string | null };
+  /** Где человек работает: вид для меню, подпись и уточнение для переключателя, вид цеха; `allowedNav` — id пунктов, которые разрешает can(). */
+  workspace: { kind: WorkspaceKind; value: string; label: string; detail: string | null; cexKind?: CexKind | null };
   allowedNav: readonly string[];
   /** Места для переключателя; у сотрудника одно (без выбора). */
   places: readonly { value: string; label: string; detail: string | null; kind: WorkspaceKind }[];

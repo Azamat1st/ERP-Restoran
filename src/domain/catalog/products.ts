@@ -1,4 +1,4 @@
-import { and, asc, eq, ne } from 'drizzle-orm';
+import { and, asc, eq, ne, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { getDb } from '@/db/client';
 import { locations, products } from '@/db/schema';
@@ -9,7 +9,7 @@ import { BASE_UNITS, type Ctx, type Id, type Result } from '@/domain/platform/ty
 import { fieldError, forbidden, idempotencyKeySchema, nameSchema, uuid } from './common';
 import { recordChange } from './internal';
 import { displayName, normName } from './normalize';
-import { MAX_PACK_UNITS, PRODUCT_NAME_MAX, SOURCE_LOCATION_TYPES, type Product, type ProductInput } from './types';
+import { MAX_PACK_UNITS, PRODUCT_NAME_MAX, SOURCE_LOCATION_TYPES, YIELD_PCT_MAX, YIELD_PCT_MIN, type Product, type ProductInput } from './types';
 import { QTY_MAX } from './units';
 
 const nameTaken = () => fieldError('name', 'catalog.product.nameTaken');
@@ -24,17 +24,46 @@ const fieldsSchema = z.object({
   isMeat: z.boolean(),
   hasPieces: z.boolean(),
   supplyLocationId: uuid.nullable(),
+  cutFromProductId: uuid.nullish().transform((v) => v ?? null),
+  yieldPct: z.number('errors.field.number').nullish().transform((v) => (v === null || v === undefined ? null : Math.round(v * 100) / 100)),
 });
 
 export const toProduct = (row: typeof products.$inferSelect): Product => ({
   id: row.id, name: row.name, group: row.groupName, baseUnit: row.baseUnit, packUnits: row.packUnits, isMeat: row.isMeat,
   hasPieces: row.hasPieces, supplyLocationId: row.supplyLocationId, isActive: row.isActive, needsReview: row.needsReview,
+  cutFromProductId: row.cutFromProductId, yieldPct: row.yieldPct,
 });
 const toColumns = (p: ProductInput) => ({
   name: p.name, nameNorm: normName(p.name), groupName: p.group, baseUnit: p.baseUnit, packUnits: p.packUnits,
   isMeat: p.isMeat, hasPieces: p.hasPieces, supplyLocationId: p.supplyLocationId,
+  cutFromProductId: p.cutFromProductId ?? null, yieldPct: p.yieldPct ?? null,
 });
-const snapshot = (p: ProductInput) => ({ name: p.name, group: p.group, baseUnit: p.baseUnit, packUnits: p.packUnits, isMeat: p.isMeat, hasPieces: p.hasPieces, supplyLocationId: p.supplyLocationId });
+const snapshot = (p: ProductInput) => ({ name: p.name, group: p.group, baseUnit: p.baseUnit, packUnits: p.packUnits, isMeat: p.isMeat, hasPieces: p.hasPieces,
+  supplyLocationId: p.supplyLocationId, cutFromProductId: p.cutFromProductId ?? null, yieldPct: p.yieldPct ?? null });
+
+/**
+ * Часть туши (В3): «из какого сырья» и норма выхода заданы вместе; часть и сырьё — в кг; часть ≠ сырью;
+ * сумма норм активных частей одного сырья не выше 100 % (`meta.sum`).
+ */
+async function checkCut(tx: Tx, p: ProductInput, exceptId?: Id): Promise<Result<never> | null> {
+  const from = p.cutFromProductId ?? null;
+  const pct = p.yieldPct ?? null;
+  if ((from === null) !== (pct === null)) return fieldError(from === null ? 'cutFromProductId' : 'yieldPct', 'catalog.product.cutPair');
+  if (from === null || pct === null) return null;
+  if (pct < YIELD_PCT_MIN || pct > YIELD_PCT_MAX) return fieldError('yieldPct', 'catalog.product.yieldRange');
+  if (from === exceptId) return fieldError('cutFromProductId', 'catalog.product.cutSelf');
+  const [raw] = await tx.select({ unit: products.baseUnit }).from(products).where(eq(products.id, from));
+  if (!raw) return fieldError('cutFromProductId', 'catalog.product.cutFromInvalid');
+  if (p.baseUnit !== 'kg' || raw.unit !== 'kg') return fieldError('cutFromProductId', 'catalog.product.cutOnlyKg');
+  const where = [eq(products.cutFromProductId, from), eq(products.isActive, true)];
+  if (exceptId) where.push(ne(products.id, exceptId));
+  const [others] = await tx.select({ sum: sql<string | null>`sum(${products.yieldPct})` }).from(products).where(and(...where));
+  const sum = Math.round((Number(others?.sum ?? 0) + pct) * 100) / 100;
+  if (sum > YIELD_PCT_MAX) {
+    return err('VALIDATION', 'catalog.product.yieldOver100', { fields: { yieldPct: 'catalog.product.yieldOver100' }, meta: { sum } });
+  }
+  return null;
+}
 
 /** Правила, которые зависят от нескольких полей и от базы: «штуки и вес» у кг, упаковки без повторов, «откуда» и имя. */
 async function checkProduct(tx: Tx, p: ProductInput, exceptId?: Id): Promise<Result<never> | null> {
@@ -48,7 +77,7 @@ async function checkProduct(tx: Tx, p: ProductInput, exceptId?: Id): Promise<Res
   const where = [eq(products.nameNorm, normName(p.name))];
   if (exceptId) where.push(ne(products.id, exceptId));
   if ((await tx.select({ id: products.id }).from(products).where(and(...where))).length > 0) return nameTaken();
-  return null;
+  return checkCut(tx, p, exceptId);
 }
 
 export async function listProducts(ctx: Ctx, input: { activeOnly?: boolean }): Promise<Result<Product[]>> {

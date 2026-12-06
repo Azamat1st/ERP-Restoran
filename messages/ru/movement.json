@@ -12,7 +12,8 @@
     "carrierText": "Напишите, кто везёт",
     "carrierWorker": "Выберите грузчика и его PIN или «Грузчика нет» с причиной",
     "alreadyReceived": "Уже принято: исправить может только админ с причиной",
-    "locationTypeLocked": "Тип не меняется: на точке уже были движения"
+    "locationTypeLocked": "Тип не меняется: на точке уже были движения",
+    "neededByPast": "«Нужно к» — не раньше сегодняшнего дня"
   },
   "ship": {
     "overdraft": "По учёту меньше, чем отгружаете — подтвердите",
@@ -38,8 +39,14 @@
       "from": "Откуда",
       "to": "Куда",
       "lineCount": "Позиций",
-      "reason": "Причина"
-    }
+      "reason": "Причина",
+      "number": "Заявка №",
+      "location": "Точка",
+      "neededBy": "Нужно к",
+      "openLines": "Открытых строк",
+      "assignee": "Назначен"
+    },
+    "requestFinished": "Заявка завершена"
   },
   "lineState": {
     "waiting": "ждёт",
@@ -74,7 +81,8 @@
       "return": "Возврат",
       "issue": "Выдача",
       "stock": "Остатки",
-      "noOrder": "Без заказа"
+      "noOrder": "Без заказа",
+      "produce": "Производство"
     },
     "cardAwaiting": "Ждут приёмки",
     "cardPick": "Собрать заявок"
@@ -110,7 +118,10 @@
     "confirm": "Подтвердить",
     "cancelled": "Заявка отменена",
     "closed": "Остаток закрыт",
-    "asked": "Просили {qty} {unit}"
+    "asked": "Просили {qty} {unit}",
+    "neededBy": "Нужно к",
+    "neededByHint": "Можно оставить пустым",
+    "neededByShort": "к {date}"
   },
   "pick": {
     "title": "Сборка заявки № {number}",

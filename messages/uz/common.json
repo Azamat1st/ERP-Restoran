@@ -2,6 +2,10 @@
   "app": {
     "name": "ERP"
   },
+  "cexKind": {
+    "meat": "Goʻsht",
+    "production": "Ishlab chiqarish"
+  },
   "docType": {
     "purchase": "Xarid",
     "receipt": "Qabul",
@@ -11,6 +15,8 @@
     "output": "Ishlab chiqarish",
     "write_off": "Hisobdan chiqarish",
     "inventory": "Inventarizatsiya",
+    "cutting": "Boʻlaklash",
+    "production": "Retsept boʻyicha ishlab chiqarish",
     "cash_pickup": "Kassani olish",
     "cash_handover": "Kassani topshirish",
     "main_cash_issue": "Bosh kassadan berish",

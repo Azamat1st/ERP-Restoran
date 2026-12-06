@@ -12,7 +12,8 @@
     "carrierText": "Kim olib ketayotganini yozing",
     "carrierWorker": "Yuk tashuvchini va uning PIN kodini tanlang yoki sabab bilan «Yuk tashuvchi yoʻq»",
     "alreadyReceived": "Allaqachon qabul qilingan: faqat admin sabab bilan tuzata oladi",
-    "locationTypeLocked": "Turi oʻzgarmaydi: nuqtada harakatlar boʻlgan"
+    "locationTypeLocked": "Turi oʻzgarmaydi: nuqtada harakatlar boʻlgan",
+    "neededByPast": "«Kerak sana» bugundan oldin boʻlmasin"
   },
   "ship": {
     "overdraft": "Hisobda joʻnatilayotgandan kam — tasdiqlang",
@@ -38,8 +39,14 @@
       "from": "Qayerdan",
       "to": "Qayerga",
       "lineCount": "Pozitsiyalar",
-      "reason": "Sabab"
-    }
+      "reason": "Sabab",
+      "number": "Buyurtma №",
+      "location": "Nuqta",
+      "neededBy": "Kerak sana",
+      "openLines": "Ochiq qatorlar",
+      "assignee": "Tayinlangan"
+    },
+    "requestFinished": "Buyurtma yakunlandi"
   },
   "lineState": {
     "waiting": "kutmoqda",
@@ -74,7 +81,8 @@
       "return": "Qaytarish",
       "issue": "Berish",
       "stock": "Qoldiqlar",
-      "noOrder": "Buyurtmasiz"
+      "noOrder": "Buyurtmasiz",
+      "produce": "Ishlab chiqarish"
     },
     "cardAwaiting": "Qabul kutmoqda",
     "cardPick": "Yigʻish kerak"
@@ -110,7 +118,10 @@
     "confirm": "Tasdiqlash",
     "cancelled": "Soʻrov bekor qilindi",
     "closed": "Qoldiq yopildi",
-    "asked": "Soʻralgan: {qty} {unit}"
+    "asked": "Soʻralgan: {qty} {unit}",
+    "neededBy": "Kerak sana",
+    "neededByHint": "Boʻsh qoldirsa boʻladi",
+    "neededByShort": "{date} gacha"
   },
   "pick": {
     "title": "Soʻrov № {number} ni yigʻish",

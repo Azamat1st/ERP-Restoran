@@ -111,7 +111,7 @@ export const NAV_ITEMS: readonly NavRecord[] = [
   item({ id: 'wh_home', labelKey: 'nav.shipRequests', icon: 'clipboard', href: '/l', match: ['/l?', '/l/pick'], ready: true, roles: STOCK_POINT }),
   item({ id: 'wh_output', labelKey: 'nav.output', icon: 'factory', href: '/l/output', match: ['/l/output'], ready: true, roles: ['admin', 'cex_receiver'], perm: 'output.create' }),
   // Разделка — мясной цех, выпуск по рецепту и рецепты — производственный (круг 3, A1 1.4). Права и экраны заводят таски 03 и 06.
-  item({ id: 'wh_cutting', labelKey: 'nav.cutting', icon: 'scissors', href: '/l/cutting', match: ['/l/cutting'], ready: false, roles: ['admin', 'cex_receiver'], cexKind: 'meat' }),
+  item({ id: 'wh_cutting', labelKey: 'nav.cutting', icon: 'scissors', href: '/l/cutting', match: ['/l/cutting'], ready: true, roles: ['admin', 'cex_receiver'], perm: 'cutting.create', cexKind: 'meat' }),
   item({ id: 'wh_production', labelKey: 'nav.production', icon: 'factory', href: '/l/production', match: ['/l/production'], ready: false, roles: ['admin', 'cex_receiver'], cexKind: 'production' }),
   item({ id: 'wh_recipes', labelKey: 'nav.recipes', icon: 'chef-hat', href: '/l/recipes', match: ['/l/recipes'], ready: false, roles: ['admin', 'cex_receiver'], cexKind: 'production' }),
   item({ id: 'wh_day', labelKey: 'nav.daily', icon: 'clipboard', href: '/l/day', match: ['/l/day'], ready: true, roles: STOCK_POINT }),

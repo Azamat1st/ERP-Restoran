@@ -3,7 +3,7 @@ import { listLocations } from '@/domain/catalog';
 import { listUsers } from '@/domain/identity';
 import { can } from '@/domain/identity/permissions';
 import { listLegalEntities, listLocationLegalEntities } from '@/domain/money';
-import { LOCATION_TYPES } from '@/domain/platform/types';
+import { CEX_KINDS, LOCATION_TYPES } from '@/domain/platform/types';
 import { ActionButton, EntityForm, type FormField } from '@/ui/identity/EntityForm';
 import { adminCtx } from '@/ui/identity/server';
 import { DataTable } from '@/ui/table/DataTable';
@@ -34,12 +34,14 @@ export default async function LocationsPage({ searchParams }: { searchParams: Pr
   const fields: FormField[] = [
     { name: 'name', labelKey: 'catalog.location.name', kind: 'text' },
     { name: 'type', labelKey: 'catalog.location.type', kind: 'select', options: LOCATION_TYPES.map((type) => ({ value: type, label: t(`common.locationType.${type}`) })) },
+    { name: 'cexKind', labelKey: 'catalog.location.cexKind', kind: 'select', visibleWhen: { field: 'type', value: 'cex' },
+      options: CEX_KINDS.map((kind) => ({ value: kind, label: t(`common.cexKind.${kind}`) })) },
   ];
   return (
     <div className="space-y-4">
       {editing && (
         <EditPanel title={`${t('identity.state.edit')}: ${editing.name}`}>
-          <EntityForm submitLabelKey="common.action.save" action={saveLocationAction.bind(null, editing.id)} fields={fields} initial={{ name: editing.name, type: editing.type }} />
+          <EntityForm submitLabelKey="common.action.save" action={saveLocationAction.bind(null, editing.id)} fields={fields} initial={{ name: editing.name, type: editing.type, cexKind: editing.cexKind ?? CEX_KINDS[0] }} />
           {canMoney && (
             <section aria-label={t('money.refs.block.locationMoney')} className="space-y-2">
               <h3 className="text-body font-semibold">{t('money.refs.block.locationMoney')}</h3>

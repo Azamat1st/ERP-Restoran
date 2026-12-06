@@ -51,7 +51,7 @@ function lineView(row: typeof documentLines.$inferSelect & { productName: string
     enteredQty: hidden ? null : row.enteredQty, enteredUnit: hidden ? null : row.enteredUnit,
     pricePerUnit: hidden || !mode.money ? null : row.pricePerUnit, orderedQty: hidden ? null : row.orderedQty,
     taskIds: row.taskIds, requestLineId: row.requestLineId, workerId: row.workerId, overTaskReason: row.overTaskReason,
-    priceConfirmed: row.priceConfirmed, notReceived: row.notReceived, note: row.note,
+    priceConfirmed: row.priceConfirmed, notReceived: row.notReceived, note: row.note, direction: row.direction === 1 || row.direction === -1 ? row.direction : null,
   };
 }
 

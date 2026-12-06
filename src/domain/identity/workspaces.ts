@@ -16,15 +16,15 @@ export async function listWorkspaces(ctx: Ctx): Promise<WorkspaceOption[]> {
   const current = ctx.workspace ?? { kind: 'network' as const };
   if (ctx.actor.role !== 'admin') {
     if (current.kind !== 'location') return [{ value: current.kind, workspace: current, kind: current.kind, name: null }];
-    const [loc] = await getDb().select({ id: locations.id, name: locations.name, type: locations.type }).from(locations)
+    const [loc] = await getDb().select({ id: locations.id, name: locations.name, type: locations.type, cexKind: locations.cexKind }).from(locations)
       .where(eq(locations.id, current.locationId));
-    return [{ value: current.locationId, workspace: current, kind: loc?.type ?? 'restaurant', name: loc?.name ?? null }];
+    return [{ value: current.locationId, workspace: current, kind: loc?.type ?? 'restaurant', name: loc?.name ?? null, cexKind: loc?.cexKind ?? null }];
   }
-  const rows = await getDb().select({ id: locations.id, name: locations.name, type: locations.type }).from(locations)
+  const rows = await getDb().select({ id: locations.id, name: locations.name, type: locations.type, cexKind: locations.cexKind }).from(locations)
     .where(and(eq(locations.isActive, true), inArray(locations.type, [...PLACE_TYPES]))).orderBy(asc(locations.name));
   return [
     { value: WORKSPACE_NETWORK, workspace: { kind: 'network' }, kind: 'network', name: null },
-    ...rows.map((l): WorkspaceOption => ({ value: l.id, workspace: { kind: 'location', locationId: l.id }, kind: l.type, name: l.name })),
+    ...rows.map((l): WorkspaceOption => ({ value: l.id, workspace: { kind: 'location', locationId: l.id }, kind: l.type, name: l.name, cexKind: l.cexKind })),
     { value: WORKSPACE_PURCHASER, workspace: { kind: 'purchasing' }, kind: 'purchasing', name: null },
   ];
 }

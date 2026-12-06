@@ -10,9 +10,13 @@ import type { DocumentDraft, HeaderPatch, HeaderSnapshot, LineInput, PhotoFlag }
 
 type DocRow = typeof documents.$inferSelect;
 
-/** Движение остатка по виду документа (§7): +1 приход в точку документа, −1 расход, 0 — не двигает, diff — разница инвентаризации. */
-const MOVEMENT_RULE: Record<DocType, 1 | -1 | 0 | 'diff'> = {
+/**
+ * Движение остатка по виду документа (§7): +1 приход в точку документа, −1 расход, 0 — не двигает, diff — разница инвентаризации,
+ * line — знак строки (`document_lines.direction`): разделка и выпуск по рецепту в одной записи списывают сырьё и приходуют результат.
+ */
+const MOVEMENT_RULE: Record<DocType, 1 | -1 | 0 | 'diff' | 'line'> = {
   purchase: 0, receipt: 1, transfer: -1, supplier_return: -1, issue: -1, output: 1, write_off: -1, inventory: 'diff',
+  cutting: 'line', production: 'line',
 };
 
 /** Событие «движения записаны»: по нему исправление понимает, что документ двигал остаток. */
@@ -32,7 +36,7 @@ function lineRows(documentId: Id, revision: number, lines: LineInput[], now: Dat
     documentId, revision, lineNo: i + 1, productId: l.productId, qty: l.qty, pieces: l.pieces ?? null, pieceWeights: l.pieceWeights ?? null,
     enteredQty: l.enteredQty ?? null, enteredUnit: l.enteredUnit ?? null, pricePerUnit: l.pricePerUnit ?? null, orderedQty: l.orderedQty ?? null,
     taskIds: l.taskIds ?? null, requestLineId: l.requestLineId ?? null, workerId: l.workerId ?? null, overTaskReason: l.overTaskReason ?? null,
-    priceConfirmed: l.priceConfirmed ?? false, notReceived: l.notReceived ?? false, note: l.note ?? null, createdAt: now,
+    priceConfirmed: l.priceConfirmed ?? false, notReceived: l.notReceived ?? false, note: l.note ?? null, direction: l.direction ?? null, createdAt: now,
   }));
 }
 
@@ -158,6 +162,12 @@ export async function postMovements(tx: Tx, args: { documentId: Id; at?: Date })
   await writeMovements(tx, doc, doc.currentRevision, args.at ?? doc.createdAt);
 }
 
+/** Знак строки у правила `line`; строка без знака — ошибка вызывающего кода (VALIDATION `ledger.err.lineDirection`). */
+function lineSign(direction: number | null): 1 | -1 {
+  if (direction !== 1 && direction !== -1) fail('VALIDATION', 'ledger.err.lineDirection');
+  return direction;
+}
+
 async function writeMovements(tx: Tx, doc: DocRow, revision: number, at: Date): Promise<void> {
   const rule = MOVEMENT_RULE[doc.type];
   if (rule === 0) return;
@@ -166,8 +176,9 @@ async function writeMovements(tx: Tx, doc: DocRow, revision: number, at: Date): 
   const book = rule === 'diff' ? await getBalancesTx(tx, { locationId: doc.locationId, productIds: lines.map((l) => l.productId) }) : null;
   const rows = lines.map((l) => {
     const before = book?.get(l.productId) ?? { qty: 0, pieces: 0 };
-    const qtyDelta = rule === 'diff' ? roundQty(l.qty - before.qty) : rule * l.qty;
-    const piecesDelta = rule === 'diff' ? (l.pieces === null ? 0 : l.pieces - before.pieces) : rule * (l.pieces ?? 0);
+    const sign = rule === 'line' ? lineSign(l.direction) : rule;
+    const qtyDelta = sign === 'diff' ? roundQty(l.qty - before.qty) : sign * l.qty;
+    const piecesDelta = sign === 'diff' ? (l.pieces === null ? 0 : l.pieces - before.pieces) : sign * (l.pieces ?? 0);
     return { documentId: doc.id, revision, locationId: doc.locationId, productId: l.productId, qtyDelta, piecesDelta, at };
   }).filter((r) => r.qtyDelta !== 0 || r.piecesDelta !== 0);
   if (rows.length > 0) await tx.insert(stockMovements).values(rows);

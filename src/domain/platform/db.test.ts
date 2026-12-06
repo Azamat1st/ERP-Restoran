@@ -16,7 +16,7 @@ describe('withTx / pingDb', () => {
     await insertLocation('Склад');
     await expect(
       withTx(async (tx) => {
-        await tx.execute(sql`insert into locations (name, type, created_at) values ('Цех', 'cex', now())`);
+        await tx.execute(sql`insert into locations (name, type, cex_kind, created_at) values ('Цех', 'cex', 'meat', now())`);
         throw new Error('поломка');
       }),
     ).rejects.toThrow('поломка');

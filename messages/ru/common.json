@@ -2,6 +2,10 @@
   "app": {
     "name": "ERP"
   },
+  "cexKind": {
+    "meat": "Мясной",
+    "production": "Производственный"
+  },
   "docType": {
     "purchase": "Закупка",
     "receipt": "Приёмка",
@@ -11,6 +15,8 @@
     "output": "Выпуск",
     "write_off": "Списание",
     "inventory": "Инвентаризация",
+    "cutting": "Разделка",
+    "production": "Выпуск по рецепту",
     "cash_pickup": "Снятие кассы",
     "cash_handover": "Сдача кассы",
     "main_cash_issue": "Выдача из главной кассы",

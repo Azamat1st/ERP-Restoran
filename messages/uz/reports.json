@@ -92,6 +92,7 @@
     "byAdmin": "Admin bajardi",
     "kind": "Turi",
     "purchaser": "Xaridor",
+    "purchases": "Xaridlar",
     "supplier": "Yetkazib beruvchi",
     "to": "Qayerga",
     "lineCount": "Pozitsiyalar",
@@ -141,6 +142,7 @@
     "pinLockedUntil": "PIN yopiq",
     "name": "Nomi",
     "type": "Turi",
+    "cexKind": "Sex turi",
     "tracksStock": "Qoldiq yuritadi",
     "placeholder": "Vaqtinchalik nom",
     "group": "Guruh",
@@ -224,6 +226,7 @@
     "place": "Kassa"
   },
   "filter": {
+    "advance": "Berilgan hisobdor pul",
     "period": "Davr",
     "location": "Nuqta",
     "product": "Mahsulot",

@@ -3,27 +3,13 @@ import { type SQL, sql } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { getSettings } from '@/domain/catalog/settings';
 import { seesMoney } from '@/domain/ledger/access';
-import { valuationPriceSql } from '@/domain/purchasing/prices';
+import { receivedUnitPriceSql } from '@/domain/purchasing/prices';
 import type { Settings } from '@/domain/catalog/types';
 import { num, sqlReport, str, where } from '../queries/sql';
 import type { QueryArgs, ReportDefinition } from '../types';
 import { adminOr, col, LOCATION, ownLocationScope, PERIOD, PRODUCT, qtyCol, title, unitCol } from './common';
 
 const range = (v: unknown) => (v && typeof v === 'object' ? (v as { from: string; to: string }) : null);
-
-/**
- * Цена единицы принятого (§9, §12) — одно правило для отчёта received и «Принято ₽» панели: цена закупки (накладная приёмки,
- * иначе цена строки закупки); у отгрузок между точками цены закупки нет — цена оценки на момент приёмки (§9 «для отгрузок»);
- * нет и её — пусто, учёт только в количестве. Алиасы: r — приёмка, i — входящий документ, rl — строка приёмки.
- */
-export function receivedUnitPriceSql(): SQL {
-  return sql`coalesce(
-      (SELECT ril.invoice_price FROM receipt_invoice_lines ril JOIN receipt_invoices ri ON ri.id = ril.receipt_invoice_id
-        WHERE ri.receipt_id = r.id AND ril.product_id = rl.product_id AND ril.invoice_price IS NOT NULL ORDER BY ri.created_at DESC LIMIT 1),
-      (SELECT sum(il.qty * il.price_per_unit) / nullif(sum(il.qty), 0) FROM document_lines il
-        WHERE il.document_id = i.id AND il.revision = i.current_revision AND il.product_id = rl.product_id AND i.type = 'purchase'),
-      (${valuationPriceSql(sql`rl.product_id`, sql`r.created_at`)}))`;
-}
 
 /** Получено точкой (факт приёмок текущих версий) по товарам; сумма — receivedUnitPriceSql. */
 function receivedBase({ filters: f, scope }: QueryArgs, s: Settings): SQL {

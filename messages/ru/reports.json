@@ -92,6 +92,7 @@
     "byAdmin": "Выполнил админ",
     "kind": "Вид",
     "purchaser": "Закупщик",
+    "purchases": "Закупки",
     "supplier": "Поставщик",
     "to": "Куда",
     "lineCount": "Позиций",
@@ -141,6 +142,7 @@
     "pinLockedUntil": "PIN закрыт до",
     "name": "Название",
     "type": "Тип",
+    "cexKind": "Вид цеха",
     "tracksStock": "Ведёт остаток",
     "placeholder": "Временное название",
     "group": "Группа",
@@ -224,6 +226,7 @@
     "place": "Касса"
   },
   "filter": {
+    "advance": "Выдача подотчёта",
     "period": "Период",
     "location": "Точка",
     "product": "Товар",

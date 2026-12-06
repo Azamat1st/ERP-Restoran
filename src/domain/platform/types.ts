@@ -24,13 +24,20 @@ export type Role = (typeof ROLES)[number];
 export const LOCATION_TYPES = ['warehouse', 'cex', 'restaurant', 'market'] as const;
 export type LocationType = (typeof LOCATION_TYPES)[number];
 
+/** Вид цеха (`locations.cex_kind`): есть только у точки типа `cex`; прежние цеха — мясные. Разделка — у мясного, рецепты — у производственного. */
+export const CEX_KINDS = ['meat', 'production'] as const;
+export type CexKind = (typeof CEX_KINDS)[number];
+
 export const BASE_UNITS = ['kg', 'l', 'pcs'] as const;
 export type BaseUnit = (typeof BASE_UNITS)[number];
 
 export const DOC_TYPES = [
-  'purchase', 'receipt', 'transfer', 'supplier_return', 'issue', 'output', 'write_off', 'inventory',
+  'purchase', 'receipt', 'transfer', 'supplier_return', 'issue', 'output', 'write_off', 'inventory', 'cutting', 'production',
 ] as const;
 export type DocType = (typeof DOC_TYPES)[number];
+
+/** Документы цеха со строками обоих знаков (`document_lines.direction`): разделка и выпуск по рецепту. Приходные строки несут себестоимость. */
+export const PRODUCTION_DOC_TYPES = ['cutting', 'production'] as const satisfies readonly DocType[];
 
 export type DocKind =
   | 'self' | 'supplier_order' | 'unplanned'

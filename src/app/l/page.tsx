@@ -34,8 +34,8 @@ export default async function PointHomePage() {
   ]);
   if (!home.ok) throw new Error(`point home: ${home.error.code}`);
   const { awaiting, toPick, location } = home.data;
-  const { kind, allowed } = navForCtx(ctx, location.type);
-  const nav = navFor(kind, new Set(allowed));
+  const { kind, allowed, cexKind } = navForCtx(ctx, location.type, location.cexKind ?? null);
+  const nav = navFor(kind, new Set(allowed), { cexKind });
   const isStock = location.type === 'warehouse' || location.type === 'cex';
   const at = (iso: string | null) => (iso ? formatDateTime(iso, { locale, timeZone: settings.timezone }) : undefined);
   const today = (tasks.ok ? tasks.data.items : []).map((row) => ({
@@ -48,7 +48,7 @@ export default async function PointHomePage() {
   const action = nav.actionRow && (kind === 'warehouse'
     ? (toPick[0] ? { ...nav.actionRow, href: `/l/pick/${toPick[0].requestId}` } : null)
     : kind === 'restaurant' || kind === 'market' ? { ...nav.actionRow, href: '/l/requests/new' } : nav.actionRow);
-  const tiles = homeTiles(location.type);
+  const tiles = homeTiles(location.type, cexKind);
   const extra = isStock ? [] : nav.tiles.filter((tile) => REGISTRY_TILE_IDS.includes(tile.id))
     .map((tile) => ({ id: tile.id, href: tile.href, icon: tile.icon, label: tr(tile.labelKey) }));
   return (

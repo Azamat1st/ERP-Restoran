@@ -297,6 +297,13 @@
       "breakpoints": true
     },
     {
+      "idx": 42,
+      "version": "7",
+      "when": 1796578848113,
+      "tag": "0042_cex_kind_line_direction",
+      "breakpoints": true
+    },
+    {
       "idx": 43,
       "version": "7",
       "when": 1796578897854,

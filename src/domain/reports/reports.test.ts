@@ -113,7 +113,8 @@ describe('runReport — справочники', () => {
   it('locations и workers', async () => {
     const locs = rowsOf(await runReport(w.ctx.admin, { reportId: 'locations', filters: {} }));
     expect(locs).toHaveLength(5);
-    expect(locs.find((r) => r.name === 'Цех')).toMatchObject({ type: 'cex', tracksStock: true, active: true });
+    expect(locs.find((r) => r.name === 'Цех')).toMatchObject({ type: 'cex', cexKind: 'meat', tracksStock: true, active: true });
+    expect(locs.find((r) => r.name === 'Ресторан 1')).toMatchObject({ type: 'restaurant', cexKind: null });
     expect(rowsOf(await runReport(w.ctx.admin, { reportId: 'workers', filters: { location: w.loc.cex } }))).toHaveLength(3);
   });
 });

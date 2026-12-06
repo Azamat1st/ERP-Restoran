@@ -18,6 +18,8 @@ export type FormField = {
   errorKey?: string;
   /** Пояснение под полем (ключ перевода): зачем порог и что он меняет. */
   hintKey?: string;
+  /** Поле видно, только пока другое поле формы равно значению (вид цеха — у типа «Цех»); скрытое значение решает action. */
+  visibleWhen?: { field: string; value: string };
 };
 type Props = {
   fields: FormField[]; initial?: FormValues; submitLabelKey: string;
@@ -42,7 +44,7 @@ function FormBody({ fields, initial = {}, submitLabelKey, action, onSaved }: Pro
   return (
     <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
       <FormStatus state={state} onRetry={retry} />
-      {fields.map((f) => {
+      {fields.filter((f) => !f.visibleWhen || values[f.visibleWhen.field] === f.visibleWhen.value).map((f) => {
         const id = `f-${f.name}`;
         const error = fieldError(f.errorKey ?? f.name);
         const label = t(f.labelKey, f.labelValues);

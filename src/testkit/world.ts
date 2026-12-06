@@ -93,7 +93,7 @@ export async function makeWorld(): Promise<World> {
     });
 
     const locRows = await tx.insert(locations)
-      .values(LOCATIONS.map((l) => ({ name: l.name, type: l.type, isPlaceholderName: true, createdAt: now })))
+      .values(LOCATIONS.map((l) => ({ name: l.name, type: l.type, cexKind: l.type === 'cex' ? ('meat' as const) : null, isPlaceholderName: true, createdAt: now })))
       .returning({ id: locations.id });
     const loc = Object.fromEntries(LOCATIONS.map((l, i) => [l.key, locRows[i].id])) as World['loc'];
 

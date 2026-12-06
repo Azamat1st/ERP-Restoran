@@ -5,7 +5,7 @@ import { users } from '@/db/schema';
 import { initCatalogTx, isValidTimezone, recordChange } from '@/domain/catalog/internal';
 import { normName } from '@/domain/catalog/normalize';
 import { clock, err, ok, validationError, withTx } from '@/domain/platform';
-import { LOCATION_TYPES, type Id, type Locale, type LocationType, type Result } from '@/domain/platform/types';
+import { CEX_KINDS, LOCATION_TYPES, type CexKind, type Id, type Locale, type LocationType, type Result } from '@/domain/platform/types';
 import { fullNameSchema, localeSchema, loginSchema, passwordEqualsLogin, passwordSchema } from './rules';
 import { hashSecret } from './secrets';
 import { createSession } from './sessions';
@@ -16,11 +16,11 @@ const SETUP_LOCK_KEY = 2026120402;
 const MAX_SETUP_LOCATIONS = 30;
 
 /** 9 строк-заготовок экрана настройки (история 4): «Ресторан 1»…«Ресторан 6», «Маркет», «Основной склад», «Мясной цех». */
-export const DEFAULT_SETUP_LOCATIONS: { name: string; type: LocationType }[] = [
+export const DEFAULT_SETUP_LOCATIONS: { name: string; type: LocationType; cexKind?: CexKind }[] = [
   ...[1, 2, 3, 4, 5, 6].map((n) => ({ name: `Ресторан ${n}`, type: 'restaurant' as const })),
   { name: 'Маркет', type: 'market' },
   { name: 'Основной склад', type: 'warehouse' },
-  { name: 'Мясной цех', type: 'cex' },
+  { name: 'Мясной цех', type: 'cex', cexKind: 'meat' },
 ];
 
 const setupSchema = z.object({
@@ -31,6 +31,7 @@ const setupSchema = z.object({
     name: z.string().trim().min(1, 'errors.field.required').max(60, 'errors.field.invalid'),
     type: z.enum(LOCATION_TYPES),
     isPlaceholderName: z.boolean(),
+    cexKind: z.enum(CEX_KINDS).nullish(),
   })).min(1, 'identity.setup.noLocations').max(MAX_SETUP_LOCATIONS),
 }).superRefine((value, issue) => {
   if (passwordEqualsLogin(value.admin.password, value.admin.login)) {
@@ -47,7 +48,7 @@ const setupSchema = z.object({
 export type SetupInput = {
   admin: { fullName: string; login: string; password: string; locale: Locale };
   timezone: string; currency: string;
-  locations: { name: string; type: LocationType; isPlaceholderName: boolean }[];
+  locations: { name: string; type: LocationType; isPlaceholderName: boolean; cexKind?: CexKind | null }[];
   device: DeviceInfo;
 };
 

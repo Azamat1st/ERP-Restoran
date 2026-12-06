@@ -75,17 +75,19 @@ const POINTS = [['warehouse', 'warehouse'], ['cex', 'cex'], ['rest1', 'restauran
 
 test('телефон: на главной склада, цеха, ресторана и Маркета каждая кнопка операций нажимается и ведёт на свой маршрут', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'телефонное окно сотрудника (§18)');
-  const { POINT_OPERATIONS } = await import('../src/app/l/operations');
+  const { operationsFor } = await import('../src/app/l/operations');
   const { homePathOf } = await import('../src/app/l/homeLayout');
   // Ширина экрана телефона, а не window.innerWidth: мобильный Chrome раздвигает под широкую страницу и сам вьюпорт.
   const fitsScreen = async (who: string) =>
     expect(await page.evaluate(() => document.documentElement.scrollWidth), `${who}: страница шире экрана`).toBeLessThanOrEqual(page.viewportSize()!.width);
   for (const [login, type] of POINTS) {
     await signIn(page, login);
-    for (const op of POINT_OPERATIONS[type]) {
+    // Цех мира — мясной (прежние цеха миграция сделала мясными); операции — только готовые и своего вида.
+    const cexKind = type === 'cex' ? 'meat' as const : null;
+    for (const op of operationsFor(type, cexKind)) {
       await page.goto('/l');
       await fitsScreen(login);
-      const place = homePathOf(type, op.href);
+      const place = homePathOf(type, op.href, cexKind);
       if (place) {
         await page.getByTestId(`section-${place.tileId}`).tap();
         if (place.inSheet) await page.getByRole('dialog').getByRole('link', { name: label(place.entryLabelKey ?? op.labelKey), exact: true }).tap();

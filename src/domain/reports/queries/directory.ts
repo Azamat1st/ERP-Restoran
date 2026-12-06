@@ -37,9 +37,9 @@ export const workersQuery = sqlReport({
 
 export const locationsQuery = sqlReport({
   base: ({ filters: f }) => sql`
-    SELECT id::text AS row_id, name AS sort_key, name, type, is_active, is_placeholder_name FROM locations
+    SELECT id::text AS row_id, name AS sort_key, name, type, cex_kind, is_active, is_placeholder_name FROM locations
     ${where([str(f.search) && sql`name ILIKE ${contains(String(f.search))}`])}`,
-  toRow: (r) => ({ id: r.row_id, name: r.name, type: r.type, tracksStock: STOCK_LOCATION_TYPES.includes(r.type as LocationType),
+  toRow: (r) => ({ id: r.row_id, name: r.name, type: r.type, cexKind: r.cex_kind ?? null, tracksStock: STOCK_LOCATION_TYPES.includes(r.type as LocationType),
     active: r.is_active, placeholder: r.is_placeholder_name }),
 });
 

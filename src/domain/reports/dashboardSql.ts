@@ -3,9 +3,8 @@ import { dayEndSql, inLocalDaysSql, localDayTextSql } from '@/domain/platform/bu
 import { SQL, sql } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import type { Id, LocalDate } from '@/domain/platform/types';
-import { lastPurchasePriceSql, valuationPriceSql } from '@/domain/purchasing/prices';
+import { lastPurchasePriceSql, receivedUnitPriceSql, valuationPriceSql } from '@/domain/purchasing/prices';
 import { AWAITING_RECEIPT_STATUSES, AWAITING_RECEIPT_TYPES } from './awaiting';
-import { receivedUnitPriceSql } from './defs/received';
 import { toLocationSql } from '@/domain/ledger/access';
 
 /** Срез панели: дни в поясе бизнеса, точка и товар — необязательные. */

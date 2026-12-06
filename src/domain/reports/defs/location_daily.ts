@@ -1,6 +1,7 @@
 import { type SQL, sql } from 'drizzle-orm';
 import { dayEndSql, dayStartSql, inLocalDaysSql } from '@/domain/platform/businessDaySql';
 import type { Settings } from '@/domain/catalog/types';
+import { PRODUCTION_DOC_TYPES } from '@/domain/platform/types';
 import { withTx } from '@/domain/platform';
 import { isBookHidden } from '@/domain/movement/pointStock';
 import { sqlReport, where } from '../queries/sql';
@@ -17,19 +18,27 @@ const periodOf = (v: unknown): Period => (v && typeof v === 'object' ? (v as Per
  * Товар за день по точке (U-46): числа — суммы `stock_movements` по виду документа (правило `MOVEMENT_RULE`), без денег.
  * «На начало» — всё до первого дня периода, «на конец» — до конца последнего; остальные виды (выдача, возврат поставщику,
  * инвентаризация) собраны в «Прочее» со знаком, чтобы «конец = начало + пришло + выпущено − отгружено − списано + прочее».
+ * Разделка и выпуск по рецепту (строки со знаком): движения по строкам прихода (`direction = 1`) — в «Выпущено», по строкам сырья — в «Прочее».
+ * Корзину решает знак строки, а не движения: обратные движения отмены ложатся в ту же корзину и обнуляют её.
  */
 function dailyBase(args: QueryArgs, s: Settings): SQL {
   const { from, to } = periodOf(args.filters.period);
   const inPeriod = inLocalDaysSql(sql`sm.at`, { from, to }, s.timezone);
-  const byType = (types: string[]) => sql`sum(sm.qty_delta) FILTER (WHERE ${inPeriod} AND d.type IN (${sql.join(types.map((t) => sql`${t}`), sql`, `)}))`;
+  const typeIn = (types: readonly string[]) => sql`d.type IN (${sql.join(types.map((t) => sql`${t}`), sql`, `)})`;
+  const sumWhere = (cond: SQL) => sql`sum(sm.qty_delta) FILTER (WHERE ${inPeriod} AND ${cond})`;
+  const byType = (types: readonly string[]) => sumWhere(typeIn(types));
+  const incomeLine = sql`EXISTS (SELECT 1 FROM document_lines ld_dl WHERE ld_dl.document_id = sm.document_id
+    AND ld_dl.revision = sm.revision AND ld_dl.product_id = sm.product_id AND ld_dl.direction = 1)`;
+  const produced = sumWhere(sql`(${typeIn(['output'])} OR (${typeIn(PRODUCTION_DOC_TYPES)} AND ${incomeLine}))`);
+  const other = sumWhere(sql`(${typeIn(['issue', 'supplier_return', 'inventory'])} OR (${typeIn(PRODUCTION_DOC_TYPES)} AND NOT ${incomeLine}))`);
   const begin = from ? sql`coalesce(sum(sm.qty_delta) FILTER (WHERE sm.at < ${dayStartSql(from, s.timezone)}), 0)` : sql`0`;
   const end = to ? sql`coalesce(sum(sm.qty_delta) FILTER (WHERE sm.at < ${dayEndSql(to, s.timezone)}), 0)` : sql`NULL`;
   return sql`SELECT * FROM (
     SELECT (sm.location_id::text || ':' || sm.product_id::text) AS row_id, (l.name || ':' || p.name) AS sort_key, l.name AS location, p.name AS product,
       p.base_unit AS unit, ${begin}::float8 AS begin_qty, coalesce(${byType(['receipt'])}, 0)::float8 AS received_qty,
-      coalesce(${byType(['output'])}, 0)::float8 AS output_qty, (0 - coalesce(${byType(['transfer'])}, 0))::float8 AS shipped_qty,
+      coalesce(${produced}, 0)::float8 AS output_qty, (0 - coalesce(${byType(['transfer'])}, 0))::float8 AS shipped_qty,
       (0 - coalesce(${byType(['write_off'])}, 0))::float8 AS written_off_qty,
-      coalesce(${byType(['issue', 'supplier_return', 'inventory'])}, 0)::float8 AS other_qty, ${end}::float8 AS end_qty,
+      coalesce(${other}, 0)::float8 AS other_qty, ${end}::float8 AS end_qty,
       count(*) FILTER (WHERE ${inPeriod}) AS moves
     FROM stock_movements sm JOIN documents d ON d.id = sm.document_id JOIN locations l ON l.id = sm.location_id JOIN products p ON p.id = sm.product_id
     ${where([...locationConditions(args, sql`sm.location_id`), str(args.filters.product) && sql`sm.product_id = ${args.filters.product}::uuid`])}

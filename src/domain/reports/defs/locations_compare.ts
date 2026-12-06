@@ -8,7 +8,7 @@ import { plusesMinusesSql } from '../plusesMinuses';
 import type { QueryArgs, ReportDefinition, ReportQuery, Row } from '../types';
 import { adminOnly, col, LOCATION, noScope, PERIOD, title } from './common';
 import { LIVE_ROW, pnlValueSql, rowDateSql } from './incomeExpenseSql';
-import { receivedUnitPriceSql } from './received';
+import { receivedUnitPriceSql } from '@/domain/purchasing/prices';
 import { pnlBase, sharedShares, type Alloc } from './pnl';
 import { fotAccrued, fotPercent, monthPlans, monthsOfPeriod, percentOfPlan, periodPlan } from '../revenuePlan';
 import { revenueRows } from '../founders/queries';
