@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/azamat/.codex/skills/autopilot",
   "startedAt": "2026-12-05T21:19:45+05:00",
-  "updatedAt": "2026-12-06T07:01:06+05:00",
+  "updatedAt": "2026-12-06T07:12:22+05:00",
   "finishedAt": null,
   "stages": [
     {
@@ -49,13 +49,13 @@ window.STATE =
       "id": "build",
       "status": "active",
       "startedAt": "2026-12-06T00:21:57+05:00",
-      "note": "17 из 33 тасков готовы"
+      "note": "18 из 33 тасков готовы"
     },
     {
       "id": "review",
       "status": "active",
       "startedAt": "2026-12-06T00:39:20+05:00",
-      "note": "проверено 19 из 33"
+      "note": "проверено 20 из 33"
     },
     {
       "id": "final",
@@ -1479,16 +1479,56 @@ window.STATE =
         "src/app/a/payroll/ (вкладка «Выплаты»)",
         "src/app/employee/[id]/ («Выдать аванс»)"
       ],
-      "status": "in-progress",
+      "status": "done",
       "retries": 0,
       "repairs": 1,
       "handoffs": 2,
       "startedAt": "2026-12-06T05:56:01+05:00",
       "agent": "t19c-payroll-payouts",
       "review": {
-        "main": "findings: M-102, M-84, tests → repair (t19c)",
-        "risk": "findings: 50% check ignores open proposals, cancel vs offset → repair (t19c)"
-      }
+        "main": "findings: M-102, M-84, tests → repair (t19c) → repaired",
+        "risk": "findings: 50% check ignores open proposals, cancel vs offset → repair (t19c) → repaired"
+      },
+      "finishedAt": "2026-12-06T07:12:22+05:00",
+      "commit": "e464984",
+      "tests": {
+        "passed": 1190,
+        "failed": 1,
+        "note": "1 — известный флак receiving.test.ts:274 (UUID с «50»)"
+      },
+      "files": [
+        "drizzle/0027_lowly_wendell_rand.sql",
+        "drizzle/meta/0027_snapshot.json",
+        "src/db/schema/payroll.ts",
+        "src/db/schema/payrollSheet.ts",
+        "src/db/schema/money.ts",
+        "src/domain/payroll/payouts",
+        "src/domain/payroll/index.ts",
+        "src/domain/payroll/debts.ts",
+        "src/domain/payroll/register.ts",
+        "src/domain/payroll/sheet/status.ts",
+        "src/domain/payroll/sheet/load.ts",
+        "src/domain/cash/register.ts",
+        "src/domain/cash/lines.ts",
+        "src/domain/cash/transfers/mainCash.ts",
+        "src/domain/cash/transfers/act.ts",
+        "src/domain/money/docs.ts",
+        "src/domain/reports/defs/payroll_payouts.ts",
+        "src/ui/payroll/payoutActions.ts",
+        "src/ui/payroll/PayoutControls.tsx",
+        "src/ui/payroll/PayoutsPanel.tsx",
+        "src/ui/payroll/EmployeeMoney.tsx",
+        "src/ui/payroll/sheet/SheetStatusBar.tsx",
+        "src/ui/payroll/sheet/SheetRows.tsx",
+        "src/app/employee/[id]/page.tsx",
+        "src/app/a/payroll/page.tsx",
+        "src/app/money/doc/[id]/print/page.tsx",
+        "messages/ru/payroll.json",
+        "messages/uz/payroll.json",
+        "messages/ru/transfers.json",
+        "messages/uz/transfers.json",
+        "e2e/payroll-payouts.spec.ts"
+      ]
     },
     {
       "id": "20",
@@ -1542,10 +1582,12 @@ window.STATE =
         "drizzle/ (жетон)",
         "src/app/profile/ («Пройти заново»)"
       ],
-      "status": "pending",
+      "status": "in-progress",
       "retries": 0,
       "repairs": 0,
-      "handoffs": 0
+      "handoffs": 0,
+      "startedAt": "2026-12-06T07:06:38+05:00",
+      "agent": "t21-tour-engine"
     },
     {
       "id": "22",
@@ -2882,6 +2924,20 @@ window.STATE =
       "where": "payables/debts",
       "what": "оплата долга из подотчёта не сделана",
       "at": "2026-12-06T07:00:42+05:00"
+    },
+    {
+      "ticket": "19",
+      "axis": "executor",
+      "where": "dismiss",
+      "what": "«оставить» долг пишет write_off + to_collect на остаток (итог не меняется); так же у dead_soul",
+      "at": "2026-12-06T07:06:38+05:00"
+    },
+    {
+      "ticket": "19",
+      "axis": "executor",
+      "where": "M-102",
+      "what": "подтверждение аванса — подпись на печатном акте /money/doc/<id>/print, без PIN",
+      "at": "2026-12-06T07:06:38+05:00"
     }
   ],
   "reviewers": {

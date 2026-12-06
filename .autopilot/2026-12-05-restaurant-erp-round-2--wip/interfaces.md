@@ -733,6 +733,7 @@ id». E2E: смена на `phone`, зарплата на `desktop` и `phone`, 
 - Выплата зарплаты наличными — документ `main_cash_issue` с flow `salary_payout` на каждого сотрудника, без доп. утверждения (ведомость утверждена). Зачёт `offset` пишется при переходе ведомости в `paid`.
 - Ведомость: `approved → paid → closed`; `approved → closed` больше нельзя; отмена выплаты возвращает `paid → approved`.
 - Тревога `payroll_advance_over_limit`: ключ `payroll_advance_over_limit:<employeeId>:<month>`.
+- Починка по ревью (контекст 3): `monthAdvanceTotal` считает и открытые предложения аванса (`draft|awaiting_counterparty|awaiting_approval|approved`), его же зовёт проверка авансов смены. `recordSheetOffsets(tx, ctx, sheet, rows, round)` — `round` = ревизия перехода; `reverseSheetOffsets(tx, ctx, sheet, round)` пишет обратную запись зачёта при `paid → approved`. `AddDebtArgs.round?`, `AddDebtArgs.reversal?` (гасящий вид с обратным знаком). «Оставить» долг при увольнении = `write_off` + `to_collect` на остаток (итог долга не меняется). `TransferAct.employeeName/payrollMonth`; печать `/money/doc/<id>/print` у `salary_advance` — подпись сотрудника вместо PIN.
 
 ### Таск 13 закоммичен (4dd7edb) — главные точек
 
@@ -776,3 +777,9 @@ id». E2E: смена на `phone`, зарплата на `desktop` и `phone`, 
 - Экраны точки (приёмка, сборка, отгрузки, выдача, выпуск, списание, возврат, инвентаризация, заявки, остатки) — на классах D·Nur, вне списка исключений теста классов. Адреса и команды не менялись.
 - Приёмка: в `LineEditor` заметка и фото — под кнопкой «Ещё» (`receiving.ui.sheet.more`), открыты сами, если уже заполнены. Инвентаризация: отмена — `Sheet` с причиной, завершение — `ConfirmSheet`.
 - Переименования: `movement.{output,writeOff,supplierReturn}.submit` — «Записать выпуск / списание / возврат»; `movement.home.op.shipToPoint` — «Отгрузка без заявки»; `common.docKind.opening` — «Начальные остатки»; `receiving.ui.sheet.confirm` — «Подтвердить подсчёт». e2e ищут кнопки по этим текстам.
+
+## Таск 19 закоммичен (e464984)
+
+- Выплаты зарплаты — `src/domain/payroll/payouts/`: выдача наличными, отмена выдачи с разворотом зачётов (`reverseSheetOffsets`), аванс с проверкой 50 % (учитывает и открытые предложения — `monthAdvanceTotal`), увольнение с суммой «к взысканию», печатный акт аванса (`/money/doc/[id]/print`).
+- Отчёт `payroll_payouts` в реестре (из `moneyPending` убран). Миграция 0027; следующая свободная после 17 — 0030.
+- Чистая проверка: tsc 0, vitest 1190/1191 — единственный красный `receiving.test.ts:274`, известный флак (UUID содержит «50»), к 19 не относится.
