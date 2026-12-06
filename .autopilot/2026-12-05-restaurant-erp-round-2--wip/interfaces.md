@@ -801,3 +801,11 @@ id». E2E: смена на `phone`, зарплата на `desktop` и `phone`, 
 - Права `debts.view` (CH, PU — свои накладные, PM — своя точка после приёмки по С24), `debts.pay`, `debts.opening` (CH).
 - Экраны: `/a/money/debts` (вкладка «Долги поставщикам» у net_purchasing), `/l/debts` (pt_debts), `/p/debts` (вкладка у pur_suppliers). Общий `DebtList({ view, showCredit })` из `@/ui/debts/DebtList`.
 - Взаимный импорт: cash/transfers/mainCash.ts ↔ payables/debts/payDoc.ts.
+
+### Таск 21 закоммичен (5b632a1) — знакомство с платформой
+
+- Домен: `listSeenTours(ctx)`, `markTourSeen(ctx, { tourKey, version, outcome })`, `resetTours(ctx)` из `@/domain/identity`; таблица `user_tours (user_id, tour_key, version, outcome, at)`, ключ `(user_id, tour_key)`, миграция 0030. Ключи: `ws:<вид места>`, `sec:<id раздела>`, `sec:auto`. Отметки приходят в `Viewer.seenTours`.
+- Механизм: `src/ui/tour/` — `tourStepsFor(nav, 'bottom' | 'sidebar', { founder? })`, `sectionStepsFor`, `hasSectionTexts`, `resolveText`, `TOUR_VERSION = 1`; `<TourLayer/>` в `SessionGate`; действия `markTourAction`, `resetToursAction`; «Пройти знакомство заново» в профиле.
+- Тексты шага: `help.<id>.what` → `help.<id>.hint` → `tour.items.<id>`. Экскурсия раздела запускается, только если есть `help.<id>.btn.*` — тексты пишет таск 32.
+- Не стартует при открытом диалоге, `[role=alert]` или без сети (`targets.ts:isScreenBusy`).
+- e2e: в `erp_e2e` триггер помечает знакомство просмотренным каждой новой учётке (`resetE2eDb`); спек знакомства включает его явно `enableTourFor(login)`. Новые спеки, где нужно знакомство, зовут `enableTourFor`.

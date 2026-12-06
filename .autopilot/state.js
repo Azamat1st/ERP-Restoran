@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/azamat/.codex/skills/autopilot",
   "startedAt": "2026-12-05T21:19:45+05:00",
-  "updatedAt": "2026-12-06T08:02:31+05:00",
+  "updatedAt": "2026-12-06T08:06:14+05:00",
   "finishedAt": null,
   "stages": [
     {
@@ -49,7 +49,7 @@ window.STATE =
       "id": "build",
       "status": "active",
       "startedAt": "2026-12-06T00:21:57+05:00",
-      "note": "20 из 33 тасков готовы"
+      "note": "21 из 33 тасков готовы"
     },
     {
       "id": "review",
@@ -1625,7 +1625,7 @@ window.STATE =
         "drizzle/ (жетон)",
         "src/app/profile/ («Пройти заново»)"
       ],
-      "status": "review",
+      "status": "done",
       "retries": 0,
       "repairs": 0,
       "handoffs": 0,
@@ -1633,7 +1633,34 @@ window.STATE =
       "agent": "t21-tour-engine",
       "review": {
         "main": "no blocking → 4 criteria to ticket 32, 1 to ticket 33"
-      }
+      },
+      "finishedAt": "2026-12-06T08:06:14+05:00",
+      "commit": "5b632a1",
+      "tests": {
+        "passed": 1258,
+        "failed": 0
+      },
+      "files": [
+        "src/db/schema/tours.ts",
+        "drizzle/0030_light_absorbing_man.sql",
+        "drizzle/meta/0030_snapshot.json",
+        "src/domain/identity/tours.ts",
+        "src/domain/identity/tours.test.ts",
+        "src/domain/identity/index.ts",
+        "src/ui/tour",
+        "src/app/profile/RestartTour.tsx",
+        "src/app/profile/page.tsx",
+        "messages/ru/tour.json",
+        "messages/uz/tour.json",
+        "e2e/tour.spec.ts",
+        "e2e/support/db.ts",
+        "src/ui/kit/viewer.tsx",
+        "src/ui/identity/server.ts",
+        "src/ui/identity/SessionGate.tsx",
+        "src/ui/kit/Screen.tsx",
+        "drizzle/meta/_journal.json",
+        "src/db/schema/index.ts"
+      ]
     },
     {
       "id": "22",
@@ -3088,6 +3115,13 @@ window.STATE =
       "where": "src/proxy.ts (починка act-as, t22c)",
       "what": "клиентский переход по ссылке на /a/* больше не сбрасывает act_as (proxy не отличает его от предзагрузки); spec.md:237 «ссылка из Задач» — нужен сброс в макете /a или клиентском компоненте; очередь: мини-починка t22d",
       "at": "2026-12-06T07:53:18+05:00"
+    },
+    {
+      "ticket": "21",
+      "axis": "test",
+      "where": "e2e/support/db.ts",
+      "what": "старые e2e проходят за счёт триггера erp_e2e, помечающего знакомство просмотренным; слой знакомства в старых сценариях не проверяется (сценарий с enableTourFor — в критериях таска 32)",
+      "at": "2026-12-06T08:06:14+05:00"
     }
   ],
   "reviewers": {
