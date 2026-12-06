@@ -10,7 +10,18 @@
     "issue": "Ishchiga berish",
     "output": "Ishlab chiqarish",
     "write_off": "Hisobdan chiqarish",
-    "inventory": "Inventarizatsiya"
+    "inventory": "Inventarizatsiya",
+    "cash_pickup": "Kassani olish",
+    "cash_handover": "Kassani topshirish",
+    "main_cash_issue": "Bosh kassadan berish",
+    "main_cash_recount": "Bosh kassani qayta sanash",
+    "advance_issue": "Hisobdor berish",
+    "advance_return": "Hisobdorni qaytarish",
+    "founder_payout": "Ta'sischiga to'lov",
+    "cash_audit": "Kassa tekshiruvi",
+    "manager_expense": "Menejer xarajati",
+    "opening_balance": "Boshlang'ich qoldiq",
+    "money_correction": "Pul tuzatishi"
   },
   "docKind": {
     "self": "O'zi sotib oldi",

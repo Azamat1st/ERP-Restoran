@@ -27,6 +27,9 @@
       "market": "Market",
       "warehouse": "Ombor",
       "cex": "Sex"
-    }
+    },
+    "revenue": "tushum {value}",
+    "mainCash": "Bosh kassa",
+    "mainCashHint": "Hozirgi qoldiq · pul qayerda"
   }
 }

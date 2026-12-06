@@ -16,20 +16,9 @@ export function moneyReportScope(actor: Actor): ReportScope | null {
   return { authorUserId: scope.ownAdvance };
 }
 
-const CH: Role = 'chief_accountant', IP: Role = 'ip_accountant', PM: Role = 'point_manager', CM: Role = 'cash_manager', PU: Role = 'purchaser';
+const PM: Role = 'point_manager';
 const CEX: Role = 'cex_receiver', WH: Role = 'warehouse_receiver';
 const PENDING: { id: ReportId; group: ReportGroup; roles: Role[] }[] = [
-  { id: 'cash_book', group: 'money', roles: [CH, PM, CM] },
-  { id: 'cash_transfers', group: 'money', roles: [CH, PM, CM] },
-  { id: 'money_flow', group: 'money', roles: [CH, IP] },
-  { id: 'pnl', group: 'money', roles: [CH] },
-  { id: 'bank_lines', group: 'money', roles: [CH, IP] },
-  { id: 'cash_discrepancies', group: 'money', roles: [CH, PM] },
-  { id: 'supplier_debts', group: 'debts', roles: [CH, PU, PM] },
-  { id: 'inter_entity_debts', group: 'debts', roles: [CH] },
-  { id: 'payment_requests', group: 'debts', roles: [CH, IP, PM, PU] },
-  { id: 'payroll_fot', group: 'payroll', roles: [CH] },
-  { id: 'employee_debts', group: 'payroll', roles: [CH, PM] },
 ];
 
 /** Заготовки определений; управляющий и приёмщики видят свою точку, менеджер кассы — обслуживаемые, бух. по ИП — свои ИП. */

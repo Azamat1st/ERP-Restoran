@@ -36,6 +36,17 @@ import { incomes } from './defs/incomes';
 import { rent } from './defs/rent';
 import { cardReconciliation } from './defs/card_reconciliation';
 import { founder_payouts } from './defs/founder_payouts';
+import { bank_lines } from './defs/bank_lines';
+import { payment_requests } from './defs/payment_requests';
+import { inter_entity_debts } from './defs/inter_entity_debts';
+import { employee_debts } from './defs/employee_debts';
+import { payroll_fot } from './defs/payroll_fot';
+import { cash_transfers } from './defs/cash_transfers';
+import { cash_book } from './defs/cash_book';
+import { cash_discrepancies } from './defs/cash_discrepancies';
+import { money_flow } from './defs/money_flow';
+import { pnl } from './defs/pnl';
+import { supplier_debts } from './defs/supplier_debts';
 import { MONEY_PENDING_REPORTS } from './defs/moneyPending';
 import { point_cash } from './defs/point_cash';
 import { write_offs_returns } from './defs/write_offs_returns';
@@ -43,6 +54,17 @@ import { write_offs_returns } from './defs/write_offs_returns';
 export const REPORTS: Record<ReportId, ReportDefinition> = {
   ...(MONEY_PENDING_REPORTS as Record<ReportId, ReportDefinition>),
   advances,
+  bank_lines,
+  payment_requests,
+  inter_entity_debts,
+  employee_debts,
+  payroll_fot,
+  cash_transfers,
+  cash_book,
+  cash_discrepancies,
+  money_flow,
+  pnl,
+  supplier_debts,
   official_pay_register: officialPayRegister,
   payroll_payouts: payrollPayouts,
   daily_reports,

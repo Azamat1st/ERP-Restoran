@@ -55,6 +55,14 @@
     "docType": "Turi",
     "number": "Raqam",
     "location": "Nuqta",
+    "planPct": "Rejaga nisbatan, %",
+    "checksCount": "Cheklar",
+    "averageCheck": "O'rtacha chek",
+    "cashShare": "Naqd ulushi, %",
+    "fotPct": "Ish haqi fondi, %",
+    "goodsPct": "Mahsulotlar / tushum, %",
+    "profit": "Foyda",
+    "cashDiff": "Kassa farqlari",
     "openAlerts": "Ochiq signallar",
     "receiptsCount": "Qabullar",
     "receivedValue": "Qabul qilingan",
@@ -159,6 +167,7 @@
     "linesCount": "Qatorlar",
     "lastAt": "Oxirgi qabul",
     "submittedAt": "Smena topshirildi",
+    "revenue": "Tushum",
     "closing": "Yopilishdagi naqd pul",
     "left": "Maydalash uchun qoldirildi",
     "picked": "Olingan",
@@ -189,7 +198,30 @@
     "expectedNet": "Kutilgan",
     "received": "Tushgan",
     "payee": "Oluvchi",
-    "paid": "To'langan"
+    "paid": "To'langan",
+    "section": "Boʻlim",
+    "remaining": "Qoldi",
+    "overdue": "Muddati oʻtgan",
+    "shared": "Umumiy xarajat",
+    "invoiceNumber": "Nakladnoy",
+    "businessDate": "Sana",
+    "dueDate": "Muddat",
+    "purpose": "Maqsad",
+    "direction": "Yoʻnalish",
+    "counterparty": "Kontragent",
+    "payer": "YaTT toʻladi",
+    "debtor": "YaTT qarzdor",
+    "card": "Kartaga",
+    "ndfl": "JShDS",
+    "contributions": "Badallar",
+    "counted": "Sanaldi",
+    "book": "Kitob boʻyicha",
+    "shortage": "Kamomad",
+    "shift": "Smena",
+    "decision": "Qaror",
+    "comment": "Izoh",
+    "expenses": "Xarajatlar",
+    "place": "Kassa"
   },
   "filter": {
     "period": "Davr",
@@ -208,7 +240,10 @@
     "source": "Manba",
     "resolution": "Qaror",
     "month": "Oy (YYYY-MM)",
-    "ip": "YaTT"
+    "ip": "YaTT",
+    "overdue": "Faqat muddati oʻtganlar",
+    "place": "Kassa",
+    "flow": "Harakat turi"
   },
   "bool": {
     "true": "ha",
@@ -230,10 +265,8 @@
     "pendingSend": "yuborishni kutmoqda"
   },
   "source": {
-    "receipt": "qabul",
-    "inventory": "inventarizatsiya",
-    "write_off": "hisobdan chiqarish",
-    "return": "qaytarish"
+    "documents": "Hujjatlar",
+    "money": "Pul"
   },
   "result": {
     "match": "mos keldi",
@@ -307,5 +340,101 @@
     "duplicate": "Takror",
     "not_duplicate": "Takror emas",
     "auto_closed": "Avtomatik yopildi"
+  },
+  "noEntity": "YaTTsiz",
+  "noLocation": "Nuqtasiz",
+  "noArticle": "Moddasiz",
+  "noNumber": "Raqamsiz",
+  "dds": {
+    "balance_start": "Davr boshidagi qoldiq",
+    "receipts_sales": "Kirim: tushum",
+    "receipts_other": "Kirim: boshqa",
+    "refunds": "Xaridorga qaytarish",
+    "payments_expenses": "Toʻlov: xarajatlar",
+    "payments_suppliers": "Toʻlov: yetkazib beruvchilarga",
+    "payments_staff": "Toʻlov: ish haqi",
+    "payments_founders": "Taʼsischilarga toʻlov",
+    "receipts_founders": "Taʼsischi badallari",
+    "payments_taxes": "Toʻlov: soliqlar",
+    "payments_bank_fees": "Toʻlov: bank komissiyasi",
+    "opening": "Boshlangʻich qoldiqlar",
+    "correction": "Tuzatishlar",
+    "internal": "Ichki harakat (yoʻldagi komissiyalar, kamomadlar)"
+  },
+  "pnlKind": {
+    "revenue": "Tushum",
+    "other_income": "Boshqa daromadlar",
+    "goods": "Mahsulotlar (baho boʻyicha)",
+    "commission": "Komissiyalar",
+    "staff": "Ish haqi fondi",
+    "expense": "Xarajatlar"
+  },
+  "bankDirection": {
+    "in": "Kirim",
+    "out": "Chiqim"
+  },
+  "bankStatus": {
+    "posted": "Oʻtkazilgan",
+    "suggested": "Taklif qilingan",
+    "to_sort": "Saralash kerak",
+    "possible_duplicate": "Ehtimoliy dublikat",
+    "excluded": "Chiqarilgan"
+  },
+  "requestStatus": {
+    "submitted": "Topshirilgan",
+    "checked": "Tekshirilgan",
+    "approved": "Tasdiqlangan",
+    "sent": "Bankka yuborilgan",
+    "paid": "Toʻlangan",
+    "rejected": "Rad etilgan",
+    "returned": "Qaytarilgan",
+    "cancelled": "Bekor qilingan"
+  },
+  "transferKind": {
+    "pickup": "Olish",
+    "handover": "Topshirish",
+    "recount": "Qayta sanash"
+  },
+  "shiftKind": {
+    "day": "Kunduzgi",
+    "night": "Tungi",
+    "single": "Yagona"
+  },
+  "shortageStatus": {
+    "pending": "Qaror kutilmoqda",
+    "write_off": "Hisobdan chiqarilgan",
+    "deduct": "Ushlab qolingan"
+  },
+  "moneyFlow": {
+    "revenue_cash": "Naqd tushum",
+    "revenue_card": "Karta tushumi",
+    "revenue_delivery": "Yetkazib berish tushumi",
+    "refund": "Qaytarish",
+    "commission": "Komissiya",
+    "expense": "Xarajat",
+    "other_income": "Boshqa daromad",
+    "cash_surplus": "Kassa ortiqchasi",
+    "shortage_pending": "Kamomad, qaror kutilmoqda",
+    "shortage_write_off": "Kamomad hisobdan chiqarildi",
+    "transfer": "Topshirish",
+    "advance_issue": "Hisobdor berish",
+    "advance_return": "Hisobdorni qaytarish",
+    "goods_payment": "Tovar to'lovi",
+    "debt_payment": "Qarz to'lovi",
+    "salary_advance": "Maosh avansi",
+    "salary_payout": "Maosh to'lovi",
+    "founder_payout": "Ta'sischiga to'lov",
+    "founder_deposit": "Ta'sischi hissasi",
+    "tax_payroll": "Maosh solig'i",
+    "tax_other": "Boshqa soliqlar",
+    "bank_fee": "Bank komissiyasi",
+    "salom_payment": "Salom to'lovi",
+    "opening": "Boshlang'ich qoldiq",
+    "correction": "Tuzatish"
+  },
+  "placeKind": {
+    "point_till": "Nuqta kassasi",
+    "manager_cash": "Menejer kassasi",
+    "main_cash": "Bosh kassa"
   }
 }

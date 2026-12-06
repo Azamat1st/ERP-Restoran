@@ -10,7 +10,18 @@
     "issue": "Выдача работнику",
     "output": "Выпуск",
     "write_off": "Списание",
-    "inventory": "Инвентаризация"
+    "inventory": "Инвентаризация",
+    "cash_pickup": "Снятие кассы",
+    "cash_handover": "Сдача кассы",
+    "main_cash_issue": "Выдача из главной кассы",
+    "main_cash_recount": "Пересчёт главной кассы",
+    "advance_issue": "Выдача подотчёта",
+    "advance_return": "Возврат подотчёта",
+    "founder_payout": "Выплата учредителю",
+    "cash_audit": "Проверка кассы",
+    "manager_expense": "Расход менеджера",
+    "opening_balance": "Начальный остаток",
+    "money_correction": "Корректировка денег"
   },
   "docKind": {
     "self": "Купил сам",

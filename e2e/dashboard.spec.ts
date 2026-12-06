@@ -14,6 +14,7 @@ test.describe.configure({ mode: 'serial', timeout: 90_000 });
 const MINUTE = 60_000;
 const JOURNAL_WINDOW = 30 * MINUTE; // ±15 минут вокруг документа
 const DASH = JSON.parse(readFileSync('messages/ru/dashboard.json', 'utf8'));
+const BOARD = JSON.parse(readFileSync('messages/ru/foundersBoard.json', 'utf8'));
 /** Вид, который поднимает подготовка данных в процессе Playwright: приёмка с недостачей (закупка без истории цен тревог не даёт).
  * price_growth и другие виды закупки здесь не регистрировать: в общем воркере journal-alerts регистрирует price_growth сам,
  * а purchasing жмёт его кнопки в своём процессе — вид с пустыми кнопками ломает оба. */
@@ -67,18 +68,18 @@ const visibleText = (page: Page, text: string) => page.getByText(text, { exact: 
 test('панель: тревога в «Ждут вашего решения» решается кнопкой в карточке — 0 экранов', async ({ page }) => {
   await signIn(page, 'admin');
   await page.goto('/a?preset=today');
-  await expect(page.getByRole('heading', { name: DASH.pending.title })).toBeVisible();
+  await expect(page.getByRole('heading', { name: BOARD.pending.title })).toBeVisible();
   const card = page.getByRole('article', { name: 'Расхождение при приёмке' });
   await expect(card).toHaveCount(1);
   await card.getByRole('button', { name: 'Претензия поставщику' }).click();
   await expect(card).toHaveCount(0);
-  await expect(page.getByText(DASH.pending.empty)).toBeVisible();
+  await expect(page.getByText(BOARD.pending.empty)).toBeVisible();
   await expect(page).toHaveURL(/\/a\?preset=today$/);
 });
 
-test('плитка «Принято товара» открывает отчёт «Приёмки» с периодом панели', async ({ page }) => {
+test('плитка «Принято товара» (на «Всех показателях») открывает отчёт «Приёмки» с периодом панели', async ({ page }) => {
   await signIn(page, 'admin');
-  await page.goto('/a?preset=today');
+  await page.goto('/a/indicators?preset=today');
   const tile = page.getByTestId('tile-received');
   await expect(tile).toContainText('приёмок: 1');
   await tile.click();
@@ -115,10 +116,10 @@ test('D08: админ на /history попадает в журнал, сотру
   await expect(page).toHaveURL(/\/history$/);
 });
 
-test('телефон: панель с данными не шире экрана', async ({ page }, testInfo) => {
+test('телефон: «Все показатели» с данными не шире экрана', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'phone', 'ширина экрана проверяется на телефоне');
   await signIn(page, 'admin');
-  await page.goto('/a?preset=today');
+  await page.goto('/a/indicators?preset=today');
   await expect(page.getByRole('heading', { name: DASH.chart.title })).toBeVisible();
   // Ширина экрана телефона, а не window.innerWidth: мобильный Chrome раздвигает под широкую страницу и сам вьюпорт.
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);

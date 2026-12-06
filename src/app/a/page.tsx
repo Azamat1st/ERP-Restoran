@@ -1,16 +1,16 @@
 import Link from 'next/link';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { listUsers } from '@/domain/identity';
-import { countMyTasks } from '@/domain/reports';
+import type { Locale } from '@/domain/platform/types';
+import { getFoundersDashboard, getPendingDecisions } from '@/domain/reports';
 import { AlertCard } from '@/ui/alerts/AlertCard';
-import { DailyChart } from '@/ui/dashboard/Chart';
-import { OVERVIEW_TILE_IDS } from '@/ui/dashboard/overview';
+import { dayMonth, moneyFormatter, signedPct } from '@/ui/dashboard/founders/format';
 import { FoundersSlot } from '@/ui/dashboard/slots/FoundersSlot';
 import { PayrollSlot } from '@/ui/dashboard/slots/PayrollSlot';
-import { Tiles } from '@/ui/dashboard/Tiles';
 import { adminCtx, currentCtx } from '@/ui/identity/server';
 import { ActionRow } from '@/ui/kit/ActionRow';
 import { KpiCard } from '@/ui/kit/KpiCard';
+import { ListCard } from '@/ui/kit/ListCard';
 import { Screen } from '@/ui/kit/Screen';
 import { TONE_CLASSES } from '@/ui/kit/tone';
 import { WorkspaceSwitcher } from '@/ui/nav/WorkspaceSwitcher';
@@ -20,9 +20,9 @@ import { loadPanel, type PanelSearch } from './panel';
 const PENDING_SHOWN = 3;
 
 /**
- * «Обзор сети» (U-18, U.3.5): переключатель → одна чёрная карточка «Ждут решения» → строка действия → решения без перехода →
- * ≤ 4 плиток-итогов → слоты «Зарплатный проект» и блоки учредителей → один график → «Все показатели».
- * Период и точку берёт из адреса (`preset`, `from`, `to`, `location`) — как «Все показатели».
+ * «Обзор сети» учредителя (U-18, M-88): переключатель → одна чёрная карточка «Выручка» за вчера → строка действия →
+ * «Ждут решения» (всё из источников группы `decide`) → 4 плитки → «Зарплатный проект» → «Все показатели».
+ * Графики, план-факт, календарь и товарная панель — на `/a/indicators`. Период для ссылки берётся из адреса.
  */
 export default async function AdminHome({ searchParams }: { searchParams: Promise<PanelSearch> }) {
   const ctx = await adminCtx();
@@ -32,39 +32,44 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
     return viewer?.actor.role === 'chief_accountant' ? <Screen titleKey="common.role.chief_accountant"><div data-slot="payroll"><PayrollSlot ctx={viewer} /></div></Screen> : null;
   }
   const sp = await searchParams;
-  const t = await getTranslations();
-  const [{ settings, dash, shown, filters }, decide, users] = await Promise.all([
-    loadPanel(ctx, sp), countMyTasks(ctx, { group: 'decide' }), listUsers(ctx, { active: true })]);
+  const [t, tf, localeRaw] = await Promise.all([getTranslations(), getTranslations('foundersBoard'), getLocale()]);
+  const [{ settings, dash, shown }, founders, pending, users] = await Promise.all([
+    loadPanel(ctx, sp), getFoundersDashboard(ctx), getPendingDecisions(ctx), listUsers(ctx, { active: true })]);
+  const money = moneyFormatter(localeRaw as Locale, settings.currencySymbol);
   const employees = (users.ok ? users.data : []).filter((u) => u.role !== 'admin').map((u) => ({ id: u.id, name: `${u.fullName} · ${t(`common.role.${u.role}`)}` }));
   const indicatorsHref = `/a/indicators?${new URLSearchParams({ from: shown.from, to: shown.to, ...(sp.location ? { location: sp.location } : {}) })}`;
+  const items = pending.ok ? pending.data.items : [];
+  const pendingTotal = pending.ok ? pending.data.total : 0;
+  const alerts = new Map((dash.ok ? dash.data.pending : []).map((a) => [a.id, a]));
+  const rev = founders.ok ? founders.data.revenue : null;
+  const planLine = rev ? (rev.vsPlanPct === null ? tf('revenue.noPlan') : tf('revenue.vsPlan', { pct: signedPct(rev.vsPlanPct) })) : '';
+  const weekLine = rev ? (rev.vsWeekPct === null ? tf('revenue.noWeek') : tf('revenue.vsWeek', { pct: signedPct(rev.vsWeekPct) })) : '';
 
   return (
     <Screen>
       <div className="flex flex-col gap-4">
         <div className="lg:hidden"><WorkspaceSwitcher /></div>
-        <KpiCard variant="dark" label={t('overview.cardTasks')} value={String(decide)} href="/tasks?group=decide" testId="home-card" tourId="kpi" />
-        <ActionRow label={t('nav.action.find')} icon="search" href="/sections" tourId="action-row" />
-        {!dash.ok ? <p role="alert" className={`rounded-card border p-4 text-body ${TONE_CLASSES.bad}`}>{t(dash.error.messageKey)}</p> : (
-          <>
-            <section aria-label={t('dashboard.pending.title')} className="flex flex-col gap-3" data-tour="today">
-              <h2 className="text-h2 font-semibold">{t('dashboard.pending.title')}</h2>
-              {dash.data.pending.length === 0 ? <p className="text-body text-ink-muted">{t('dashboard.pending.empty')}</p>
-                : dash.data.pending.slice(0, PENDING_SHOWN).map((a) => (
-                  <AlertCard key={a.id} alert={a} timeZone={settings.timezone} currencySymbol={settings.currencySymbol} employees={employees} />))}
-              {dash.data.tiles.openAlerts > Math.min(dash.data.pending.length, PENDING_SHOWN) && (
-                <Link href="/a/alerts" className="text-body font-semibold underline">{t('dashboard.pending.all', { count: dash.data.tiles.openAlerts })}</Link>)}
-            </section>
-            <p className="text-small text-ink-muted">{shown.from === shown.to ? t('overview.periodDay', { date: shown.from }) : t('overview.periodRange', { from: shown.from, to: shown.to })}</p>
-            <Tiles tiles={dash.data.tiles} f={filters} timeZone={settings.timezone} currencySymbol={settings.currencySymbol} only={OVERVIEW_TILE_IDS} />
-            <div data-slot="payroll"><PayrollSlot ctx={ctx} /></div>
-            <div data-slot="founders"><FoundersSlot ctx={ctx} /></div>
-            <section className="flex flex-col gap-3">
-              <h2 className="text-h2 font-semibold">{t('dashboard.chart.title')}</h2>
-              <DailyChart days={dash.data.daily} currencySymbol={settings.currencySymbol} />
-            </section>
-            <ActionRow label={t('overview.allIndicators')} icon="sliders" href={indicatorsHref} tourId="indicators" />
-          </>
+        {founders.ok && rev ? (
+          <KpiCard variant="dark" label={tf('revenue.title', { date: dayMonth(rev.date) })} value={money(rev.total)}
+            href={`/a/money/daily?period_from=${rev.date}&period_to=${rev.date}`} testId="home-card" tourId="kpi"
+            aside={<span className="flex flex-col items-end gap-0.5 text-small"><span className={rev.red ? 'font-semibold text-red-text' : undefined}>{planLine}</span><span>{weekLine}</span></span>} />
+        ) : (
+          <KpiCard variant="dark" label={t('overview.cardTasks')} value={String(pendingTotal)} href="/tasks?group=decide" testId="home-card" tourId="kpi" />
         )}
+        <ActionRow label={t('nav.action.find')} icon="search" href="/sections" tourId="action-row" />
+        <section aria-label={tf('pending.title')} className="flex flex-col gap-3" data-tour="today" data-testid="pending-decisions">
+          <h2 className="text-h2 font-semibold">{tf('pending.title')} <span className="tabular-nums" data-testid="pending-count">{pendingTotal}</span></h2>
+          {items.length === 0 ? <p className="text-body text-ink-muted">{tf('pending.empty')}</p> : items.slice(0, PENDING_SHOWN).map((row) => {
+            const alert = row.alertId ? alerts.get(row.alertId) : undefined;
+            return alert ? <AlertCard key={row.id} alert={alert} timeZone={settings.timezone} currencySymbol={settings.currencySymbol} employees={employees} />
+              : <ListCard key={row.id} href={row.href} title={t(row.titleKey, row.titleValues)} meta={row.overdue ? t('nav.tasksPage.overdue') : t(`nav.tasksPage.group.${row.group}`)} />;
+          })}
+          {items.length > 0 && <Link href="/tasks?group=decide" className="text-body font-semibold underline">{tf('pending.all', { count: pendingTotal })}</Link>}
+        </section>
+        {!dash.ok && <p role="alert" className={`rounded-card border p-4 text-body ${TONE_CLASSES.bad}`}>{t(dash.error.messageKey)}</p>}
+        <div data-slot="founders">{founders.ok && <FoundersSlot ctx={ctx} data={founders.data} />}</div>
+        <div data-slot="payroll"><PayrollSlot ctx={ctx} /></div>
+        <ActionRow label={t('overview.allIndicators')} icon="sliders" href={indicatorsHref} tourId="indicators" />
       </div>
     </Screen>
   );

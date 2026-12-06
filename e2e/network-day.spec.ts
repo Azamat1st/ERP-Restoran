@@ -84,7 +84,7 @@ test('склад: слепая приёмка без чисел закупки, 
 test('админ: тревога «Расхождение при приёмке» в «Ждут вашего решения» решена кнопкой в карточке', async ({ page }) => {
   await signIn(page, 'admin', password);
   await page.goto('/a?preset=today');
-  await expect(page.getByRole('heading', { name: DASH.pending.title })).toBeVisible();
+  await expect(page.getByRole('heading', { name: msg('ru', 'foundersBoard').pending.title })).toBeVisible();
   const card = page.getByRole('article', { name: ALERT.type.receipt_discrepancy });
   await expect(card).toHaveCount(1);
   await expect(card).toContainText(RICE);

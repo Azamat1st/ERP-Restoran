@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { listLocations, listProducts } from '@/domain/catalog';
+import { listRequestEntities } from '@/domain/payables';
 import { DASHBOARD_PRESETS } from '@/domain/reports';
+import { FoundersIndicators } from '@/ui/dashboard/founders/FoundersIndicators';
 import { DailyChart } from '@/ui/dashboard/Chart';
 import { panelHref } from '@/ui/dashboard/links';
 import { ProductFilter } from '@/ui/dashboard/ProductFilter';
@@ -16,13 +18,13 @@ import { loadPanel, type PanelSearch } from '../panel';
  * «Все показатели» (С3, R18i): товарная панель первого круга целиком — период и фильтры, все плитки `tile-*`, точки, товары, график.
  * Здесь же остаётся всё, что не поместилось в четыре итога «Обзора сети».
  */
-export default async function IndicatorsPage({ searchParams }: { searchParams: Promise<PanelSearch> }) {
+export default async function IndicatorsPage({ searchParams }: { searchParams: Promise<PanelSearch & { legal?: string }> }) {
   const ctx = await adminCtx();
   if (!ctx) return null;
   const sp = await searchParams;
   const t = await getTranslations();
-  const [{ settings, preset, dash, shown, filters }, locs, products] = await Promise.all([
-    loadPanel(ctx, sp), listLocations(ctx, {}), listProducts(ctx, { activeOnly: true })]);
+  const [{ settings, preset, dash, shown, filters }, locs, products, entities, tf] = await Promise.all([
+    loadPanel(ctx, sp), listLocations(ctx, {}), listProducts(ctx, { activeOnly: true }), listRequestEntities(ctx), getTranslations('foundersBoard.ind')]);
   const productList = products.ok ? products.data.map((p) => ({ id: p.id, name: p.name })) : [];
   const current = { preset: sp.preset, from: sp.from, to: sp.to, location: sp.location, product: sp.product };
   const selectedName = productList.find((p) => p.id === sp.product)?.name ?? null;
@@ -48,11 +50,19 @@ export default async function IndicatorsPage({ searchParams }: { searchParams: P
               <option value="">{t('dashboard.filter.allLocations')}</option>
               {(locs.ok ? locs.data : []).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
             </select></label>
+          {entities.ok && entities.data.length > 0 && (
+            <label className="block space-y-1 text-body"><span>{tf('scope')}</span>
+              <select name="legal" defaultValue={sp.legal ?? ''} className={INPUT}>
+                <option value="">{tf('allEntities')}</option>
+                {entities.data.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
+              </select></label>)}
           {sp.product && <input type="hidden" name="product" value={sp.product} />}
           <button type="submit" className={`${SECONDARY_BUTTON} self-end`}>{t('dashboard.filter.apply')}</button>
         </form>
         <ProductFilter products={productList} selected={selectedName} pickHref={hrefOf({ product: null })} clearHref={hrefOf({ product: null })} />
       </section>
+      <div className="mb-6"><FoundersIndicators ctx={ctx} legalEntityId={sp.legal || null} locationId={sp.location || null} /></div>
+      <h2 className="mb-3 text-h2 font-semibold">{tf('goods')}</h2>
       {!dash.ok ? <p role="alert" className={`rounded-card border p-4 text-body ${TONE_CLASSES.bad}`}>{t(dash.error.messageKey)}</p> : (
         <div className="flex flex-col gap-6">
           <Tiles tiles={dash.data.tiles} f={filters} timeZone={settings.timezone} currencySymbol={settings.currencySymbol} />

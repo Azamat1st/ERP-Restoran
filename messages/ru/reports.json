@@ -55,6 +55,14 @@
     "docType": "Вид",
     "number": "Номер",
     "location": "Точка",
+    "planPct": "К плану, %",
+    "checksCount": "Чеки",
+    "averageCheck": "Средний чек",
+    "cashShare": "Доля наличных, %",
+    "fotPct": "ФОТ, %",
+    "goodsPct": "Продукты к выручке, %",
+    "profit": "Прибыль",
+    "cashDiff": "Расхождения кассы",
     "openAlerts": "Открытые тревоги",
     "receiptsCount": "Приёмок",
     "receivedValue": "Принято",
@@ -159,6 +167,7 @@
     "linesCount": "Строк",
     "lastAt": "Последняя приёмка",
     "submittedAt": "Смена сдана",
+    "revenue": "Выручка",
     "closing": "Наличные на закрытии",
     "left": "Оставлено на размен",
     "picked": "Снято",
@@ -189,7 +198,30 @@
     "expectedNet": "Ожидалось",
     "received": "Зачислено",
     "payee": "Получатель",
-    "paid": "Выплачено"
+    "paid": "Выплачено",
+    "section": "Раздел",
+    "remaining": "Осталось",
+    "overdue": "Просрочено",
+    "shared": "Общий расход",
+    "invoiceNumber": "Накладная",
+    "businessDate": "Дата",
+    "dueDate": "Срок",
+    "purpose": "Назначение",
+    "direction": "Направление",
+    "counterparty": "Контрагент",
+    "payer": "Заплатил ИП",
+    "debtor": "Должен ИП",
+    "card": "На карту",
+    "ndfl": "НДФЛ",
+    "contributions": "Взносы",
+    "counted": "Насчитано",
+    "book": "По книге",
+    "shortage": "Недостача",
+    "shift": "Смена",
+    "decision": "Решение",
+    "comment": "Комментарий",
+    "expenses": "Расходы",
+    "place": "Касса"
   },
   "filter": {
     "period": "Период",
@@ -208,7 +240,10 @@
     "source": "Источник",
     "resolution": "Решение",
     "month": "Месяц (ГГГГ-ММ)",
-    "ip": "ИП"
+    "ip": "ИП",
+    "overdue": "Только просроченные",
+    "place": "Касса",
+    "flow": "Вид движения"
   },
   "bool": {
     "true": "да",
@@ -230,10 +265,8 @@
     "pendingSend": "ждёт отправки"
   },
   "source": {
-    "receipt": "приёмка",
-    "inventory": "инвентаризация",
-    "write_off": "списание",
-    "return": "возврат"
+    "documents": "Документы",
+    "money": "Деньги"
   },
   "result": {
     "match": "совпало",
@@ -307,5 +340,101 @@
     "duplicate": "Дубль",
     "not_duplicate": "Не дубль",
     "auto_closed": "Закрыта автоматически"
+  },
+  "noEntity": "Без ИП",
+  "noLocation": "Без точки",
+  "noArticle": "Без статьи",
+  "noNumber": "Без номера",
+  "dds": {
+    "balance_start": "Остаток на начало",
+    "receipts_sales": "Поступления: выручка",
+    "receipts_other": "Поступления: прочие",
+    "refunds": "Возвраты покупателям",
+    "payments_expenses": "Платежи: расходы",
+    "payments_suppliers": "Платежи: поставщикам",
+    "payments_staff": "Платежи: зарплата",
+    "payments_founders": "Выплаты учредителям",
+    "receipts_founders": "Взносы учредителей",
+    "payments_taxes": "Платежи: налоги",
+    "payments_bank_fees": "Платежи: комиссии банка",
+    "opening": "Начальные остатки",
+    "correction": "Корректировки",
+    "internal": "Внутреннее движение (комиссии в пути, недостачи)"
+  },
+  "pnlKind": {
+    "revenue": "Выручка",
+    "other_income": "Прочие доходы",
+    "goods": "Продукты (по цене оценки)",
+    "commission": "Комиссии",
+    "staff": "ФОТ",
+    "expense": "Расходы"
+  },
+  "bankDirection": {
+    "in": "Поступление",
+    "out": "Списание"
+  },
+  "bankStatus": {
+    "posted": "Проведена",
+    "suggested": "Предложена",
+    "to_sort": "Разобрать",
+    "possible_duplicate": "Возможный дубль",
+    "excluded": "Исключена"
+  },
+  "requestStatus": {
+    "submitted": "Подана",
+    "checked": "Проверена",
+    "approved": "Одобрена",
+    "sent": "Отправлена в банк",
+    "paid": "Оплачена",
+    "rejected": "Отклонена",
+    "returned": "Возвращена",
+    "cancelled": "Отменена"
+  },
+  "transferKind": {
+    "pickup": "Снятие",
+    "handover": "Сдача",
+    "recount": "Пересчёт"
+  },
+  "shiftKind": {
+    "day": "Дневная",
+    "night": "Ночная",
+    "single": "Единая"
+  },
+  "shortageStatus": {
+    "pending": "Ждёт решения",
+    "write_off": "Списана",
+    "deduct": "Удержана"
+  },
+  "moneyFlow": {
+    "revenue_cash": "Наличная выручка",
+    "revenue_card": "Выручка по карте",
+    "revenue_delivery": "Выручка доставки",
+    "refund": "Возврат",
+    "commission": "Комиссия",
+    "expense": "Расход",
+    "other_income": "Прочий доход",
+    "cash_surplus": "Излишек кассы",
+    "shortage_pending": "Недостача, ждёт решения",
+    "shortage_write_off": "Недостача списана",
+    "transfer": "Передача",
+    "advance_issue": "Выдача подотчёта",
+    "advance_return": "Возврат подотчёта",
+    "goods_payment": "Оплата товара",
+    "debt_payment": "Оплата долга",
+    "salary_advance": "Аванс по зарплате",
+    "salary_payout": "Выплата зарплаты",
+    "founder_payout": "Выплата учредителю",
+    "founder_deposit": "Взнос учредителя",
+    "tax_payroll": "Налоги с ФОТ",
+    "tax_other": "Прочие налоги",
+    "bank_fee": "Комиссия банка",
+    "salom_payment": "Оплата Salom",
+    "opening": "Начальный остаток",
+    "correction": "Корректировка"
+  },
+  "placeKind": {
+    "point_till": "Касса точки",
+    "manager_cash": "Касса менеджера",
+    "main_cash": "Главная касса"
   }
 }

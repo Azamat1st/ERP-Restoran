@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { makeWorld, resetDb, type World } from '@/testkit';
-import { getReportMeta, listReports, REPORT_GROUPS, REPORT_IDS, REPORTS, runReport, type ReportDefinition } from './index';
+import { getReportMeta, listReports, REPORT_GROUPS, REPORT_IDS, REPORTS, type ReportDefinition } from './index';
 import { visibleColumns } from './engine';
 
 let w: World;
@@ -27,13 +27,12 @@ describe('заготовки денежных отчётов (M.3.11)', () => {
     const newIds = REPORT_IDS.slice(firstRound);
     expect(newIds).toHaveLength(24);
     // Определения, которые таски-владельцы уже построили (с query), из заготовок выходят: locations_compare — таск 09; location_daily и supplier_receipts — таск 13; point_cash — таск 11; advances — таск 14; daily_reports — таск 15; payroll_payouts — таск 19.
-    const BUILT: readonly string[] = ['locations_compare', 'location_daily', 'supplier_receipts', 'point_cash', 'advances', 'daily_reports', 'payroll_payouts', 'incomes', 'expenses', 'rent', 'card_reconciliation', 'founder_payouts', 'official_pay_register'];
+    const BUILT: readonly string[] = ['locations_compare', 'location_daily', 'supplier_receipts', 'point_cash', 'advances', 'daily_reports', 'payroll_payouts', 'incomes', 'expenses', 'rent', 'card_reconciliation', 'founder_payouts', 'official_pay_register', 'money_flow', 'pnl', 'supplier_debts', 'bank_lines', 'payment_requests', 'inter_entity_debts', 'employee_debts', 'payroll_fot', 'cash_transfers', 'cash_discrepancies', 'cash_book'];
     for (const id of newIds) {
       expect(REPORT_GROUPS, id).toContain(REPORTS[id].group);
       if (BUILT.includes(id)) continue;
       expect(REPORTS[id].query, id).toBeUndefined();
     }
-    expect(code(await runReport(w.ctx.chief, { reportId: 'pnl', filters: {} }))).toBe('NOT_FOUND');
     expect(listReports(w.ctx.chief).some((r) => newIds.includes(r.id as never) && !BUILT.includes(r.id))).toBe(false);
   });
 

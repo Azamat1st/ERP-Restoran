@@ -50,7 +50,9 @@ describe('getProjectsMap', () => {
       expect(t.goods.receivedValue).toBeNull();
       expect(t.goods.shortageValue).toBeNull();
     }
-    expect(map.tiles.every((t) => t.money === null)).toBe(true);
+    expect(map.tiles.filter((t) => t.type === 'warehouse' || t.type === 'cex').every((t) => t.money === null)).toBe(true);
+    expect(map.tiles.filter((t) => t.type === 'restaurant' || t.type === 'market').every((t) => t.money !== null && t.money.revenue === 0)).toBe(true);
+    expect(map.mainCash).toBe(0);
   });
 
   it('цифры за вчера: принято 45 кг по 40 ₽, минус 200 ₽ вне допуска — красная плитка; ждущая закупка — «ждёт приёмки»', async () => {

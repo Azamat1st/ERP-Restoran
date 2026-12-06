@@ -5,6 +5,7 @@ import { getProjectsMap, type ProjectTile } from '@/domain/reports';
 import { formatMoney } from '@/i18n/format';
 import { ProjectTile as ProjectTileButton } from '@/ui/dashboard/ProjectTile';
 import { adminCtx } from '@/ui/identity/server';
+import { ListCard } from '@/ui/kit/ListCard';
 import { EmptyState } from '@/ui/kit/EmptyState';
 import { Screen } from '@/ui/kit/Screen';
 import { Tag } from '@/ui/kit/Tag';
@@ -25,7 +26,7 @@ export default async function ProjectsMapPage() {
     const g = tile.goods;
     const stock = tile.type === 'warehouse' || tile.type === 'cex';
     const parts = [t(`type.${tile.type}`), stock ? t('shipped', { count: g.shippedCount }) : t('received', { count: g.receivedCount }),
-      t('awaiting', { count: g.awaiting }), ...(stock ? [t('receivedCount', { count: g.receivedCount })] : g.shortageValue ? [t('shortage', { value: money(g.shortageValue) })] : [])];
+      t('awaiting', { count: g.awaiting }), ...(tile.money ? [t('revenue', { value: money(tile.money.revenue) })] : []), ...(stock ? [t('receivedCount', { count: g.receivedCount })] : g.shortageValue ? [t('shortage', { value: money(g.shortageValue) })] : [])];
     return parts.join(' · ');
   };
   return (
@@ -33,6 +34,7 @@ export default async function ProjectsMapPage() {
       {map.data.tiles.length === 0 ? <EmptyState titleKey="overview.map.empty" /> : (
         <div className="flex flex-col gap-3">
           <p className="text-small text-ink-muted" data-testid="map-date">{t('yesterday', { date: map.data.date })}</p>
+          <ListCard title={t('mainCash')} meta={t('mainCashHint')} value={money(map.data.mainCash)} href="/a/money/flow?tab=where" />
           <ul className="grid gap-2 lg:grid-cols-2">
             {map.data.tiles.map((tile) => (
               <li key={tile.locationId}>
