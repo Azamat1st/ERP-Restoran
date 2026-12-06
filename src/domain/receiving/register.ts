@@ -47,7 +47,7 @@ export function register(): void {
     fields: [field('from', 'text'), field('outLines', 'number'), field('diff', 'qty', 'unit'), field('diffPieces', 'number'), field('shortageValue', 'money'),
       field('surplusValue', 'money'), field('surplusLines', 'number'), field('attempt', 'number'), field('notBlind', 'text'), field('unit', 'text')] });
   registerAlertType({ type: 'not_received', actions: [action('accepted', { needsComment: true })],
-    fields: [field('dueAt', 'datetime'), field('stage', 'text')] });
+    fields: [field('dueAt', 'datetime'), { ...field('stage', 'text'), valueKeyPrefix: 'receiving.alert.stage' }] });
   registerAlertType({ type: 'unplanned_delivery', actions: [action('accepted'), action('ask', { isAsk: true })],
     fields: [field('supplier', 'text'), field('lineCount', 'number')] });
   registerJob('receiving.overdueCheck', OVERDUE_CHECK_MS, (sys) => withTx((tx) => runOverdueCheck(tx, sys)));

@@ -15,6 +15,7 @@ import { Screen } from '@/ui/kit/Screen';
 import { TONE_CLASSES } from '@/ui/kit/tone';
 import { WorkspaceSwitcher } from '@/ui/nav/WorkspaceSwitcher';
 import { loadPanel, type PanelSearch } from './panel';
+import { taskTitleValues } from '@/ui/nav/taskTitle';
 
 /** Сколько решений показать в «Ждут решения» прямо на «Обзоре»; остальные — в «Задачах». */
 const PENDING_SHOWN = 3;
@@ -62,7 +63,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
           {items.length === 0 ? <p className="text-body text-ink-muted">{tf('pending.empty')}</p> : items.slice(0, PENDING_SHOWN).map((row) => {
             const alert = row.alertId ? alerts.get(row.alertId) : undefined;
             return alert ? <AlertCard key={row.id} alert={alert} timeZone={settings.timezone} currencySymbol={settings.currencySymbol} employees={employees} />
-              : <ListCard key={row.id} href={row.href} title={t(row.titleKey, row.titleValues)} meta={row.overdue ? t('nav.tasksPage.overdue') : t(`nav.tasksPage.group.${row.group}`)} />;
+              : <ListCard key={row.id} href={row.href} title={t(row.titleKey, taskTitleValues(row.titleValues))} meta={row.overdue ? t('nav.tasksPage.overdue') : t(`nav.tasksPage.group.${row.group}`)} />;
           })}
           {items.length > 0 && <Link href="/tasks?group=decide" className="text-body font-semibold underline">{tf('pending.all', { count: pendingTotal })}</Link>}
         </section>

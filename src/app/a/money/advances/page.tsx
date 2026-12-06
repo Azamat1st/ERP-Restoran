@@ -30,7 +30,7 @@ export default async function AdvancesPage() {
             <div key={a.advanceId} className="space-y-2 rounded-card bg-white p-3" data-testid="advance-row">
               <ListCard title={a.purchaserName} tag={t(`status.${a.status}`)}
                 meta={[t('acc.line', { issued: money(a.issued), spent: money(a.spent), returned: money(a.returned), balance: money(a.balance) }),
-                  a.dueAt ? t('acc.due', { at: at(a.dueAt) }) : null, a.approval ? t('acc.approvalNext', { step: t(`acc.step.${a.approval.step}`) }) : null].filter(Boolean).join(' · ')}
+                  a.balance < 0 ? t('acc.minusHint', { amount: money(-a.balance) }) : null, a.dueAt ? t('acc.due', { at: at(a.dueAt) }) : null, a.approval ? t('acc.approvalNext', { step: t(`acc.step.${a.approval.step}`) }) : null].filter(Boolean).join(' · ')}
                 value={money(a.amount)} />
               <AdvanceRowActions advanceId={a.advanceId} approval={a.approval} returnPending={a.returnPending} canCheck={isChief && a.status === 'reported'} />
               <LimitForm purchaserUserId={a.purchaserUserId} currencySymbol={settings.currencySymbol} />

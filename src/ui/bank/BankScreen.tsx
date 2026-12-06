@@ -5,7 +5,7 @@ import { listEmployees } from '@/domain/payroll';
 import { getSettings } from '@/domain/catalog';
 import { listBankAccounts, listExpenseArticles, listIncomeArticles } from '@/domain/money';
 import type { Ctx, Locale } from '@/domain/platform/types';
-import { formatMoney } from '@/i18n/format';
+import { formatDate, formatMoney } from '@/i18n/format';
 import { EmptyState } from '@/ui/kit/EmptyState';
 import { ListCard } from '@/ui/kit/ListCard';
 import { Tabs } from '@/ui/kit/Tabs';
@@ -37,7 +37,7 @@ export async function BankBody({ ctx, tab, filter = 'open', basePath }: { ctx: C
         {gaps.ok && gaps.data.length > 0 && (
           <section className="flex flex-col gap-2" data-testid="statement-gaps">
             <h2 className="text-h2">{t('gaps.title')}</h2>
-            {gaps.data.map((g) => <ListCard key={`${g.accountNumber}-${g.from}`} title={t('gaps.item', { account: `${g.bank} ${g.accountNumber}`, from: g.from, to: g.to })} meta="" />)}
+            {gaps.data.map((g) => <ListCard key={`${g.accountNumber}-${g.from}`} title={t('gaps.item', { account: `${g.bank} ${g.accountNumber}`, from: formatDate(g.from), to: formatDate(g.to) })} meta="" />)}
           </section>
         )}
         {st.data.length === 0 && <EmptyState titleKey="bank.statements.empty" />}

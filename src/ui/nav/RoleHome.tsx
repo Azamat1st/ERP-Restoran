@@ -13,6 +13,7 @@ import { TODAY_LIMIT } from '@/ui/kit/todayLimit';
 import { navFor } from './navFor';
 import { navForCtx } from './server';
 import { WorkspaceSwitcher } from './WorkspaceSwitcher';
+import { taskTitleValues } from './taskTitle';
 
 /** Главная «как Яндекс Go» (U.3.5): переключатель → одна чёрная карточка → строка действия → «Сегодня» (≤ 3) → плитки (≤ 8). */
 export async function RoleHome({ titleKey, card }: { titleKey: string; card?: { labelKey: string; value: number; href: string } }) {
@@ -25,7 +26,7 @@ export async function RoleHome({ titleKey, card }: { titleKey: string; card?: { 
   ]);
   const at = (iso: string | null) => (iso ? formatDateTime(iso, { locale: locale as Locale, timeZone: settings.timezone }) : undefined);
   const today = (tasks.ok ? tasks.data.items : []).map((row) => ({
-    id: row.id, title: tr(row.titleKey, row.titleValues), source: tr(`nav.tasksPage.group.${row.group}`), due: at(row.at), overdue: row.overdue, href: row.href,
+    id: row.id, title: tr(row.titleKey, taskTitleValues(row.titleValues)), source: tr(`nav.tasksPage.group.${row.group}`), due: at(row.at), overdue: row.overdue, href: row.href,
   }));
   return (
     <Screen titleKey={titleKey}>

@@ -2,7 +2,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { getDailyReport } from '@/domain/cash';
 import { getSettings } from '@/domain/catalog';
 import { config } from '@/domain/platform';
-import { formatDateTime, formatMoney } from '@/i18n/format';
+import { formatDate, formatDateTime, formatMoney } from '@/i18n/format';
 import { resolveLocale } from '@/i18n/locale';
 import { currentCtx } from '@/ui/identity/server';
 import { NoAccess } from '@/ui/kit/NoAccess';
@@ -23,7 +23,7 @@ export default async function DailyReportPrintPage({ params }: { params: Promise
   const money = (v: number | null) => (v === null ? '—' : formatMoney(v, { locale, symbol: settings.currencySymbol }));
   const submitted = r.shifts.flatMap((s) => (s.submittedAt ? [new Date(s.submittedAt)] : []));
   const last = submitted.length > 0 ? submitted.reduce((a, b) => (a > b ? a : b)) : null;
-  const meta = [{ label: t('point'), value: r.locationName }, { label: t('date'), value: r.businessDate }, { label: t('status'), value: tc(`status.${r.status}`) },
+  const meta = [{ label: t('point'), value: r.locationName }, { label: t('date'), value: formatDate(r.businessDate) }, { label: t('status'), value: tc(`status.${r.status}`) },
     ...(last ? [{ label: t('submittedAt'), value: formatDateTime(last, { locale, timeZone: settings.timezone }) }] : []), ...(r.preliminary ? [{ label: t('note'), value: tc('preliminary') }] : [])];
   const rows = [
     ...TOTAL_KEYS.map((k) => ({ item: tc(`totals.${k}`), amount: money(r.totals[k]) })),
@@ -34,7 +34,7 @@ export default async function DailyReportPrintPage({ params }: { params: Promise
     ]),
   ];
   return (
-    <PrintSheet title={t('title')} numberLabel={t('number', { point: r.locationName, date: r.businessDate })} dateLabel={r.businessDate} meta={meta}
+    <PrintSheet title={t('title')} numberLabel={t('number', { point: r.locationName, date: formatDate(r.businessDate) })} dateLabel={formatDate(r.businessDate)} meta={meta}
       table={{ columns: [{ key: 'item', label: t('colItem') }, { key: 'amount', label: t('colAmount'), align: 'right' }], rows }}
       signatures={[{ label: t('handedOver') }, { label: t('accepted') }]} qrUrl={`${config.appUrl}/money/report/${r.id}`} backHref={`/money/report/${r.id}`} />
   );

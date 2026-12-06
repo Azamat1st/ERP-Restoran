@@ -69,6 +69,9 @@ for (const login of LOGINS) {
         await expect.soft(page.locator('h1').first(), `${where}: заголовок`).toBeVisible();
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         expect.soft(overflow, `${where}: страница шире экрана на ${overflow}px`).toBeLessThanOrEqual(0);
+        // Таск 36: сырых дат `2026-12-05` на экране нет (поля ввода даты не в счёт: их значение не попадает в innerText).
+        const rawDates = await page.evaluate(() => document.body.innerText.match(/\b\d{4}-\d{2}-\d{2}\b/g) ?? []);
+        expect.soft(rawDates, `${where}: сырые даты на экране`).toEqual([]);
         for (let i = 0; i < TAB_PRESSES; i += 1) {
           await page.keyboard.press('Tab');
           expect.soft(await coveredFocus(page), `${where}: фокус под панелью`).toBeNull();

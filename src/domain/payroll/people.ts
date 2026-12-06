@@ -197,10 +197,13 @@ type StepOutcome = { next: EmployeeRequestStatus; vacant: boolean } | { refusal:
 
 const stateConflict = (req: RequestRowDb): StepOutcome => ({ refusal: err('CONFLICT', 'payroll.err.requestState', { meta: { status: req.status } }) });
 const refused = (code: 'FORBIDDEN'): StepOutcome => ({ refusal: err(code) });
+/** Отказ в праве на шаг: автору своей заявки — с понятным ключом, прочим — безымянный. */
+const refusedFor = (ctx: Ctx, req: RequestRowDb): StepOutcome =>
+  req.authorUserId === ctx.actor.userId ? { refusal: err('FORBIDDEN', 'payroll.err.ownRequest') } : refused('FORBIDDEN');
 
 /** «Проверено» — гл. бухгалтер; учредитель проходит шаг, только если гл. бухгалтера нет (правило `approvalVacancy`, общее с деньгами). */
 async function checkStep(tx: Tx, ctx: Ctx, req: RequestRowDb): Promise<StepOutcome> {
-  if (!can(ctx.actor, 'approval.check', { authorUserId: req.authorUserId })) return refused('FORBIDDEN');
+  if (!can(ctx.actor, 'approval.check', { authorUserId: req.authorUserId })) return refusedFor(ctx, req);
   if (req.status !== 'submitted') return stateConflict(req);
   const { chiefVacant } = await approvalVacancy(tx, ctx.actor);
   return { next: 'checked', vacant: req.roleVacant || chiefVacant };
@@ -212,7 +215,7 @@ async function checkStep(tx: Tx, ctx: Ctx, req: RequestRowDb): Promise<StepOutco
  */
 async function approveStep(tx: Tx, ctx: Ctx, req: RequestRowDb): Promise<StepOutcome> {
   const { chiefVacant, soleFounder } = await approvalVacancy(tx, ctx.actor);
-  if (!can(ctx.actor, 'approval.final', { authorUserId: req.authorUserId }) && !soleFounder) return refused('FORBIDDEN');
+  if (!can(ctx.actor, 'approval.final', { authorUserId: req.authorUserId }) && !soleFounder) return refusedFor(ctx, req);
   const skipsCheck = req.status === 'submitted' && chiefVacant;
   if (req.status !== 'checked' && !skipsCheck) return stateConflict(req);
   const repeatsOwnStep = req.checkedByUserId === ctx.actor.userId;
@@ -222,7 +225,7 @@ async function approveStep(tx: Tx, ctx: Ctx, req: RequestRowDb): Promise<StepOut
 
 /** «Вернуть» и «отклонить» — на любом открытом шаге, правом проверки. */
 function closeStep(ctx: Ctx, req: RequestRowDb, decision: 'return' | 'reject'): StepOutcome {
-  if (!can(ctx.actor, 'approval.check', { authorUserId: req.authorUserId })) return refused('FORBIDDEN');
+  if (!can(ctx.actor, 'approval.check', { authorUserId: req.authorUserId })) return refusedFor(ctx, req);
   if (req.status !== 'submitted' && req.status !== 'checked') return stateConflict(req);
   return { next: decision === 'return' ? 'returned' : 'rejected', vacant: req.roleVacant };
 }

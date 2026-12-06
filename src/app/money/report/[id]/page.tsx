@@ -3,7 +3,7 @@ import { getClosedEditRequest, getDailyReport, linesAsInput, listReportEvents } 
 import { getSettings } from '@/domain/catalog';
 import { can } from '@/domain/identity';
 import { listEmployees } from '@/domain/payroll';
-import { formatDateTime, formatMoney } from '@/i18n/format';
+import { formatDate, formatDateTime, formatMoney } from '@/i18n/format';
 import { resolveLocale } from '@/i18n/locale';
 import { currentCtx } from '@/ui/identity/server';
 import { ListCard } from '@/ui/kit/ListCard';
@@ -38,7 +38,7 @@ export default async function DailyReportPage({ params }: { params: Promise<{ id
     <Screen titleKey="cash.card.title" backHref={backHref}>
       <div className="space-y-4" data-testid="daily-report">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="text-body font-semibold">{r.locationName} · {r.businessDate}</p>
+          <p className="text-body font-semibold">{r.locationName} · {formatDate(r.businessDate)}</p>
           <Tag tone={r.status === 'draft' ? 'warn' : 'ok'}>{t(`status.${r.status}`)}</Tag>
           {r.preliminary && <Tag tone="warn">{t('preliminary')}</Tag>}
         </div>

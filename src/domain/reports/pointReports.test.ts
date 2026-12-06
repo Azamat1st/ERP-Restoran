@@ -45,6 +45,13 @@ describe('location_daily — товар за день по точке (U-46)', (
     expect(page.rows[0]).toMatchObject({ location: 'Склад', beginQty: 0, receivedQty: 0, outputQty: 50, shippedQty: 10, writtenOffQty: 0, endQty: 40 });
   });
 
+  it('сводка дня идёт первой: пришло / выпущено / отгружено / списано, а остатки на начало и конец — последним блоком', async () => {
+    const page = await rowsOf(w.ctx.warehouse, 'location_daily');
+    const ids = page.columns.map((c) => c.id);
+    expect(ids.slice(3, 7)).toEqual(['receivedQty', 'outputQty', 'shippedQty', 'writtenOffQty']);
+    expect(ids.slice(-2)).toEqual(['beginQty', 'endQty']);
+  });
+
   it('чужая точка: менеджер ресторана не видит строк склада, даже если выбрал склад в фильтре', async () => {
     expect((await rowsOf(w.ctx.rest1, 'location_daily')).rows).toHaveLength(0);
     expect((await rowsOf(w.ctx.rest1, 'location_daily', { location: w.loc.warehouse })).rows).toHaveLength(0);

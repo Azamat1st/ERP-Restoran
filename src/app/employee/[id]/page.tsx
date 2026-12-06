@@ -7,7 +7,7 @@ import { currentCtx } from '@/ui/identity/server';
 import { NoAccess } from '@/ui/kit/NoAccess';
 import { Screen } from '@/ui/kit/Screen';
 import { Tag } from '@/ui/kit/Tag';
-import { formatMoney } from '@/i18n/format';
+import { formatDate, formatMoney } from '@/i18n/format';
 import { AdvanceForm, DismissDecision, DismissForm, OpeningDebtForm } from '@/ui/payroll/EmployeeMoney';
 import { CancelTransferButton, LinkForm, RateForm, TransferForm } from '@/ui/payroll/EmployeeActions';
 import { rateLabel } from '@/ui/payroll/EmployeeRows';
@@ -60,7 +60,7 @@ export default async function EmployeePage({ params }: { params: Promise<{ id: s
           <dl className="space-y-2">
             <Row label={t('card.phone')} value={card.phone ? `+${card.phone}` : null} />
             <Row label={t('card.location')} value={where(card.locationId)} />
-            <Row label={t('card.hireDate')} value={card.hireDate} />
+            <Row label={t('card.hireDate')} value={card.hireDate ? formatDate(card.hireDate) : null} />
             <Row label={t('card.citizenship')} value={card.citizenship} />
             <Row label={t('card.workBasis')} value={card.workBasis} />
             <Row label={t('card.conditions')} value={card.conditions} />
@@ -70,12 +70,12 @@ export default async function EmployeePage({ params }: { params: Promise<{ id: s
         {isFull && (
           <section className="space-y-2 rounded-card bg-white p-4" data-testid="employee-rate">
             <h2 className="text-h2">{t('card.rate')}</h2>
-            <p className="text-body">{card.currentRate ? `${rateLabel(card.currentRate, t, rateOpts)} · ${t('card.since', { date: card.currentRate.effectiveFrom })}` : t('card.noRate')}</p>
+            <p className="text-body">{card.currentRate ? `${rateLabel(card.currentRate, t, rateOpts)} · ${t('card.since', { date: formatDate(card.currentRate.effectiveFrom) })}` : t('card.noRate')}</p>
             {card.isMixedRate && <p className="text-small text-ink-muted">{t('card.mixed')}</p>}
             <h3 className="pt-2 text-small font-semibold">{t('card.archive')}</h3>
             <ul className="space-y-1">
               {res.data.rates.filter((r) => r !== null).map((r) => (
-                <li key={r.id} className="text-small text-ink-muted">{`${t('card.since', { date: r.effectiveFrom })}: ${rateLabel(r, t, rateOpts)}`}</li>
+                <li key={r.id} className="text-small text-ink-muted">{`${t('card.since', { date: formatDate(r.effectiveFrom) })}: ${rateLabel(r, t, rateOpts)}`}</li>
               ))}
             </ul>
           </section>

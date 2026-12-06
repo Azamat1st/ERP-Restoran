@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import type { ShiftFormData } from '@/domain/cash';
 import type { ShiftGap } from '@/domain/cash/types';
@@ -8,6 +9,7 @@ import { formatMoney } from '@/i18n/format';
 import { resolveLocale } from '@/i18n/locale';
 import { MoneyInput } from '@/ui/kit/MoneyInput';
 import { Tag } from '@/ui/kit/Tag';
+import { useViewer } from '@/ui/kit/viewer';
 import { PRIMARY_BUTTON } from '@/ui/kit/tone';
 import { Anchor, Section, SelectField, TextField } from './fields';
 
@@ -26,6 +28,7 @@ type Props = {
 export function Closing({ data, workers, closing, signerId, counted, diffComment, diffCommentError, onClosing, onSigner, onComment, onCount }: Props) {
   const t = useTranslations('cash.report');
   const locale = resolveLocale(useLocale());
+  const viewer = useViewer();
   const money = (v: Money) => formatMoney(v, { locale, symbol: data.currencySymbol });
   return (
     <Section title={t('closingTitle')} hint={counted ? undefined : t('closingHint')}>
@@ -46,6 +49,12 @@ export function Closing({ data, workers, closing, signerId, counted, diffComment
           <Anchor id="gap-closing">
             <MoneyInput name="closing" label={t('closingCount')} value={closing} currencySymbol={data.currencySymbol} onChange={onClosing} />
           </Anchor>
+          {workers.length === 0 && (
+            <div className="space-y-1 rounded-control bg-surface p-3 text-body" data-testid="no-signer-hint">
+              <p>{t('noSigner', { location: data.location.name })}</p>
+              {viewer?.role === 'admin' && <Link href="/a/directory/workers" className="font-semibold underline">{t('noSignerLink')}</Link>}
+            </div>
+          )}
           <Anchor id="gap-signer">
             <SelectField name="signer" label={t('signer')} placeholder={t('choose')} value={signerId} onChange={onSigner} options={workers.map((w) => ({ id: w.id, label: w.fullName }))} />
           </Anchor>

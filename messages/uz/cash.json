@@ -176,6 +176,8 @@
       "other_income": "Boshqa daromad"
     },
     "closingTitle": "Smenani yopish",
+    "noSigner": "«{location}» nuqtasida PIN-kodli xodim yoʻq: smenani ikki kishi boʻlib yopish uchun kishi topilmadi. Administrator xodimni PIN bilan nuqtalar xodimlari roʻyxatiga qoʻshadi.",
+    "noSignerLink": "PIN-kodli xodim qoʻshish",
     "closingHint": "Kassani ikki kishi boʻlib sanang. Kutilgan summa va farqni yozilgandan keyin koʻrsatamiz.",
     "closingCount": "Kassada sanaldi",
     "signer": "Siz bilan birga kim sanadi",

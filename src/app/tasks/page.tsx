@@ -13,6 +13,7 @@ import { ListCard } from '@/ui/kit/ListCard';
 import { Screen } from '@/ui/kit/Screen';
 import { DueTimer } from '@/ui/receiving/DueTimer';
 import { markAllReadAction } from './actions';
+import { taskTitleValues } from '@/ui/nav/taskTitle';
 
 const CHIP = 'inline-flex min-h-tap shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill px-4 text-body font-semibold';
 /** Ключ словаря без точек: `alerts.open` → `alerts_open`. */
@@ -73,7 +74,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
           <ul className="flex flex-col gap-2" aria-label={t('title')}>
             {rows.map((row) => (
               <li key={row.id}>
-                <ListCard title={tr(row.titleKey, row.titleValues)} meta={<>{row.dueAt && <span className="block"><DueTimer dueAt={row.dueAt} now={ctx.now.toISOString()} /></span>}{row.detail && <span className="block">{[row.detail.typeKey && tr(row.detail.typeKey), row.detail.text].filter(Boolean).join(' · ')}</span>}<span className="block">{at(row.at)}</span></>} href={row.href}
+                <ListCard title={tr(row.titleKey, taskTitleValues(row.titleValues))} meta={<>{row.dueAt && <span className="block"><DueTimer dueAt={row.dueAt} now={ctx.now.toISOString()} /></span>}{row.detail && <span className="block">{[row.detail.typeKey && tr(row.detail.typeKey), row.detail.text].filter(Boolean).join(' · ')}</span>}<span className="block">{at(row.at)}</span></>} href={row.href}
                   tag={row.overdue ? <span className="text-small font-semibold text-red-text">{t('overdue')}</span> : undefined} />
               </li>
             ))}

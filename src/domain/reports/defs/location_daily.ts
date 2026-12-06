@@ -50,8 +50,9 @@ async function hideBook(rows: Row[], { ctx }: QueryArgs): Promise<Row[]> {
 
 export const location_daily: ReportDefinition = {
   id: 'location_daily', titleKey: title('location_daily'), group: 'goods', access: pointReportAccess, scope: pointReportScope,
-  columns: [col('location', 'text'), col('product', 'text'), unitCol(), qtyCol('beginQty'), qtyCol('receivedQty'), qtyCol('outputQty'),
-    qtyCol('shippedQty'), qtyCol('writtenOffQty'), qtyCol('otherQty'), qtyCol('endQty')],
+  // Сначала сводка дня (пришло / выпущено / отгружено / списано), остатки на начало и конец — вторым блоком (G12).
+  columns: [col('location', 'text'), col('product', 'text'), unitCol(), qtyCol('receivedQty'), qtyCol('outputQty'), qtyCol('shippedQty'),
+    qtyCol('writtenOffQty'), qtyCol('otherQty'), qtyCol('beginQty'), qtyCol('endQty')],
   filters: [{ ...PERIOD, required: true }, LOCATION, PRODUCT],
   query: {
     page: async (args) => { const s = await getSettings(); return sqlReport({ base: (a) => dailyBase(a, s), toRow, enrich: hideBook }).page(args); },

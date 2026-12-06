@@ -84,6 +84,7 @@
     "limitSaved": "Limit saqlandi",
     "line": "Berilgan {issued} · xarid {spent} · qaytarilgan {returned} · qoldiq {balance}",
     "due": "Hisobot muddati {at}",
+    "minusHint": "minus: xarid berilganidan koʻp, kompaniya xaridorga {amount} qarz",
     "overdue": "Muddati oʻtgan",
     "step": {
       "check": "Tekshiruv",

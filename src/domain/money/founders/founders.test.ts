@@ -65,6 +65,7 @@ describe('порог двух подписей (founderPayoutBothMin из нас
     expect(made.both).toBe(false);
     expect(code(await confirm(w.ctx.chief, made.docId))).toBe('FORBIDDEN');
     expect(code(await confirm(w.ctx.admin, made.docId))).toBe('FORBIDDEN'); // получатель своей выплаты
+    expect(await confirm(w.ctx.admin, made.docId)).toMatchObject({ ok: false, error: { code: 'FORBIDDEN', messageKey: 'money.err.ownRequest' } });
     expect(must(await confirm(w.ctx.admin2, made.docId))).toMatchObject({ status: 'done', complete: true });
     expect(await mainCash()).toBe(MAIN - below);
   });

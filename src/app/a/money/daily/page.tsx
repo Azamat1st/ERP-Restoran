@@ -17,7 +17,14 @@ export default async function NetworkDailyPage({ searchParams }: { searchParams:
   if (!ctx) return null;
   if (!can(ctx.actor, 'cash.report.check')) return <NoAccess />;
   const [sp, settings] = await Promise.all([searchParams, getSettings()]);
-  const given = queryToFilters(new URLSearchParams(Object.entries(sp).flatMap(([k, v]) => (typeof v === 'string' ? [[k, v]] : []))));
+  const query = new URLSearchParams(Object.entries(sp).flatMap(([k, v]) => (typeof v === 'string' ? [[k, v]] : [])));
+  // Период из адреса: короткие `from`/`to` читаются так же, как `period_from`/`period_to` остальных отчётов.
+  for (const end of ['from', 'to']) {
+    const value = query.get(end);
+    if (value && !query.has(`period_${end}`)) query.set(`period_${end}`, value);
+    query.delete(end);
+  }
+  const given = queryToFilters(query);
   const yesterday = addDays(localDateIn(ctx.now, settings.timezone), -1);
   const initialFilters = given.period ? given : { ...given, period: { from: yesterday, to: yesterday } };
   const canAudit = can(ctx.actor, 'cash.audit.run');

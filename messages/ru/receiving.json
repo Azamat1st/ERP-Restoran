@@ -17,6 +17,10 @@
     "staleRevision": "Документ уже изменён — обновите страницу"
   },
   "alert": {
+    "stage": {
+      "count": "Пересчёт",
+      "invoice": "Накладная"
+    },
     "superseded": "Пересчитано заново",
     "matchedAfterRecount": "Сошлось после пересчёта",
     "fixedByCorrection": "Сошлось после исправления",

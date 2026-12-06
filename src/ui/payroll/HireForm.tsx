@@ -1,8 +1,9 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { cloneElement, isValidElement, useState } from 'react';
 import { EMPLOYMENT_KINDS, PERCENT_BASES, RATE_KINDS, type EmploymentKind, type PercentBase, type RateKind } from '@/domain/payroll/types';
 import type { Id } from '@/domain/platform/types';
 import { FieldError } from '@/ui/kit/FieldError';
@@ -51,12 +52,12 @@ export function HireForm(props: HireFormProps) {
     locationId: props.fixedLocationId ?? (draft.locationId || null), employerLegalEntityId: draft.employment === 'official' ? draft.employer || null : null,
     citizenship: draft.citizenship || null, hireDate: draft.hireDate, rate,
   }), { onDone: () => router.push(props.backHref) });
-  const showEmployer = draft.employment === 'official' && props.legalEntities.length > 0;
+  const showEmployer = draft.employment === 'official';
   const employments = props.canSetRate ? EMPLOYMENT_KINDS : (['unofficial'] as const);
   const field = (name: string, label: string, children: React.ReactNode) => (
     <label className="block space-y-1">
       <span className="text-small font-semibold text-ink">{label}</span>
-      {children}
+      {isValidElement<{ 'aria-invalid'?: boolean }>(children) && fieldError(name) ? cloneElement(children, { 'aria-invalid': true }) : children}
       <FieldError messageKey={fieldError(name)} />
     </label>
   );
@@ -73,7 +74,15 @@ export function HireForm(props: HireFormProps) {
             {employments.map((k) => <option key={k} value={k}>{t(`employment.${k}`)}</option>)}
           </select>
         ))}
-        {showEmployer && field('employerLegalEntityId', t('hire.employer'), (
+        {showEmployer && props.legalEntities.length === 0 && (
+          <div className="space-y-2 rounded-control bg-surface p-3 text-body" data-testid="hire-no-employer">
+            <p className="text-small font-semibold text-ink">{t('hire.employer')}</p>
+            <p>{t('hire.noEmployer')}</p>
+            <FieldError messageKey={fieldError('employerLegalEntityId')} />
+            <Link href="/a/money/acquiring" className="font-semibold underline">{t('hire.addEmployer')}</Link>
+          </div>
+        )}
+        {showEmployer && props.legalEntities.length > 0 && field('employerLegalEntityId', t('hire.employer'), (
           <select name="employer" value={draft.employer} className={INPUT} onChange={(e) => change({ employer: e.target.value })}>
             <option value="">{t('hire.choose')}</option>
             {props.legalEntities.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}

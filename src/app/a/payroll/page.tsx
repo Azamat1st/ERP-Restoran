@@ -5,7 +5,7 @@ import { listEmployees } from '@/domain/payroll';
 import { currentCtx } from '@/ui/identity/server';
 import { NoAccess } from '@/ui/kit/NoAccess';
 import { Screen } from '@/ui/kit/Screen';
-import { INPUT, SECONDARY_BUTTON } from '@/ui/kit/tone';
+import { INPUT, PRIMARY_BUTTON, SECONDARY_BUTTON } from '@/ui/kit/tone';
 import { EmployeeRows } from '@/ui/payroll/EmployeeRows';
 import { PayoutsPanel } from '@/ui/payroll/PayoutsPanel';
 import { RequestList } from '@/ui/payroll/RequestList';
@@ -40,7 +40,9 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
   const locations = locs.ok ? locs.data.filter((l) => l.isActive) : [];
   const names = new Map(locations.map((l) => [l.id, l.name]));
   if (tab === 'timesheet') {
-    const place = sp.place && (sp.place === OFFICE || names.has(sp.place)) ? sp.place : OFFICE;
+    // Первый вход — точка пользователя или первая точка, «Офис» только если точек нет.
+    const firstPlace = ctx.actingLocationId && names.has(ctx.actingLocationId) ? ctx.actingLocationId : locations[0]?.id ?? OFFICE;
+    const place = sp.place && (sp.place === OFFICE || names.has(sp.place)) ? sp.place : firstPlace;
     const locationId = place === OFFICE ? null : place;
     return (
       <Screen titleKey="payroll.screen.title" tabs={tabs}>
@@ -48,7 +50,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
           <nav className="flex flex-wrap gap-2" aria-label={t('timesheet.place')}>
             {[{ id: OFFICE, name: t('timesheet.office') }, ...locations].map((p) => (
               <Link key={p.id} href={`/a/payroll?tab=timesheet&place=${p.id}`} aria-current={p.id === place ? 'page' : undefined}
-                className={`${SECONDARY_BUTTON} ${p.id === place ? 'border-black' : ''}`}>{p.name}</Link>
+                className={p.id === place ? `${PRIMARY_BUTTON} !w-auto` : SECONDARY_BUTTON}>{p.name}</Link>
             ))}
           </nav>
           <TimesheetSection ctx={ctx} locationId={locationId} dateParam={sp.date} baseHref={`/a/payroll?tab=timesheet&place=${place}&`} />

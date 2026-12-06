@@ -17,6 +17,10 @@
     "staleRevision": "Hujjat allaqachon oʻzgartirilgan — sahifani yangilang"
   },
   "alert": {
+    "stage": {
+      "count": "Qayta sanash",
+      "invoice": "Yuk xati"
+    },
     "superseded": "Qaytadan hisoblandi",
     "matchedAfterRecount": "Qayta sanashdan keyin toʻgʻri chiqdi",
     "fixedByCorrection": "Tuzatishdan keyin toʻgʻri chiqdi",

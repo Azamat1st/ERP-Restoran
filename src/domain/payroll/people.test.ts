@@ -73,6 +73,7 @@ describe('два шага: гл. бухгалтер → учредитель', (
     const s = await sent();
     const own = await decideEmployeeRequest(w.ctx.rest1, { requestId: s.requestId, decision: 'check' });
     expect(!own.ok && own.error.code).toBe('FORBIDDEN');
+    expect(own).toMatchObject({ ok: false, error: { messageKey: 'payroll.err.ownRequest' } });
     const chiefSent = await sent(w.ctx.chief);
     expect(chiefSent.status).toBe('checked');
     const noFinal = await decideEmployeeRequest(w.ctx.chief, { requestId: chiefSent.requestId, decision: 'approve' });
@@ -96,6 +97,7 @@ describe('два шага: гл. бухгалтер → учредитель', (
     const own = await sent(w.ctx.admin);
     const second = await decideEmployeeRequest(w.ctx.admin, { requestId: own.requestId, decision: 'approve' });
     expect(!second.ok && second.error.code).toBe('FORBIDDEN');
+    expect(second).toMatchObject({ ok: false, error: { messageKey: 'payroll.err.ownRequest' } });
     expect((await decideEmployeeRequest(w.ctx.admin2, { requestId: own.requestId, decision: 'approve' })).ok).toBe(true);
   });
 });

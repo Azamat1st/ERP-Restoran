@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { Fragment, type ReactNode, useCallback, useRef, useState } from 'react';
 import type { Locale } from '@/domain/platform/types';
+import { formatDate } from '@/i18n/format';
 import type { ColumnDef, FilterDef, ReportId, ReportPage, Row } from '@/domain/reports/types';
 import { Chip } from '@/ui/kit/Chip';
 import { EmptyState } from '@/ui/kit/EmptyState';
@@ -54,6 +55,12 @@ const clearedValue = (def: FilterDef): unknown => (def.type === 'period' || def.
 
 type AppliedChip = { id: string; label: string };
 
+/** Конец периода для чипа: «2026-12-05» → «05.12.2026», «2026-12-05T09:30» → «05.12.2026 09:30»; сырой ISO на экран не идёт. */
+function formatRangeEnd(value: string): string {
+  const [day, time] = value.split('T');
+  return time ? `${formatDate(day)} ${time.slice(0, 5)}` : formatDate(day);
+}
+
 /** Чипы применённых фильтров: «Точка: Склад», «Период: 01.12 – 05.12». Поиск (text) — в своём поле, не чип. */
 function appliedChips(defs: FilterDef[], applied: Filters, options: FilterOptions, t: CellEnv['t']): AppliedChip[] {
   return defs.flatMap((def) => {
@@ -63,7 +70,7 @@ function appliedChips(defs: FilterDef[], applied: Filters, options: FilterOption
     if (def.type === 'flag') return [{ id: def.id, label: name }];
     if (def.type === 'period' || def.type === 'datetimeRange') {
       const range = value as Range;
-      return [{ id: def.id, label: `${name}: ${[range.from, range.to].filter(Boolean).join(' – ')}` }];
+      return [{ id: def.id, label: `${name}: ${[range.from, range.to].filter(Boolean).map((v) => formatRangeEnd(v as string)).join(' – ')}` }];
     }
     const choices = def.options ? def.options.map((v) => ({ value: v, label: def.enumKey ? t(`${def.enumKey}.${v}`) : v })) : (options[def.type] ?? []);
     const shown = choices.find((o) => o.value === String(value))?.label ?? String(value);
@@ -343,7 +350,8 @@ function Cards({ columns, rows, totals, env, linkFor }: BodyProps) {
   return (
     <div role="list" className="space-y-2 lg:hidden">
       {rows.map((row, i) => {
-        const metaLine = meta.map((c) => renderCell(c, row, env));
+        // Число без подписи на телефоне ничего не говорит: у числовых колонок в строке стоит название.
+        const metaLine = meta.map((c) => (isNumeric(c) ? <>{env.t(c.labelKey)}: {renderCell(c, row, env)}</> : renderCell(c, row, env)));
         return (
           <div role="listitem" key={rowKey(row, i)}>
             <CardWithDetails
@@ -351,6 +359,7 @@ function Cards({ columns, rows, totals, env, linkFor }: BodyProps) {
               title={headCell(head, row, env, linkFor)}
               meta={joinMeta(metaLine)}
               value={figure ? renderCell(figure, row, env) : null}
+              valueLabel={figure ? env.t(figure.labelKey) : undefined}
               details={extra.map((c) => ({ id: c.id, label: env.t(c.labelKey), value: renderCell(c, row, env) }))}
               moreLabel={env.t('kit.table.more')}
               lessLabel={env.t('kit.table.less')}
@@ -372,8 +381,8 @@ function Cards({ columns, rows, totals, env, linkFor }: BodyProps) {
 
 type Detail = { id: string; label: string; value: ReactNode };
 
-function CardWithDetails({ title, meta, value, details, moreLabel, lessLabel, tourId }: {
-  title: ReactNode; meta: ReactNode; value: ReactNode; details: Detail[]; moreLabel: string; lessLabel: string; tourId?: string }) {
+function CardWithDetails({ title, meta, value, valueLabel, details, moreLabel, lessLabel, tourId }: {
+  title: ReactNode; meta: ReactNode; value: ReactNode; valueLabel?: string; details: Detail[]; moreLabel: string; lessLabel: string; tourId?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="rounded-card bg-white p-4" data-tour={tourId}>
@@ -382,7 +391,12 @@ function CardWithDetails({ title, meta, value, details, moreLabel, lessLabel, to
           <p className="text-body font-semibold">{title}</p>
           <p className="text-small text-ink-muted">{meta}</p>
         </div>
-        {value !== null && <p className="shrink-0 text-body font-semibold tabular-nums">{value}</p>}
+        {value !== null && (
+          <div className="shrink-0 text-right">
+            <p className="text-body font-semibold tabular-nums">{value}</p>
+            {valueLabel && <p className="text-small text-ink-muted">{valueLabel}</p>}
+          </div>
+        )}
       </div>
       {details.length > 0 && (
         <>

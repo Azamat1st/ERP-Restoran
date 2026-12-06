@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { formatDate } from '@/i18n/format';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import type { ShiftFormData } from '@/domain/cash';
@@ -25,7 +26,7 @@ export function ReportScreen({ data, workers, links, userId, timeZone }: Props) 
   const header = (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-body font-semibold" data-testid="report-date">{data.location.name} · {data.businessDate}</p>
+        <p className="text-body font-semibold" data-testid="report-date">{data.location.name} · {formatDate(data.businessDate)}</p>
         <div className="flex gap-2 text-small font-semibold">
           <Link href={`/l/report?date=${links.yesterday}`} className="underline">{t('yesterday')}</Link>
           <Link href={`/l/report?date=${links.today}`} className="underline">{t('today')}</Link>

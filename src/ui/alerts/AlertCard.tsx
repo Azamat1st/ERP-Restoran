@@ -6,7 +6,9 @@ import { useLocale, useTranslations } from 'next-intl';
 import { type ReactNode, useCallback, useRef, useState } from 'react';
 import { type AlertDetail, type AlertView, alertActionLabelKey, alertTypeLabelKey } from '@/domain/alerts/types';
 import type { Id, Locale } from '@/domain/platform/types';
-import { formatDateTime, formatMoney, formatQty } from '@/i18n/format';
+import { durationText } from './duration';
+import { monthLabel } from '@/ui/payroll/sheet/format';
+import { formatDate, formatDateTime, formatMoney, formatQty } from '@/i18n/format';
 import { FieldError } from '@/ui/kit/FieldError';
 import { FormStatus } from '@/ui/kit/FormStatus';
 import { StatusBadge } from '@/ui/kit/StatusBadge';
@@ -62,11 +64,15 @@ export function AlertCard({ alert, timeZone, currencySymbol, employees = [], onA
         )}
         {alert.product && <Row label={t('alerts.card.product')}>{alert.product.name}</Row>}
         {alert.responsible && <Row label={t('alerts.card.responsible')}>{alert.responsible.name}</Row>}
-        {alert.details.map((d) => (
-          <Row key={d.key} label={t(d.labelKey)}>{detailText(d, { t, locale, timeZone, currencySymbol })}</Row>
-        ))}
+        {alert.details.flatMap((d) => {
+          const label = t(d.labelKey);
+          const text = detailText(d, { t, locale, timeZone, currencySymbol });
+          // Точка уже в шапке карточки; «Смена: Смена» ничего не добавляет.
+          if ((d.key === 'location' && alert.location) || text === label) return [];
+          return [<Row key={d.key} label={label}>{text}</Row>];
+        })}
       </dl>
-      {OPEN_STATUSES.includes(alert.status) && <p className="text-body text-ink-muted">{t('alerts.card.openFor', { minutes: alert.openMinutes })}</p>}
+      {OPEN_STATUSES.includes(alert.status) && <p className="text-body text-ink-muted">{t('alerts.card.openFor', { duration: durationText(alert.openMinutes, t) })}</p>}
       {alert.explanation && (
         <div className="rounded-control bg-surface p-3 text-body">
           <p className="font-medium">{t('alerts.card.explanation')}: {alert.explanation.text}</p>
@@ -88,6 +94,9 @@ export function AlertCard({ alert, timeZone, currencySymbol, employees = [], onA
   );
 }
 
+const MONTH_KEY = /^\d{4}-\d{2}$/;
+const ISO_DAY_IN_TEXT = /\b\d{4}-\d{2}-\d{2}\b/g;
+
 type DetailFormat = { t: ReturnType<typeof useTranslations>; locale: Locale; timeZone: string; currencySymbol: string };
 
 /** Поле data по формату, который объявил вид тревоги; деньги сюда доходят только у тех, кому они положены (домен их вырезает). */
@@ -96,7 +105,8 @@ function detailText(d: AlertDetail, f: DetailFormat): string {
   // Логические поля («выше заказа», «не вслепую») — «да / нет» на языке экрана.
   if (typeof value === 'boolean') return f.t(value ? 'ledger.history.yes' : 'ledger.history.no');
   if (typeof value === 'string' && d.valueKeyPrefix) return f.t(`${d.valueKeyPrefix}.${value}`);
-  if (typeof value === 'string' && d.format !== 'datetime') return String(value);
+  if (typeof value === 'string' && MONTH_KEY.test(value) && d.format !== 'datetime') return monthLabel(value, f.locale);
+  if (typeof value === 'string' && d.format !== 'datetime') return value.replace(ISO_DAY_IN_TEXT, (day) => formatDate(day));
   if (d.format === 'datetime') return formatDateTime(String(value), { locale: f.locale, timeZone: f.timeZone });
   const n = Number(value);
   if (d.format === 'money') return formatMoney(n, { locale: f.locale, symbol: f.currencySymbol });

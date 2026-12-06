@@ -15,6 +15,7 @@ import { navForCtx } from '@/ui/nav/server';
 import { WorkspaceSwitcher } from '@/ui/nav/WorkspaceSwitcher';
 import { homeTiles, MAX_HOME_TILES } from './homeLayout';
 import { PointTiles } from './PointTiles';
+import { taskTitleValues } from '@/ui/nav/taskTitle';
 
 /** Плитки реестра меню, которых нет среди операций точки: отчёт дня, расходы, сотрудники (готовые). */
 const REGISTRY_TILE_IDS = ['pt_report', 'pt_expenses', 'pt_staff'];
@@ -38,7 +39,7 @@ export default async function PointHomePage() {
   const isStock = location.type === 'warehouse' || location.type === 'cex';
   const at = (iso: string | null) => (iso ? formatDateTime(iso, { locale, timeZone: settings.timezone }) : undefined);
   const today = (tasks.ok ? tasks.data.items : []).map((row) => ({
-    id: row.id, title: tr(row.titleKey, row.titleValues), source: tr(`nav.tasksPage.group.${row.group}`), due: at(row.at), overdue: row.overdue, href: row.href,
+    id: row.id, title: tr(row.titleKey, taskTitleValues(row.titleValues)), source: tr(`nav.tasksPage.group.${row.group}`), due: at(row.at), overdue: row.overdue, href: row.href,
   }));
   const card = isStock
     ? { label: t('cardPick'), value: toPick.length, href: '/tasks?source=movement.pick' }

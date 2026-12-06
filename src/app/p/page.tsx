@@ -17,6 +17,7 @@ import { navFor } from '@/ui/nav/navFor';
 import { navForCtx } from '@/ui/nav/server';
 import { WorkspaceSwitcher } from '@/ui/nav/WorkspaceSwitcher';
 import { purchaserAccess } from './access';
+import { taskTitleValues } from '@/ui/nav/taskTitle';
 
 const MAX_TILES = 8;
 
@@ -39,7 +40,7 @@ export default async function PurchaserHomePage() {
   if (!home.ok) throw new Error(`purchaser home: ${home.error.code}`);
   const at = (iso: string | null) => (iso ? formatDateTime(iso, { locale: locale as Locale, timeZone: settings.timezone }) : undefined);
   const cards = (today.ok ? today.data.items : []).map((row) => ({
-    id: row.id, title: tr(row.titleKey, row.titleValues), source: tr(`nav.tasksPage.group.${row.group}`), due: at(row.at), overdue: row.overdue, href: row.href,
+    id: row.id, title: tr(row.titleKey, taskTitleValues(row.titleValues)), source: tr(`nav.tasksPage.group.${row.group}`), due: at(row.at), overdue: row.overdue, href: row.href,
   }));
   return (
     <Screen titleKey="purchasing.ui.home.title">

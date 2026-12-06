@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { FormStatus } from '@/ui/kit/FormStatus';
 import { useSubmit, type ActionResponse } from '@/ui/kit/submit';
 import { PRIMARY_BUTTON } from '@/ui/kit/tone';
+import { formatDate } from '@/i18n/format';
 
 export type CandidateView = { id: string; date: string; amountLabel: string; counterparty: string | null; purpose: string | null; suggested: boolean };
 
@@ -27,7 +28,7 @@ export function ReconForm({ candidates, action }: { candidates: CandidateView[];
           <li key={c.id}>
             <label className="flex min-h-tap items-start gap-3 rounded-card bg-white p-3">
               <input type="checkbox" className="mt-1 h-5 w-5" checked={picked.includes(c.id)} onChange={() => toggle(c.id)} data-testid={`recon-line-${c.id}`} />
-              <span className="flex-1 text-body"><span className="font-semibold">{c.amountLabel}</span> · {c.date}
+              <span className="flex-1 text-body"><span className="font-semibold">{c.amountLabel}</span> · {formatDate(c.date)}
                 <span className="block text-small text-ink-muted">{[c.counterparty, c.purpose].filter(Boolean).join(' · ')}{c.suggested ? ` · ${t('suggested')}` : ''}</span></span>
             </label>
           </li>

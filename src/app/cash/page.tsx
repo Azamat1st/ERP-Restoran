@@ -14,6 +14,7 @@ import { TodayList } from '@/ui/kit/TodayList';
 import { navFor } from '@/ui/nav/navFor';
 import { navForCtx } from '@/ui/nav/server';
 import { WorkspaceSwitcher } from '@/ui/nav/WorkspaceSwitcher';
+import { taskTitleValues } from '@/ui/nav/taskTitle';
 
 const MAX_TILES = 8;
 
@@ -32,7 +33,7 @@ export default async function CashHome() {
   const money = (v: number) => formatMoney(v, { locale: locale as Locale, symbol: settings.currencySymbol });
   const at = (iso: string | null) => (iso ? formatDateTime(iso, { locale: locale as Locale, timeZone: settings.timezone }) : undefined);
   const today = (tasks.ok ? tasks.data.items : []).map((row) => ({
-    id: row.id, title: tr(row.titleKey, row.titleValues), source: tr(`nav.tasksPage.group.${row.group}`), due: at(row.at), overdue: row.overdue, href: row.href,
+    id: row.id, title: tr(row.titleKey, taskTitleValues(row.titleValues)), source: tr(`nav.tasksPage.group.${row.group}`), due: at(row.at), overdue: row.overdue, href: row.href,
   }));
   const s = summary.ok ? summary.data : null;
   return (

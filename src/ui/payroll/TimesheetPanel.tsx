@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import type { TimesheetScreen } from '@/domain/payroll';
+import { formatDate } from '@/i18n/format';
 import { FieldError } from '@/ui/kit/FieldError';
 import { ConfirmSheet } from '@/ui/kit/ConfirmSheet';
 import { FormStatus } from '@/ui/kit/FormStatus';
@@ -53,7 +54,7 @@ export function TimesheetPanel({ screen, today, prevDate, nextDate, baseHref, ca
     <div className="space-y-4">
       <div className="flex items-center gap-2" data-testid="timesheet-nav">
         <Link href={dateLink(prevDate)} className={linkClass}>{t('prev')}</Link>
-        <span className="flex-1 text-center text-body font-semibold tabular-nums">{screen.date}</span>
+        <span className="flex-1 text-center text-body font-semibold tabular-nums">{formatDate(screen.date)}</span>
         <Link href={dateLink(nextDate)} className={linkClass}>{t('next')}</Link>
       </div>
       <div className="flex flex-wrap items-center gap-2">

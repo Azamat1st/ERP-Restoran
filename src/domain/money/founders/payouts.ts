@@ -90,6 +90,8 @@ export async function decideFounderPayoutInternal(tx: Tx, ctx: Ctx, a: DecideArg
   const before = (await approvalState(tx, 'founder_payout', [doc.id])).get(doc.id);
   if (!before) fail('NOT_FOUND', 'money.err.approvalNotFound');
   const stepIndex = before.done.length;
+  // получатель не открывает подтверждение своей выплаты — отказ с понятным ключом (вторым из двух подписей он закрывает её)
+  if (before.next === 'approve' && doc.counterpartyUserId === ctx.actor.userId) fail('FORBIDDEN', 'money.err.ownRequest');
   const state = await recordApproval(tx, ctx, { subject: 'founder_payout', subjectId: doc.id, step: before.next ?? 'approve', decision: a.decision, comment: a.comment ?? null });
   const closeReason = (reasonKey: string) => autoClose(tx, { dedupeKey: founderAlertKey(doc.id, stepIndex), reasonKey, at: ctx.now });
   if (state.rejected) {

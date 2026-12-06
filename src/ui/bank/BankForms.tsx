@@ -8,6 +8,7 @@ import { OUT_FLOWS, IN_FLOWS, RULE_FLOWS } from '@/domain/bank/types';
 import { FormStatus } from '@/ui/kit/FormStatus';
 import { useSubmit } from '@/ui/kit/submit';
 import { INPUT, PRIMARY_BUTTON, SECONDARY_BUTTON } from '@/ui/kit/tone';
+import { formatDate } from '@/i18n/format';
 
 type Option = { id: string; label: string };
 
@@ -24,7 +25,7 @@ export function UploadForm({ accounts }: { accounts: Option[] }) {
     form.set('file', file!); form.set('format', isXlsx ? 'xlsx' : '1c'); form.set('accountId', accountId);
     const res = await fetch('/api/bank/statements', { method: 'POST', body: form });
     return res.json();
-  }, { onDone: (d) => { setNotice(d.replayed ? t('upload.replayed') : t('upload.done', { added: d.added, skipped: d.skipped }) + d.gaps.map((g) => ` ${t('upload.gap', { from: g.from, to: g.to })}`).join('')); router.refresh(); } });
+  }, { onDone: (d) => { setNotice(d.replayed ? t('upload.replayed') : t('upload.done', { added: d.added, skipped: d.skipped }) + d.gaps.map((g) => ` ${t('upload.gap', { from: formatDate(g.from), to: formatDate(g.to) })}`).join('')); router.refresh(); } });
   return (
     <form className="space-y-3 rounded-card bg-white p-4" data-testid="bank-upload" onSubmit={(e) => { e.preventDefault(); void send.submit(); }}>
       <h2 className="text-h2">{t('upload.title')}</h2>

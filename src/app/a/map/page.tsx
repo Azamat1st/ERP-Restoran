@@ -2,7 +2,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { getSettings } from '@/domain/catalog';
 import type { Locale } from '@/domain/platform/types';
 import { getProjectsMap, type ProjectTile } from '@/domain/reports';
-import { formatMoney } from '@/i18n/format';
+import { formatDate, formatMoney } from '@/i18n/format';
 import { ProjectTile as ProjectTileButton } from '@/ui/dashboard/ProjectTile';
 import { adminCtx } from '@/ui/identity/server';
 import { ListCard } from '@/ui/kit/ListCard';
@@ -33,7 +33,7 @@ export default async function ProjectsMapPage() {
     <Screen>
       {map.data.tiles.length === 0 ? <EmptyState titleKey="overview.map.empty" /> : (
         <div className="flex flex-col gap-3">
-          <p className="text-small text-ink-muted" data-testid="map-date">{t('yesterday', { date: map.data.date })}</p>
+          <p className="text-small text-ink-muted" data-testid="map-date">{t('yesterday', { date: formatDate(map.data.date) })}</p>
           <ListCard title={t('mainCash')} meta={t('mainCashHint')} value={money(map.data.mainCash)} href="/a/money/flow?tab=where" />
           <ul className="grid gap-2 lg:grid-cols-2">
             {map.data.tiles.map((tile) => (

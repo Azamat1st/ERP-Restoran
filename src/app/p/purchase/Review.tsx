@@ -5,7 +5,7 @@ import { useEffect, useMemo } from 'react';
 import type { Product } from '@/domain/catalog/types';
 import type { Id, Locale } from '@/domain/platform/types';
 import type { PurchaseWarnings } from '@/domain/purchasing/types';
-import { formatDateTime, formatMoney, formatQty } from '@/i18n/format';
+import { formatDate, formatDateTime, formatMoney, formatQty } from '@/i18n/format';
 import { INPUT, SECONDARY_BUTTON } from '@/ui/kit/tone';
 import type { Slot } from './FormParts';
 import { baseQtyOf, formatDay, sumOf, type Header, type Kind, type Line } from './model';
@@ -33,7 +33,7 @@ export function Review(p: Props) {
     <div className="space-y-5 text-h2" data-testid="review">
       <h2 className="text-h1">{t(self ? (p.header.noReceipt ? 'ui.review.act' : 'ui.review.title') : 'ui.review.orderTitle')}</h2>
       <p>{p.supplierName} → {p.toName}</p>
-      {!self && <p>{t('ui.review.delivery', { date: p.header.deliveryDate, note: p.header.deliveryNote || '—' })}</p>}
+      {!self && <p>{t('ui.review.delivery', { date: formatDate(p.header.deliveryDate), note: p.header.deliveryNote || '—' })}</p>}
       <ul className="space-y-2">
         {p.lines.map((l) => {
           const product = p.products[l.productId];

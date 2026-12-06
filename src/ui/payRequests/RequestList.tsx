@@ -3,7 +3,7 @@ import { getSettings } from '@/domain/catalog';
 import { can } from '@/domain/identity/permissions';
 import type { PaymentRequestRow } from '@/domain/payables';
 import type { Ctx, Locale } from '@/domain/platform/types';
-import { formatMoney } from '@/i18n/format';
+import { formatDate, formatMoney } from '@/i18n/format';
 import { ListCard } from '@/ui/kit/ListCard';
 import { Tag } from '@/ui/kit/Tag';
 import { RequestButtons } from './RequestButtons';
@@ -23,12 +23,12 @@ export async function RequestList({ rows, ctx }: { rows: PaymentRequestRow[]; ct
         };
         return (
           <div key={r.id} data-testid={`request-${r.number}`} data-status={r.status}>
-            <ListCard title={`${r.number} · ${r.payeeName}`} meta={`${r.legalEntityName}${r.locationName ? ` · ${r.locationName}` : ''} · ${t('due', { date: r.dueDate })} · ${r.purpose}`}
+            <ListCard title={`${r.number} · ${r.payeeName}`} meta={`${r.legalEntityName}${r.locationName ? ` · ${r.locationName}` : ''} · ${t('due', { date: formatDate(r.dueDate) })} · ${r.purpose}`}
               value={formatMoney(r.amount, { locale, symbol: settings.currencySymbol })}
               tag={<span className="flex flex-wrap gap-2"><Tag tone={r.overdue ? 'bad' : r.status === 'paid' ? 'ok' : r.status === 'rejected' || r.status === 'cancelled' ? 'neutral' : r.status === 'returned' ? 'warn' : 'transit'}>{r.overdue ? t('overdue') : t(`status.${r.status}`)}</Tag>{r.roleVacant && <Tag tone="neutral">{t('roleVacant')}</Tag>}</span>} />
             {r.allocations.length > 0 && (
               <ul className="mt-1 text-small text-ink-muted" data-testid={`request-allocations-${r.number}`}>
-                {r.allocations.map((a) => <li key={a.invoiceEntryId}>{t('allocationLine', { number: a.invoiceNumber ?? t('invoiceNoNumber'), date: a.businessDate, amount: formatMoney(a.amount, { locale, symbol: settings.currencySymbol }) })}</li>)}
+                {r.allocations.map((a) => <li key={a.invoiceEntryId}>{t('allocationLine', { number: a.invoiceNumber ?? t('invoiceNoNumber'), date: formatDate(a.businessDate), amount: formatMoney(a.amount, { locale, symbol: settings.currencySymbol }) })}</li>)}
               </ul>
             )}
             {r.invoiceFileId && <a className="mt-1 inline-block text-small underline" href={`/api/files/${r.invoiceFileId}`} target="_blank" rel="noreferrer" data-testid={`request-invoice-${r.number}`}>{t('invoice')}</a>}
