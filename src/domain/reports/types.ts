@@ -41,6 +41,8 @@ export const REPORT_IDS = [
   'period_summary',
   // третий круг: налоги и взносы с ФОТ (R52)
   'payroll_taxes',
+  // третий круг: «Нам должны» — долг покупателей (R21)
+  'customer_debts',
 ] as const;
 export type ReportId = (typeof REPORT_IDS)[number];
 

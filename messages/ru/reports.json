@@ -35,6 +35,7 @@
     "expenses": "Расходы",
     "rent": "Аренда",
     "supplier_debts": "Долги поставщикам",
+    "customer_debts": "Нам должны",
     "inter_entity_debts": "Долги между ИП",
     "payment_requests": "Заявки на оплату",
     "advances": "Подотчёт",
@@ -56,6 +57,12 @@
     "payroll_taxes": "Налоги и взносы с ФОТ"
   },
   "col": {
+    "acceptedOn": "Принято покупателем",
+    "customer": "Покупатель",
+    "customerPaid": "Оплачено",
+    "debtKind": "Позиция",
+    "overdueDays": "Просрочка, дней",
+    "paidOn": "Оплачено (дата)",
     "at": "Время",
     "batch": "Партия (приход №)",
     "daysNoReport": "Дней без отчёта",
@@ -270,6 +277,7 @@
     "closingValue": "Остаток на конец"
   },
   "filter": {
+    "withClosed": "Показывать погашенные",
     "advance": "Выдача подотчёта",
     "period": "Период",
     "location": "Точка",
@@ -291,6 +299,11 @@
     "overdue": "Только просроченные",
     "place": "Касса",
     "flow": "Вид движения"
+  },
+  "customerDebtKind": {
+    "sale": "Отгрузка",
+    "adjustment": "Поправка долга",
+    "advance": "Аванс покупателя"
   },
   "bool": {
     "true": "да",
@@ -481,7 +494,7 @@
     "tax_payroll": "Налоги с ФОТ",
     "tax_other": "Прочие налоги",
     "bank_fee": "Комиссия банка",
-    "salom_payment": "Оплата Salom",
+    "salom_payment": "Оплата от покупателя",
     "opening": "Начальный остаток",
     "correction": "Корректировка"
   },

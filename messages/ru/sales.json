@@ -23,9 +23,45 @@
     "save": "Сохранить",
     "saved": "Сохранено"
   },
+  "debt": {
+    "adjust": "Поправка долга",
+    "adjustment": "Поправка от {date}",
+    "advance": "Аванс покупателя: {amount}",
+    "balance": "Долг: {amount}",
+    "due": "оплатить до {date}",
+    "f": {
+      "amount": "Сумма",
+      "date": "Дата",
+      "direction": "Поправка",
+      "down": "Уменьшить долг",
+      "reason": "Причина",
+      "reasonHint": "Например: долг на день запуска, списание безнадёжного, ошибка разноса",
+      "up": "Увеличить долг"
+    },
+    "formTitle": "Поправка долга",
+    "h": {
+      "adjustment": "Поправка {amount}: {reason}",
+      "correction": "Исправление накладной № {number}: {amount}",
+      "payment": "Оплата {amount}: пришло {paid} · внесено {entered}",
+      "shipment": "Отгрузка, накладная № {number}: {amount}"
+    },
+    "history": "История",
+    "listBalance": "долг {amount}",
+    "listOverdue": "просрочено {amount}",
+    "none": "Долга нет",
+    "open": "Открытые позиции",
+    "overdue": "Просрочено: {amount}",
+    "overdueDays": "просрочка {days, plural, one {# день} few {# дня} many {# дней} other {# дня}}",
+    "remaining": "осталось {amount} из {total}",
+    "sale": "Накладная № {number}",
+    "submit": "Внести поправку",
+    "title": "Долг покупателя"
+  },
   "err": {
     "acceptedOn": "Дата приёмки — от дня отгрузки до сегодня",
+    "adjustDate": "Дата поправки — не позже сегодня",
     "adminCancels": "Принятую отгрузку отменяет только учредитель",
+    "amountZero": "Сумма не может быть нулём",
     "customerInactive": "Покупатель отключён",
     "duplicateProduct": "Товар указан дважды",
     "innInvalid": "ИНН — только цифры, от 9 до 14",
@@ -41,6 +77,28 @@
     "productMissing": "Товар не найден",
     "reasonShort": "Причина — не короче 3 букв",
     "staleRevision": "Документ уже изменён — обновите страницу"
+  },
+  "invoice": {
+    "acceptedOn": "Принято покупателем",
+    "carrier": "Кто вёз",
+    "col": {
+      "accepted": "Принято",
+      "no": "№",
+      "price": "Цена",
+      "product": "Товар",
+      "shipped": "Отгружено",
+      "sum": "Сумма",
+      "unit": "Ед."
+    },
+    "customer": "Покупатель",
+    "number": "№ {number}",
+    "printTitle": "Накладная",
+    "received": "Получил",
+    "released": "Отпустил",
+    "sender": "Отправитель",
+    "sheet": "Накладная {number}",
+    "title": "Накладная № {number} от {date}",
+    "total": "Итого"
   },
   "op": {
     "sale": "Покупателю"
@@ -81,13 +139,23 @@
       "accepted": "Принято",
       "acceptedOn": "Принято покупателем {date}",
       "awaiting": "Ждёт приёмки покупателя",
+      "correct": "Исправить",
       "customer": "Покупатель",
       "debt": "Долг покупателя: {amount}",
       "debtDue": "Долг покупателя: {amount}, оплатить до {date}",
       "debtNone": "Долга нет",
+      "print": "Печать",
       "shipped": "Отгружено",
       "sum": "Сумма",
-      "total": "Итого: {amount}"
+      "total": "Итого: {amount}",
+      "xlsx": "Скачать xlsx"
+    },
+    "correct": {
+      "reason": "Причина",
+      "shipped": "Отгружено: {qty}",
+      "submit": "Сохранить исправление",
+      "taken": "Принято",
+      "title": "Исправить отгрузку"
     },
     "sale": {
       "carrier": "Кто везёт",

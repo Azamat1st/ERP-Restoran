@@ -2,6 +2,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { articleLabel } from '@/ui/money/articleName';
 import { countBankLines, listBankRules, listBankLines, listStatementGaps, listStatements, type BankLineStatus } from '@/domain/bank';
 import { listEmployees } from '@/domain/payroll';
+import { listCustomerOptions } from '@/domain/sales';
 import { getSettings } from '@/domain/catalog';
 import { listBankAccounts, listExpenseArticles, listIncomeArticles } from '@/domain/money';
 import type { Ctx, Locale } from '@/domain/platform/types';
@@ -47,7 +48,8 @@ export async function BankBody({ ctx, tab, filter = 'open', basePath }: { ctx: C
   }
   if (tab === 'lines') {
     const statuses = filter === 'open' ? OPEN_STATUSES : [filter];
-    const [lines, counts, people] = await Promise.all([listBankLines(ctx, { statuses }), countBankLines(ctx), listEmployees(ctx)]);
+    const [lines, counts, people, buyers] = await Promise.all([listBankLines(ctx, { statuses }), countBankLines(ctx), listEmployees(ctx), listCustomerOptions(ctx)]);
+    const customers = buyers.ok ? buyers.data.map((c) => ({ id: c.id, label: c.name })) : [];
     if (!lines.ok || !counts.ok) return <NoAccess />;
     const employees = people.ok ? people.data.filter((e) => e.employment === 'official' && e.status === 'active').map((e) => ({ id: e.id, label: e.fullName, entityId: e.employerLegalEntityId })) : [];
     const countOf = (f: LineFilter) => (f === 'open' ? OPEN_STATUSES.reduce((n, x) => n + counts.data[x], 0) : counts.data[f]);
@@ -62,7 +64,7 @@ export async function BankBody({ ctx, tab, filter = 'open', basePath }: { ctx: C
               meta={[t(`status.${l.status}`), (l.status === 'excluded' || l.status === 'to_sort') && l.note && t.has(`reason.${l.note}`) ? t(`reason.${l.note}`) : null, l.status === 'posted' && l.flow ? t(`flowKind.${l.flow}`) : null, l.purpose].filter(Boolean).join(' · ')}
               value={`${l.direction === 'out' ? '−' : '+'}${money(l.amount)}`} />
             {OPEN_STATUSES.includes(l.status) && <LineActions lineId={l.id} status={l.status} direction={l.direction} legalEntityId={l.legalEntityId} articles={articleOptions} incomeArticles={incomeOptions}
-              employees={employees} suggestion={l.suggestion ? { ...l.suggestion, requests: l.suggestion.requests.map((q) => ({ id: q.id, number: q.number, payee: q.payee, amountText: money(q.amount) })) } : null} canSaveRule />}
+              employees={employees} customers={customers} suggestedCustomerId={typeof l.links?.customerId === 'string' ? l.links.customerId : null} suggestion={l.suggestion ? { ...l.suggestion, requests: l.suggestion.requests.map((q) => ({ id: q.id, number: q.number, payee: q.payee, amountText: money(q.amount) })) } : null} canSaveRule />}
           </div>
         ))}
       </div>

@@ -126,6 +126,7 @@ const MATRIX: Record<Permission, Row> = {
   'sale.accept': SALE_SOURCE_OWN, // точка-источник документа
   'sale.correct': CHIEF,
   'sales.debts.view': CHIEF,
+  'sales.debt.adjust': ADMIN_ONLY,
   'stock.month.close': ADMIN_ONLY,
   'stock.month.request_edit': ANY_STAFF_OWN, // просьба по документу своей точки; решает учредитель (`cash.report.closed_edit`)
 };

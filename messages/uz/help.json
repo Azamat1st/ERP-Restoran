@@ -104,19 +104,25 @@
     "btn": {
       "activate": "Yoqish: xaridorga yana joʻnatish mumkin.",
       "add-customer": "Xaridor qoʻshish: nomi, STIR, telefon va toʻlov muddati.",
+      "adjust-debt": "Qarzni tuzatish: taʼsischi qarzni sabab bilan oshiradi yoki kamaytiradi — ishga tushirish kunidagi qarz, hisobdan chiqarish, notoʻgʻri taqsimlash.",
       "approve-prices": "Narxlarni tasdiqlash: tanlangan sanadan narxlarni yozish. Oldingi joʻnatmalar oʻzgarmaydi.",
+      "deactivate": "Oʻchirish: xaridorga endi joʻnatilmaydi, tarix saqlanadi.",
       "fill-purchase": "Xarid narxlarini qoʻyish: boʻsh narxlarni tovarning xarid narxi bilan toʻldirish.",
-      "prices": "Narxlar: bu xaridorga qaysi narxda joʻnatamiz."
+      "prices": "Narxlar: bu xaridorga qaysi narxda joʻnatamiz.",
+      "save-adjustment": "Tuzatishni kiritish: qarz tuzatishini yozish. Yozuv oʻchirilmaydi, uni yangi tuzatish bilan toʻgʻrilashadi."
     },
-    "hint": "Ombor va doʻkondan kimga tovar joʻnatamiz va qaysi narxda",
+    "hint": "Ombor va Marketdan kimga tovar joʻnatamiz, qaysi narxda va ular bizga qancha qarzdor",
     "label": {
       "activate": "Yoqish",
       "add-customer": "Xaridor qoʻshish",
+      "adjust-debt": "Qarzni tuzatish",
       "approve-prices": "Narxlarni tasdiqlash",
+      "deactivate": "Oʻchirish",
       "fill-purchase": "Xarid narxlarini qoʻyish",
-      "prices": "Narxlar"
+      "prices": "Narxlar",
+      "save-adjustment": "Tuzatishni kiritish"
     },
-    "what": "Xaridorlar — tarmoq tovar sotadiganlar. Har birining STIR, toʻlov muddati va oʻz narxlari bor. Narxlarni taʼsischi tasdiqlaydi."
+    "what": "Xaridorlar — tarmoq tovar sotadiganlar. Har birining STIR, toʻlov muddati va oʻz narxlari bor. Narxlarni taʼsischi tasdiqlaydi. Xaridor qarzini bankdan kelgan toʻlov yopadi: avval eski joʻnatmalar."
   },
   "net_control": {
     "hint": "Ogohlantirishlar, jurnal va xodimlar takliflari",
@@ -534,7 +540,7 @@
       "close": "Yopish",
       "send": "Yuborish",
       "upload": "Yuklash|Fayl yuklash",
-      "download": "Excelga yuklash|Excelga yuklab olish|Yuklab olish",
+      "download": "Excelga yuklash|Excelga yuklab olish|Yuklab olish|xlsx yuklab olish",
       "apply": "Qoʻllash|Qoʻllash",
       "reset": "Tozalash|Filtrni olib tashlash",
       "confirm": "Tasdiqlash",

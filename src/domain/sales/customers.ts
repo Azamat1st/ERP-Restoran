@@ -6,11 +6,13 @@ import { customers } from '@/db/schema';
 import { displayName, normName } from '@/domain/catalog';
 import { recordChange } from '@/domain/catalog/internal';
 import { can } from '@/domain/identity/permissions';
+// лёгкий файл банка без зависимостей: индекс банка зовёт sales (оплата покупателя), обратный импорт индекса дал бы цикл
+import { canWorkBank } from '@/domain/bank/access';
 import { uniqueViolation } from '@/domain/identity/idempotency';
 import { err, ok, validationError, withTx, type Tx } from '@/domain/platform';
 import type { Ctx, Id, Result } from '@/domain/platform/types';
 import { saleSourceOf } from './source';
-import { CUSTOMER_NAME_MAX, CUSTOMER_PAYMENT_DAYS_DEFAULT, CUSTOMER_PAYMENT_DAYS_MAX, type Customer, type CustomerInput } from './types';
+import { CUSTOMER_NAME_MAX, CUSTOMER_PAYMENT_DAYS_DEFAULT, CUSTOMER_PAYMENT_DAYS_MAX, type Customer, type CustomerInput, type SaleCustomerOption } from './types';
 
 type Row = typeof customers.$inferSelect;
 
@@ -60,16 +62,22 @@ function takenFrom(error: unknown): Result<never> | null {
   return unique.constraint === 'customers_inn_uq' ? fieldError('inn', 'sales.err.innTaken') : fieldError('name', 'sales.err.nameTaken');
 }
 
-/**
- * Список покупателей: справочник — гл. бухгалтер и учредитель; точке-источнику отгрузки (`sale.create`, склад и Маркет) — только
- * действующие покупатели для выбора. Цены покупателя этим не открываются (`getCustomerPrices` — своё право).
- */
+/** Справочник покупателей с реквизитами — гл. бухгалтер и учредитель. Для выбора покупателя — `listCustomerOptions`. */
 export async function listCustomers(ctx: Ctx, input: { activeOnly?: boolean } = {}): Promise<Result<Customer[]>> {
-  const manage = can(ctx.actor, 'sales.customers.manage');
-  if (!manage && !(await saleSourceOf(ctx))) return forbidden();
+  if (!can(ctx.actor, 'sales.customers.manage')) return forbidden();
   const query = getDb().select().from(customers);
-  const rows = await (input?.activeOnly || !manage ? query.where(eq(customers.isActive, true)) : query).orderBy(asc(customers.name));
+  const rows = await (input?.activeOnly ? query.where(eq(customers.isActive, true)) : query).orderBy(asc(customers.name));
   return ok(rows.map(toCustomer));
+}
+
+/**
+ * Действующие покупатели для выбора — только id и имя (ревью 08 №5): точке-источнику отгрузки (`sale.create`, склад и Маркет),
+ * разносу банка (`bank.work`: «Оплата от покупателя») и справочнику. Реквизиты и цены этим не открываются.
+ */
+export async function listCustomerOptions(ctx: Ctx): Promise<Result<SaleCustomerOption[]>> {
+  const allowed = can(ctx.actor, 'sales.customers.manage') || canWorkBank(ctx.actor) || Boolean(await saleSourceOf(ctx));
+  if (!allowed) return forbidden();
+  return ok(await getDb().select({ id: customers.id, name: customers.name }).from(customers).where(eq(customers.isActive, true)).orderBy(asc(customers.name)));
 }
 
 export async function getCustomer(ctx: Ctx, input: { id: Id }): Promise<Result<Customer>> {
@@ -157,4 +165,12 @@ export async function setCustomerActive(ctx: Ctx, input: { id: Id; active: boole
       action: parsed.data.active ? 'activate' : 'deactivate', before: { isActive: row.isActive }, after: { isActive: parsed.data.active } });
     return ok(undefined);
   });
+}
+
+/** Внутренняя для банка: действующий покупатель с этим ИНН (подсказка у строки «Оплата от покупателя»); нет — null. */
+export async function customerIdByInn(tx: Tx, inn: string | null): Promise<Id | null> {
+  const value = inn?.trim();
+  if (!value) return null;
+  const [row] = await tx.select({ id: customers.id }).from(customers).where(and(eq(customers.inn, value), eq(customers.isActive, true))).limit(1);
+  return row?.id ?? null;
 }

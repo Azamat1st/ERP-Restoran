@@ -41,10 +41,12 @@
     "income": "Boshqa daromad",
     "kind": "Qator turi",
     "post": "Taqsimlash",
+    "customer": "Xaridor",
     "employee": "Xodim (rasmiy)",
     "noOfficial": "Bu IPning rasmiy xodimlari yoʻq",
     "pickRequest": "Qaysi soʻrov",
     "suggestedRequest": "Soʻrov № {number} taklif qilindi: {payee}, {amount}",
+    "suggestedCustomer": "INN boʻyicha xaridor: {name}",
     "suggestedSupplier": "Yetkazib beruvchi taklif qilindi: {name}"
   },
   "rules": {
@@ -103,6 +105,7 @@
     "supplierRequired": "Yetkazib beruvchini tanlang",
     "flowDirection": "Bu tur toʻlov yoʻnalishiga mos emas",
     "employeeRequired": "Xodimni tanlang",
+    "customerRequired": "Xaridorni tanlang",
     "alreadyDecided": "Qator allaqachon taqsimlangan",
     "nothingToConfirm": "Tasdiqlaydigan narsa yoʻq",
     "ruleEmpty": "INN, oluvchi yoki soʻzlarni kiriting",
@@ -151,7 +154,7 @@
     "transfer": "Naqd pul yechish",
     "other_income": "Boshqa daromad",
     "founder_deposit": "Taʼsischi hissasi",
-    "salom_payment": "SALOMdan toʻlov"
+    "salom_payment": "Xaridordan toʻlov"
   },
   "reconKind": {
     "terminal": "Terminal",

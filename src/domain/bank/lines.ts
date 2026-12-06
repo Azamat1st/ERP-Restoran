@@ -7,11 +7,12 @@ import { assertPeriodOpen, ensurePlace, postMoneyMovements, reverseMoneyMovement
 import type { Tx } from '@/domain/platform';
 import type { Ctx, Id } from '@/domain/platform/types';
 import { applyBankPayment, settleRequestByBankLine } from '@/domain/payables';
+import { applyCustomerBankPayment } from '@/domain/sales';
 import { weekStartOf } from './recon/week';
 import { NO_REQUEST_FLOWS } from './types';
 
 export type BankLineRow = typeof bankLines.$inferSelect;
-export type DecisionLinks = { requestId?: Id; supplierId?: Id; employeeId?: Id; payrollMonth?: string; pairAccountId?: Id; allocations?: { invoiceEntryId: Id; amount: number }[]; duplicateOf?: Id; cancelledRequestId?: Id; candidateRequestIds?: Id[]; noPost?: boolean };
+export type DecisionLinks = { requestId?: Id; supplierId?: Id; customerId?: Id; employeeId?: Id; payrollMonth?: string; pairAccountId?: Id; allocations?: { invoiceEntryId: Id; amount: number }[]; duplicateOf?: Id; cancelledRequestId?: Id; candidateRequestIds?: Id[]; noPost?: boolean };
 export type DecisionDraft = { status: BankLineStatus; flow?: MoneyFlow | null; articleId?: Id | null; incomeArticleId?: Id | null; locationId?: Id | null; links?: DecisionLinks | null; ruleId?: Id | null; note?: string | null };
 
 export async function lastDecision(tx: Tx, lineId: Id) {
@@ -120,6 +121,10 @@ export async function applyDecision(tx: Tx, ctx: Ctx, line: BankLineRow, d: Deci
   } else if (d.status === 'posted' && d.flow === 'debt_payment') {
     if (!d.links?.supplierId) fail('VALIDATION', 'bank.err.supplierRequired');
     await applyBankPayment(tx, ctx, { lineId: line.id, supplierId: d.links.supplierId, legalEntityId: line.legalEntityId, amount: line.amount, allocations: d.links.allocations ?? null });
+  } else if (d.status === 'posted' && d.flow === 'salom_payment') {
+    // Оплата от покупателя гасит его долг днём, когда деньги пришли, — датой строки выписки (решение 17 части A2B).
+    if (!d.links?.customerId) fail('VALIDATION', 'bank.err.customerRequired', { fields: { customerId: 'errors.field.required' } });
+    await applyCustomerBankPayment(tx, ctx, { lineId: line.id, customerId: d.links.customerId, amount: line.amount, businessDate: line.date });
   }
   if (d.status === 'posted') await checkSpecialFlow(tx, line, d);
   const res = await writeDecision(tx, ctx, line, draft);

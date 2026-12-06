@@ -4,6 +4,7 @@ import { sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { getDb } from '@/db/client';
 import { getSettings } from '@/domain/catalog';
+import type { PackUnit } from '@/domain/catalog/types';
 import { can } from '@/domain/identity/permissions';
 import { canSee, seesMoney } from '@/domain/ledger/access';
 import { err, localDateIn, ok, validationError } from '@/domain/platform';
@@ -14,7 +15,8 @@ import type { SaleLine, SaleView } from './types';
 type Head = { id: string; number: number; status: SaleView['status']; current_revision: number; location_id: string; location: string;
   from_location_id: string | null; to_location_id: string | null; author_user_id: string; customer_id: string; customer: string; inn: string | null;
   created_at: Date | string; carrier_text: string | null; reason_text: string | null; accepted_on: string | null };
-type LineRow = { revision: number; product_id: string; name: string; base_unit: BaseUnit; qty: number; price: string | number | null };
+type LineRow = { revision: number; product_id: string; name: string; base_unit: BaseUnit; qty: number; price: string | number | null;
+  pack_units: PackUnit[] | null; has_pieces: boolean };
 
 const ACCEPTED = ['received', 'received_with_discrepancy'];
 
@@ -30,10 +32,11 @@ export async function getSale(ctx: Ctx, input: { documentId: Id }): Promise<Resu
     FROM documents d JOIN locations l ON l.id = d.location_id JOIN customers c ON c.id = d.customer_id
     WHERE d.id = ${parsed.data.documentId}::uuid AND d.type = 'sale'`)).rows[0] as Head | undefined;
   if (!head) return err('NOT_FOUND');
-  const visible = canSee(ctx.actor, { authorUserId: head.author_user_id, locationId: head.location_id, fromLocationId: head.from_location_id,
-    toLocationId: head.to_location_id }) || can(ctx.actor, 'sale.correct');
+  const visible = canSee(ctx.actor, { type: 'sale', authorUserId: head.author_user_id, locationId: head.location_id, fromLocationId: head.from_location_id,
+    toLocationId: head.to_location_id });
   if (!visible) return err('FORBIDDEN');
-  const rows = (await db.execute(sql`SELECT dl.revision, dl.product_id::text, p.name, p.base_unit, dl.qty::float8 AS qty, dl.price_per_unit AS price
+  const rows = (await db.execute(sql`SELECT dl.revision, dl.product_id::text, p.name, p.base_unit, dl.qty::float8 AS qty, dl.price_per_unit AS price,
+      p.pack_units, p.has_pieces
     FROM document_lines dl JOIN products p ON p.id = dl.product_id
     WHERE dl.document_id = ${head.id}::uuid AND dl.revision IN (1, ${head.current_revision}) ORDER BY dl.revision, dl.line_no`)).rows as LineRow[];
   const money = seesMoney(ctx.actor);
@@ -44,7 +47,8 @@ export async function getSale(ctx: Ctx, input: { documentId: Id }): Promise<Resu
     const price: Money | null = r.price === null ? null : Number(r.price);
     const counted = accepted ? (now?.qty ?? 0) : r.qty;
     return { productId: r.product_id, productName: r.name, unit: r.base_unit, shipped: r.qty, accepted: accepted ? (now?.qty ?? 0) : null,
-      price: money ? price : null, sum: money && price !== null ? Math.round(counted * price) : null };
+      price: money ? price : null, sum: money && price !== null ? Math.round(counted * price) : null,
+      packUnits: r.pack_units ?? [], hasPieces: r.has_pieces };
   });
   const { timezone } = await getSettings();
   const inLoc = { locationId: head.location_id };

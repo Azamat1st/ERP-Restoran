@@ -1,11 +1,14 @@
 import { notFound } from 'next/navigation';
 import { getSettings } from '@/domain/catalog';
 import { getDocument } from '@/domain/ledger';
+import type { Ctx, Id } from '@/domain/platform/types';
+import { getSale } from '@/domain/sales';
 import { currentCtx } from '@/ui/identity/server';
 import { NoAccess } from '@/ui/kit/NoAccess';
 import { Screen } from '@/ui/kit/Screen';
 import { correctionFor, transferRights } from '../correction';
 import { CorrectionForm } from './CorrectionForm';
+import { SaleCorrectForm } from './SaleCorrectForm';
 
 const TITLES = { purchase: 'receiving.ui.doc.purchaseTitle', receipt: 'receiving.ui.doc.receiptTitle', transfer: 'movement.doc.correctTitle' } as const;
 
@@ -23,6 +26,7 @@ export default async function CorrectPage({ params }: { params: Promise<{ id: st
     notFound();
   }
   const doc = result.data;
+  if (doc.type === 'sale') return <SaleCorrection ctx={ctx} documentId={doc.id} />;
   const kind = correctionFor(ctx, doc);
   if (!kind) {
     if (ctx.actor.role !== 'admin') return <NoAccess />;
@@ -39,4 +43,11 @@ export default async function CorrectPage({ params }: { params: Promise<{ id: st
         reasonRequired={reasonRequired} />
     </Screen>
   );
+}
+
+/** Отгрузка покупателю (ревью 08 №4): исправляет после приёмки тот, у кого «Исправить» (`sale.correct`); статус и права решает домен. */
+async function SaleCorrection({ ctx, documentId }: { ctx: Ctx; documentId: Id }) {
+  const sale = await getSale(ctx, { documentId });
+  if (!sale.ok || !sale.data.actions.correct) return <NoAccess />;
+  return <SaleCorrectForm sale={sale.data} />;
 }

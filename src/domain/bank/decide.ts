@@ -17,7 +17,7 @@ const uuid = z.uuid('errors.field.invalid');
 const decideSchema = z.object({
   lineId: uuid, decision: z.enum(['post', 'confirm', 'exclude', 'same', 'different']),
   flow: z.enum([...OUT_FLOWS, ...IN_FLOWS]).optional(), articleId: uuid.nullish(), incomeArticleId: uuid.nullish(), locationId: uuid.nullish(),
-  links: z.object({ requestId: uuid.optional(), supplierId: uuid.optional(), employeeId: uuid.optional(), pairAccountId: uuid.optional(),
+  links: z.object({ requestId: uuid.optional(), supplierId: uuid.optional(), customerId: uuid.optional(), employeeId: uuid.optional(), pairAccountId: uuid.optional(),
     allocations: z.array(z.object({ invoiceEntryId: uuid, amount: z.number().int().min(1) })).max(200).optional() }).optional(),
   saveRule: z.boolean().optional(),
 });
@@ -41,6 +41,10 @@ function validateManual(line: BankLineRow, flow: MoneyFlow | undefined, a: z.out
   if (flow === 'salary_advance' && !a.links?.employeeId) fail('VALIDATION', 'bank.err.employeeRequired');
 }
 
+/** Вид подтверждённой подсказки: заявка или поставщик — оплата долга, покупатель — оплата от покупателя. */
+const confirmedFlow = (links: DecisionLinks): MoneyFlow | undefined =>
+  links.requestId || links.supplierId ? 'debt_payment' : links.customerId ? 'salom_payment' : undefined;
+
 /** Команда: решение по строке выписки. Только строки «Предложено / Разобрать / Возможный дубль»; чужое ИП — FORBIDDEN. */
 export async function decideBankLine(ctx: Ctx, input: DecideBankLineInput): Promise<Result<{ status: string }>> {
   const parsed = decideSchema.safeParse(input);
@@ -61,8 +65,8 @@ export async function decideBankLine(ctx: Ctx, input: DecideBankLineInput): Prom
       res = await applyClassified(tx, ctx, line, draft);
     } else {
       const links: DecisionLinks = a.decision === 'confirm' ? { ...prevLinks, ...a.links } : { ...a.links };
-      const flow = (a.decision === 'confirm' ? (a.flow ?? (links.requestId || links.supplierId ? 'debt_payment' : undefined)) : a.flow) as MoneyFlow | undefined;
-      if (a.decision === 'confirm' && !links.requestId && !links.supplierId) return err('VALIDATION', 'bank.err.nothingToConfirm');
+      const flow = (a.decision === 'confirm' ? (a.flow ?? confirmedFlow(links)) : a.flow) as MoneyFlow | undefined;
+      if (a.decision === 'confirm' && !links.requestId && !links.supplierId && !links.customerId) return err('VALIDATION', 'bank.err.nothingToConfirm');
       if (!links.requestId && !(a.decision === 'confirm' && links.supplierId && !a.flow)) validateManual(line, flow, a);
       await assertPairAccess(tx, ctx, links.pairAccountId);
       res = await applyDecision(tx, ctx, line, { status: 'posted', flow, articleId: a.articleId ?? null, incomeArticleId: a.incomeArticleId ?? null, locationId: a.locationId ?? null, links });

@@ -53,15 +53,27 @@ const MANUAL_IN = IN_FLOWS;
 const needsArticle = (flow: string) => flow === 'expense';
 const needsIncomeArticle = (flow: string) => flow === 'other_income';
 
+/** Покупатель у «Оплаты от покупателя»: список действующих покупателей (по ИНН подставлен сам). */
+function CustomerSelect({ customers, value, onChange, label }: { customers: Option[]; value: string; onChange: (id: string) => void; label: string }) {
+  return (
+    <select className={INPUT} value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} data-testid="line-customer">
+      <option value="">{label}</option>
+      {customers.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+    </select>
+  );
+}
+
 /** Кнопки строки по статусу: «Предложено» — что предложено + подтвердить (при нескольких заявках — выбор одной); «Возможный дубль» — «Тот же / Разные»; «Разобрать» — вид строки (выбором) и «Исключить». */
-export function LineActions({ lineId, status, direction, legalEntityId, articles, incomeArticles, employees, suggestion, canSaveRule }: {
-  lineId: string; status: string; direction: 'in' | 'out'; legalEntityId: string; articles: Option[]; incomeArticles: Option[]; employees: EmployeeOption[]; suggestion: Suggestion; canSaveRule: boolean;
+export function LineActions({ lineId, status, direction, legalEntityId, articles, incomeArticles, employees, customers, suggestedCustomerId, suggestion, canSaveRule }: {
+  lineId: string; status: string; direction: 'in' | 'out'; legalEntityId: string; articles: Option[]; incomeArticles: Option[]; employees: EmployeeOption[];
+  customers: Option[]; suggestedCustomerId: string | null; suggestion: Suggestion; canSaveRule: boolean;
 }) {
   const t = useTranslations('bank');
   const router = useRouter();
   const [flow, setFlow] = useState('');
   const [articleId, setArticleId] = useState('');
   const [employeeId, setEmployeeId] = useState('');
+  const [customerId, setCustomerId] = useState(suggestedCustomerId ?? '');
   const [requestId, setRequestId] = useState(suggestion?.requests[0]?.id ?? '');
   const [saveRule, setSaveRule] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -69,9 +81,10 @@ export function LineActions({ lineId, status, direction, legalEntityId, articles
   const kinds = isIn ? MANUAL_IN : MANUAL_OUT;
   const own = employees.filter((e) => e.entityId === legalEntityId);
   const act = async (input: Parameters<typeof decideLineAction>[0]) => { const r = await decideLineAction(input); setFailed(!r.ok); if (r.ok) router.refresh(); };
-  const ready = flow !== '' && (!needsArticle(flow) || articleId !== '') && (!needsIncomeArticle(flow) || articleId !== '') && (flow !== 'salary_advance' || employeeId !== '');
+  const ready = flow !== '' && (!needsArticle(flow) || articleId !== '') && (!needsIncomeArticle(flow) || articleId !== '') && (flow !== 'salary_advance' || employeeId !== '')
+    && (flow !== 'salom_payment' || customerId !== '');
   const post = () => act({ lineId, decision: 'post', flow: flow as (typeof kinds)[number], ...(needsIncomeArticle(flow) ? { incomeArticleId: articleId } : needsArticle(flow) ? { articleId } : {}),
-    ...(flow === 'salary_advance' ? { links: { employeeId } } : {}), saveRule: saveRule && (RULE_FLOWS as readonly string[]).includes(flow) });
+    ...(flow === 'salary_advance' ? { links: { employeeId } } : flow === 'salom_payment' ? { links: { customerId } } : {}), saveRule: saveRule && (RULE_FLOWS as readonly string[]).includes(flow) });
   return (
     <div className="flex flex-col gap-2" data-testid={`line-actions-${lineId}`}>
       {failed && <p role="alert" className="text-small" data-testid="line-failed">{t('line.failed')}</p>}
@@ -84,7 +97,14 @@ export function LineActions({ lineId, status, direction, legalEntityId, articles
           )}
           {suggestion.requests.length === 1 && <p className="text-small" data-testid="line-suggested-request">{t('line.suggestedRequest', { number: suggestion.requests[0].number, payee: suggestion.requests[0].payee, amount: suggestion.requests[0].amountText })}</p>}
           {suggestion.requests.length === 0 && suggestion.supplier && <p className="text-small">{t('line.suggestedSupplier', { name: suggestion.supplier })}</p>}
-          <button type="button" className={PRIMARY_BUTTON} onClick={() => void act({ lineId, decision: 'confirm', ...(requestId ? { links: { requestId } } : {}) })}>{t('line.confirm')}</button>
+          {suggestedCustomerId && (
+            <>
+              <p className="text-small" data-testid="line-suggested-customer">{t('line.suggestedCustomer', { name: customers.find((c) => c.id === suggestedCustomerId)?.label ?? '—' })}</p>
+              <CustomerSelect customers={customers} value={customerId} onChange={setCustomerId} label={t('line.customer')} />
+            </>
+          )}
+          <button type="button" className={PRIMARY_BUTTON} disabled={Boolean(suggestedCustomerId) && customerId === ''} data-testid="line-confirm"
+            onClick={() => void act({ lineId, decision: 'confirm', ...(requestId ? { links: { requestId } } : suggestedCustomerId ? { links: { customerId } } : {}) })}>{t('line.confirm')}</button>
         </div>
       )}
       {status === 'possible_duplicate' && (
@@ -111,6 +131,7 @@ export function LineActions({ lineId, status, direction, legalEntityId, articles
               {own.map((e) => <option key={e.id} value={e.id}>{e.label}</option>)}
             </select>
           )}
+          {flow === 'salom_payment' && status === 'to_sort' && <CustomerSelect customers={customers} value={customerId} onChange={setCustomerId} label={t('line.customer')} />}
           {canSaveRule && (RULE_FLOWS as readonly string[]).includes(flow) && <label className="flex items-center gap-2 text-small"><input type="checkbox" checked={saveRule} onChange={(e) => setSaveRule(e.target.checked)} />{t('line.saveRule')}</label>}
           <div className="flex gap-2">
             <button type="button" className={PRIMARY_BUTTON} disabled={!ready} data-testid="line-post" onClick={() => void post()}>{t('line.post')}</button>

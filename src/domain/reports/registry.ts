@@ -52,6 +52,7 @@ import { cash_discrepancies } from './defs/cash_discrepancies';
 import { money_flow } from './defs/money_flow';
 import { pnl } from './defs/pnl';
 import { supplier_debts } from './defs/supplier_debts';
+import { customer_debts } from './defs/customer_debts';
 import { MONEY_PENDING_REPORTS } from './defs/moneyPending';
 import { point_cash } from './defs/point_cash';
 import { write_offs_returns } from './defs/write_offs_returns';
@@ -70,6 +71,7 @@ export const REPORTS: Record<ReportId, ReportDefinition> = {
   money_flow,
   pnl,
   supplier_debts,
+  customer_debts,
   official_pay_register: officialPayRegister,
   payroll_payouts: payrollPayouts,
   daily_reports,

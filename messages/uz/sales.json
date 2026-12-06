@@ -23,9 +23,45 @@
     "save": "Saqlash",
     "saved": "Saqlandi"
   },
+  "debt": {
+    "adjust": "Qarzni tuzatish",
+    "adjustment": "{date} dagi tuzatish",
+    "advance": "Xaridor avansi: {amount}",
+    "balance": "Qarz: {amount}",
+    "due": "{date} gacha toʻlash",
+    "f": {
+      "amount": "Summa",
+      "date": "Sana",
+      "direction": "Tuzatish",
+      "down": "Qarzni kamaytirish",
+      "reason": "Sabab",
+      "reasonHint": "Masalan: ishga tushirish kunidagi qarz, umidsiz qarzni hisobdan chiqarish, notoʻgʻri taqsimlash",
+      "up": "Qarzni oshirish"
+    },
+    "formTitle": "Qarzni tuzatish",
+    "h": {
+      "adjustment": "Tuzatish {amount}: {reason}",
+      "correction": "{number}-son yuk xatini tuzatish: {amount}",
+      "payment": "Toʻlov {amount}: {paid} da keldi · {entered} da kiritildi",
+      "shipment": "Joʻnatma, {number}-son yuk xati: {amount}"
+    },
+    "history": "Tarix",
+    "listBalance": "qarz {amount}",
+    "listOverdue": "muddati oʻtgan {amount}",
+    "none": "Qarz yoʻq",
+    "open": "Ochiq pozitsiyalar",
+    "overdue": "Muddati oʻtgan: {amount}",
+    "overdueDays": "{days} kun kechikdi",
+    "remaining": "{total} dan {amount} qoldi",
+    "sale": "{number}-son yuk xati",
+    "submit": "Tuzatishni kiritish",
+    "title": "Xaridor qarzi"
+  },
   "err": {
     "acceptedOn": "Qabul sanasi — joʻnatilgan kundan bugungacha",
+    "adjustDate": "Tuzatish sanasi — bugundan kech emas",
     "adminCancels": "Qabul qilingan joʻnatmani faqat Taʼsischi bekor qiladi",
+    "amountZero": "Summa nol boʻlishi mumkin emas",
     "customerInactive": "Xaridor oʻchirilgan",
     "duplicateProduct": "Tovar ikki marta koʻrsatilgan",
     "innInvalid": "STIR — faqat raqamlar, 9 tadan 14 tagacha",
@@ -41,6 +77,28 @@
     "productMissing": "Tovar topilmadi",
     "reasonShort": "Sabab — kamida 3 harf",
     "staleRevision": "Hujjat allaqachon oʻzgargan — sahifani yangilang"
+  },
+  "invoice": {
+    "acceptedOn": "Xaridor qabul qilgan kun",
+    "carrier": "Kim olib bordi",
+    "col": {
+      "accepted": "Qabul qilindi",
+      "no": "№",
+      "price": "Narx",
+      "product": "Tovar",
+      "shipped": "Joʻnatildi",
+      "sum": "Summa",
+      "unit": "Birlik"
+    },
+    "customer": "Xaridor",
+    "number": "№ {number}",
+    "printTitle": "Yuk xati",
+    "received": "Oldi",
+    "released": "Berdi",
+    "sender": "Joʻnatuvchi",
+    "sheet": "Yuk xati {number}",
+    "title": "{date} dagi {number}-son yuk xati",
+    "total": "Jami"
   },
   "op": {
     "sale": "Xaridorga"
@@ -81,13 +139,23 @@
       "accepted": "Qabul qilindi",
       "acceptedOn": "Xaridor qabul qilgan kun: {date}",
       "awaiting": "Xaridor qabulini kutmoqda",
+      "correct": "Tuzatish",
       "customer": "Xaridor",
       "debt": "Xaridor qarzi: {amount}",
       "debtDue": "Xaridor qarzi: {amount}, {date} gacha toʻlash",
       "debtNone": "Qarz yoʻq",
+      "print": "Chop etish",
       "shipped": "Joʻnatildi",
       "sum": "Summa",
-      "total": "Jami: {amount}"
+      "total": "Jami: {amount}",
+      "xlsx": "xlsx yuklab olish"
+    },
+    "correct": {
+      "reason": "Sabab",
+      "shipped": "Joʻnatildi: {qty}",
+      "submit": "Tuzatishni saqlash",
+      "taken": "Qabul qilindi",
+      "title": "Joʻnatmani tuzatish"
     },
     "sale": {
       "carrier": "Kim olib boradi",

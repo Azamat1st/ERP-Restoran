@@ -32,6 +32,8 @@ export const PERMISSIONS = [
   'sales.customers.manage', 'sales.prices.manage',
   // отгрузка покупателю: склад и Маркет (тип точки сверяет команда), исправление — гл. бухгалтер; долг покупателя видит гл. бухгалтер
   'sale.create', 'sale.accept', 'sale.correct', 'sales.debts.view',
+  // поправка долга покупателя (A01): начальный долг, списание, ошибочный разнос — только учредитель
+  'sales.debt.adjust',
   // закрытый месяц по товару (третий круг, R12): закрывает учредитель, просит сотрудник точки документа
   'stock.month.close', 'stock.month.request_edit',
 ] as const;

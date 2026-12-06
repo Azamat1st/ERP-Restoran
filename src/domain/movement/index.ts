@@ -17,5 +17,5 @@ export { docLines } from './stockOps';
 export { listSupplierPurchases } from './supplierPurchases';
 // для production (условие ревью 03): помощники записи товара — только через публичное API модуля
 export { afterDecrease, overdraftRefusal, pointOf, pointOfType, replayPosted } from './stockOps';
-export { activeWorkers, baseQty, loadProducts } from './common';
+export { activeWorkers, baseQty, loadProducts, photosOwned } from './common';
 export { isBookHidden } from './pointStock';

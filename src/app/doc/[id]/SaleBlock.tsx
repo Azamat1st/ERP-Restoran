@@ -5,12 +5,13 @@ import type { DocumentView } from '@/domain/ledger';
 import type { Ctx, Locale } from '@/domain/platform/types';
 import { getSale } from '@/domain/sales';
 import { formatDate, formatMoney, formatQty } from '@/i18n/format';
-import { PRIMARY_BUTTON } from '@/ui/kit/tone';
+import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '@/ui/kit/tone';
 import { CancelControl } from './CancelControl';
 
 /**
  * Блок отгрузки покупателю (решение 19 части A2B): покупатель, отгружено и принято, цены и сумма при `seesMoney`, долг учредителю и
- * гл. бухгалтеру; «Внести приёмку» точке-источнику, «Отменить отгрузку» — по правам домена. `locked` — месяц закрыт без разрешения.
+ * гл. бухгалтеру; «Внести приёмку» точке-источнику, «Исправить» (учредитель, гл. бухгалтер), «Отменить отгрузку» — по правам домена;
+ * «Печать» и «Скачать xlsx» накладной — всем, кто видит отгрузку (решение 20). `locked` — месяц закрыт без разрешения.
  */
 export async function SaleBlock({ ctx, doc, locked }: { ctx: Ctx; doc: DocumentView; locked: boolean }) {
   if (doc.type !== 'sale') return null;
@@ -49,6 +50,14 @@ export async function SaleBlock({ ctx, doc, locked }: { ctx: Ctx; doc: DocumentV
         </p>
       )}
       {sale.actions.accept && <Link href={`/l/sale/${sale.id}/accept`} className={`${PRIMARY_BUTTON} w-full`}>{t('accept')}</Link>}
+      {sale.actions.correct && !locked && (
+        <Link href={`/doc/${sale.id}/correct`} data-testid="sale-correct" className={`${SECONDARY_BUTTON} w-full`}>{t('correct')}</Link>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Link href={`/doc/${sale.id}/print`} data-testid="sale-print" className={SECONDARY_BUTTON}>{t('print')}</Link>
+        {/* файл отдаёт route handler: обычная ссылка, не клиентский переход */}
+        <a href={`/doc/${sale.id}/xlsx`} download data-testid="sale-xlsx" className={SECONDARY_BUTTON}>{t('xlsx')}</a>
+      </div>
       {sale.actions.cancel && !locked && (
         <CancelControl documentId={sale.id} kind="sale" number={sale.number} typeLabel={tc('docType.sale')} reasonRequired />
       )}

@@ -1,6 +1,6 @@
 import { listProducts } from '@/domain/catalog';
 import { getLocationHome } from '@/domain/movement';
-import { listCustomers, SALE_SOURCE_TYPES } from '@/domain/sales';
+import { listCustomerOptions, SALE_SOURCE_TYPES } from '@/domain/sales';
 import { currentCtx } from '@/ui/identity/server';
 import { NoAccess } from '@/ui/kit/NoAccess';
 import { toSheetProduct } from '../receive/products';
@@ -14,8 +14,8 @@ export default async function SalePage() {
   if (!ctx) return null;
   const home = await getLocationHome(ctx);
   if (!home.ok || !isSource(home.data.location.type)) return <NoAccess />;
-  const [customers, products] = await Promise.all([listCustomers(ctx, { activeOnly: true }), listProducts(ctx, { activeOnly: true })]);
+  const [customers, products] = await Promise.all([listCustomerOptions(ctx), listProducts(ctx, { activeOnly: true })]);
   if (!customers.ok) return <NoAccess />;
   if (!products.ok) throw new Error(`sale products: ${products.error.code}`);
-  return <SaleForm customers={customers.data.map(({ id, name }) => ({ id, name }))} products={products.data.map(toSheetProduct)} />;
+  return <SaleForm customers={customers.data} products={products.data.map(toSheetProduct)} />;
 }

@@ -2,18 +2,18 @@
 // приёмку по факту вносит сотрудник точки-источника с фото подписанной накладной: непринятое возвращается в остаток,
 // на сумму принятого открывается долг. Цена копируется в строку при отгрузке и больше не пересчитывается (ревью 07).
 // Закрытый месяц своей проверкой здесь не держится: правка и отмена передают `closedEditId` в ledger, приёмка — `kind: 'acceptance'`.
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { customers, documents, files } from '@/db/schema';
+import { customers, documents } from '@/db/schema';
 import { getSettings, QTY_MAX, qtyError } from '@/domain/catalog';
 import { can } from '@/domain/identity/permissions';
 import { cancelDocument, catchFailure, createDocument, lockDocument, postMovements, reviseDocument, transition, type DocumentLineView,
   type LineInput } from '@/domain/ledger';
-import { afterDecrease, docLines, overdraftRefusal, pointOfType, replayPosted } from '@/domain/movement';
+import { afterDecrease, baseQty, docLines, loadProducts, overdraftRefusal, photosOwned, pointOfType, replayPosted } from '@/domain/movement';
 import { err, localDateIn, ok, validationError, withTx, type Tx } from '@/domain/platform';
 import type { Ctx, DocStatus, Id, Money, Result } from '@/domain/platform/types';
 import { customerPricesAt } from './prices';
-import { recordSaleDebt } from './debts';
+import { acceptedOnOf, recordSaleDebt } from './debts';
 import { SALE_LINES_MAX, SALE_REASON_MIN, SALE_SOURCE_TYPES, type AcceptSaleInput, type CancelSaleInput, type CorrectSaleInput, type CreateSaleInput,
   type SaleQtyLine } from './types';
 
@@ -26,7 +26,8 @@ const localDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'errors.field.invalid'
 const text = z.string().trim().max(500).nullish().transform((s) => s || null);
 const qty = z.number().finite().nonnegative('errors.field.invalid').max(QTY_MAX, 'errors.field.invalid');
 const reason = z.string().trim().min(SALE_REASON_MIN, 'sales.err.reasonShort').max(500);
-const qtyLines = z.array(z.object({ productId: uuid, qty, pieces: z.number().int().nonnegative().nullish() })).max(SALE_LINES_MAX);
+const qtyLines = z.array(z.object({ productId: uuid, qty, unit: z.string().max(60).nullish(), pieces: z.number().int().nonnegative().nullish() }))
+  .max(SALE_LINES_MAX);
 const invalid = (fields: Record<string, string>): Result<never> => err('VALIDATION', 'errors.validation', { fields });
 
 const createSchema = z.object({ idempotencyKey: uuid, customerId: uuid,
@@ -36,7 +37,7 @@ const createSchema = z.object({ idempotencyKey: uuid, customerId: uuid,
 const acceptSchema = z.object({ idempotencyKey: uuid, documentId: uuid, expectedRevision: z.number().int().positive(), acceptedOn: localDate,
   lines: qtyLines, photoFileId: uuid.nullish(), clientCreatedAt: isoTime });
 const correctSchema = z.object({ idempotencyKey: uuid, documentId: uuid, expectedRevision: z.number().int().positive(),
-  lines: qtyLines.min(1, 'sales.err.noLines'), reason, closedEditId: uuid.nullish() });
+  lines: qtyLines.min(1, 'sales.err.noLines'), reason, closedEditId: uuid.nullish(), overdraftConfirmed: z.boolean().default(false) });
 const cancelSchema = z.object({ documentId: uuid, reason, closedEditId: uuid.nullish() });
 
 /** Сумма строк: цена за базовую единицу × количество, по строке до копейки. */
@@ -98,6 +99,20 @@ async function customerOf(tx: Tx, documentId: Id): Promise<Id> {
   return row!.customerId!;
 }
 
+/** Строки приёмки и исправления в базовой единице: упаковку переводит сервер (`baseQty`, как у прочих операций точки); чужая — VALIDATION. */
+async function inBaseUnit(tx: Tx, input: SaleQtyLine[]): Promise<Result<SaleQtyLine[]>> {
+  const prods = await loadProducts(tx, input.map((l) => l.productId));
+  const fields: Record<string, string> = {};
+  const lines = input.map((l, i) => {
+    const p = prods.get(l.productId);
+    if (!p) return { productId: l.productId, qty: l.qty, pieces: l.pieces ?? null };
+    const q = baseQty(p, l, true);
+    if (!q.ok) fields[`lines.${i}.qty`] = q.key;
+    return { productId: l.productId, qty: q.ok ? q.qty : l.qty, pieces: l.pieces ?? null };
+  });
+  return Object.keys(fields).length > 0 ? invalid(fields) : ok(lines);
+}
+
 /** Принятое по строкам отгрузки: товар только из отгрузки, не больше отгруженного; не названный товар — принято 0. Цена — из отгрузки. */
 function takenLines(shipped: DocumentLineView[], input: SaleQtyLine[]): Result<{ lines: LineInput[]; full: boolean }> {
   if (duplicated(input.map((l) => l.productId))) return invalid({ lines: 'sales.err.duplicateProduct' });
@@ -120,11 +135,6 @@ function takenLines(shipped: DocumentLineView[], input: SaleQtyLine[]): Result<{
   return ok({ lines, full });
 }
 
-async function ownedPhoto(tx: Tx, ctx: Ctx, fileId: Id): Promise<boolean> {
-  const rows = await tx.select({ id: files.id }).from(files).where(and(inArray(files.id, [fileId]), eq(files.uploadedBy, ctx.actor.userId)));
-  return rows.length === 1;
-}
-
 /** Приёмка покупателем по факту: новая версия с принятым, фото накладной, статус, долг на сумму принятого со сроком покупателя. */
 export async function acceptSale(ctx: Ctx, input: AcceptSaleInput): Promise<Result<{ revision: number }>> {
   const parsed = acceptSchema.safeParse(input);
@@ -144,20 +154,29 @@ export async function acceptSale(ctx: Ctx, input: AcceptSaleInput): Promise<Resu
     if (a.acceptedOn < localDateIn(new Date(doc.createdAt), timezone) || a.acceptedOn > localDateIn(ctx.now, timezone)) {
       return invalid({ acceptedOn: 'sales.err.acceptedOn' });
     }
-    const taken = takenLines(doc.lines, a.lines);
+    const base = await inBaseUnit(tx, a.lines);
+    if (!base.ok) return base;
+    const taken = takenLines(doc.lines, base.data);
     if (!taken.ok) return taken;
-    if (!(await ownedPhoto(tx, ctx, photoId))) return invalid({ photoFileId: 'sales.err.photoNotYours' });
+    if (!(await photosOwned(tx, ctx, [photoId]))) return invalid({ photoFileId: 'sales.err.photoNotYours' });
     const { revision } = await reviseDocument(tx, ctx, { documentId: doc.id, lines: taken.data.lines, reason: null, kind: 'acceptance',
       patch: { photos: [...doc.photos, { fileId: photoId, role: 'invoice' }] }, eventData: { acceptedOn: a.acceptedOn, saleKey: a.idempotencyKey } });
     await transition(tx, ctx, { documentId: doc.id, from: ['in_transit'], to: taken.data.full ? 'received' : 'received_with_discrepancy',
       event: 'received', data: { acceptedOn: a.acceptedOn } });
     await recordSaleDebt(tx, ctx, { documentId: doc.id, revision, customerId: await customerOf(tx, doc.id),
-      amountDelta: saleTotal(taken.data.lines), businessDate: a.acceptedOn });
+      amountDelta: saleTotal(taken.data.lines), businessDate: a.acceptedOn, acceptedOn: a.acceptedOn });
     return ok({ revision });
   }));
 }
 
-/** Исправление после приёмки (учредитель, гл. бухгалтер): новая версия по тем же ценам, поправка долга на разницу. */
+/** Сколько исправление добавляет к принятому по товару: это новое уменьшение остатка источника (ревью 08 №1). */
+function increasesOf(before: { productId: Id; qty: number | null }[], after: LineInput[]): { productId: Id; qty: number }[] {
+  return after.map((l) => ({ productId: l.productId, qty: round3(l.qty - (before.find((b) => b.productId === l.productId)?.qty ?? 0)) }))
+    .filter((l) => l.qty > EPS);
+}
+
+/** Исправление после приёмки (учредитель, гл. бухгалтер): новая версия по тем же ценам, поправка долга на разницу.
+ *  Больше принятого — меньше остатка источника: то же предупреждение о перерасходе, что у отгрузки, и задача минимума. */
 export async function correctSale(ctx: Ctx, input: CorrectSaleInput): Promise<Result<{ revision: number }>> {
   if (!can(ctx.actor, 'sale.correct')) return err('FORBIDDEN');
   const parsed = correctSchema.safeParse(input);
@@ -172,14 +191,26 @@ export async function correctSale(ctx: Ctx, input: CorrectSaleInput): Promise<Re
     if (!ACCEPTED.includes(doc.status)) return err('CONFLICT', 'ledger.statusChanged', { meta: { status: doc.status } });
     if (doc.revision !== c.expectedRevision) return err('CONFLICT', 'sales.err.staleRevision', { meta: { revision: doc.revision } });
     const shipped = doc.revisions.find((r) => r.revision === 1)?.lines ?? [];
-    const taken = takenLines(shipped, c.lines);
+    const base = await inBaseUnit(tx, c.lines);
+    if (!base.ok) return base;
+    const taken = takenLines(shipped, base.data);
     if (!taken.ok) return taken;
+    const increases = increasesOf(doc.lines, taken.data.lines);
+    const src = increases.length > 0 ? await pointOfType(tx, doc.location.id, SALE_SOURCE_TYPES) : null;
+    if (src) {
+      const built = await docLines(tx, increases);
+      if (!built.ok) return built;
+      const refused = await overdraftRefusal(tx, ctx, src, built.data.lines, built.data.prods, c.overdraftConfirmed);
+      if (refused) return refused;
+    }
     const { revision } = await reviseDocument(tx, ctx, { documentId: doc.id, lines: taken.data.lines, reason: c.reason, kind: 'edit',
       closedEditId: c.closedEditId, eventData: { saleKey: c.idempotencyKey } });
     const status: DocStatus = taken.data.full ? 'received' : 'received_with_discrepancy';
     if (status !== doc.status) await transition(tx, ctx, { documentId: doc.id, from: [doc.status], to: status, event: 'status_recount' });
     await recordSaleDebt(tx, ctx, { documentId: doc.id, revision, customerId: await customerOf(tx, doc.id),
-      amountDelta: saleTotal(taken.data.lines) - saleTotal(doc.lines), businessDate: localDateIn(ctx.now, timezone) });
+      amountDelta: saleTotal(taken.data.lines) - saleTotal(doc.lines), businessDate: localDateIn(ctx.now, timezone),
+      acceptedOn: (await acceptedOnOf(tx, doc.id)) ?? localDateIn(ctx.now, timezone) });
+    if (increases.length > 0) await afterDecrease(tx, ctx, doc.location.id, increases.map((l) => l.productId));
     return ok({ revision });
   }));
 }
@@ -200,7 +231,8 @@ export async function cancelSale(ctx: Ctx, input: CancelSaleInput): Promise<Resu
     await cancelDocument(tx, ctx, { documentId: doc.id, reason: c.reason, closedEditId: c.closedEditId });
     if (accepted) {
       await recordSaleDebt(tx, ctx, { documentId: doc.id, revision: doc.revision, customerId: await customerOf(tx, doc.id),
-        amountDelta: -saleTotal(doc.lines), businessDate: localDateIn(ctx.now, timezone), dedupeKey: `sale:${doc.id}:cancelled` });
+        amountDelta: -saleTotal(doc.lines), businessDate: localDateIn(ctx.now, timezone), acceptedOn: (await acceptedOnOf(tx, doc.id)) ?? localDateIn(ctx.now, timezone),
+        dedupeKey: `sale:${doc.id}:cancelled` });
     }
     return ok(undefined);
   }));

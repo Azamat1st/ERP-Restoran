@@ -7,6 +7,7 @@ import { closeCoveredStatementAlerts } from './due';
 import { canWorkBank } from './access';
 import { DomainFailure, catchFailure, fail } from '@/domain/ledger/failure';
 import { err, ok, withTx, type Tx } from '@/domain/platform';
+import { customerIdByInn } from '@/domain/sales';
 import type { Ctx, Id, Result } from '@/domain/platform/types';
 import { parse1CStatements } from './parse1c';
 import { parseStatementXlsx } from './parseXlsx';
@@ -58,7 +59,13 @@ export async function classifyLine(tx: Tx, ctx: Ctx, line: BankLineRow, env: Env
   const rule = matchRule(line, env.rules);
   const ruleDraft = (): DecisionDraft | null => rule && (RULE_FLOWS as readonly string[]).includes(rule.flow)
     ? { status: 'posted', flow: rule.flow as DecisionDraft['flow'], articleId: rule.articleId, incomeArticleId: rule.incomeArticleId, locationId: rule.locationId, ruleId: rule.id } : null;
-  if (line.direction !== 'out') return ruleDraft() ?? { status: 'to_sort' };
+  if (line.direction !== 'out') {
+    // ИНН действующего покупателя подсказывает «Оплату от покупателя»; правило с этим видом проводит строку, только если покупатель найден.
+    const customerId = await customerIdByInn(tx, line.counterpartyInn);
+    const byRule = ruleDraft();
+    if (byRule?.flow === 'salom_payment') return customerId ? { ...byRule, links: { customerId } } : { status: 'to_sort' };
+    return byRule ?? (customerId ? { status: 'suggested', flow: 'salom_payment', links: { customerId } } : { status: 'to_sort' });
+  }
   const requests = await tx.select({ id: paymentRequests.id, status: paymentRequests.status, payeeInn: paymentRequests.payeeInn, payeeName: paymentRequests.payeeName, sentAt: paymentRequests.sentAt, paidLineId: paymentRequests.paidLineId,
     sInn: suppliers.inn }).from(paymentRequests).leftJoin(suppliers, eq(suppliers.id, paymentRequests.supplierId))
     .where(and(eq(paymentRequests.legalEntityId, line.legalEntityId), eq(paymentRequests.amount, line.amount))).orderBy(paymentRequests.createdAt);

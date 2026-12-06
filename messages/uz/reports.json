@@ -35,6 +35,7 @@
     "expenses": "Xarajatlar",
     "rent": "Ijara",
     "supplier_debts": "Yetkazib beruvchilarga qarzlar",
+    "customer_debts": "Bizdan qarzdorlar",
     "inter_entity_debts": "YaTTlar oʻrtasidagi qarzlar",
     "payment_requests": "Toʻlov soʻrovlari",
     "advances": "Hisobdorlik",
@@ -56,6 +57,12 @@
     "payroll_taxes": "Ish haqi fondidan soliq va badallar"
   },
   "col": {
+    "acceptedOn": "Xaridor qabul qildi",
+    "customer": "Xaridor",
+    "customerPaid": "Toʻlangan",
+    "debtKind": "Pozitsiya",
+    "overdueDays": "Kechikish, kun",
+    "paidOn": "Toʻlangan (sana)",
     "at": "Vaqt",
     "batch": "Partiya (kirim №)",
     "daysNoReport": "Hisobotsiz kunlar",
@@ -270,6 +277,7 @@
     "closingValue": "Oxiridagi qoldiq"
   },
   "filter": {
+    "withClosed": "Yopilganlarni koʻrsatish",
     "advance": "Berilgan hisobdor pul",
     "period": "Davr",
     "location": "Nuqta",
@@ -291,6 +299,11 @@
     "overdue": "Faqat muddati oʻtganlar",
     "place": "Kassa",
     "flow": "Harakat turi"
+  },
+  "customerDebtKind": {
+    "sale": "Joʻnatma",
+    "adjustment": "Qarz tuzatmasi",
+    "advance": "Xaridor avansi"
   },
   "bool": {
     "true": "ha",
@@ -481,7 +494,7 @@
     "tax_payroll": "Maosh soligʻi",
     "tax_other": "Boshqa soliqlar",
     "bank_fee": "Bank komissiyasi",
-    "salom_payment": "Salom toʻlovi",
+    "salom_payment": "Xaridordan toʻlov",
     "opening": "Boshlangʻich qoldiq",
     "correction": "Tuzatish"
   },
