@@ -9,13 +9,15 @@ import type { Id } from '@/domain/platform/types';
 import { Screen } from '@/ui/kit/Screen';
 import { Tag } from '@/ui/kit/Tag';
 import { OpenShift } from './OpenShift';
+import { QueuedShift, useShiftQueue } from './ShiftOffline';
 import { ShiftForm } from './ShiftForm';
 
-type Props = { data: ShiftFormData; workers: { id: Id; fullName: string }[]; links: { today: string; yesterday: string } };
+type Props = { data: ShiftFormData; workers: { id: Id; fullName: string }[]; links: { today: string; yesterday: string }; userId: Id; timeZone: string };
 
 /** Смена и отчёт дня точки: вкладки смен дня, а в каждой — открыть, заполнить и сдать, либо итог уже сданной. */
-export function ReportScreen({ data, workers, links }: Props) {
+export function ReportScreen({ data, workers, links, userId, timeZone }: Props) {
   const t = useTranslations('cash.report');
+  const { ownerId, queue, sent } = useShiftQueue(userId);
   const firstOpen = data.shifts.find((s) => s.status === 'open')?.kind;
   const firstFree = data.requiredKinds.find((k) => !data.shifts.some((s) => s.kind === k));
   const [kind, setKind] = useState<ShiftKind>(firstOpen ?? firstFree ?? data.requiredKinds[0]);
@@ -42,7 +44,13 @@ export function ReportScreen({ data, workers, links }: Props) {
     </div>
   );
   if (!shift) return <OpenShift key={kind} data={data} kind={kind} header={header} />;
-  if (shift.status === 'open') return <ShiftForm key={shift.id} data={data} shift={shift} workers={workers} header={header} onSwitchKind={setKind} />;
+  if (shift.status === 'open') {
+    // смена сдана без сети и лежит в очереди телефона: форму не показываем, чтобы не сдать её второй раз
+    const queued = queue.find((q) => q.shiftId === shift.id);
+    const wasSent = sent.includes(shift.id);
+    if (queued || wasSent) return <QueuedShift entry={queued ?? { idempotencyKey: shift.id, shiftId: shift.id, state: 'pending', error: null, savedAt: new Date().toISOString() }} sent={wasSent} timeZone={timeZone} />;
+    return <ShiftForm key={shift.id} data={data} shift={shift} workers={workers} header={header} onSwitchKind={setKind} queueUserId={ownerId} />;
+  }
   return (
     <Screen titleKey="cash.report.title" backHref="/l">
       <div className="space-y-4" data-testid="shift-done">

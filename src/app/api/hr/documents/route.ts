@@ -2,30 +2,13 @@ import { MAX_PHOTO_BYTES } from '@/domain/files';
 import { getHrAccess, HR_DOC_KINDS, uploadHrDocument, type HrDocKind } from '@/domain/payroll';
 import { err } from '@/domain/platform/result';
 import { HTTP_STATUS_BY_CODE, type Result } from '@/domain/platform/types';
+import { readBodyUpTo } from '@/app/api/read-body';
 import { currentCtx } from '@/ui/identity/server';
 
 export const dynamic = 'force-dynamic';
 
 /** Файл до 10 МБ плюс поля формы и границы multipart: больше этого тело не читаем вовсе. */
 const MAX_BODY_BYTES = MAX_PHOTO_BYTES + 256 * 1024;
-
-/** Читает тело потоком и бросает чтение, как только оно больше предела: Content-Length не заменяет счёт реальных байтов. */
-async function readBodyUpTo(request: Request, limit: number): Promise<{ bytes: Uint8Array<ArrayBuffer>; isTooLarge: boolean }> {
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  const reader = request.body?.getReader();
-  while (reader) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.length;
-    if (total > limit) {
-      await reader.cancel();
-      return { bytes: new Uint8Array(0), isTooLarge: true };
-    }
-    chunks.push(value);
-  }
-  return { bytes: new Uint8Array(Buffer.concat(chunks)), isTooLarge: false };
-}
 
 /** Прокси Next отдаёт маршруту не больше ~10 МБ (на деле чуть меньше): тело такого размера уже оборвано. */
 const PROXY_CUTOFF_BYTES = MAX_PHOTO_BYTES - 64 * 1024;

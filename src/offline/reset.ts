@@ -3,6 +3,7 @@
 import type { Id, Result } from '@/domain/platform/types';
 import { deviceUser, WHOAMI_URL } from './device-user';
 import { offlineDb, warnOffline } from './idb';
+import { forgetShiftSecrets } from './shift-secrets';
 import { CACHE_PREFIX, SHELL_PAGES } from './sw-source';
 
 /** Страницы оболочки несут зрителя (корневой layout) и данные закупщика — после смены пользователя их быть не должно. */
@@ -18,7 +19,7 @@ async function purgeUserPages(): Promise<void> {
 /** Зовут выход и успешный вход. Никогда не бросает: сбой пишется в консоль, а владелец уже сброшен — чужая форма не откроется. */
 export async function forgetOfflineUser(): Promise<void> {
   deviceUser.clear();
-  const results = await Promise.allSettled([offlineDb().then((db) => db.clear('bootstrap')), purgeUserPages()]);
+  const results = await Promise.allSettled([offlineDb().then((db) => db.clear('bootstrap')), purgeUserPages(), forgetShiftSecrets()]);
   for (const r of results) if (r.status === 'rejected') warnOffline('forget user', r.reason);
 }
 

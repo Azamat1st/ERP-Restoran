@@ -3,6 +3,7 @@ import { getSettings } from '@/domain/catalog';
 import { listWorkers } from '@/domain/identity';
 import { localDateIn } from '@/domain/platform';
 import { currentCtx } from '@/ui/identity/server';
+import { SHELL_MARKER } from '@/offline/sw-source';
 import { NoAccess } from '@/ui/kit/NoAccess';
 import { ReportScreen } from './ReportScreen';
 
@@ -22,5 +23,11 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
     listWorkers(ctx, { locationId, active: true }),
   ]);
   if (!form.ok) return <NoAccess />;
-  return <ReportScreen data={form.data} workers={workers.ok ? workers.data.map((w) => ({ id: w.id, fullName: w.fullName })) : []} links={{ today, yesterday: addDays(today, -1) }} />;
+  return (
+    // Оболочка без сети (M.3.14): service worker кэширует эту страницу, только если в ней есть метка; экран рисует ReportScreen.
+    <div {...{ [SHELL_MARKER]: '' }}>
+      <ReportScreen data={form.data} workers={workers.ok ? workers.data.map((w) => ({ id: w.id, fullName: w.fullName })) : []} links={{ today, yesterday: addDays(today, -1) }}
+        userId={ctx.actor.userId} timeZone={settings.timezone} />
+    </div>
+  );
 }

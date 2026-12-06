@@ -2,12 +2,14 @@
 
 // Мелкие части формы смены: секция, выбор из вариантов, список, текст, фото. Только токены кита.
 import { useTranslations } from 'next-intl';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import type { Id } from '@/domain/platform/types';
 import { FieldError } from '@/ui/kit/FieldError';
 import { INPUT, SECONDARY_BUTTON } from '@/ui/kit/tone';
-import { PhotoField } from '@/ui/receiving/PhotoField';
-import type { ReceivingPhotoPurpose } from '@/ui/receiving/upload';
+import { isLocalPhoto, localPhotos } from '@/offline/shift-photos';
+import { type CapturedPhoto, PhotoCapture } from '@/ui/files/PhotoCapture';
+import { isNetworkFailure } from '@/ui/kit/submit';
+import { type ReceivingPhotoPurpose, uploadReceivingPhoto } from '@/ui/receiving/upload';
 
 export const LABEL = 'block text-small font-semibold text-ink';
 
@@ -74,16 +76,52 @@ export function TextField({ label, value, onChange, inputMode, name, maxLength }
 /** Фото чека или Z: приложено — галочка и «Заменить» (фото живёт в черновике как id файла), нет — камера. */
 export function PhotoSlot({ purpose, label, fileId, onUploaded, onRemoved }: { purpose: 'z_report' | 'receipt'; label: string; fileId: Id | null; onUploaded: (id: Id) => void; onRemoved: () => void }) {
   const t = useTranslations('cash.report');
+  const tOffline = useTranslations('offline.shift');
   if (fileId) {
     return (
       <div className="flex items-center justify-between gap-3 rounded-control bg-mint p-3 text-mint-text">
-        <span className="text-body font-semibold">{t('photoAttached', { label })}</span>
+        <span className="text-body font-semibold">{t('photoAttached', { label })}{isLocalPhoto(fileId) && <span className="block text-small font-normal">{tOffline('photoSaved')}</span>}</span>
         <button type="button" onClick={onRemoved} className={SECONDARY_BUTTON}>{t('photoReplace')}</button>
       </div>
     );
   }
-  // назначения «z_report» и «receipt» принимает /api/photos; тип приёмки их не перечисляет, а загрузка у них одна
-  return <PhotoField purpose={purpose as ReceivingPhotoPurpose} label={label} onUploaded={onUploaded} onRemoved={onRemoved} />;
+  return <ShiftPhotoField purpose={purpose} label={label} onUploaded={onUploaded} onRemoved={onRemoved} />;
+}
+
+/**
+ * Снимок чека или Z: со связью — в /api/photos сразу; без связи — в IndexedDB телефона под id "local:…", он уйдёт вместе со сменой (M.3.14).
+ * Назначения «z_report» и «receipt» принимает /api/photos; тип приёмки их не перечисляет, а загрузка у них одна.
+ */
+function ShiftPhotoField({ purpose, label, onUploaded, onRemoved }: { purpose: 'z_report' | 'receipt'; label: string; onUploaded: (id: Id) => void; onRemoved: () => void }) {
+  const t = useTranslations('receiving.ui.sheet');
+  const [failed, setFailed] = useState(false);
+  const capture = async (photo: CapturedPhoto) => {
+    setFailed(false);
+    try {
+      if (!navigator.onLine) throw new TypeError('Failed to fetch');
+      const result = await uploadReceivingPhoto(photo, purpose as ReceivingPhotoPurpose, crypto.randomUUID());
+      if ('crash' in result || !result.ok) return setFailed(true);
+      return onUploaded(result.data.fileId);
+    } catch (error) {
+      if (!isNetworkFailure(error)) {
+        console.error('shift photo upload failed', error);
+        return setFailed(true);
+      }
+    }
+    try {
+      return onUploaded(await localPhotos.save(photo, purpose));
+    } catch (error) {
+      console.error('shift photo local save failed', error);
+      return setFailed(true);
+    }
+  };
+  return (
+    <div className="space-y-1">
+      <p className="text-base font-medium">{label}</p>
+      <PhotoCapture purpose={purpose} onCaptured={(photo) => { void capture(photo); }} onRemoved={() => { setFailed(false); onRemoved(); }} />
+      {failed && <p role="alert" className="text-base text-red-text">{t('photoFailed')}</p>}
+    </div>
+  );
 }
 
 /** Список строк с «Добавить» и «Убрать» у каждой. */

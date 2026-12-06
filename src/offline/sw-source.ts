@@ -1,11 +1,13 @@
 // Текст service worker (§15). Кэш назван по id сборки; старые удаляются при активации.
-// Оболочка: /p/purchase и /offline (+ их /_next/static и шрифты D·Nur, на которые ссылаются CSS), значки. /_next/static — «сначала кэш»; переходы — «сначала сеть»,
+// Оболочка: /p/purchase, /l/report (смена без сети) и /offline (+ их /_next/static и шрифты D·Nur, на которые ссылаются CSS), значки. /_next/static — «сначала кэш»; переходы — «сначала сеть»,
 // без сети — из кэша, иначе /offline. Остальное (API, RSC, POST) идёт мимо: очередь сама разбирается с отказами сети.
 export const SHELL_MARKER = 'data-offline-shell';
 export const CACHE_PREFIX = 'erp-shell-';
 /** Страницы оболочки. Обе несут данные вошедшего (зритель в корневом layout) — при выходе и входе их стирает forgetOfflineUser. */
-export const SHELL_PAGES = ['/p/purchase', '/offline'];
+export const SHELL_PAGES = ['/p/purchase', '/l/report', '/offline'];
 /** Сообщение странице → service worker: заново положить оболочку под текущей сессией (главная со связью). */
+/** Страницы, которые кладутся в кэш, только если в них есть метка оболочки (иначе это пустой ответ без сессии или чужая роль). */
+export const MARKER_PAGES = ['/p/purchase', '/l/report'];
 export const WARM_SHELL = 'warm-shell';
 
 export function serviceWorkerSource(buildId: string): string {
@@ -13,6 +15,7 @@ export function serviceWorkerSource(buildId: string): string {
 const CACHE_PREFIX = ${JSON.stringify(CACHE_PREFIX)};
 const CACHE = CACHE_PREFIX + ${JSON.stringify(buildId)};
 const SHELL_PAGES = ${JSON.stringify(SHELL_PAGES)};
+const MARKER_PAGES = ${JSON.stringify(MARKER_PAGES)};
 const WARM_SHELL = ${JSON.stringify(WARM_SHELL)};
 // Без сети, когда оболочки нет (стёрта при выходе): страница без данных пользователя.
 const OFFLINE_STUB = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -30,7 +33,7 @@ function assetsOf(html) {
 async function keepPage(cache, path, response) {
   if (!response.ok || response.redirected) return;
   const html = await response.clone().text();
-  if (path === '/p/purchase' && !html.includes(MARKER)) return;
+  if (MARKER_PAGES.includes(path) && !html.includes(MARKER)) return;
   await cache.put(path, response.clone());
   await Promise.all(assetsOf(html).map((a) => keepAsset(cache, a).catch(() => undefined)));
 }

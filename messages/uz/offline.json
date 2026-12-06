@@ -18,5 +18,17 @@
   "serverFailed": "Server xaridni qabul qilmadi (kod {code}). Keyinroq «Qayta yuborish»ni bosing yoki adminga yozing.",
   "retry": "Qayta yuborish",
   "otherUser": "Bu sahifa boshqa kirish uchun saqlangan. Bosh sahifani aloqa bilan oching.",
-  "home": "Bosh sahifa"
+  "home": "Bosh sahifa",
+  "shift": {
+    "queued": "Smena telefonda saqlandi va yuborilishini kutmoqda",
+    "queuedHint": "Aloqa paydo bo'lganda va ilova ochiq turganda u o'zi yuboriladi. Topshirish vaqti — telefon soati bo'yicha.",
+    "sent": "Smena yuborildi",
+    "login": "Smenani yuborish uchun qayta kiring",
+    "failedTitle": "Smena yuborilmadi",
+    "fix": "Tuzatib, qayta topshirish",
+    "photoSaved": "Surat telefonda saqlandi — smena bilan birga yuboriladi",
+    "otherUser": "Bu sahifa boshqa kirish uchun saqlangan. Aloqa bor paytda bosh sahifani oching.",
+    "retry": "Qayta urinish",
+    "photoLost": "Surat yo'qolgan — chek yoki Z-hisobotni qayta suratga oling"
+  }
 }
