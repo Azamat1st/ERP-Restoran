@@ -1,0 +1,94 @@
+// «Нужно к» (R25) и тревога просрочки заявки request_overdue (R28, R27.1): заявка, доска, лист сборки, фоновая проверка.
+import { randomUUID } from 'node:crypto';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { explain, listAlerts, listMyExplanationRequests } from '@/domain/alerts';
+import { withTx } from '@/domain/platform';
+import type { Ctx } from '@/domain/platform/types';
+import { assignTask, listTasks } from '@/domain/purchasing';
+import { getReportMeta, runReport } from '@/domain/reports';
+import { makeWorld, resetDb, type World } from '@/testkit';
+import { closeRequestRemainder, createRequest, getLocationHome, getPickList, getRequest, runRequestOverdueCheck } from './index';
+
+let w: World;
+const T0 = new Date('2026-12-05T06:00:00Z'); // 5 декабря в поясе бизнеса
+const DAY_AFTER = new Date('2026-12-06T12:00:00Z'); // конец 5 декабря уже прошёл в любом поясе от UTC−5 до UTC+12
+type R = { ok: boolean; error?: { code: string; fields?: Record<string, string> } };
+const code = (r: R) => (r.ok ? 'OK' : r.error!.code);
+const data = <T>(r: { ok: true; data: T } | { ok: false }) => { if (!r.ok) throw new Error(JSON.stringify(r)); return r.data; };
+const request = (ctx: Ctx, productId: string, extra: { neededBy?: string | null; urgent?: boolean } = {}) =>
+  createRequest(ctx, { idempotencyKey: randomUUID(), lines: [{ productId, qty: 3 }], urgent: Boolean(extra.urgent),
+    urgentReason: extra.urgent ? 'банкет' : null, note: null, neededBy: extra.neededBy ?? null });
+const check = (at: Date) => withTx((tx) => runRequestOverdueCheck(tx, { now: at }));
+const overdueAlerts = async (ctx: Ctx) => data(await listAlerts(ctx, { type: ['request_overdue'] })).items;
+
+beforeEach(async () => {
+  await resetDb();
+  w = await makeWorld();
+  w.setNow(T0);
+});
+
+describe('createRequest: «Нужно к»', () => {
+  it('a past date is VALIDATION neededByPast; today is fine and shows in the request, on the purchaser task', async () => {
+    const past = await request(w.ctx.rest1, w.products.milk, { neededBy: '2026-12-04' });
+    expect(past).toMatchObject({ ok: false, error: { code: 'VALIDATION', fields: { neededBy: 'movement.err.neededByPast' } } });
+    const created = data(await request(w.ctx.rest1, w.products.milk, { neededBy: '2026-12-05' }));
+    expect(data(await getRequest(w.ctx.rest1, { requestId: created.requestId })).neededBy).toBe('2026-12-05');
+    expect(data(await listTasks(w.ctx.purchaser, {}))).toEqual([expect.objectContaining({ neededBy: '2026-12-05' })]);
+    const none = data(await request(w.ctx.rest1, w.products.milk));
+    expect(data(await getRequest(w.ctx.rest1, { requestId: none.requestId })).neededBy).toBeNull();
+  });
+
+  it('the pick list goes urgent → nearest «Нужно к» (empty last) → older', async () => {
+    const plain = data(await request(w.ctx.rest1, w.products.rice));
+    const late = data(await request(w.ctx.rest2, w.products.rice, { neededBy: '2026-12-20' }));
+    const soon = data(await request(w.ctx.rest1, w.products.rice, { neededBy: '2026-12-07' }));
+    const urgent = data(await request(w.ctx.rest2, w.products.rice, { urgent: true }));
+    const home = data(await getLocationHome(w.ctx.warehouse));
+    expect(home.toPick.map((r) => r.requestId)).toEqual([urgent.requestId, soon.requestId, late.requestId, plain.requestId]);
+    expect(home.toPick.find((r) => r.requestId === soon.requestId)?.neededBy).toBe('2026-12-07');
+    expect(data(await getPickList(w.ctx.warehouse, { requestId: soon.requestId })).neededBy).toBe('2026-12-07');
+    expect(data(await getPickList(w.ctx.warehouse, { requestId: plain.requestId })).neededBy).toBeNull();
+  });
+
+  it('the requests report has a neededBy date column; a request without the date shows empty', async () => {
+    const dated = data(await request(w.ctx.rest1, w.products.milk, { neededBy: '2026-12-09' }));
+    const plain = data(await request(w.ctx.rest2, w.products.rice));
+    const meta = data(await getReportMeta(w.ctx.admin, { reportId: 'requests' }));
+    expect(meta.columns).toEqual(expect.arrayContaining([expect.objectContaining({ id: 'neededBy', type: 'date' })]));
+    const rows = data(await runReport(w.ctx.admin, { reportId: 'requests', filters: { period: { from: '2026-12-01', to: '2026-12-31' } } })).rows;
+    expect(rows.find((r) => r.requestId === dated.requestId)?.neededBy).toBe('2026-12-09');
+    expect(rows.find((r) => r.requestId === plain.requestId)?.neededBy).toBeNull();
+  });
+});
+
+describe('request_overdue', () => {
+  it('raises after the end of «Нужно к», asks the assigned purchaser at once, hides from another purchaser, closes when finished', async () => {
+    const created = data(await request(w.ctx.rest1, w.products.milk, { neededBy: '2026-12-05' }));
+    const [task] = data(await listTasks(w.ctx.purchaser, {}));
+    data(await assignTask(w.ctx.admin, { taskId: task.id, purchaserUserId: w.ctx.purchaser.actor.userId }));
+    expect((await check(new Date('2026-12-05T10:00:00Z'))).raised).toBe(0);
+    expect((await check(DAY_AFTER)).raised).toBe(1);
+    expect((await check(DAY_AFTER)).raised).toBe(0);
+
+    const [alert] = await overdueAlerts(w.ctx.admin);
+    expect(alert).toMatchObject({ status: 'waiting_explanation', location: { id: w.loc.rest1 } });
+    expect(alert.details.map((d) => d.key)).toEqual(['number', 'location', 'neededBy', 'openLines', 'assignee']);
+    expect(alert.data).toMatchObject({ number: String(created.number), openLines: 1, assignee: expect.any(String) });
+    const mine = data(await listMyExplanationRequests(w.ctx.purchaser));
+    expect(mine.map((a) => a.id)).toEqual([alert.id]);
+    expect(await overdueAlerts(w.ctx.purchaser2)).toEqual([]);
+    expect(code(await explain(w.ctx.purchaser, { alertId: alert.id, text: 'нет у поставщика до пятницы' }))).toBe('OK');
+
+    w.setNow(DAY_AFTER);
+    data(await closeRequestRemainder(w.ctx.rest1, { requestId: created.requestId, reason: 'уже не нужно' }));
+    await check(new Date(DAY_AFTER.getTime() + 60_000));
+    expect((await overdueAlerts(w.ctx.admin))[0]).toMatchObject({ status: 'auto_closed' });
+  });
+
+  it('without a single responsible the alert stays open for the founder to ask', async () => {
+    data(await request(w.ctx.rest1, w.products.milk, { neededBy: '2026-12-05' }));
+    expect((await check(DAY_AFTER)).raised).toBe(1);
+    expect((await overdueAlerts(w.ctx.admin))[0]).toMatchObject({ status: 'open' });
+    expect(data(await listMyExplanationRequests(w.ctx.purchaser))).toEqual([]);
+  });
+});

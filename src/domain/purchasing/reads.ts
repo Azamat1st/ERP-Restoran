@@ -10,6 +10,7 @@ import { err, ok, validationError, withTx } from '@/domain/platform';
 import { advanceSnapshotIn } from '@/domain/payables';
 import type { Ctx, DocStatus, Id, LocalDate, Money, Result } from '@/domain/platform/types';
 import { priceRefs } from './refs';
+import { purchaserTaskSql } from './taskSql';
 import { queryTasks } from './tasks';
 import { FREQUENT_PRODUCTS, type PurchaseBootstrap, type PurchaserHome, type PurchaseLineInput } from './types';
 
@@ -27,11 +28,12 @@ export async function getPurchaserHome(ctx: Ctx): Promise<Result<PurchaserHome>>
   const asked = await listMyExplanationRequests(ctx);
   const me = ctx.actor.userId;
   const [count] = await run(sql`SELECT count(*)::int AS n FROM documents WHERE type = 'purchase' AND author_user_id = ${me}::uuid AND status IN ('ordered', 'in_transit')`);
+  const [mine] = await run(sql`SELECT count(*)::int AS n FROM purchase_tasks WHERE ${purchaserTaskSql(sql`${me}::uuid`)}`);
   const recent = await run(sql`SELECT d.id::text AS id, d.number, d.status, s.name AS supplier, d.created_at FROM documents d
     LEFT JOIN suppliers s ON s.id = d.supplier_id WHERE d.type = 'purchase' AND d.author_user_id = ${me}::uuid ORDER BY d.created_at DESC LIMIT ${RECENT}`);
   return ok({
     explanationsRequested: asked.ok ? asked.data.filter((a) => a.status === 'waiting_explanation') : [],
-    tasks: await queryTasks(['open', 'in_progress'], { meId: me }), inTransitCount: Number(count?.n ?? 0),
+    tasks: await queryTasks(['open', 'in_progress'], { meId: me }), myTaskCount: Number(mine?.n ?? 0), inTransitCount: Number(count?.n ?? 0),
     recent: recent.map((r) => ({ documentId: String(r.id), number: Number(r.number), status: r.status as DocStatus, supplierName: String(r.supplier ?? ''),
       createdAt: new Date(r.created_at as string).toISOString() })),
   });

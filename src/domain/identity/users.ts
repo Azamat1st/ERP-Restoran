@@ -149,6 +149,12 @@ export async function setUserActive(ctx: Ctx, input: { userId: Id; active: boole
   });
 }
 
+/** Внутренняя: активные учётки роли — `{ userId, name }` по имени (без прав; список назначаемых зовёт владелец экрана). */
+export async function activeUsersOfRole(role: Role): Promise<{ userId: Id; name: string }[]> {
+  return getDb().select({ userId: users.id, name: users.fullName }).from(users)
+    .where(and(eq(users.role, role), eq(users.isActive, true))).orderBy(asc(users.fullName), asc(users.id));
+}
+
 export async function listUsers(ctx: Ctx, input: { role?: Role; locationId?: Id; active?: boolean }): Promise<Result<UserRow[]>> {
   if (!can(ctx.actor, 'users.manage')) return forbidden();
   const parsed = z.object({ role: z.enum(ROLES).optional(), locationId: uuid.optional(), active: z.boolean().optional() }).safeParse(input ?? {});

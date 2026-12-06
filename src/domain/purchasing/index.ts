@@ -7,6 +7,8 @@ export { allocate, type TaskAllocation } from './allocation';
 export { cancelTask, cancelTasksForRequestLines, closeTaskRemainder, createTasks, listTasks, releaseTask, takeTask } from './tasks';
 export { assignRequestTasks, assignTask, listTasksForAssign, type AssignGroup, type TasksForAssign } from './assign';
 export { purchaserTaskSql } from './taskSql';
+export { promisedDateSql } from './delaySql';
+export { getDeliveryDates, reportDeliveryDelay } from './delays';
 export { getPriceHistory, getPurchaseBootstrap, getPurchaserHome, shareText } from './reads';
 export { submitPurchaseWithPhotos, type PurchasePhotoUpload } from './with-photos';
 export { ensureMinStockTask } from './minStock';

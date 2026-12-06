@@ -150,6 +150,7 @@
     "isMeat": "Мясо",
     "hasPieces": "Штуки и вес",
     "supplyLocation": "Откуда отпускается",
+    "neededBy": "Нужно к",
     "needsReview": "Проверить",
     "phone": "Телефон",
     "note": "Заметка",

@@ -1,7 +1,7 @@
 // Типы модуля movement (§10, «Границы» → movement). Браузерный код импортирует только этот файл.
 import type { AlertView } from '@/domain/alerts/types';
 import type { Location } from '@/domain/catalog/types';
-import type { BaseUnit, Id, IsoDateTime, Qty, RequestStatus } from '@/domain/platform/types';
+import type { BaseUnit, Id, IsoDateTime, LocalDate, Qty, RequestStatus } from '@/domain/platform/types';
 import type { AwaitingItem } from '@/domain/receiving/types';
 
 export const RETURN_REASONS = ['spoiled', 'defect', 'excess', 'other'] as const;
@@ -18,22 +18,27 @@ export type RequestLineState = 'waiting' | 'picking' | 'in_transit' | 'received'
 export type RequestSource = { kind: 'location'; id: Id; name: string } | { kind: 'purchaser' };
 
 export type RequestLineInput = { productId: Id; qty: number; unit?: string | null };
-export type CreateRequestInput = { idempotencyKey: string; lines: RequestLineInput[]; urgent: boolean; urgentReason: string | null; note: string | null };
+/** neededBy — «Нужно к» (R25): не раньше сегодня по поясу бизнеса; после создания не меняется. */
+export type CreateRequestInput = { idempotencyKey: string; lines: RequestLineInput[]; urgent: boolean; urgentReason: string | null; note: string | null;
+  neededBy?: LocalDate | null };
 export type CreateRequestResult = { requestId: Id; number: number; routes: { source: RequestSource; lineCount: number }[] };
 
 export type RequestView = { id: Id; number: number; status: RequestStatus; locationId: Id; locationName: string; authorName: string;
-  urgent: boolean; urgentReason: string | null; note: string | null; closedReason: string | null; createdAt: IsoDateTime;
+  urgent: boolean; urgentReason: string | null; note: string | null; closedReason: string | null; createdAt: IsoDateTime; neededBy: LocalDate | null;
   canCancel: boolean; canClose: boolean;
   lines: { id: Id; productId: Id; productName: string; unit: BaseUnit; qty: Qty;
     /** null — принимающей стороне, пока по строке есть слепая для неё отгрузка (§4, D06): экран показывает только состояние строки. */
     shippedQty: Qty | null; source: RequestSource; state: RequestLineState }[] };
 
 export type PickList = { requestId: Id; number: number; toLocation: { id: Id; name: string }; urgent: boolean; urgentReason: string | null;
+  /** «Нужно к» заявки (R25); `null` — срок не задан. */
+  neededBy: LocalDate | null;
   lines: { requestLineId: Id; productId: Id; productName: string; unit: BaseUnit; hasPieces: boolean; packUnits: { name: string; factor: number }[];
     requested: Qty; shipped: Qty; remaining: Qty; bookBalance: Qty | null }[];
   workers: { id: Id; fullName: string }[] };
 
-export type ToPickItem = { requestId: Id; number: number; fromName: string; urgent: boolean; lineCount: number; createdAt: IsoDateTime };
+export type ToPickItem = { requestId: Id; number: number; fromName: string; urgent: boolean; lineCount: number; createdAt: IsoDateTime;
+  neededBy: LocalDate | null };
 export type MyRequestItem = { requestId: Id; number: number; status: RequestStatus; urgent: boolean; lineCount: number; createdAt: IsoDateTime; updatedAt: IsoDateTime };
 export type LocationHome = { location: Location; awaiting: AwaitingItem[]; toPick: ToPickItem[]; myRequests: MyRequestItem[];
   explanationsRequested: AlertView[]; openInventoryId: Id | null; workers: { id: Id; fullName: string }[] };

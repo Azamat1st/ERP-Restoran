@@ -8,7 +8,9 @@ export const ALERT_TYPES = ['receipt_discrepancy', 'price_growth', 'purchase_dup
   'expense_duplicate', 'founder_payout', 'closed_period_edit', 'other_income_missing',
   'statement_missing', 'account_balance_mismatch', 'card_recon_mismatch', 'payment_without_request',
   'advance_overdue', 'prepayment_open', 'supplier_debt_overdue',
-  'payroll_advance_over_limit', 'timesheet_not_closed', 'dead_soul', 'hr_document_due', 'mvd_notice_overdue'] as const;
+  'payroll_advance_over_limit', 'timesheet_not_closed', 'dead_soul', 'hr_document_due', 'mvd_notice_overdue',
+  // третий круг: просрочка «Нужно к» заявки (R28) — регистрирует movement
+  'request_overdue'] as const;
 export type AlertType = (typeof ALERT_TYPES)[number];
 export type AlertStatus = 'open' | 'waiting_explanation' | 'resolved' | 'auto_closed';
 export const NOTIFICATION_KINDS = ['alert_new', 'explanation_requested', 'explanation_given', 'task_new', 'incoming', 'receipt_overdue',
@@ -47,6 +49,7 @@ export const ALERT_ACTIONS: Record<AlertType, readonly string[]> = {
   dead_soul: ['checked', 'disable_employee'],
   hr_document_due: ['done'],
   mvd_notice_overdue: ['mark_sent'],
+  request_overdue: ['accepted', 'ask_purchaser'],
 };
 
 /**
@@ -90,6 +93,7 @@ export const ALERT_POLICY: Record<AlertType, AlertPolicy> = {
   dead_soul: { audience: [A, CH], resolvers: [] },
   hr_document_due: { audience: [IP, CH, A], resolvers: [IP] },
   mvd_notice_overdue: { audience: [IP, CH, A], resolvers: [IP] },
+  request_overdue: { audience: [A, PU], resolvers: [], onlyResponsible: [PU] },
 };
 export const alertActionLabelKey = (actionId: string) => `alerts.action.${actionId}`;
 export const alertTypeLabelKey = (type: string) => `alerts.type.${type}`;

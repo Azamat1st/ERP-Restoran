@@ -2,25 +2,23 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { getDb } from '@/db/client';
-import { purchaseTasks, requestLines, users } from '@/db/schema';
+import { purchaseTasks, requestLines } from '@/db/schema';
 import { notify } from '@/domain/alerts';
+import { activeUsersOfRole } from '@/domain/identity';
 import { can } from '@/domain/identity/permissions';
 import { catchFailure, fail } from '@/domain/ledger/failure';
 import { err, ok, recordEntityEvent, validationError, withTx, type Tx } from '@/domain/platform';
-import type { Ctx, Id, Result, TaskStatus } from '@/domain/platform/types';
+import type { Ctx, Id, LocalDate, Result, TaskStatus } from '@/domain/platform/types';
 import { lockTasks, queryTasks } from './tasks';
 import type { TaskRow } from './types';
 
 const OPEN: TaskStatus[] = ['open', 'in_progress'];
 const uuid = z.uuid('errors.field.invalid');
 type LockedTask = Awaited<ReturnType<typeof lockTasks>>[number];
-export type AssignGroup = { request: { id: Id; number: number; locationName: string; urgent: boolean } | null; tasks: TaskRow[] };
+export type AssignGroup = { request: { id: Id; number: number; locationName: string; urgent: boolean; neededBy: LocalDate | null } | null; tasks: TaskRow[] };
 export type TasksForAssign = { groups: AssignGroup[]; purchasers: { userId: Id; name: string }[] };
 
-async function activePurchasers(): Promise<{ userId: Id; name: string }[]> {
-  return getDb().select({ userId: users.id, name: users.fullName }).from(users)
-    .where(and(eq(users.role, 'purchaser'), eq(users.isActive, true))).orderBy(users.fullName, users.id);
-}
+const activePurchasers = () => activeUsersOfRole('purchaser');
 
 /** Назначаемый — активная учётка закупщика (null — снять назначение). */
 async function purchaserError(userId: Id | null): Promise<Result<never> | null> {
@@ -28,11 +26,12 @@ async function purchaserError(userId: Id | null): Promise<Result<never> | null> 
   return err('VALIDATION', 'errors.validation', { fields: { purchaserUserId: 'purchasing.err.notPurchaser' } });
 }
 
-/** Внутренняя: задачи (уже под блокировкой) — назначение `to`; «взял» другой — задача снова свободна. Возвращает изменённые. */
+/** Внутренняя: задачи (уже под блокировкой) — назначение `to`; «взял» кто угодно, кроме нового назначенного (и при снятии назначения), —
+ *  задача снова свободна (решение 1 части C). Возвращает изменённые. */
 async function applyAssign(tx: Tx, ctx: Ctx, rows: LockedTask[], to: Id | null): Promise<LockedTask[]> {
   const changed = rows.filter((r) => r.assignedTo !== to);
   for (const row of changed) {
-    const release = to !== null && row.takenBy !== null && row.takenBy !== to; // снятие назначения взявшего не трогает
+    const release = row.takenBy !== null && row.takenBy !== to;
     await tx.update(purchaseTasks).set({ assignedTo: to, ...(release ? { takenBy: null, status: 'open' as const } : {}) }).where(eq(purchaseTasks.id, row.id));
     await recordEntityEvent(tx, ctx, { entity: 'task', entityId: row.id, kind: 'assigned', fromStatus: row.status, toStatus: release ? 'open' : row.status,
       data: { from: row.assignedTo, to } });
@@ -84,11 +83,12 @@ export async function assignRequestTasks(ctx: Ctx, input: { requestId: Id; purch
 export async function listTasksForAssign(ctx: Ctx): Promise<Result<TasksForAssign>> {
   if (!can(ctx.actor, 'tasks.overview')) return err('FORBIDDEN');
   const [tasks, refs, purchasers] = await Promise.all([queryTasks(OPEN), getDb().execute(sql`
-    SELECT t.id::text AS task_id, r.id::text AS id, r.number, r.urgent, l.name AS location_name
+    SELECT t.id::text AS task_id, r.id::text AS id, r.number, r.urgent, r.needed_by::text AS needed_by, l.name AS location_name
     FROM purchase_tasks t JOIN request_lines rl ON rl.id = t.request_line_id JOIN requests r ON r.id = rl.request_id JOIN locations l ON l.id = r.location_id
     WHERE t.status IN ('open', 'in_progress')`), activePurchasers()]);
   const byTask = new Map((refs.rows as Record<string, unknown>[]).map((r) => [String(r.task_id),
-    { id: String(r.id), number: Number(r.number), urgent: Boolean(r.urgent), locationName: String(r.location_name) }]));
+    { id: String(r.id), number: Number(r.number), urgent: Boolean(r.urgent), locationName: String(r.location_name),
+      neededBy: (r.needed_by as LocalDate | null) ?? null }]));
   const groups = new Map<string, AssignGroup>();
   for (const task of tasks) {
     const request = byTask.get(task.id) ?? null;

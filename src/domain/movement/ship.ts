@@ -48,7 +48,7 @@ export async function getPickList(ctx: Ctx, input: { requestId: Id }): Promise<R
     const book = showBook ? await getBalancesTx(tx, { locationId: from, productIds: mine.map((l) => l.productId) }) : null;
     const prods = await loadProducts(tx, mine.map((l) => l.productId));
     return ok({ requestId: f.row.id, number: f.row.number, toLocation: { id: f.row.locationId, name: f.locationName }, urgent: f.row.urgent,
-      urgentReason: f.row.urgentReason, workers: await activeWorkers(tx, from),
+      urgentReason: f.row.urgentReason, neededBy: f.row.neededBy ?? null, workers: await activeWorkers(tx, from),
       lines: mine.map((l) => ({ requestLineId: l.id, productId: l.productId, productName: l.productName, unit: l.unit,
         hasPieces: prods.get(l.productId)?.hasPieces ?? false, packUnits: prods.get(l.productId)?.packUnits ?? [], requested: l.qty, shipped: l.shipped,
         remaining: round3(Math.max(0, l.qty - l.shipped)), bookBalance: book ? (book.get(l.productId)?.qty ?? 0) : null })) });

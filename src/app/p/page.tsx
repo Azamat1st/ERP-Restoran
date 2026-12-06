@@ -3,7 +3,6 @@ import { getSettings } from '@/domain/catalog';
 import type { Locale } from '@/domain/platform/types';
 import { getMyAdvance } from '@/domain/payables';
 import { getPurchaserHome } from '@/domain/purchasing';
-import { assignedToOther } from '@/domain/purchasing/types';
 import { countMyTasks, listMyTasks } from '@/domain/reports';
 import { formatDateTime, formatMoney } from '@/i18n/format';
 import { PurchaserOffline } from '@/offline/PurchaserOffline';
@@ -24,7 +23,7 @@ const MAX_TILES = 8;
 
 /**
  * Главная закупщика «как Яндекс Go» (U.3.5): состояние сети и очереди → одна чёрная карточка «Закупить: N» → «Новая закупка»
- * → «Сегодня» (≤ 3) → плитки. Число на карточке равно строкам списка `/p/tasks`.
+ * → «Сегодня» (≤ 3) → плитки. Число на карточке — то же условие, что значок и источники задач (`purchaserTaskSql`).
  */
 export default async function PurchaserHomePage() {
   const access = await purchaserAccess();
@@ -48,7 +47,7 @@ export default async function PurchaserHomePage() {
       <div className="flex flex-col gap-4">
         <div className="on-dark rounded-control bg-night p-1 lg:hidden"><WorkspaceSwitcher /></div>
         <PurchaserOffline userId={access.data.actor.userId} timeZone={settings.timezone} />
-        <KpiCard variant="dark" label={t('cardTasks')} value={String(home.data.tasks.filter((x) => !assignedToOther(x, access.data.actor.userId)).length)} href="/p/tasks" testId="home-card" />
+        <KpiCard variant="dark" label={t('cardTasks')} value={String(home.data.myTaskCount)} href="/p/tasks" testId="home-card" />
         <KpiCard variant="mint" label={tr('advances.ui.homeCard')} value={formatMoney(Math.max(onHand, 0), { locale: locale as Locale, symbol: settings.currencySymbol })} href="/p/advance" testId="advance-card" />
         {nav.actionRow && <ActionRow label={tr(nav.actionRow.labelKey)} icon={nav.actionRow.icon} href={nav.actionRow.href} tourId="action-row" />}
         <TodayList tasks={cards} total={total} allHref="/tasks" />

@@ -1,6 +1,7 @@
 // movement: главная точки, заявки, сборка, отгрузка, возвраты на склад («Границы» → movement). Браузерный код импортирует только './types'.
 export * from './types';
 export { cancelRequest, closeRequestRemainder, createRequest, getRequest } from './requests';
+export { runRequestOverdueCheck } from './requestOverdue';
 export { cancelTransfer, correctTransfer, getPickList, isSenderSide, ship } from './ship';
 export { getLocationHome } from './home';
 export { issueToWorker } from './issue';

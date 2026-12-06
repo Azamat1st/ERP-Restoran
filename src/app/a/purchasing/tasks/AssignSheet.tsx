@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import type { Id } from '@/domain/platform/types';
+import { Pill } from '@/ui/kit/Pill';
 import { Sheet } from '@/ui/kit/Sheet';
 import { SECONDARY_BUTTON } from '@/ui/kit/tone';
 import { assignRequestAction, assignTaskAction } from './actions';
@@ -11,8 +12,6 @@ import { assignRequestAction, assignTaskAction } from './actions';
 export type AssignTarget =
   | { kind: 'task'; taskId: Id; product: string; current: Id | null }
   | { kind: 'request'; requestId: Id; number: number; assigned: boolean };
-
-const SELECTED = 'border-black bg-black text-white';
 
 /** Лист «Кому назначить»: чипы активных закупщиков (нажатие назначает), «Снять назначение», если назначение есть. */
 export function AssignSheet({ target, purchasers, onClose }: { target: AssignTarget; purchasers: { userId: Id; name: string }[]; onClose: () => void }) {
@@ -41,10 +40,9 @@ export function AssignSheet({ target, purchasers, onClose }: { target: AssignTar
   return (
     <Sheet open onClose={onClose} title={title}>
       {purchasers.length === 0 ? <p className="text-body text-ink-muted">{t('noPurchasers')}</p> : (
-        <div className="grid grid-cols-2 gap-2">
+        <div className="flex flex-wrap gap-2">
           {purchasers.map((p) => (
-            <button key={p.userId} type="button" disabled={busy} aria-pressed={current === p.userId} onClick={() => choose(p.userId)}
-              className={`${SECONDARY_BUTTON} ${current === p.userId ? SELECTED : ''}`}>{p.name}</button>
+            <Pill key={p.userId} disabled={busy} selected={current === p.userId} className="border border-line-input" onClick={() => choose(p.userId)}>{p.name}</Pill>
           ))}
         </div>
       )}

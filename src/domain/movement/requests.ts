@@ -3,6 +3,8 @@ import { and, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import { documentLines, documents, locations, products, purchaseTasks, requestLines, requests, users } from '@/db/schema';
+import { getSettings } from '@/domain/catalog/settings';
+import { localDateIn } from '@/domain/platform/businessDay';
 import { can } from '@/domain/identity/permissions';
 import { isBlindFor } from '@/domain/ledger/access';
 import { catchFailure } from '@/domain/ledger/failure';
@@ -15,6 +17,7 @@ import { REASON_MIN, REQUEST_LINES_MAX, type CreateRequestInput, type CreateRequ
   type RequestView } from './types';
 
 const createSchema = z.object({ idempotencyKey: uuid, urgent: z.boolean(), urgentReason: optionalText, note: optionalText,
+  neededBy: z.iso.date('errors.field.invalid').nullish(),
   lines: z.array(z.object({ productId: uuid, qty: z.number().finite().positive('errors.field.invalid'), unit: z.string().max(60).nullish() }))
     .min(1, 'movement.err.noLines').max(REQUEST_LINES_MAX) });
 
@@ -41,6 +44,8 @@ export async function createRequest(ctx: Ctx, input: CreateRequestInput): Promis
   const d = parsed.data;
   const urgentReason = d.urgent ? d.urgentReason : null;
   if (d.urgent && (!urgentReason || urgentReason.length < REASON_MIN)) return invalid({ urgentReason: 'movement.err.urgentReason' });
+  const neededBy = d.neededBy ?? null;
+  if (neededBy && neededBy < localDateIn(ctx.now, (await getSettings()).timezone)) return invalid({ neededBy: 'movement.err.neededByPast' });
   return catchFailure(() => withTx(async (tx) => {
     const replayed = await replayRequest(tx, ctx, d.idempotencyKey);
     if (replayed) return replayed;
@@ -61,7 +66,7 @@ export async function createRequest(ctx: Ctx, input: CreateRequestInput): Promis
     const valid = lines.filter((l): l is NonNullable<typeof l> => l !== null);
     const number = await nextNumber(tx, 'request');
     const [req] = await tx.insert(requests).values({ number, locationId: loc, authorUserId: ctx.actor.userId, status: 'submitted', urgent: d.urgent,
-      urgentReason, note: d.note, createdAt: ctx.now, idempotencyKey: d.idempotencyKey }).onConflictDoNothing({ target: requests.idempotencyKey })
+      urgentReason, note: d.note, neededBy, createdAt: ctx.now, idempotencyKey: d.idempotencyKey }).onConflictDoNothing({ target: requests.idempotencyKey })
       .returning({ id: requests.id });
     if (!req) return (await replayRequest(tx, ctx, d.idempotencyKey))!;
     const ids = await tx.insert(requestLines).values(valid.map((l) => ({ requestId: req.id, productId: l.productId, qty: l.qty,
@@ -201,6 +206,7 @@ function toView(ctx: Ctx, f: RequestFacts, blind: Set<Id>): RequestView {
   const open = status === 'submitted' || status === 'in_progress';
   return { id: f.row.id, number: f.row.number, status, locationId: f.row.locationId, locationName: f.locationName, authorName: f.authorName,
     urgent: f.row.urgent, urgentReason: f.row.urgentReason, note: f.row.note, closedReason: f.row.closedReason, createdAt: f.row.createdAt.toISOString(),
+    neededBy: f.row.neededBy,
     canCancel: status === 'submitted' && nothingDone(f) && isOwnPoint(ctx, f), canClose: open && (isOwnPoint(ctx, f) || owedBy(ctx, f).length > 0),
     lines: f.lines.map((l) => ({ id: l.id, productId: l.productId, productName: l.productName, unit: l.unit, qty: l.qty,
       shippedQty: blind.has(l.id) ? null : l.shipped,
@@ -278,17 +284,18 @@ export async function closeRequestRemainder(ctx: Ctx, input: { requestId: Id; re
   }));
 }
 
-/** Заявки, где точка — источник и что-то осталось собрать: срочные первыми, затем старые. */
+/** Заявки, где точка — источник и что-то осталось собрать: срочные → ближняя «Нужно к» (пустые в конце) → старые (R25). */
 export async function listToPick(tx: Tx, locationId: Id) {
   const rows = await tx.execute(sql`
-    SELECT r.id::text AS id, r.number, l.name AS from_name, r.urgent, r.created_at, count(*)::int AS line_count
+    SELECT r.id::text AS id, r.number, l.name AS from_name, r.urgent, r.needed_by::text AS needed_by, r.created_at, count(*)::int AS line_count
     FROM requests r JOIN request_lines rl ON rl.request_id = r.id JOIN locations l ON l.id = r.location_id
     WHERE rl.source_location_id = ${locationId} AND r.status IN ('submitted', 'in_progress') AND rl.shipped_qty < rl.qty
       AND NOT EXISTS (SELECT 1 FROM entity_events e WHERE e.entity = 'request' AND e.entity_id = r.id AND e.kind = 'lines_closed'
         AND e.data->'lineIds' ? rl.id::text)
-    GROUP BY r.id, l.name ORDER BY r.urgent DESC, r.created_at, r.number`);
+    GROUP BY r.id, l.name ORDER BY r.urgent DESC, r.needed_by NULLS LAST, r.created_at, r.number`);
   return (rows.rows as Record<string, unknown>[]).map((r) => ({ requestId: String(r.id), number: Number(r.number), fromName: String(r.from_name),
-    urgent: Boolean(r.urgent), lineCount: Number(r.line_count), createdAt: new Date(r.created_at as string).toISOString() }));
+    urgent: Boolean(r.urgent), lineCount: Number(r.line_count), createdAt: new Date(r.created_at as string).toISOString(),
+    neededBy: (r.needed_by as string | null) ?? null }));
 }
 
 /** «Мои заявки» точки: последние 30 со статусом и числом строк. */

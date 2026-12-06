@@ -38,7 +38,7 @@ export async function queryTasks(statuses: TaskStatus[], opts: { ids?: Id[]; meI
   const res = await getDb().execute(sql`
     SELECT t.id::text AS id, t.product_id::text AS product_id, p.name AS product_name, t.qty::float8 AS qty, t.purchased_qty::float8 AS purchased_qty,
       t.short_qty::float8 AS short_qty, t.waived_qty::float8 AS waived_qty,
-      t.to_location_id::text AS to_location_id, l.name AS to_location_name, t.origin, r.number AS request_number, t.urgent, t.urgent_reason,
+      t.to_location_id::text AS to_location_id, l.name AS to_location_name, t.origin, r.number AS request_number, r.needed_by::text AS needed_by, t.urgent, t.urgent_reason,
       t.status, t.taken_by::text AS taken_by, u.full_name AS taken_by_name, t.assigned_to::text AS assigned_to, ua.full_name AS assigned_to_name, t.created_at
     FROM purchase_tasks t JOIN products p ON p.id = t.product_id JOIN locations l ON l.id = t.to_location_id
     LEFT JOIN users u ON u.id = t.taken_by LEFT JOIN users ua ON ua.id = t.assigned_to
@@ -46,12 +46,13 @@ export async function queryTasks(statuses: TaskStatus[], opts: { ids?: Id[]; meI
     WHERE t.status IN (${sql.join(statuses.map((s) => sql`${s}`), sql`, `)})
       ${ids ? sql`AND t.id IN (${sql.join(ids.map((id) => sql`${id}::uuid`), sql`, `)})` : sql``}
       ${opts.hideAssignedToOthers && meId ? sql`AND (t.assigned_to IS NULL OR t.assigned_to = ${meId}::uuid)` : sql``}
-    ORDER BY ${mine} t.urgent DESC, t.created_at, t.id`);
+    ORDER BY ${mine} t.urgent DESC, r.needed_by NULLS LAST, t.created_at, t.id`);
   return (res.rows as Record<string, unknown>[]).map((r) => {
     const counts = { qty: Number(r.qty), purchasedQty: Number(r.purchased_qty), shortQty: Number(r.short_qty), waivedQty: Number(r.waived_qty) };
     return { id: String(r.id), productId: String(r.product_id), productName: String(r.product_name), ...counts, leftQty: taskLeftQty(counts),
       toLocationId: String(r.to_location_id), toLocationName: String(r.to_location_name),
-      origin: r.origin as TaskOrigin, requestNumber: r.request_number === null ? null : Number(r.request_number), urgent: Boolean(r.urgent),
+      origin: r.origin as TaskOrigin, requestNumber: r.request_number === null ? null : Number(r.request_number),
+      neededBy: (r.needed_by as string | null) ?? null, urgent: Boolean(r.urgent),
       urgentReason: (r.urgent_reason as string | null) ?? null, status: r.status as TaskStatus,
       takenBy: r.taken_by ? { userId: String(r.taken_by), name: String(r.taken_by_name ?? '') } : null,
       assignedTo: r.assigned_to ? { userId: String(r.assigned_to), name: String(r.assigned_to_name ?? '') } : null,

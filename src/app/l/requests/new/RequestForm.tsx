@@ -20,8 +20,8 @@ import type { SheetProduct } from '../../receive/products';
 const FORM_ID = 'request';
 const KEY = draftKey('/l/requests/new');
 type Line = { key: string; product: SheetProduct; qty: QtyInputValue };
-type Draft = { lines: Line[]; urgent: boolean; urgentReason: string; note: string };
-const EMPTY: Draft = { lines: [], urgent: false, urgentReason: '', note: '' };
+type Draft = { lines: Line[]; urgent: boolean; urgentReason: string; note: string; neededBy?: string };
+const EMPTY: Draft = { lines: [], urgent: false, urgentReason: '', note: '', neededBy: '' };
 /** В заявке — только количество и упаковка: штуки и «по одной» не нужны. */
 const qtyProduct = (p: SheetProduct) => ({ ...p, hasPieces: false });
 
@@ -37,7 +37,7 @@ export function RequestForm({ products }: { products: SheetProduct[] }) {
   useDraftSave(KEY, draft, dirty);
   const change = (patch: Partial<Draft>) => { setDirty(true); setForm((f) => ({ ...f, ...patch })); };
   const send = useCallback((idempotencyKey: string) => createRequestAction({ idempotencyKey, urgent: form.urgent,
-    urgentReason: form.urgent ? form.urgentReason.trim() || null : null, note: form.note.trim() || null,
+    urgentReason: form.urgent ? form.urgentReason.trim() || null : null, note: form.note.trim() || null, neededBy: form.neededBy || null,
     lines: form.lines.map((l) => ({ productId: l.product.id, qty: parseDecimal(l.qty.text) ?? 0, unit: l.qty.unit })) }), [form]);
   const { state, submit, retry, fieldError } = useSubmit(send, { onDone: (data) => { drafts.clear(KEY); setDone(data); } });
 
@@ -95,6 +95,13 @@ export function RequestForm({ products }: { products: SheetProduct[] }) {
             <FieldError messageKey={fieldError('urgentReason')} />
           </label>
         )}
+        <label className="block space-y-1">
+          <span className="text-body font-medium">{t('neededBy')}</span>
+          <input type="date" name="neededBy" value={form.neededBy ?? ''} className={INPUT} aria-invalid={Boolean(fieldError('neededBy'))}
+            aria-describedby="needed-by-hint" onChange={(e) => change({ neededBy: e.target.value })} />
+          <span id="needed-by-hint" className="block text-small text-ink-muted">{t('neededByHint')}</span>
+          <FieldError messageKey={fieldError('neededBy')} />
+        </label>
         <label className="block space-y-1">
           <span className="text-body font-medium">{t('note')}</span>
           <input name="note" value={form.note} maxLength={500} className={INPUT} onChange={(e) => change({ note: e.target.value })} />

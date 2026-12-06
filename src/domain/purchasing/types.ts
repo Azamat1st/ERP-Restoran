@@ -40,12 +40,15 @@ export type PurchaseInput = { idempotencyKey: string; kind: PurchaseKind; suppli
   legalEntityId?: Id | null };
 
 /** avg — средняя по окну товара (мясо 7 дней, товар 30), взвешенная по количеству. */
-export type PriceRef = { lastPrice: Money | null; lastDate: LocalDate | null; avgPrice: Money | null };
+/** `lastSupplierName` — поставщик той же последней закупки (R38); в старом офлайн-справочнике поля нет. */
+export type PriceRef = { lastPrice: Money | null; lastDate: LocalDate | null; avgPrice: Money | null; lastSupplierName?: string | null };
 export type TaskOrigin = 'request' | 'shortage' | 'min_stock';
 export type TaskRow = { id: Id; productId: Id; productName: string; qty: Qty; purchasedQty: Qty;
   /** Недостача приёмки, вернувшаяся в остаток (R29), и закрытое «Не докупать» (R30); leftQty = taskLeftQty(…). */
   shortQty: Qty; waivedQty: Qty; leftQty: Qty; toLocationId: Id;
   toLocationName: string; origin: TaskOrigin; requestNumber: number | null;
+  /** «Нужно к» заявки (R25), день в поясе бизнеса; у задач без заявки — null. queryTasks отдаёт всегда; необязательно для строк, собранных вне него. */
+  neededBy?: LocalDate | null;
   urgent: boolean; urgentReason: string | null; status: TaskStatus;
   takenBy: { userId: Id; name: string } | null;
   /** Назначенный учредителем закупщик (R24); null — задачу берёт любой. Старый офлайн-кэш поля не имеет. */
@@ -77,7 +80,9 @@ export type PurchaseBootstrap = { generatedAt: IsoDateTime; products: Product[];
   lastBySupplier: Record<Id, PurchaseLineInput[]>; thresholds: Thresholds; currencySymbol: string;
   /** Остаток подотчёта на момент загрузки (для «В подотчёте останется» без сети); null — подотчёта на руках нет. Старый кэш поля не имеет. */
   advance?: AdvanceSnapshot; legalEntities?: { id: Id; name: string }[] };
-export type PurchaserHome = { explanationsRequested: AlertView[]; tasks: TaskRow[]; inTransitCount: number;
+export type PurchaserHome = { explanationsRequested: AlertView[]; tasks: TaskRow[];
+  /** Плитка «Задачи»: то же условие, что значок и источники задач (`purchaserTaskSql`). */
+  myTaskCount: number; inTransitCount: number;
   recent: { documentId: Id; number: number; status: DocStatus; supplierName: string; createdAt: IsoDateTime }[] };
 export type SubmitPurchaseResult = { documentId: Id; number: number; status: DocStatus; alerts: AlertType[] };
 
@@ -87,3 +92,11 @@ export const BLOCK = {
   totalReason: 'purchasing.warn.totalReasonRequired',
   overTaskReason: 'purchasing.warn.overTaskReasonRequired',
 } as const;
+
+/** Причины переноса обещанной даты (R27) — заготовка до списка заказчика; подписи `purchasing.delay.reason.<code>`, для `other` нужен текст. */
+export const DELAY_REASONS = ['supplier_late', 'out_of_stock', 'transport', 'price_changed', 'other'] as const;
+export type DelayReason = (typeof DELAY_REASONS)[number];
+/** Перенос срока в истории карточки: с какой даты на какую (`null` — «пока неизвестна»), причина, кто и когда. */
+export type DeliveryDelayRow = { fromDate: LocalDate; toDate: LocalDate | null; reasonCode: DelayReason; reasonText: string | null; authorName: string; at: string };
+/** Блок «Сроки» заказа поставщику (`getDeliveryDates`). */
+export type DeliveryDates = { promisedDate: LocalDate; overdue: boolean; delays: DeliveryDelayRow[]; canShift: boolean };

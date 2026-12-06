@@ -18,7 +18,10 @@
     "photoNotYours": "Surat mos emas: oʻzingizning chek, nakladnoy yoki tovar suratingizni biriktiring",
     "photoRequired": "Kamida bitta rasm kerak: chek, nakladnoy yoki tarozidagi tovar",
     "scalePhotoRequired": "Cheksiz — tarozidagi tovar rasmi kerak",
-    "taskMismatch": "Vazifa yopilgan yoki qatorga mos emas"
+    "taskMismatch": "Vazifa yopilgan yoki qatorga mos emas",
+    "delayClosed": "Muddat endi koʻchirilmaydi: buyurtma qabul qilingan yoki bekor qilingan",
+    "delayDate": "Yangi sana bugundan oldin va avvalgisi bilan bir xil boʻlmasin",
+    "delayDateRequired": "Yangi sanani kiriting: muddat hali oʻtmagan"
   },
   "task": {
     "assignedToOther": "Vazifa boshqa xaridorga biriktirilgan",
@@ -52,7 +55,8 @@
       "otherDate": "Sana",
       "invoiceNumber": "Nakladnoy raqami"
     },
-    "cancelledByAdmin": "Admin xaridni bekor qildi"
+    "cancelledByAdmin": "Admin xaridni bekor qildi",
+    "deliveryShifted": "Yetkazish muddati koʻchirildi"
   },
   "share": {
     "title": "Buyurtma № {number} · {supplier}",
@@ -69,7 +73,7 @@
       "title": "Mening vazifalarim",
       "none": "Bugun vazifa yoʻq",
       "urgent": "Shoshilinch",
-      "fromRequest": "Buyurtmanoma № {number}",
+      "fromRequest": "Buyurtma № {number}",
       "takenBy": "{name} ishlamoqda",
       "take": "Olish",
       "release": "Qoʻyib yuborish",
@@ -79,7 +83,7 @@
       "assignedToOthers": "Boshqalarga biriktirilgan ({count})",
       "assignedToYou": "Sizga biriktirilgan",
       "back": "Orqaga",
-      "closeConsequence": "{qty} qoldiq vazifadan olib tashlanadi, buyurtmanoma qatori yopiladi. Sotib olingani qoladi.",
+      "closeConsequence": "{qty} qoldiq vazifadan olib tashlanadi, buyurtma qatori yopiladi. Sotib olingani qoladi.",
       "closeRemainder": "Qoldiqni yopish",
       "closeTitle": "«{product}» qoldigʻi yopilsinmi?",
       "left": "Qolgan: {qty}",
@@ -87,15 +91,15 @@
     },
     "assign": {
       "assign": "Biriktirish",
-      "assignRequest": "Buyurtmanomani biriktirish",
+      "assignRequest": "Buyurtmani biriktirish",
       "assignedTo": "Biriktirilgan: {name}",
       "left": "Qolgan: {qty}",
       "noPurchasers": "Faol xaridor yoʻq",
-      "noRequest": "Buyurtmanomasiz",
+      "noRequest": "Buyurtmasiz",
       "none": "Ochiq vazifa yoʻq",
       "notAssigned": "Biriktirilmagan",
-      "request": "Buyurtmanoma № {number} · {location}",
-      "sheetRequest": "Buyurtmanoma № {number} kimga biriktirilsin",
+      "request": "Buyurtma № {number} · {location}",
+      "sheetRequest": "Buyurtma № {number} kimga biriktirilsin",
       "sheetTask": "«{product}» kimga biriktirilsin",
       "takenBy": "Oldi: {name}",
       "unassign": "Biriktirishni bekor qilish",
@@ -116,7 +120,7 @@
       "repeatLast": "Oldingisini takrorlash",
       "to": "Qayerga",
       "chooseTo": "Nuqtani tanlang",
-      "deliveryDate": "Yetkazish sanasi",
+      "deliveryDate": "Yetkazuvchi vaʼda qilgan sana",
       "deliveryNote": "Yetkazish izohi",
       "deliveryNoteHint": "masalan, ertalab",
       "lines": "Tovarlar: {count}",
@@ -206,6 +210,22 @@
       "title": "Xaridni tuzatish № {number}",
       "reason": "Tuzatish sababi",
       "photosKept": "Suratlar oʻzgarmaydi: {count}"
+    },
+    "dates": {
+      "title": "Muddatlar",
+      "promised": "Vaʼda qilingan: {date}",
+      "overdue": "Muddati oʻtgan",
+      "shift": "Muddatni koʻchirish",
+      "history": "Muddat koʻchirilishlari",
+      "moved": "{from} dan {to} ga",
+      "movedUnknown": "{from} dan — yangi sana hali nomaʼlum",
+      "newDate": "Yangi sana",
+      "dateUnknown": "Sana hali nomaʼlum",
+      "unknownHint": "Yangi sana boʻlmaguncha «Oʻz vaqtida qabul qilinmadi» signali ochiq qoladi.",
+      "reason": "Kechikish sababi",
+      "comment": "Izoh",
+      "commentRequired": "Izoh — nima boʻldi",
+      "consequence": "Eski sana boʻyicha «Oʻz vaqtida qabul qilinmadi» signali yopiladi. Yangi sana ham oʻtsa — yangi signal keladi."
     }
   },
   "doc": {
@@ -228,6 +248,15 @@
       "purchaser": "Xaridor",
       "time": "Vaqt",
       "print": "Chop etish"
+    }
+  },
+  "delay": {
+    "reason": {
+      "supplier_late": "Yetkazuvchi kechikmoqda",
+      "out_of_stock": "Yetkazuvchida yoʻq",
+      "transport": "Transport",
+      "price_changed": "Narx oʻzgardi",
+      "other": "Boshqa"
     }
   }
 }

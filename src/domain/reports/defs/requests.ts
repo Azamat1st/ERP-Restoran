@@ -68,7 +68,7 @@ export function requestStatusReport(spec: { base: (args: QueryArgs, s: Settings)
 
 function requestLinesBase({ filters: f }: QueryArgs, s: Settings): SQL {
   return sql`SELECT rl.id::text AS row_id, ${newestFirst(sql`r.created_at`)} || ':' || p.name AS sort_key, r.id::text AS request_id, r.number, r.created_at,
-      l.name AS location, u.full_name AS author, CASE WHEN r.urgent THEN coalesce(r.urgent_reason, '') END AS urgent, p.name AS product,
+      l.name AS location, u.full_name AS author, CASE WHEN r.urgent THEN coalesce(r.urgent_reason, '') END AS urgent, r.needed_by::text AS needed_by, p.name AS product,
       p.base_unit AS unit, rl.qty::float8 AS qty, src.name AS source
     FROM request_lines rl JOIN requests r ON r.id = rl.request_id JOIN locations l ON l.id = r.location_id JOIN users u ON u.id = r.author_user_id
     JOIN products p ON p.id = rl.product_id LEFT JOIN locations src ON src.id = rl.source_location_id
@@ -84,14 +84,14 @@ function requestLinesBase({ filters: f }: QueryArgs, s: Settings): SQL {
 export const requests: ReportDefinition = {
   id: 'requests', titleKey: title('requests'), access: adminOnly, scope: noScope,
   columns: [col('number', 'number'), col('date', 'datetime'), col('location', 'text'), col('author', 'text'), col('urgent', 'text'),
-    col('status', 'status', { enumKey: 'common.requestStatus' }), col('product', 'text'), unitCol(), qtyCol('qty'), qtyCol('shipped'),
+    col('neededBy', 'date'), col('status', 'status', { enumKey: 'common.requestStatus' }), col('product', 'text'), unitCol(), qtyCol('qty'), qtyCol('shipped'),
     col('source', 'text', { emptyKey: 'reports.value.purchaser' }), col('lineState', 'status', { enumKey: 'reports.lineState' })],
   filters: [PERIOD, LOCATION, PRODUCT, statusFilter(REQUEST_STATUSES, 'common.requestStatus')],
   query: requestStatusReport({
     base: requestLinesBase,
     requestIdOf: (r) => String(r.request_id),
     toRow: (r, snap) => ({ id: r.row_id, requestId: r.request_id, number: num(r.number), date: iso(r.created_at), location: r.location, author: r.author,
-      urgent: r.urgent ?? null, status: snap.status, product: r.product, unit: r.unit, qty: num(r.qty), shipped: snap.lines[String(r.row_id)]?.doneQty ?? 0,
+      urgent: r.urgent ?? null, neededBy: r.needed_by ?? null, status: snap.status, product: r.product, unit: r.unit, qty: num(r.qty), shipped: snap.lines[String(r.row_id)]?.doneQty ?? 0,
       source: r.source ?? null, lineState: snap.lines[String(r.row_id)]?.state ?? null }),
   }),
 };

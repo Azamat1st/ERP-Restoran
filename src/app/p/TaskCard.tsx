@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import type { Id, Locale } from '@/domain/platform/types';
 import type { TaskRow } from '@/domain/purchasing/types';
-import { formatQty } from '@/i18n/format';
+import { formatDate, formatQty } from '@/i18n/format';
 import { OverflowMenu } from '@/ui/kit/OverflowMenu';
 import { SECONDARY_BUTTON } from '@/ui/kit/tone';
 import { releaseTaskAction, takeTaskAction } from './actions';
@@ -18,6 +18,7 @@ type Props = { task: TaskRow; meId: Id; selected?: boolean; selectable?: boolean
  */
 export function TaskCard({ task, meId, selected = false, selectable = true, onToggle, readOnly = false }: Props) {
   const t = useTranslations('purchasing.ui.tasks');
+  const tm = useTranslations('movement.request');
   const tr = useTranslations();
   const locale = useLocale() as Locale;
   const [busy, setBusy] = useState(false);
@@ -54,6 +55,7 @@ export function TaskCard({ task, meId, selected = false, selectable = true, onTo
         {canClose && <OverflowMenu items={[{ id: 'closeRemainder', label: t('closeRemainder'), onSelect: () => setClosing(true) }]} />}
       </div>
       {task.urgent && <p className="text-body font-semibold text-red-text">{t('urgent')}{task.urgentReason ? `: ${task.urgentReason}` : ''}</p>}
+      {task.neededBy && <p className="text-body font-semibold">{tm('neededByShort', { date: formatDate(task.neededBy) })}</p>}
       {task.requestNumber !== null && <p className="text-small text-ink-muted">{t('fromRequest', { number: task.requestNumber })}</p>}
       {readOnly && task.assignedTo && <p className="text-small text-ink-muted">{t('assignedTo', { name: task.assignedTo.name })}</p>}
       {task.takenBy && <p className="text-small text-ink-muted">{t('takenBy', { name: task.takenBy.name })}</p>}

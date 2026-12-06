@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useMemo, useState } from 'react';
 import type { CarrierInput, OverdraftLine, PickList, ShipResult } from '@/domain/movement/types';
 import type { BaseUnit, DomainError } from '@/domain/platform/types';
-import { formatQty } from '@/i18n/format';
+import { formatDate, formatQty } from '@/i18n/format';
 import { resolveLocale } from '@/i18n/locale';
 import { DraftPrompt } from '@/ui/kit/DraftPrompt';
 import { draftKey, drafts } from '@/ui/kit/drafts';
@@ -90,6 +90,7 @@ export function PickFlow({ list, timeZone }: { list: PickList; timeZone: string 
             onDiscard={() => undefined} />
           <p className="text-h2 font-semibold">{t('pick.to', { name: list.toLocation.name })}</p>
           {list.urgent && <p className={`rounded-card border p-3 text-body ${TONE_CLASSES.warn}`}>{t('request.urgentMark', { reason: list.urgentReason ?? '' })}</p>}
+          {list.neededBy && <p className="text-body font-semibold">{t('request.neededBy')}: {formatDate(list.neededBy)}</p>}
           {list.lines.length > 0 && list.lines.every((l) => l.remaining <= EPS) && <p className="text-body text-ink-muted">{t('pick.nothing')}</p>}
           <ul className="space-y-3">
             {list.lines.map((l, i) => (

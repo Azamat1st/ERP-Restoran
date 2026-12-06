@@ -3,7 +3,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { getSettings } from '@/domain/catalog';
 import { getLocationHome, getRequest } from '@/domain/movement';
 import type { Ctx, Locale } from '@/domain/platform/types';
-import { formatDateTime, formatQty } from '@/i18n/format';
+import { formatDate, formatDateTime, formatQty } from '@/i18n/format';
 import { currentCtx } from '@/ui/identity/server';
 import { EmptyState } from '@/ui/kit/EmptyState';
 import { NoAccess } from '@/ui/kit/NoAccess';
@@ -59,6 +59,7 @@ async function RequestDetail({ ctx, id, backHref, at, t, locale }: { ctx: Ctx; i
           <span className="text-body text-ink-muted">{r.locationName} · {at(r.createdAt)} · {t('movement.request.author', { name: r.authorName })}</span>
         </div>
         {r.urgent && <p className={`rounded-card border p-3 text-body ${TONE_CLASSES.warn}`}>{t('movement.request.urgentMark', { reason: r.urgentReason ?? '' })}</p>}
+        {r.neededBy && <p className="text-body font-semibold">{t('movement.request.neededBy')}: {formatDate(r.neededBy)}</p>}
         {r.note && <p className="text-body">{r.note}</p>}
         {r.closedReason && <p className="text-body text-ink-muted">{t('movement.request.closedReason', { reason: r.closedReason })}</p>}
         <ul className="space-y-3">

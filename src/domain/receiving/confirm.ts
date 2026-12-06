@@ -2,7 +2,8 @@
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { documents, suppliers } from '@/db/schema';
-import { autoClose, raise } from '@/domain/alerts';
+import { raise } from '@/domain/alerts';
+import { closeNotReceived } from './notReceived';
 import { can } from '@/domain/identity/permissions';
 import { catchFailure, createDocument, fail, lockDocument, postMovements, transition, type LineInput } from '@/domain/ledger';
 import { ok, validationError, withTx, type Result, type Tx } from '@/domain/platform';
@@ -75,7 +76,7 @@ export async function confirmReceipt(ctx: Ctx, input: { idempotencyKey: string; 
     const photos = await receiptPhotos(tx, ctx, p);
     const { receipt, awaitingInvoice } = await createReceipt(tx, ctx, { incoming, locationId: ctx.actingLocationId!, lines, key: p.idempotencyKey,
       clientCreatedAt: p.clientCreatedAt, photos });
-    await autoClose(tx, { dedupeKey: `not_received:${incoming.id}`, reasonKey: 'receiving.alert.received', at: ctx.now });
+    await closeNotReceived(tx, ctx, incoming.id, 'receiving.alert.received');
     if (awaitingInvoice) {
       await transition(tx, ctx, { documentId: incoming.id, from: AWAITING, to: 'received', event: 'received', data: { receiptId: receipt.id } });
       return ok({ receiptId: receipt.id, next: 'invoice' as const, comparison: null });

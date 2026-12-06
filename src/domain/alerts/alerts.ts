@@ -119,6 +119,18 @@ export async function autoClose(tx: Tx, args: { dedupeKey: string; reasonKey: st
   for (const c of closed) await event(tx, c.id, args.at, null, 'auto_closed', args.reasonKey);
 }
 
+/**
+ * Внутренняя: «Спросить» — тревога ждёт объяснения, ответственному уходит просьба (её показывает listMyExplanationRequests).
+ * Тот же путь у кнопки-«Спросить» и у вида, который просит объяснение сразу при подъёме (request_overdue, R27.1; actorUserId = null).
+ */
+export async function askExplanation(tx: Tx, a: { alertId: Id; type: string; responsibleUserId: Id; at: Date; actorUserId: Id | null;
+  question: string | null }): Promise<void> {
+  await tx.update(alerts).set({ status: 'waiting_explanation' }).where(eq(alerts.id, a.alertId));
+  await event(tx, a.alertId, a.at, a.actorUserId, 'asked', a.question);
+  await notify(tx, { to: { userIds: [a.responsibleUserId] }, kind: 'explanation_requested',
+    payload: { alertId: a.alertId, type: a.type, question: a.question }, at: a.at });
+}
+
 async function lockAlert(tx: Tx, alertId: Id): Promise<AlertRow> {
   const [row] = await tx.select().from(alerts).where(eq(alerts.id, alertId)).for('update');
   if (!row) fail('NOT_FOUND');
@@ -153,10 +165,7 @@ export async function act(ctx: Ctx, input: { alertId: Id; actionId: string; comm
     }
     if (action.isAsk) {
       if (!row.responsibleUserId) return err('VALIDATION', 'errors.validation', { fields: { actionId: 'alerts.noResponsible' } });
-      await tx.update(alerts).set({ status: 'waiting_explanation' }).where(eq(alerts.id, alertId));
-      await event(tx, alertId, ctx.now, ctx.actor.userId, 'asked', comment);
-      await notify(tx, { to: { userIds: [row.responsibleUserId] }, kind: 'explanation_requested',
-        payload: { alertId, type: row.type, question: comment }, at: ctx.now });
+      await askExplanation(tx, { alertId, type: row.type, responsibleUserId: row.responsibleUserId, at: ctx.now, actorUserId: ctx.actor.userId, question: comment });
     } else {
       await alertTypeDef(row.type)?.onAction?.(tx, ctx, view, actionId, { comment, employeeUserId });
       await tx.update(alerts).set({ status: 'resolved', resolvedAction: actionId, resolvedBy: ctx.actor.userId, resolvedAt: ctx.now,

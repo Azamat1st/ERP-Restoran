@@ -2,7 +2,11 @@
 import { sql } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { alertActionLabelKey, registerAlertType, type AlertFieldDef } from '@/domain/alerts';
+import { registerJob, withTx } from '@/domain/platform';
 import { isoAt, registerTaskSource } from '@/domain/reports/tasks';
+import { runRequestOverdueCheck } from './requestOverdue';
+
+const REQUEST_OVERDUE_CHECK_MS = 15 * 60_000;
 
 const field = (key: string, format: AlertFieldDef['format']): AlertFieldDef => ({ key, labelKey: `movement.alert.field.${key}`, format });
 
@@ -33,6 +37,11 @@ export function register(): void {
     actions: [{ id: 'accepted', labelKey: alertActionLabelKey('accepted') }, { id: 'ask', labelKey: alertActionLabelKey('ask'), isAsk: true }],
     fields: [field('from', 'text'), field('to', 'text'), field('lineCount', 'number'), field('reason', 'text')] });
   registerAlertType({ type: 'inventory_shortage', actions: INVENTORY_SHORTAGE_ACTIONS, fields: INVENTORY_SHORTAGE_FIELDS, onAction: onInventoryShortageAction });
+  // Просрочка «Нужно к» (R28): ответственный закупщик получает просьбу объяснить сразу (R27.1), без ответственного — кнопкой учредителя.
+  registerAlertType({ type: 'request_overdue',
+    actions: [{ id: 'accepted', labelKey: alertActionLabelKey('accepted') }, { id: 'ask_purchaser', labelKey: alertActionLabelKey('ask_purchaser'), isAsk: true }],
+    fields: [field('number', 'text'), field('location', 'text'), field('neededBy', 'datetime'), field('openLines', 'number'), field('assignee', 'text')] });
+  registerJob('movement.requestOverdueCheck', REQUEST_OVERDUE_CHECK_MS, (sys) => withTx((tx) => runRequestOverdueCheck(tx, sys)));
 }
 // Инвентаризация (исполнитель 10b): тревога inventory_shortage с обработчиком кнопок.
 import { INVENTORY_SHORTAGE_ACTIONS, INVENTORY_SHORTAGE_FIELDS, onInventoryShortageAction } from './inventory-alert';

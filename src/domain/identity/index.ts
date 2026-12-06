@@ -6,7 +6,7 @@ export { getSession, logout, resolveSession } from './sessions';
 export { can } from './permissions';
 export { buildCtx, isPerformedByAdmin } from './context';
 export { listWorkspaces } from './workspaces';
-export { createUser, listUsers, resetUserPassword, setUserActive, updateUser } from './users';
+export { activeUsersOfRole, createUser, listUsers, resetUserPassword, setUserActive, updateUser } from './users';
 export { createWorker, listWorkers, resetWorkerPin, setWorkerActive, updateWorker, verifyWorkerPin } from './workers';
 export { activeAdminCount } from './guards';
 export { listMySessions, revokeAllSessions } from './deviceSessions';

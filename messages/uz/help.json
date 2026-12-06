@@ -66,15 +66,15 @@
     "what": "Xaridlar, buyurtmalar, yetkazib beruvchilar va ularning narxlari, hisobdor mablagʻ va qarzlar. Kerakli qismni yorliqlar ochadi.",
     "btn": {
       "assign": "Biriktirish: vazifaga xaridor tanlash. U vazifani birinchi koʻradi, boshqa xaridorlar uni olmaydi.",
-      "assignRequest": "Buyurtmanomani biriktirish: buyurtmanomaning barcha ochiq vazifalariga bitta xaridor.",
+      "assignRequest": "Buyurtmani biriktirish: buyurtmaning barcha ochiq vazifalariga bitta xaridor.",
       "payment_requests": "Toʻlov arizalari: yetkazuvchiga yoki xarajat uchun toʻlash soʻrovlari. Qaysilari qaror kutayotgani shu yerda koʻrinadi.",
-      "purchasing_tasks": "Xarid vazifalari: buyurtmanomalar boʻyicha nima sotib olish qolgani va kim biriktirilgani.",
+      "purchasing_tasks": "Xarid vazifalari: buyurtmalar boʻyicha nima sotib olish qolgani va kim biriktirilgani.",
       "requests": "Buyurtmalar: nuqtalar nimani soʻragan.",
-      "unassign": "Biriktirishni bekor qilish: vazifani yana istalgan xaridor oladi."
+      "unassign": "Biriktirishni bekor qilish: vazifa yana boʻsh. Kimdir olgan boʻlsa ham, olish bekor boʻladi — uni istalgan xaridor oladi."
     },
     "label": {
       "assign": "Biriktirish",
-      "assignRequest": "Buyurtmanomani biriktirish",
+      "assignRequest": "Buyurtmani biriktirish",
       "unassign": "Biriktirishni bekor qilish"
     }
   },
@@ -436,7 +436,8 @@
       "back-draft": "Qoralamaga qaytarish: qaydnomani yana tuzatish mumkin boʻladi.",
       "print": "Chop etish: bosib chiqarish sahifasini ochish.",
       "alert-fixed": "Tuzatildi: ogohlantirish sababi bartaraf etilganini belgilash.",
-      "alert-explained": "Izoh qabul qilindi: odamning javobi qabul qilindi, ogohlantirish yopiladi."
+      "alert-explained": "Izoh qabul qilindi: odamning javobi qabul qilindi, ogohlantirish yopiladi.",
+      "shiftDelivery": "Muddatni koʻchirish: yangi vaʼda qilingan sana va roʻyxatdan kechikish sababi. Eski sana boʻyicha «Oʻz vaqtida qabul qilinmadi» signali yopiladi, koʻchirish kartochka tarixida qoladi."
     },
     "label": {
       "save": "Saqlash",
@@ -575,7 +576,8 @@
       "back-draft": "Qoralamaga qaytarish",
       "print": "Chop etish",
       "alert-fixed": "Tuzatildi",
-      "alert-explained": "Izoh qabul qilindi"
+      "alert-explained": "Izoh qabul qilindi",
+      "shiftDelivery": "Muddatni koʻchirish"
     }
   },
   "pur_order": {

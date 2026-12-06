@@ -31,7 +31,8 @@
     "timesheet_not_closed": "Табель не закрыт",
     "dead_soul": "Подозрение на «мёртвую душу»",
     "hr_document_due": "Срок кадрового документа",
-    "mvd_notice_overdue": "Уведомление в МВД не отправлено"
+    "mvd_notice_overdue": "Уведомление в МВД не отправлено",
+    "request_overdue": "Заявка не закрыта к сроку"
   },
   "action": {
     "supplier_claim": "Претензия поставщику",

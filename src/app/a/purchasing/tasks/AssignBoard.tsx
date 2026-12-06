@@ -8,8 +8,9 @@ import { formatQty } from '@/i18n/format';
 import { EmptyState } from '@/ui/kit/EmptyState';
 import { SECONDARY_BUTTON } from '@/ui/kit/tone';
 import { AssignSheet, type AssignTarget } from './AssignSheet';
+import { formatDate } from '@/i18n/format';
 
-type Group = { request: { id: Id; number: number; locationName: string; urgent: boolean } | null; tasks: TaskRow[] };
+type Group = { request: { id: Id; number: number; locationName: string; urgent: boolean; neededBy: string | null } | null; tasks: TaskRow[] };
 type Purchaser = { userId: Id; name: string };
 
 function TaskItem({ task, canAssign, onAssign }: { task: TaskRow; canAssign: boolean; onAssign: () => void }) {
@@ -35,6 +36,7 @@ function TaskItem({ task, canAssign, onAssign }: { task: TaskRow; canAssign: boo
 /** Страница «Задачи закупки»: группы по заявкам, «Без заявки» последней; «Назначить» и «Назначить заявку» — только учредителю. */
 export function AssignBoard({ groups, purchasers, canAssign }: { groups: Group[]; purchasers: Purchaser[]; canAssign: boolean }) {
   const t = useTranslations('purchasing.ui.assign');
+  const tm = useTranslations('movement.request');
   const [target, setTarget] = useState<AssignTarget | null>(null);
   if (groups.length === 0) return <EmptyState titleKey="purchasing.ui.assign.none" />;
   return (
@@ -47,6 +49,7 @@ export function AssignBoard({ groups, purchasers, canAssign }: { groups: Group[]
               <h2 className="text-body font-semibold">
                 {request ? t('request', { number: request.number, location: request.locationName }) : t('noRequest')}
                 {request?.urgent && <span className="ml-2 text-red-text">{t('urgent')}</span>}
+                {request?.neededBy && <span className="ml-2 text-ink-muted">{tm('neededByShort', { date: formatDate(request.neededBy) })}</span>}
               </h2>
               {canAssign && request && (
                 <button type="button" className={SECONDARY_BUTTON}

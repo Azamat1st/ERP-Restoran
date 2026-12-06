@@ -1,5 +1,6 @@
 // «Ждут приёмки» и слепой лист (§9, §13): без количеств и цен входящего.
 import { dayEndSql } from '@/domain/platform/businessDaySql';
+import { promisedDateSql } from '@/domain/purchasing/delaySql';
 import { and, asc, eq, inArray, type SQL, sql } from 'drizzle-orm';
 import { documents, locations, suppliers } from '@/db/schema';
 import { getSettings } from '@/domain/catalog/settings';
@@ -15,11 +16,11 @@ import type { AwaitingItem, BlindSheet } from './types';
 const MS_PER_HOUR = 3_600_000;
 const toDate = (v: unknown) => (v instanceof Date ? v : new Date(String(v)));
 
-/** Срок приёмки (§9): явный dueAt; заказ поставщику — конец дня доставки по часовому поясу бизнеса; иначе отправлено + N часов. */
+/** Срок приёмки (§9): явный dueAt; заказ поставщику — конец действующей обещанной даты (с переносами, R27) по поясу бизнеса; иначе отправлено + N часов. */
 export function dueSql(timezone: string, hours: number): SQL<Date> {
   return sql<Date>`CASE WHEN ${documents.dueAt} IS NOT NULL THEN ${documents.dueAt}
     WHEN ${documents.kind} = 'supplier_order' AND ${documents.deliveryDate} IS NOT NULL
-      THEN ${dayEndSql(sql`${documents.deliveryDate}`, timezone)}
+      THEN ${dayEndSql(sql`(${promisedDateSql(sql`${documents.id}`)})::date`, timezone)}
     ELSE ${documents.createdAt} + make_interval(hours => ${hours}::int) END`;
 }
 

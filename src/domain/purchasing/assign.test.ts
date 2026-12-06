@@ -12,7 +12,7 @@ import type { Ctx, Id } from '@/domain/platform/types';
 import { countMyTasks, getBadges, listMyTasks } from '@/domain/reports';
 import { fakePhoto, makeWorld, resetDb, type World } from '@/testkit';
 import {
-  assignRequestTasks, assignTask, closeTaskRemainder, getPurchaserHome, listTasksForAssign, submitPurchase, takeTask, taskLeftQty,
+  assignRequestTasks, assignTask, closeTaskRemainder, getPurchaseBootstrap, getPurchaserHome, listTasksForAssign, submitPurchase, takeTask, taskLeftQty,
 } from './index';
 
 let w: World;
@@ -30,8 +30,8 @@ beforeEach(async () => {
 });
 
 /** Заявка ресторана: молоко без точки снабжения уходит закупщику — две строки, две задачи «куда» = rest1. */
-async function requestWithTasks(lines = [10, 6]) {
-  const created = data(await createRequest(w.ctx.rest1, { idempotencyKey: randomUUID(), urgent: false, urgentReason: null, note: null,
+async function requestWithTasks(lines = [10, 6], neededBy: string | null = null) {
+  const created = data(await createRequest(w.ctx.rest1, { idempotencyKey: randomUUID(), urgent: false, urgentReason: null, note: null, neededBy,
     lines: lines.map((qty) => ({ productId: w.products.milk, qty })) }));
   const tasks = await getDb().select().from(purchaseTasks).orderBy(purchaseTasks.createdAt, purchaseTasks.qty);
   return { requestId: created.requestId, taskIds: tasks.map((t) => t.id) };
@@ -76,7 +76,7 @@ describe('assignTask', () => {
     expect(code(await assignTask(w.ctx.admin, { taskId: task, purchaserUserId: me('purchaser') }))).toBe('CONFLICT:purchasing.task.closed');
   });
 
-  it('переназначение снимает «взял» другого; чужой назначенной takeTask — CONFLICT assignedToOther; свободную берёт любой', async () => {
+  it('переназначение и снятие назначения освобождают задачу, взятую не новым назначенным; чужой назначенной takeTask — CONFLICT', async () => {
     const { taskIds: [a, b] } = await requestWithTasks();
     data(await takeTask(w.ctx.purchaser, { taskId: a }));
     data(await assignTask(w.ctx.admin, { taskId: a, purchaserUserId: me('purchaser2') }));
@@ -85,7 +85,9 @@ describe('assignTask', () => {
     data(await takeTask(w.ctx.purchaser2, { taskId: a }));
     data(await takeTask(w.ctx.purchaser, { taskId: b }));
     data(await assignTask(w.ctx.admin, { taskId: a, purchaserUserId: null }));
-    expect(await taskRow(a)).toMatchObject({ status: 'in_progress', takenBy: me('purchaser2'), assignedTo: null });
+    expect(await taskRow(a)).toMatchObject({ status: 'open', takenBy: null, assignedTo: null }); // решение 1: «взял» не новый назначенный
+    data(await assignTask(w.ctx.admin, { taskId: b, purchaserUserId: me('purchaser') }));
+    expect(await taskRow(b)).toMatchObject({ status: 'in_progress', takenBy: me('purchaser'), assignedTo: me('purchaser') });
   });
 });
 
@@ -151,15 +153,28 @@ describe('одно условие «мои задачи» (purchaserTaskSql)', (
     const home = data(await getPurchaserHome(w.ctx.purchaser2));
     expect(home.tasks.find((t) => t.id === a)?.assignedTo?.userId).toBe(me('purchaser'));
     expect(data(await getPurchaserHome(w.ctx.purchaser)).tasks[0].id).toBe(a); // назначенная мне — первой
+    // Плитка «Задачи» на /p — то же условие, что значок.
+    expect(home.myTaskCount).toBe(1);
+    expect(data(await getPurchaserHome(w.ctx.purchaser)).myTaskCount).toBe(2);
+  });
+
+  it('офлайн-справочник purchaser2 приходит без задачи, назначенной purchaser; закупка по задаче, назначенной другому после выбора, — ok', async () => {
+    const { taskIds: [a, b] } = await requestWithTasks();
+    data(await assignTask(w.ctx.admin, { taskId: a, purchaserUserId: me('purchaser') }));
+    expect(data(await getPurchaseBootstrap(w.ctx.purchaser2)).openTasks.map((t) => t.id)).toEqual([b]);
+    expect(data(await getPurchaseBootstrap(w.ctx.purchaser)).openTasks.map((t) => t.id).sort()).toEqual([a, b].sort());
+    // purchaser2 выбрал свободную b без сети; учредитель назначил её purchaser — закупка из очереди не отклоняется (R24).
+    data(await assignTask(w.ctx.admin, { taskId: b, purchaserUserId: me('purchaser') }));
+    expect((await buy(w.ctx.purchaser2, b, 2)).documentId).toEqual(expect.any(String));
   });
 });
 
 describe('listTasksForAssign', () => {
   it('учредитель и гл. бухгалтер — группы по заявкам и список закупщиков; закупщик — FORBIDDEN', async () => {
-    const { requestId } = await requestWithTasks();
+    const { requestId } = await requestWithTasks([10, 6], '2026-12-12');
     const view = data(await listTasksForAssign(w.ctx.chief));
     expect(view.groups).toHaveLength(1);
-    expect(view.groups[0].request?.id).toBe(requestId);
+    expect(view.groups[0].request).toMatchObject({ id: requestId, neededBy: '2026-12-12' });
     expect(view.groups[0].tasks.map((t) => t.leftQty).sort()).toEqual([10, 6].sort());
     expect(view.purchasers.map((p) => p.userId).sort()).toEqual([me('purchaser'), me('purchaser2')].sort());
     expect(code(await listTasksForAssign(w.ctx.purchaser))).toBe('FORBIDDEN:errors.forbidden');

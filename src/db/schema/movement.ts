@@ -1,4 +1,4 @@
-import { type AnyPgColumn, boolean, integer, pgTable, primaryKey, text, uuid } from 'drizzle-orm/pg-core';
+import { type AnyPgColumn, boolean, date, integer, pgTable, primaryKey, text, uuid } from 'drizzle-orm/pg-core';
 import type { RequestStatus } from '../../domain/platform/types';
 import { locations, products } from './catalog';
 import { pk, qty, ts } from './columns';
@@ -15,6 +15,8 @@ export const requests = pgTable('requests', {
   urgentReason: text('urgent_reason'),
   note: text('note'),
   closedReason: text('closed_reason'),
+  /** «Нужно к» (R25): день в поясе бизнеса; задаёт только createRequest, после создания не меняется. */
+  neededBy: date('needed_by', { mode: 'string' }),
   createdAt: ts('created_at').notNull(),
   idempotencyKey: text('idempotency_key').notNull().unique(),
 });
