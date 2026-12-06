@@ -840,3 +840,11 @@ id». E2E: смена на `phone`, зарплата на `desktop` и `phone`, 
 - Тревоги: флаг `onlyResponsible` в `ALERT_POLICY` / `registerAlertType` — роль из audience видит тревогу только как ответственная (`canSeeAlert`, `visibleAlertsCondition`, рассылка в `raise`); `supplier_debt_overdue` — закупщик только свою.
 - Источник «Задач» `payables.pay` (decide). Экраны: `/a/money/requests`, `/ip/requests`, `/p/requests`, `/l/debts?tab=requests`, `/a/money/flow?tab=calendar`, карточка «К оплате» на `/ip` (`RoleHome` принимает `card`). `EntityForm` — вид поля `date`.
 - Для таска 23: связь строки выписки с заявкой — через `settleRequestByBankLine` после своей сверки; отмена оплаченной заявки откатывает долг, но не банк — связь строки снимает 23.
+
+### Таск 31 закоммичен (d7fba42) — смена без сети
+
+- `POST /api/shifts` — multipart `payload` (ShiftOfflineInput), `photo_<n>`, `photo_<n>_meta`; сессия, `X-Outbox-Owner` = сессия (иначе 401), предел тела до чтения (422 `files.tooLarge`), тело — `Result`. Новый стабильный HTTP-маршрут — в список route handlers CLAUDE.md при доводке памяти; там же `src/app/api/read-body.ts` (`readBodyUpTo`, общий с `/api/hr/documents`).
+- Домен `@/domain/cash`: `submitShiftWithPhotos(ctx,{payload,photos})` — `checkShiftAccepts` до записи фото, затем фото (ключ `<submitKey>:<n>`), пересчёт закрытия, `submitShift`; три идемпотентных шага, повтор того же ключа отдаёт прежний итог.
+- Офлайн: `outbox.enqueueShift`, `listShifts(userId)`, `sentShifts()`; записи `type: 'shift'`, `outbox.list/get` — только закупки; `localPhotos` (`shift-photo:local:<uuid>` в `drafts`); `forgetShiftSecrets()` из `forgetOfflineUser()` — стирает PIN подписанта у всех смен и снимки без записи; PIN стирается и при `failed`.
+- Service worker: `/l/report` в `SHELL_PAGES`/`MARKER_PAGES`. `GET /offline/whoami` отвечает любому вошедшему (`{ userId }`, no-store).
+- Экран `/l/report`: `useShiftQueue`, `<QueuedShift>` — «ждёт отправки» вместо формы, пока смена в очереди.

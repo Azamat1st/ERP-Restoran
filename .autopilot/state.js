@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/azamat/.codex/skills/autopilot",
   "startedAt": "2026-12-05T21:19:45+05:00",
-  "updatedAt": "2026-12-06T08:59:13+05:00",
+  "updatedAt": "2026-12-06T09:04:46+05:00",
   "finishedAt": null,
   "stages": [
     {
@@ -1764,10 +1764,12 @@ window.STATE =
         "src/app/a/money/accounts/ (вкладки «Счета и выписки», «Правила разноса»)",
         "messages/*/bank.json"
       ],
-      "status": "pending",
+      "status": "in-progress",
       "retries": 0,
       "repairs": 0,
-      "handoffs": 0
+      "handoffs": 0,
+      "agent": "t23-bank-import",
+      "startedAt": "2026-12-06T08:59:24+05:00"
     },
     {
       "id": "24",
@@ -2026,7 +2028,7 @@ window.STATE =
         "src/app/sw.js/",
         "офлайн-ветка src/app/l/report/"
       ],
-      "status": "in-progress",
+      "status": "done",
       "retries": 0,
       "repairs": 1,
       "handoffs": 0,
@@ -2035,7 +2037,9 @@ window.STATE =
       "review": {
         "main": "no blocking",
         "risk": "no blocking; worker PIN stays in IndexedDB after failure and logout, orphan shift photos, no body limit → t31b"
-      }
+      },
+      "commit": "d7fba42",
+      "finishedAt": "2026-12-06T09:04:46+05:00"
     },
     {
       "id": "32",
@@ -3255,6 +3259,27 @@ window.STATE =
       "where": "/p/requests, /l/debts?tab=requests, /ip",
       "what": "на 360 px глазами не проверены (ширина — только /a/money/requests и календарь)",
       "at": "2026-12-06T08:59:13+05:00"
+    },
+    {
+      "ticket": "31",
+      "axis": "limits",
+      "where": "/api/shifts",
+      "what": "размер обычной смены (Z + 10 чеков) оценён расчётом (3–6 МБ после сжатия) при отсечке прокси ~10 МБ; замера запросом на 11 снимков нет",
+      "at": "2026-12-06T09:04:46+05:00"
+    },
+    {
+      "ticket": "31",
+      "axis": "flow",
+      "where": "M-25 журнал отчётов",
+      "what": "смена, сданная без сети, до отправки существует только на телефоне — сервер не знает «ждёт отправки»",
+      "at": "2026-12-06T09:04:46+05:00"
+    },
+    {
+      "ticket": "31",
+      "axis": "risk",
+      "where": "cash/offline checkShiftAccepts",
+      "what": "предпроверка смены до фото без блокировки; лишний файл при гонке убирает deleteOrphanPhotos",
+      "at": "2026-12-06T09:04:46+05:00"
     }
   ],
   "reviewers": {
