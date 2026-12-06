@@ -31,7 +31,8 @@
     "lineUsed": "Bu koʻchirma qatori boshqa yozuvni yopib boʻlgan",
     "soleFounder": "Faol taʼsischi yagona va toʻlovni oʻzi oladi — tasdiqlovchi yoʻq",
     "noSigners": "Toʻlovni imzolaydigan odam yoʻq: muallif oʻzinikini imzolamaydi, oluvchi tasdiqni ochmaydi. Uni bosh buxgalter yoki boshqa taʼsischi nomidan yarating",
-    "amountDiffers": "Koʻchirma qatori summasi rejadagiga teng emas"
+    "amountDiffers": "Koʻchirma qatori summasi rejadagiga teng emas",
+    "locationNotFound": "Nuqta topilmadi yoki oʻchirilgan"
   },
   "ui": {
     "tab": {
@@ -53,7 +54,8 @@
       "entity": "YaTT",
       "title": "Nima uchun",
       "bankLine": "Koʻchirma qatori",
-      "cancelReason": "Bekor qilish sababi"
+      "cancelReason": "Bekor qilish sababi",
+      "location": "Nuqta yoki butun tarmoq"
     },
     "source": {
       "main_cash": "Asosiy kassa",
@@ -105,6 +107,26 @@
     "plannedTag": "Reja",
     "takeableNote": "Summadan toʻlanmagan soʻrovlar va oldinga {days} kunlik reja toʻlovlari, muddati oʻtganlari bilan, ayiriladi.",
     "settleDiff": "Qator summasi {line} rejadagi {planned} ga teng emas.",
-    "settleWithDiff": "Farq bilan yopish"
+    "settleWithDiff": "Farq bilan yopish",
+    "wholeNetwork": "Butun tarmoq",
+    "filterLocation": "Nuqta",
+    "allPayments": "Barcha toʻlovlar",
+    "pointBlock": "Nuqta toʻlovlari",
+    "networkBlock": "Umumtarmoq",
+    "blockTotals": "14 kunlik ochiq va muddati oʻtganlar: toʻlovlar {out}, tushumlar {in}",
+    "forecast": {
+      "title": "{days} kunlik prognoz",
+      "days": "{days} kun",
+      "now": "Hozir: {amount}",
+      "till": "Nuqta kassasi",
+      "encashment": "Yoʻldagi inkassatsiya",
+      "account": "Hisob: {name}",
+      "short": "{date} kuni pul yetmaydi: «{title}», {amount} yetishmaydi",
+      "shortNow": "Pul hozirning oʻzida yetmaydi: {amount} yetishmaydi",
+      "enough": "{days} kunga yetadi",
+      "minus": "Yetishmaydi",
+      "noEvents": "Bu kunlarda nuqta toʻlovlari yoʻq",
+      "note": "Kelgusi tushumsiz: nuqtaning hozirgi puli va uning rejalashtirilgan toʻlovlari"
+    }
   }
 }

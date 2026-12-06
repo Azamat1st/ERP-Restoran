@@ -323,6 +323,13 @@
       "when": 1796580037877,
       "tag": "0045_watery_smasher",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1796582939723,
+      "tag": "0046_clever_triathlon",
+      "breakpoints": true
     }
   ]
 }

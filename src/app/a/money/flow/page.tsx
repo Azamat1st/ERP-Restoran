@@ -56,7 +56,7 @@ export default async function FlowPage({ searchParams }: { searchParams: Promise
         {calendar?.ok && <PaymentCalendar calendar={calendar.data} />}
         {tab === 'calendar' && seesPlanned && <PlannedCalendarBlock ctx={ctx} />}
         {tab === 'payouts' && seesFounders && <FoundersTab ctx={ctx} />}
-        {tab === 'planned' && seesPlanned && <PlannedTab ctx={ctx} />}
+        {tab === 'planned' && seesPlanned && <PlannedTab ctx={ctx} location={typeof sp.location === 'string' ? sp.location : null} days={typeof sp.days === 'string' ? sp.days : null} />}
         {tab !== 'where' ? null : groups.length === 0 ? <p className="text-small text-ink-muted">{t('money.refs.where.empty')}</p> : (
           <div className="flex flex-col gap-2" data-testid="where-money">
             {groups.map((g) => <ListCard key={g.kind} title={t(`money.refs.placeKind.${g.kind}`)} meta={`${g.places.length}`} value={formatMoney(g.total, { locale: ctx.actor.locale, symbol })} />)}

@@ -2,7 +2,7 @@ import { getTranslations } from 'next-intl/server';
 import { getSettings } from '@/domain/catalog';
 import { listPlannedPayments } from '@/domain/money/founders';
 import type { Ctx } from '@/domain/platform/types';
-import { formatMoney } from '@/i18n/format';
+import { formatDate, formatMoney } from '@/i18n/format';
 import { ListCard } from '@/ui/kit/ListCard';
 import { Tag } from '@/ui/kit/Tag';
 
@@ -16,7 +16,7 @@ export async function PlannedCalendarBlock({ ctx }: { ctx: Ctx }) {
     <section className="flex flex-col gap-2" data-testid="calendar-planned">
       <h2 className="text-h2">{t('calendarPlanned')}</h2>
       {planned.data.open.map((r) => (
-        <ListCard key={r.id} title={r.title} meta={`${r.dueDate} · ${r.legalEntity} · ${t(`direction.${r.direction}`)}`} value={`${r.direction === 'in' ? '+' : '−'}${money(r.amount)}`}
+        <ListCard key={r.id} title={r.title} meta={`${formatDate(r.dueDate)} · ${r.location ?? t('wholeNetwork')} · ${r.legalEntity} · ${t(`direction.${r.direction}`)}`} value={`${r.direction === 'in' ? '+' : '−'}${money(r.amount)}`}
           tag={r.overdue ? <Tag tone="bad">{t('overdue')}</Tag> : <Tag tone="transit">{t('plannedTag')}</Tag>} />
       ))}
     </section>

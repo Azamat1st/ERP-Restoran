@@ -13,6 +13,7 @@ const FLOW = '/a/money/flow';
 const isoDay = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
 const AMOUNT = /400[\s  ]?000/;
 let password = '';
+let rest1 = '';
 
 test.beforeAll(async () => {
   const { makeWorld, WORLD_PASSWORD } = await import('../src/testkit');
@@ -20,6 +21,7 @@ test.beforeAll(async () => {
   password = WORLD_PASSWORD;
   await resetE2eDb();
   const w = await makeWorld();
+  rest1 = w.loc.rest1;
   must(await postOpeningBalance(w.ctx.chief, { idempotencyKey: randomUUID(), place: { kind: 'main_cash' }, amount: 500_000_000 }));
 });
 
@@ -90,10 +92,29 @@ test('плановый платёж отменяется с причиной и 
   await expect(page.getByTestId('calendar-planned')).toHaveCount(0);
 });
 
+// Таск 20 (R49, R50): платёж точки — блоки «Платежи точки» и «Общесетевые», прогноз денег точки с датой нехватки.
+test('платёж точки виден в «Платежи точки», прогноз показывает нехватку', async ({ page }) => {
+  await signIn(page, 'chief', password);
+  await page.goto(`${FLOW}?tab=planned&location=${rest1}`);
+  const form = page.getByTestId('planned-form');
+  await expect(form.getByLabel('Точка или вся сеть')).toHaveValue(rest1);
+  await form.getByLabel('Срок').fill(isoDay(2));
+  await form.getByLabel('Сумма').fill('15000');
+  await form.getByLabel('ИП').selectOption({ label: '[демо] ИП-1' });
+  await form.getByLabel('За что').fill('Аренда точки');
+  await form.getByRole('button', { name: 'Добавить' }).click();
+  await expect(page.getByTestId('planned-point')).toContainText('Аренда точки', { timeout: 30_000 });
+  await expect(page.getByTestId('planned-network')).toBeVisible();
+  await expect(page.getByTestId('forecast-verdict')).toContainText('Денег не хватит');
+  await expect(page.getByTestId('forecast-verdict')).toContainText('Аренда точки');
+  await page.getByRole('link', { name: '30 дней' }).click();
+  await expect(page.getByTestId('point-forecast')).toContainText('Прогноз на 30 дней', { timeout: 30_000 });
+});
+
 test('страницы вкладок не шире экрана 360 px', async ({ page }) => {
   await signIn(page, 'chief', password);
   await page.setViewportSize({ width: 360, height: 800 });
-  for (const tab of ['payouts', 'planned', 'calendar']) {
+  for (const tab of ['payouts', 'planned', 'calendar', `planned&location=${rest1}`]) {
     await page.goto(`${FLOW}?tab=${tab}`);
     await expect(page.locator('main, [data-testid]').first()).toBeVisible();
     const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);

@@ -1,6 +1,7 @@
 import { index, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { money, pk, ts } from './columns';
 import { bankLines } from './bank';
+import { locations } from './catalog';
 import { users } from './identity';
 import { legalEntities } from './moneyRefs';
 
@@ -18,6 +19,8 @@ export const plannedPayments = pgTable('planned_payments', {
   dueDate: text('due_date').notNull(),
   amount: money('amount').notNull(),
   legalEntityId: uuid('legal_entity_id').notNull().references(() => legalEntities.id),
+  /** Точка платежа (R49); `null` — вся сеть (так же все записи до таска 20). Прогноз точки берёт только свои. */
+  locationId: uuid('location_id').references(() => locations.id),
   title: text('title').notNull(),
   status: text('status').$type<PlannedPaymentStatus>().notNull().default('open'),
   settledBankLineId: uuid('settled_bank_line_id').references(() => bankLines.id),
