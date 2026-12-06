@@ -47,7 +47,7 @@ export const NAV_ITEMS: readonly NavRecord[] = [
   item({ id: 'net_money_flow', labelKey: 'nav.moneyFlow', icon: 'wallet', href: '/a/money/flow', match: ['/a/money/flow'], ready: true, roles: NETWORK_MONEY }),
   item({ id: 'net_accounts', labelKey: 'nav.accounts', icon: 'arrow-left-right', href: '/a/money/accounts', match: ['/a/money/accounts'], taskSource: 'money.approvals', ready: true, roles: NETWORK_MONEY }),
   item({ id: 'net_acquiring', labelKey: 'nav.acquiring', icon: 'card', href: '/a/money/acquiring', match: ['/a/money/acquiring'], ready: true, roles: NETWORK_MONEY }),
-  item({ id: 'net_payroll', labelKey: 'nav.payroll', icon: 'users', href: '/a/payroll', match: ['/a/payroll'], ready: true, roles: NETWORK_MONEY }),
+  item({ id: 'net_payroll', labelKey: 'nav.payroll', icon: 'users', href: '/a/payroll', match: ['/a/payroll'], ready: true, taskSource: 'payroll.sheet', roles: NETWORK_MONEY }),
   item({ id: 'net_stock', labelKey: 'nav.stock', icon: 'warehouse', href: '/a/reports/balances', match: ['/a/reports/balances', '/a/directory/products', '/a/directory/min-stock', '/a/reports?group=goods'], ready: true, roles: NETWORK_MONEY,
     tabs: [{ id: 'balances', labelKey: 'nav.tab.balances', href: '/a/reports/balances' }, { id: 'products', labelKey: 'nav.tab.products', href: '/a/directory/products' },
       { id: 'min_stock', labelKey: 'nav.tab.minStock', href: '/a/directory/min-stock' }, { id: 'reports', labelKey: 'nav.tab.reports', href: '/a/reports?group=goods' }] }),

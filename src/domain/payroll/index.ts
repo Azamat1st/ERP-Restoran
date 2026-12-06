@@ -14,3 +14,4 @@ export { addEmployeeDebt, addEmployeeDebtInternal, employeeDebtBalance } from '.
 export { expectedSalary } from './expected';
 export { detectDeadSouls, raiseNoShiftsPayout } from './deadSouls';
 export { monthEnd, monthOf, normalizePhone, previousMonth } from './shared';
+export * from './sheet';

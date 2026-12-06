@@ -40,7 +40,8 @@ test('«Обзор сети»: одна чёрная карточка, не бо
   await signIn(page, 'admin', password);
   await page.goto('/a');
   await expect(page.locator('[data-kpi="dark"]')).toHaveCount(1);
-  expect(await page.locator('[data-testid^="tile-"]').count()).toBeLessThanOrEqual(4);
+  // Плитка «Зарплатный проект» (tile-payroll) в 4 итога не входит (U-18, M-98).
+  expect(await page.locator('[data-testid^="tile-"]:not([data-testid^="tile-payroll"])').count()).toBeLessThanOrEqual(4);
   await expect(page.locator('[data-slot="payroll"]')).toHaveCount(1);
   await expect(page.locator('[data-slot="founders"]')).toHaveCount(1);
   await noHorizontalScroll(page);

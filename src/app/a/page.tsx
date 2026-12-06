@@ -29,7 +29,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
   if (!ctx) {
     // Главная гл. бухгалтера — заготовка до таска «Бухгалтерия»: только заголовок роли.
     const viewer = await currentCtx();
-    return viewer?.actor.role === 'chief_accountant' ? <Screen titleKey="common.role.chief_accountant">{null}</Screen> : null;
+    return viewer?.actor.role === 'chief_accountant' ? <Screen titleKey="common.role.chief_accountant"><div data-slot="payroll"><PayrollSlot ctx={viewer} /></div></Screen> : null;
   }
   const sp = await searchParams;
   const t = await getTranslations();

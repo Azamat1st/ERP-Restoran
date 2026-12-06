@@ -7,6 +7,7 @@ import { findClosedPeriod } from '@/domain/money/periods';
 import { localDateIn, recordEntityEvent, registerJob, withTx, type Tx } from '@/domain/platform';
 import type { SysCtx } from '@/domain/platform/types';
 import { monthOf, previousMonth } from './shared';
+import { registerSheetSources } from './sheet/sources';
 import { employeesAssignedAt, scopeKeyOf } from './timesheet';
 
 const CHECK_MS = 60 * 60_000;
@@ -45,5 +46,6 @@ export function register(): void {
       await recordEntityEvent(tx, ctx, { entity: 'employee', entityId: employeeId, kind: 'disabled_by_alert', toStatus: 'dismissed', reason: input.comment ?? null });
     } });
   registerAlertType({ type: 'timesheet_not_closed', actions: [], fields: [field('month', 'text')] });
+  registerSheetSources();
   registerJob('payroll.timesheetCheck', CHECK_MS, (sys) => withTx((tx) => runTimesheetCheck(tx, sys)).then(() => undefined));
 }

@@ -148,6 +148,20 @@
       "when": 1796512257885,
       "tag": "0020_cash_audits_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796514494156,
+      "tag": "0021_living_wallop",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796514502767,
+      "tag": "0022_payroll_sheet_guards",
+      "breakpoints": true
     }
   ]
 }

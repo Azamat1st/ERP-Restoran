@@ -36,10 +36,16 @@
     "noOwnStep": "Bosh buxgalter bor ekan, bir kishi arizaning ikki qadamini bajarmaydi",
     "officialByBookkeeping": "Rasmiy xodimlarni buxgalteriya rasmiylashtiradi",
     "ratePast": "Stavka joriy oyning 1-sanasidan oldin amal qilmaydi",
-    "reasonRequired": "Yopilgan tabelni tuzatish sababini ko'rsating",
+    "reasonRequired": "Sababni ko'rsating",
     "requestState": "Ariza allaqachon boshqa holatda",
     "transferPast": "O'tkazma faqat joriy yoki kelgusi oydan mumkin",
-    "transferStarted": "O'tkazma allaqachon kuchga kirgan"
+    "transferStarted": "O'tkazma allaqachon kuchga kirgan",
+    "staleSheet": "Qaydnoma allaqachon o'zgartirilgan: ekranni yangilang",
+    "sheetTransition": "Bu holatdan bunday o'tib bo'lmaydi",
+    "sheetChanged": "Tekshiruvdan keyin ma'lumotlar o'zgardi: qaydnomani qoralamaga qaytarib, qayta tekshiring",
+    "sheetLocked": "Qaydnoma to'langan yoki yopilgan: tuzatish faqat yangi yozuv orqali",
+    "checkByChief": "Qaydnomani bosh buxgalter tekshiradi",
+    "approveByFounder": "Qaydnomani ta'sischi tasdiqlaydi"
   },
   "import": {
     "badFormat": ".xlsx yoki .csv fayl kerak",
@@ -58,8 +64,11 @@
     "importTitle": "Excel’dan yuklash",
     "employeeTitle": "Xodim",
     "tab": {
+      "sheet": "Ish haqi qaydnomasi",
+      "check": "Oyni tekshirish",
       "employees": "Xodimlar",
-      "timesheet": "Tabel"
+      "timesheet": "Tabel",
+      "toPay": "Berish kerak"
     },
     "employment": {
       "official": "Rasmiy",
@@ -227,6 +236,198 @@
       "resultFailed": "Yuklanmadi: {failed}",
       "fixFirst": "Fayldagi xatolarni tuzating va qayta tekshiring",
       "noRows": "Faylda yuklash uchun qatorlar yo‘q"
+    }
+  },
+  "sheet": {
+    "title": "Ish haqi qaydnomasi",
+    "heading": "Qaydnoma · {month}",
+    "hint": "Qoldiqda to'lovlar va qarzni hisobga olish e'tiborga olingan. Saqlangan hisoblangandan ortiqcha to'langan summa keyingi oyga o'tkaziladi.",
+    "office": "Ofis",
+    "total": "Jami",
+    "empty": "Tanlangan shartlar bo'yicha bu oyda xodimlar yo'q.",
+    "filters": {
+      "month": "Hisob oyi",
+      "place": "Nuqta",
+      "allPlaces": "Barcha nuqtalar",
+      "ip": "YaTT",
+      "allIps": "Barcha YaTT",
+      "employment": "Rasmiylashtirish",
+      "anyEmployment": "Istalgan",
+      "official": "Rasmiy",
+      "unofficial": "Norasmiy",
+      "search": "Xodim yoki lavozim",
+      "show": "Ko'rsatish",
+      "which": "Kimga",
+      "all": "Hammasi"
+    },
+    "filter": {
+      "to_pay": "Kimga to'lash kerak",
+      "has_debt": "Kimning qarzi bor",
+      "no_accrual": "Hisoblanmagan",
+      "awaiting_official": "Rasmiy to'lovni kutmoqda"
+    },
+    "tile": {
+      "accrued": "Oy uchun hisoblangan",
+      "accruedNote": "{counted} / {total} xodim · ushlab qolishdan oldin",
+      "advances": "Avans berilgan",
+      "advancesNote": "Tanlangan hisob oyi uchun",
+      "paid": "To'langan ish haqi",
+      "paidNote": "Avanslarsiz",
+      "remaining": "Berish qoldi",
+      "carryNote": "O'tkaziladigan qarz · {amount}",
+      "cardPlanned": "Kartaga",
+      "cardPaid": "Kartaga to'langan",
+      "advancesCard": "Kartadan avanslar",
+      "toPayNote": "{count} xodim"
+    },
+    "col": {
+      "employee": "Xodim",
+      "position": "Lavozim",
+      "point": "Nuqta",
+      "worked": "Ishlangan",
+      "rate": "Stavka / ishlangan",
+      "accrued": "Hisoblangan",
+      "advances": "Avanslar",
+      "card": "Kartaga",
+      "cash": "Naqd",
+      "paid": "To'langan",
+      "debtStart": "Boshidagi qarz",
+      "offset": "Hisobga olingan",
+      "carry": "O'tkaziladi",
+      "debts": "Qarzlar",
+      "toPay": "Berish kerak",
+      "cardPaid": "Kartaga to'langan",
+      "advancesCard": "Kartadan avanslar",
+      "sign": "Imzo"
+    },
+    "row": {
+      "worked": "{norm} kundan {worked}",
+      "toPayLabel": "Berish kerak {amount}",
+      "line": "hisoblangan {accrued} · avanslar {advances} · qarz {debt}",
+      "cardWaiting": "to'lovni kutmoqda",
+      "cardDone": "to'langan {amount}",
+      "cashDone": "to'langan {amount}",
+      "incomplete": "Foizli stavka: tushum yuklanmagan",
+      "details": "Batafsil",
+      "debtLine": "Boshidagi qarz {start} · hisobga olingan {offset} · o'tkaziladi {carry}",
+      "rate": "{kind} {amount}",
+      "ratePercent": "Foiz {percent}",
+      "mixed": "Bir nechta stavka"
+    },
+    "adjKind": {
+      "bonus": "Mukofot",
+      "extra": "Qo'shimcha to'lov",
+      "fine": "Jarima",
+      "deduction": "Ushlab qolish",
+      "vacation_comp": "Ta'til kompensatsiyasi",
+      "vacation_pay": "Ta'til puli",
+      "sick_pay": "Kasallik puli",
+      "correction": "Tuzatish"
+    },
+    "status": {
+      "draft": "Qoralama",
+      "checked": "Tekshirildi",
+      "approved": "Tasdiqlandi",
+      "paid": "To'landi",
+      "closed": "Yopildi"
+    },
+    "action": {
+      "check": "Tekshirildi",
+      "approve": "Tasdiqlandi",
+      "back": "Qoralamaga qaytarish",
+      "reason": "Qaytarish sababi",
+      "reasonHint": "Qoralamaga qaytarish uchun sabab kerak",
+      "confirmBack": "Qaytarish",
+      "done": "«{status}» holati yozildi",
+      "approveTitle": "Qaydnomani tasdiqlash",
+      "approveConsequence": "Tasdiqlangandan keyin tuzatish faqat sabab bilan yangi yozuv orqali mumkin."
+    },
+    "adjust": {
+      "title": "Asosli tuzatish",
+      "hint": "Mukofot, qo'shimcha to'lov, jarima, ushlab qolish. Chegaradan yuqorisini bosh buxgalter tekshiradi, taʼsischi hal qiladi.",
+      "employee": "Xodim",
+      "kind": "Turi",
+      "amount": "Summa",
+      "reason": "Asos",
+      "add": "Taklif qilish",
+      "active": "Yozildi, qaydnoma qoralamaga qaytdi",
+      "pending": "Tekshiruvga yuborildi",
+      "choose": "Xodimni tanlang"
+    },
+    "export": {
+      "csv": "Qaydnoma CSV",
+      "xlsx": "Qaydnoma Excel",
+      "print": "Qaydnomani chop etish",
+      "slip": "Hisob varaqasi"
+    },
+    "check": {
+      "title": "Oyni tekshirish",
+      "empty": "Bu oyda xodimli nuqtalar yo'q.",
+      "ready": "Hech narsa xalaqit bermaydi",
+      "employees": "{count} xodim",
+      "open": "Qaydnomani ochish",
+      "blocker": {
+        "timesheet_open": "Tabel yopilmagan",
+        "pending_adjustments": "Tuzatishlar qarorni kutmoqda: {count}",
+        "incomplete_rates": "Foizli stavka uchun tushum yo'q: {count}",
+        "unsigned_payouts": "3 kundan oshgan imzosiz to'lovlar: {count}",
+        "changed_since_check": "Tekshiruvdan keyin ma'lumotlar o'zgardi"
+      }
+    },
+    "toPayTab": {
+      "title": "Berish kerak",
+      "hint": "Nuqtangiz xodimlariga oy uchun nima berish kerak: avanslar, to'lovlar va qarzni hisobga olishdan keyin.",
+      "tab": "Berish kerak"
+    },
+    "home": {
+      "title": "Ish haqi loyihasi",
+      "remaining": "{month} uchun berish qoldi",
+      "carry": "O'tkaziladigan qarz · {amount}"
+    },
+    "print": {
+      "sheetTitle": "Ish haqi qaydnomasi",
+      "slipTitle": "Hisob varaqasi",
+      "number": "{month}",
+      "place": "Nuqta",
+      "period": "Oy",
+      "status": "Holat",
+      "preparedBy": "Tuzdi",
+      "checkedBy": "Tekshirdi",
+      "approvedBy": "Tasdiqladi",
+      "employee": "Xodim",
+      "accountant": "Buxgalter",
+      "accrued": "Hisoblangan",
+      "adjustments": "Mukofot va jarimalar",
+      "advances": "Avanslar",
+      "card": "Kartaga",
+      "cash": "Naqd",
+      "paid": "To'langan",
+      "debtStart": "Boshidagi qarz",
+      "offset": "Hisobga olingan",
+      "carry": "O'tkaziladi",
+      "toPay": "Berish kerak",
+      "worked": "Ishlangan",
+      "position": "Lavozim",
+      "total": "Jami",
+      "all": "Barcha nuqtalar"
+    },
+    "task": {
+      "check": "Qaydnomani tekshirish · {place} · {month}",
+      "checkOffice": "Qaydnomani tekshirish · Ofis · {month}",
+      "approve": "Qaydnomani tasdiqlash · {place} · {month}",
+      "approveOffice": "Qaydnomani tasdiqlash · Ofis · {month}",
+      "adjustCheck": "Tuzatishni tekshirish: {employee}, {month}",
+      "adjustApprove": "Tuzatishni tasdiqlash: {employee}, {month}"
+    },
+    "decide": {
+      "pendingTitle": "Tuzatishlar qarorni kutmoqda",
+      "check": "Tekshirildi",
+      "approve": "Tasdiqlandi",
+      "reject": "Rad etish",
+      "stepCheck": "Tekshiruvni kutmoqda",
+      "stepApprove": "Tasdiqlashni kutmoqda",
+      "comment": "Izoh (ixtiyoriy)",
+      "none": "Qarorni kutayotgan tuzatishlar yo'q"
     }
   }
 }

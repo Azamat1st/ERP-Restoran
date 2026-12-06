@@ -19,7 +19,7 @@ export default async function NewEmployeePage() {
       canSetRate
       currencySymbol={settings.currencySymbol}
       today={localDateIn(ctx.now, settings.timezone)}
-      backHref="/a/payroll"
+      backHref="/a/payroll?tab=employees"
     />
   );
 }

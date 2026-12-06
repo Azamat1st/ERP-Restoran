@@ -9,24 +9,30 @@ import { INPUT, SECONDARY_BUTTON } from '@/ui/kit/tone';
 import { EmployeeRows } from '@/ui/payroll/EmployeeRows';
 import { RequestList } from '@/ui/payroll/RequestList';
 import { loadRequestItems } from '@/ui/payroll/requests';
+import { CheckPanel } from '@/ui/payroll/sheet/CheckPanel';
+import { SheetPanel, type SheetSearch } from '@/ui/payroll/sheet/SheetPanel';
 import { TimesheetSection } from '@/ui/payroll/TimesheetSection';
 
-type Search = { tab?: string; q?: string; loc?: string; place?: string; date?: string };
+type Search = SheetSearch & { tab?: string; loc?: string; date?: string };
 
 const OFFICE = 'office';
 
-/** «Зарплатный проект» (/a/payroll): вкладки «Сотрудники» (заявки, список, добавить, загрузка) и «Табель» (офис и точки). /a пускает гл. бухгалтера, поэтому `currentCtx`. */
+/** «Зарплатный проект» (/a/payroll): «Зарплатная ведомость» (по умолчанию), «Проверка месяца», «Сотрудники» (заявки, список, добавить, загрузка) и «Табель». /a пускает гл. бухгалтера, поэтому `currentCtx`. */
 export default async function PayrollPage({ searchParams }: { searchParams: Promise<Search> }) {
   const ctx = await currentCtx();
   if (!ctx) return null;
   if (ctx.actor.role !== 'admin' && ctx.actor.role !== 'chief_accountant') return <NoAccess />;
   const sp = await searchParams;
   const t = await getTranslations('payroll.screen');
-  const tab = sp.tab === 'timesheet' ? 'timesheet' : 'employees';
+  const tab = sp.tab === 'timesheet' || sp.tab === 'employees' || sp.tab === 'check' ? sp.tab : 'sheet';
   const tabs = { activeId: tab, items: [
-    { id: 'employees', label: t('tab.employees'), href: '/a/payroll' },
+    { id: 'sheet', label: t('tab.sheet'), href: '/a/payroll' },
+    { id: 'check', label: t('tab.check'), href: '/a/payroll?tab=check' },
+    { id: 'employees', label: t('tab.employees'), href: '/a/payroll?tab=employees' },
     { id: 'timesheet', label: t('tab.timesheet'), href: '/a/payroll?tab=timesheet' },
   ] };
+  if (tab === 'sheet') return <Screen titleKey="payroll.screen.title" tabs={tabs}><SheetPanel ctx={ctx} sp={sp} /></Screen>;
+  if (tab === 'check') return <Screen titleKey="payroll.screen.title" tabs={tabs}><CheckPanel ctx={ctx} monthParam={sp.month} /></Screen>;
   const [settings, locs] = await Promise.all([getSettings(), listLocations(ctx, {})]);
   const locations = locs.ok ? locs.data.filter((l) => l.isActive) : [];
   const names = new Map(locations.map((l) => [l.id, l.name]));

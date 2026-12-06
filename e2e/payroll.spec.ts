@@ -83,7 +83,7 @@ test('управляющий не видит ставок: ни в списке,
 test('компьютер: гл. бухгалтер видит сотрудников всех точек со ставками и проверяет заявку', async ({ page, isMobile }) => {
   test.skip(isMobile, 'рабочее место за столом');
   await signIn(page, 'chief', password);
-  await page.goto('/a/payroll');
+  await page.goto('/a/payroll?tab=employees');
   const list = page.getByTestId('employee-list');
   await expect(list.getByText(OFFICIAL)).toBeVisible();
   await expect(list.getByText(OTHER_POINT)).toBeVisible();

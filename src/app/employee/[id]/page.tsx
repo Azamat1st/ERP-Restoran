@@ -41,7 +41,7 @@ export default async function EmployeePage({ params }: { params: Promise<{ id: s
   const unlinked = isFull && !card.userId && !card.workerId ? await listUnlinkedAccounts(ctx) : null;
   const where = (locationId: string | null) => (locationId ? (names.get(locationId) ?? '') : t('list.office'));
   return (
-    <Screen titleKey="payroll.screen.employeeTitle" backHref={isFull ? '/a/payroll' : '/l/staff'}>
+    <Screen titleKey="payroll.screen.employeeTitle" backHref={isFull ? '/a/payroll?tab=employees' : '/l/staff'}>
       <div className="space-y-4">
         <section className="space-y-3 rounded-card bg-white p-4">
           <div className="flex items-start justify-between gap-3">
