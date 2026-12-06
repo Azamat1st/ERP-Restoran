@@ -822,3 +822,12 @@ id». E2E: смена на `phone`, зарплата на `desktop` и `phone`, 
 - Тревоги (владелец money): `expense_duplicate` («Это дубль» отменяет второй денежный документ; для смены, выписки и выплаты — отказ с подсказкой исправить у владельца), `other_income_missing` (допуск — настройка `otherIncomeTolerancePct`; статья, заведённая после месяца, тревоги не даёт); задача `money.otherIncomeCheck` раз в час.
 - Касса M-16: `cash_move.incomeArticleId` (колонка `shift_lines.income_article_id`, миграция 0031) обязателен у «прочего дохода»; сервер отклоняет системные статьи, статьи чужой точки и «Аренду (доход)» (`cash.err.rentNotInCash`, `incomeArticleNotAllowed`) — и при сдаче, и при исправлении смены.
 - Экраны: `/a/money/income` (Отчёт, Аренда, Статьи), `/a/money/expenses` (Отчёт, Общие по точкам, Статьи и шаблоны), `/l/expenses`, `/ip/income`, `/ip/expenses`. Ссылка источника смены — `/a/money/daily?location=&period_from=&period_to=`.
+
+## Таск 24 закоммичен (62f52ea)
+
+- Таблицы `hr_documents` (паспорт, патент, договор, регистрация; согласие, файл) и `contract_periods` (0033 — только вставка). Миграции 0032, 0033.
+- Домен `@/domain/payroll` (через `hr/index.ts`): `uploadHrDocument`, `addContractPeriod` (FOR UPDATE сотрудника, повтор ключа под блокировкой → `replayed`), `openHrFile` (право на сотрудника + журнал просмотров), `applyMvdMark`, `parseMvdDateInput`, `runHrDocumentsCheck`.
+- `POST /api/hr/documents?employeeId=…` — multipart `idempotencyKey`, `kind`, `consent`, `file`; 401 / 403 до чтения тела / 422 `files.tooLarge` (~10 МБ − 64 КиБ); тело — `Result`. Новый стабильный HTTP-маршрут — в список route handlers CLAUDE.md при доводке памяти.
+- `files`: назначение `hr_document`; `storePhoto` с ним — FORBIDDEN (кладёт только payroll/hr); `sniffPdf` — PDF только для кадровых; `readPhoto` отдаёт `isSensitive`; `/api/files/:id` — кадровый PDF `attachment`, `private, no-store`; сирот кадровых файлов `deleteOrphanPhotos` не трогает.
+- Тревоги `hr_document_due` (done), `mvd_notice_overdue` (mark_sent, needsComment: дата в комментарии; employeeId читается из строки тревоги — у ролей без денег `alert.data` урезан). Задача `payroll.hrDocumentsCheck` (час).
+- Экран: блок `HrSection` в `/employee/[id]`.

@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/azamat/.codex/skills/autopilot",
   "startedAt": "2026-12-05T21:19:45+05:00",
-  "updatedAt": "2026-12-06T08:23:21+05:00",
+  "updatedAt": "2026-12-06T08:47:01+05:00",
   "finishedAt": null,
   "stages": [
     {
@@ -1780,15 +1780,18 @@ window.STATE =
         "src/domain/payroll/hr/",
         "src/app/employee/[id]/ (блоки «Документы», «Трудовой договор», «МВД»)"
       ],
-      "status": "in-progress",
+      "status": "done",
       "retries": 0,
       "repairs": 1,
       "handoffs": 1,
       "agent": "t24b-hr-hardening",
       "review": {
         "main": "no blocking; MVD button writes today instead of the actual date; bodySizeLimit global → repair (t24b)",
-        "risk": "no blocking; PDF inline, upload race, bodySizeLimit for all actions → repair (t24b)"
-      }
+        "risk": "no blocking; PDF inline, upload race, bodySizeLimit for all actions → repair (t24b)",
+        "risk2": "repair re-review: no blocking"
+      },
+      "commit": "62f52ea",
+      "finishedAt": "2026-12-06T08:47:01+05:00"
     },
     {
       "id": "25",
@@ -3193,6 +3196,27 @@ window.STATE =
       "where": "money/incomeExpense secondSource",
       "what": "названия видов источников дубля («Смена», «Документ», «Выписка», «Выплата») зашиты по-русски в данных тревоги",
       "at": "2026-12-06T08:23:21+05:00"
+    },
+    {
+      "ticket": "24",
+      "axis": "risk",
+      "where": "payroll/register.ts mvd_notice_overdue onAction",
+      "what": "без employeeId в строке тревоги или без сотрудника действие молча закрывает тревогу без отметки (для нормальных строк недостижимо)",
+      "at": "2026-12-06T08:47:01+05:00"
+    },
+    {
+      "ticket": "24",
+      "axis": "ux",
+      "where": "alerts mvd_notice_overdue",
+      "what": "фактическая дата отправки вводится в комментарий тревоги (ГГГГ-ММ-ДД или ДД.ММ.ГГГГ): у действий тревоги нет ссылки в карточку, AlertCard не правится",
+      "at": "2026-12-06T08:47:01+05:00"
+    },
+    {
+      "ticket": "24",
+      "axis": "limits",
+      "where": "/api/hr/documents, /api/photos",
+      "what": "прокси Next режет тело на ~10 МБ: практический предел файла чуть меньше 10 МБ (порог по телу запроса)",
+      "at": "2026-12-06T08:47:01+05:00"
     }
   ],
   "reviewers": {
