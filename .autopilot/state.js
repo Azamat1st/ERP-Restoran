@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/azamat/.codex/skills/autopilot",
   "startedAt": "2026-12-05T21:19:45+05:00",
-  "updatedAt": "2026-12-06T13:59:51+05:00",
+  "updatedAt": "2026-12-06T14:24:27+05:00",
   "finishedAt": null,
   "stages": [
     {
@@ -2165,15 +2165,17 @@ window.STATE =
         "тест запрещённых классов (пустой список)",
         "src/app/globals.css (выключение старой палитры)"
       ],
-      "status": "in-progress",
+      "status": "done",
       "retries": 0,
       "repairs": 0,
       "handoffs": 1,
       "agent": "t33c-final",
       "startedAt": "2026-12-06T13:19:39+05:00",
       "review": {
-        "risk": "pass 1 (proxy, act_as): no blocking"
-      }
+        "risk": "pass 1 proxy and pass 4 networkCtx: no blocking"
+      },
+      "commit": "f7f7802 280749b 93dbdf7 5678b15",
+      "finishedAt": "2026-12-06T14:24:21+05:00"
     }
   ],
   "singlePass": null,
@@ -3607,6 +3609,20 @@ window.STATE =
       "where": "src/i18n/texts.test.ts",
       "what": "Плитка ≤ 2 слов проверяется только по tour.title.tile-* и nav.home.card*; *.tile.* других словарей (3–5 слов) не проверены. В uz «Долги поставщикам» — «Yetkazib beruvchi qarzi» в меню и «Yetkazuvchilar hisoboti» в отчёте (предел 24 знака).",
       "at": "2026-12-06T13:59:51+05:00"
+    },
+    {
+      "ticket": "33",
+      "axis": "main",
+      "where": "U-45 ревью экранов",
+      "what": "Снимки по 7 пространствам (ru 360/1280, uz 360), глазами просмотрено 6 из 70, остальные — автоматической проверкой DOM (шрифт < 12 px, цель нажатия < 40 px), находок нет. Отдельный проход balash-ui по вложенным рамкам экранов точки не делался. MEDIUM: у поля суммы знак валюты оторван вправо, поле уже соседних (формы заявок). LOW: пустые состояния отчётов — серый текст, а не EmptyState кита; 16 предупреждений линта.",
+      "at": "2026-12-06T14:20:18+05:00"
+    },
+    {
+      "ticket": "33",
+      "axis": "main",
+      "where": "кит / шрифты",
+      "what": "text-base (16 px) заменён на text-body (15 px) в тексте экранов точки; поля ввода и тело страницы — text-input (16 px).",
+      "at": "2026-12-06T14:20:18+05:00"
     }
   ],
   "reviewers": {
