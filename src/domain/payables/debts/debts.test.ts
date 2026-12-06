@@ -5,6 +5,7 @@ import { debtAllocations, discrepancies, interEntityDebts, supplierDebtEntries, 
 import { postOpeningBalance } from '@/domain/money';
 import { onDiscrepancyAction } from '@/domain/receiving/resolve';
 import { correctPurchase, submitPurchase } from '@/domain/purchasing';
+import { correctPurchaseAfterReceipt } from '@/domain/purchasing/purchases';
 import { fakePhoto, makeWorld, resetDb, type World } from '@/testkit';
 import { MONEY_WORLD_LEGAL_ENTITY_IDS as LE } from '@/testkit/moneyWorld';
 import { checkSupplierDebts } from './register';
@@ -364,5 +365,59 @@ describe('накладная приёмки после перевода заку
     must(await submitInvoice(w.ctx.rest1, { receiptId: received.receiptId, invoiceNumber: 'Н-1', photoIds: [await fakePhoto(w.ctx.rest1, { purpose: 'invoice' })], invoiceTotal: 21_000,
       lines: [{ productId: w.products.rice, incomingLineId: null, invoiceQty: 20, invoicePrice: 1_050 }] }));
     expect((await rowsOf(w.ctx.chief)).filter((r) => r.remaining > 0)).toEqual([]);
+  });
+});
+
+describe('долг по бумажной накладной заказа (ревью 16)', () => {
+  /** Заказ поставщику «Долг» на 20 кг риса (цена — `price` или без цены), принят целиком; накладная ещё не внесена. */
+  async function receivedOrder(price: number | null): Promise<{ documentId: string; receiptId: string }> {
+    const order = must(await submitPurchase(w.ctx.purchaser, { idempotencyKey: k(), kind: 'supplier_order', supplierId: w.suppliers.meatYard, toLocationId: w.loc.rest1,
+      invoiceNumber: null, noReceipt: false, receiptTotal: null, totalMismatchReason: null, deliveryDate: '2026-12-05', deliveryNote: null, paymentMethod: 'debt', legalEntityId: LE.ip1,
+      lines: [{ productId: w.products.rice, qty: 20, pricePerUnit: price }], photos: [], clientCreatedAt: w.ctx.purchaser.now.toISOString() })) as { documentId: string };
+    const sheet = must(await getBlindSheet(w.ctx.rest1, { documentId: order.documentId }));
+    const received = must(await confirmReceipt(w.ctx.rest1, { idempotencyKey: k(), documentId: order.documentId, photoIds: [], clientCreatedAt: w.ctx.rest1.now.toISOString(),
+      lines: sheet.lines.map((l) => ({ lineId: l.lineId, productId: l.productId, qty: 20 })) })) as { receiptId: string };
+    return { documentId: order.documentId, receiptId: received.receiptId };
+  }
+  const invoice = async (receiptId: string, invoiceTotal: number | null) => submitInvoice(w.ctx.rest1, { receiptId, invoiceNumber: 'Н-7',
+    photoIds: [await fakePhoto(w.ctx.rest1, { purpose: 'invoice' })], invoiceTotal, lines: [{ productId: w.products.rice, incomingLineId: null, invoiceQty: 20, invoicePrice: null }] });
+
+  it('заказ «Долг» без цен: бумажная сумма заводит долг на эту сумму; без бумажной суммы долга нет', async () => {
+    const withPaper = await receivedOrder(null);
+    const withoutPaper = await receivedOrder(null);
+    expect(await rowsOf(w.ctx.chief)).toEqual([]);
+    must(await invoice(withoutPaper.receiptId, null));
+    expect(await rowsOf(w.ctx.chief)).toEqual([]);
+    must(await invoice(withPaper.receiptId, 18_500));
+    const rows = await rowsOf(w.ctx.chief);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ amount: 18_500, paid: 0, remaining: 18_500, invoiceNumber: 'Н-7', legalEntityId: LE.ip1, locationId: w.loc.rest1 });
+    expect(rows[0].dueDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  const correctAfterReceipt = async (documentId: string, pricePerUnit: number) => {
+    const doc = must(await getDocument(w.ctx.admin, { id: documentId })) as { revision: number; lines: { id: string }[] };
+    return must(await correctPurchaseAfterReceipt(w.ctx.admin, { idempotencyKey: k(), documentId, expectedRevision: doc.revision, reason: 'цена по договору',
+      lines: [{ lineId: doc.lines[0].id, qty: 20, pricePerUnit, pieces: null }] }));
+  };
+
+  it('учредитель исправил заказ «Долг» после приёмки с накладной: долг остаётся бумажной суммой, номер и срок переходят', async () => {
+    const { documentId, receiptId } = await receivedOrder(1_000);
+    must(await invoice(receiptId, 21_000));
+    const [before] = await rowsOf(w.ctx.chief);
+    expect(before).toMatchObject({ amount: 21_000, remaining: 21_000 });
+    await correctAfterReceipt(documentId, 1_100);
+    const rows = await rowsOf(w.ctx.chief);
+    expect(rows.map((r) => ({ amount: r.amount, remaining: r.remaining, invoiceNumber: r.invoiceNumber, dueDate: r.dueDate })))
+      .toEqual([{ amount: 21_000, remaining: 21_000, invoiceNumber: 'Н-7', dueDate: before.dueDate }]);
+    await correctAfterReceipt(documentId, 900);
+    expect((await rowsOf(w.ctx.chief)).map((r) => r.amount)).toEqual([21_000]);
+  });
+
+  it('накладная без бумажной суммы: исправление после приёмки берёт сумму строк', async () => {
+    const { documentId, receiptId } = await receivedOrder(1_000);
+    must(await invoice(receiptId, null));
+    await correctAfterReceipt(documentId, 1_100);
+    expect((await rowsOf(w.ctx.chief)).map((r) => r.amount)).toEqual([22_000]);
   });
 });

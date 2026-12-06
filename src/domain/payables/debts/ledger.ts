@@ -31,6 +31,9 @@ export async function lockSupplier(tx: Tx, supplierId: Id): Promise<{ paymentDel
 export const entryDedupeKey = (a: Pick<EntryArgs, 'kind' | 'sourceKind' | 'sourceId' | 'revision'>): string =>
   `${a.kind}:${a.sourceKind}:${a.sourceId}:${a.revision ?? 1}`;
 
+/** Источник поправки-разворота записи (накладной или оплаты): его пишут `reverseBySource` и `reversePaymentBySource`, по нему узнают развёрнутую запись. */
+export const reversalSourceId = (entryId: Id): string => `reverse:${entryId}`;
+
 /** Запись книги; повтор того же ключа причины — прежняя запись (`created: false`). */
 export async function addEntry(tx: Tx, a: EntryArgs): Promise<{ id: Id; created: boolean }> {
   const revision = a.revision ?? 1;
@@ -171,7 +174,7 @@ export async function reverseBySource(tx: Tx, a: { sourceKind: SupplierDebtSourc
   const found = await invoiceStates(tx, sql`e.source_kind = ${a.sourceKind} and e.source_id in (${ids}) and ${rev}`);
   for (const inv of found) {
     if (inv.amount !== 0) await addEntry(tx, { supplierId: inv.supplierId, legalEntityId: inv.legalEntityId, locationId: inv.locationId, kind: 'correction', amountDelta: -inv.amount,
-      documentId: inv.documentId, sourceKind: a.sourceKind, sourceId: `reverse:${inv.id}`, invoiceEntryId: inv.id, at: a.at, userId: a.userId });
+      documentId: inv.documentId, sourceKind: a.sourceKind, sourceId: reversalSourceId(inv.id), invoiceEntryId: inv.id, at: a.at, userId: a.userId });
     const paid = (await tx.execute(sql`select payment_entry_id, sum(amount) as amount from debt_allocations where invoice_entry_id = ${inv.id}::uuid group by payment_entry_id having sum(amount) <> 0`)) as unknown as Rows;
     const back = paid.rows.map((r) => ({ paymentEntryId: r.payment_entry_id as Id, invoiceEntryId: inv.id, amount: -num(r.amount), createdAt: a.at }));
     if (back.length > 0) await tx.insert(debtAllocations).values(back);
@@ -208,7 +211,7 @@ export async function reversePaymentBySource(tx: Tx, a: { sourceKind: SupplierDe
   for (const p of found.rows) {
     const paymentId = p.id as Id;
     const correction = await addEntry(tx, { supplierId: p.supplier_id as Id, legalEntityId: (p.legal_entity_id as Id) ?? null, kind: 'correction', amountDelta: -num(p.amount_delta),
-      invoiceEntryId: paymentId, sourceKind: a.sourceKind, sourceId: `reverse:${paymentId}`, at: a.at, userId: a.userId });
+      invoiceEntryId: paymentId, sourceKind: a.sourceKind, sourceId: reversalSourceId(paymentId), at: a.at, userId: a.userId });
     if (!correction.created) continue;
     reversed += 1;
     const allocated = (await tx.execute(sql`select invoice_entry_id, sum(amount) as amount from debt_allocations where payment_entry_id = ${paymentId}::uuid group by invoice_entry_id having sum(amount) <> 0`)) as unknown as Rows;

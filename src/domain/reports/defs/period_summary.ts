@@ -1,6 +1,6 @@
 import { type SQL, sql } from 'drizzle-orm';
 import { getDb } from '@/db/client';
-import { POINT_TYPES, revenueSql } from '@/domain/cash';
+import { POINT_TYPES, reportStatusSql, revenueSql } from '@/domain/cash';
 import { getSettings } from '@/domain/catalog/settings';
 import type { Settings } from '@/domain/catalog/types';
 import { toLocationSql } from '@/domain/ledger/access';
@@ -49,7 +49,8 @@ function base(args: QueryArgs, s: Settings): SQL {
       FROM money_movements m ${where([LIVE_ROW, onDate(rowDateSql(tz))])} GROUP BY m.location_id),
     pu AS (SELECT ${toLocationSql('d')} AS location_id, sum(${purchaseSumSql('d')}) AS purchases FROM documents d
       ${where([sql`d.type = 'purchase' AND d.status <> 'cancelled'`, period && inLocalDaysSql(sql`d.created_at`, period, tz)])} GROUP BY 1),
-    dr AS (SELECT r.location_id, count(*) FILTER (WHERE r.status IN ('submitted', 'checked', 'closed')) AS submitted, count(*) FILTER (WHERE r.status = 'draft') AS partial
+    dr AS (SELECT r.location_id, count(*) FILTER (WHERE ${reportStatusSql('r')} IN ('submitted', 'checked', 'closed')) AS submitted,
+        count(*) FILTER (WHERE ${reportStatusSql('r')} = 'draft') AS partial
       FROM daily_reports r ${where([onDate(sql`r.business_date`)])} GROUP BY r.location_id),
     ms AS (SELECT l.id AS location_id, count(*) AS missing FROM locations l
       CROSS JOIN LATERAL generate_series(greatest(${from}, ${localDaySql(sql`l.created_at`, tz)}), ${to}, interval '1 day') AS g(day)

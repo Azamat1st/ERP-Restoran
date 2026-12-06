@@ -6,7 +6,7 @@ import { businessDateOf } from '@/domain/money';
 import { getValuationPrice } from '@/domain/purchasing/prices';
 import type { Tx } from '@/domain/platform';
 import type { Ctx, Id, Money, SysCtx } from '@/domain/platform/types';
-import { addEntry, applyFreeCredits, invoiceStates, lockSupplier, planAllocation, releaseOverAllocated, reverseBySource, writeAllocations, type Allocation } from './ledger';
+import { addEntry, applyFreeCredits, invoiceStates, lockSupplier, planAllocation, releaseOverAllocated, reversalSourceId, reverseBySource, writeAllocations, type Allocation } from './ledger';
 
 const userOf = (ctx: Ctx | SysCtx): Id | null => ('actor' in ctx ? ctx.actor.userId : null);
 
@@ -24,23 +24,68 @@ async function carriedDueDate(tx: Tx, documentId: Id): Promise<string | null> {
   return res.rows[0]?.d ?? null;
 }
 
-/** Закупка «Долг»: накладная-запись на сумму закупки; срок — отсрочка поставщика. Способ NULL (старые закупки) и «подотчёт» долга не заводят. */
-export async function recordPurchaseDebt(tx: Tx, ctx: Ctx, s: { documentId: Id; revision: number; supplierId: Id; legalEntityId: Id | null; amount: Money; locationId: Id }): Promise<void> {
-  if (s.amount <= 0) return;
+type PurchaseInvoiceArgs = { documentId: Id; revision: number; supplierId: Id; legalEntityId: Id | null; amount: Money; locationId: Id; invoiceNumber?: string | null };
+
+/** Накладная-запись версии закупки «Долг»: срок — перенесённый с прежних версий или по отсрочке поставщика; новая берёт свободный кредит. Повтор версии — прежняя запись. */
+async function openPurchaseInvoice(tx: Tx, ctx: Ctx | SysCtx, s: PurchaseInvoiceArgs): Promise<{ id: Id; created: boolean }> {
   const supplier = await lockSupplier(tx, s.supplierId);
   const businessDate = await businessDateOf(tx, ctx.now);
   const entry = await addEntry(tx, { supplierId: s.supplierId, legalEntityId: s.legalEntityId ?? supplier.defaultLegalEntityId, locationId: s.locationId, kind: 'invoice',
-    amountDelta: s.amount, documentId: s.documentId, sourceKind: 'purchase', sourceId: s.documentId, revision: s.revision,
+    amountDelta: s.amount, documentId: s.documentId, sourceKind: 'purchase', sourceId: s.documentId, revision: s.revision, invoiceNumber: s.invoiceNumber ?? null,
     dueDate: (await carriedDueDate(tx, s.documentId)) ?? (await dueDateFor(tx, businessDate, supplier.paymentDelayDays)),
     at: ctx.now, userId: userOf(ctx), businessDate });
   if (entry.created) await applyFreeCredits(tx, { invoiceEntryId: entry.id, at: ctx.now });
+  return entry;
 }
 
-/** Накладная-запись развёрнута правкой или отменой источника: у неё есть поправка `reverse:<id>` (её пишет `reverseBySource`). */
+/**
+ * Бумажная накладная, внесённая на прежние версии закупки: последняя поправка `receipt` называет приёмку, сумма — её последняя внесённая накладная
+ * (`receipt_invoices`, правило `correctInvoiceTotal`: последняя ревизия). Накладная без суммы (`null`) бумажной суммы не несёт. Исправление закупки её не теряет (ревью 16).
+ */
+async function carriedPaperInvoice(tx: Tx, documentId: Id): Promise<{ total: Money; number: string | null } | null> {
+  const res = (await tx.execute(sql`select ri.invoice_total::float8 as total, c.invoice_number as number from supplier_debt_entries c
+    join supplier_debt_entries e on e.id = c.invoice_entry_id
+    cross join lateral (select r.invoice_total from receipt_invoices r where r.receipt_id::text = c.source_id order by r.revision desc, r.created_at desc limit 1) ri
+    where e.kind = 'invoice' and e.document_id = ${documentId}::uuid and c.kind = 'correction' and c.source_kind = 'receipt'
+    order by c.created_at desc, c.id desc limit 1`)) as unknown as { rows: { total: number | null; number: string | null }[] };
+  const row = res.rows[0];
+  return row && row.total !== null ? { total: Number(row.total), number: row.number } : null;
+}
+
+/**
+ * Закупка «Долг»: накладная-запись на сумму закупки; срок — отсрочка поставщика. Способ NULL (старые закупки) и «подотчёт» долга не заводят.
+ * После приёмки с бумажной суммой новая версия заводит накладную на бумажную сумму с тем же номером — так же, как переносится срок.
+ */
+export async function recordPurchaseDebt(tx: Tx, ctx: Ctx, s: Omit<PurchaseInvoiceArgs, 'invoiceNumber'>): Promise<void> {
+  const paper = await carriedPaperInvoice(tx, s.documentId);
+  const amount = paper?.total ?? s.amount;
+  if (amount <= 0) return;
+  await openPurchaseInvoice(tx, ctx, { ...s, amount, invoiceNumber: paper?.number ?? null });
+}
+
+/** Накладная-запись развёрнута правкой или отменой источника: у неё есть поправка-разворот (её пишет `reverseBySource`). */
 async function isReversed(tx: Tx, invoiceEntryId: Id): Promise<boolean> {
   const res = (await tx.execute(sql`select 1 from supplier_debt_entries where kind = 'correction' and invoice_entry_id = ${invoiceEntryId}::uuid
-    and source_id = ${`reverse:${invoiceEntryId}`} limit 1`)) as unknown as { rows: unknown[] };
+    and source_id = ${reversalSourceId(invoiceEntryId)} limit 1`)) as unknown as { rows: unknown[] };
   return res.rows.length > 0;
+}
+
+type PurchaseHead = { method: string | null; status: string; revision: number; supplierId: Id | null; legalEntityId: Id | null; locationId: Id };
+
+/**
+ * Накладная-запись, на которую ложится бумажная накладная приёмки: последняя неразвёрнутая. У закупки «Долг» без неё (сумма версии 0 — заказ без цен)
+ * бумажная сумма заводит накладную текущей версии на эту сумму (ревью 16). Развёрнутую накладную текущей версии (отмена) не воскрешаем.
+ */
+async function paperInvoiceTarget(tx: Tx, sys: Ctx | SysCtx, documentId: Id, purchase: PurchaseHead, invoiceTotal: Money | null) {
+  const [head] = await tx.select().from(supplierDebtEntries).where(and(eq(supplierDebtEntries.sourceKind, 'purchase'), eq(supplierDebtEntries.sourceId, documentId),
+    eq(supplierDebtEntries.kind, 'invoice'))).orderBy(desc(supplierDebtEntries.revision)).limit(1);
+  if (head && !(await isReversed(tx, head.id))) return head;
+  if (purchase.method !== 'debt' || purchase.status === 'cancelled' || !purchase.supplierId || invoiceTotal === null || invoiceTotal <= 0) return null;
+  if (head && head.revision >= purchase.revision) return null;
+  const entry = await openPurchaseInvoice(tx, sys, { documentId, revision: purchase.revision, supplierId: purchase.supplierId, legalEntityId: purchase.legalEntityId,
+    amount: invoiceTotal, locationId: purchase.locationId });
+  const [created] = await tx.select().from(supplierDebtEntries).where(eq(supplierDebtEntries.id, entry.id));
+  return created;
 }
 
 /** Откат долга прошлой версии закупки (правка и отмена). */
@@ -51,18 +96,19 @@ export async function reversePurchaseDebt(tx: Tx, ctx: Ctx, a: { documentId: Id;
 /**
  * Накладная приёмки заказа: бумажная сумма заменяет сумму закупки — поправкой на разницу; номер и срок ложатся на ту же накладную.
  * Закупки «Долг» нет (оплачено подотчётом) — долга не возникает. Закупку перевели на «Подотчёт» или отменили — её накладная развёрнута
- * (`reverseBySource`), и поправка «бумага − 0» воскресила бы долг: такую накладную не трогаем (ревью 14).
+ * (`reverseBySource`), и поправка «бумага − 0» воскресила бы долг: такую накладную не трогаем (ревью 14). У заказа «Долг» без цен накладной нет —
+ * бумажная сумма заводит её на себя (`paperInvoiceTarget`, ревью 16).
  */
 export async function recordSupplierInvoice(tx: Tx, sys: Ctx | SysCtx, a: { receiptId: Id; invoiceTotal: Money | null; invoiceNumber?: string | null; dueDate?: string | null;
   /** Версия приёмки, в которой накладная внесена или исправлена: каждая версия — своя поправка (ключ записи), повтор той же версии — прежняя запись. */
   revision?: number }): Promise<void> {
   const [receipt] = await tx.select({ source: documents.sourceDocumentId }).from(documents).where(eq(documents.id, a.receiptId));
   if (!receipt?.source) return;
-  const [purchase] = await tx.select({ method: documents.paymentMethod }).from(documents).where(eq(documents.id, receipt.source));
-  if (purchase?.method === 'advance') return;
-  const [head] = await tx.select().from(supplierDebtEntries).where(and(eq(supplierDebtEntries.sourceKind, 'purchase'), eq(supplierDebtEntries.sourceId, receipt.source),
-    eq(supplierDebtEntries.kind, 'invoice'))).orderBy(desc(supplierDebtEntries.revision)).limit(1);
-  if (!head || (await isReversed(tx, head.id))) return;
+  const [purchase] = await tx.select({ method: documents.paymentMethod, status: documents.status, revision: documents.currentRevision, supplierId: documents.supplierId,
+    legalEntityId: documents.paymentLegalEntityId, locationId: documents.locationId }).from(documents).where(eq(documents.id, receipt.source));
+  if (!purchase || purchase.method === 'advance') return;
+  const head = await paperInvoiceTarget(tx, sys, receipt.source, purchase, a.invoiceTotal);
+  if (!head) return;
   await lockSupplier(tx, head.supplierId);
   const [state] = await invoiceStates(tx, sql`e.id = ${head.id}::uuid`);
   const delta = a.invoiceTotal === null ? 0 : a.invoiceTotal - state.amount;
