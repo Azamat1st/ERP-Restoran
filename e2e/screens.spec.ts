@@ -177,7 +177,8 @@ test('сборка и отгрузка: лист сборки → «Кто ве�
 
 test('выдача работнику: строки → экран работника с PIN → «Выдано»', async ({ page }) => {
   const screens = await atHome(page, 'cex', '/l');
-  await tapTile(page, 'issue');
+  // Разделка готова: у мясного цеха выдача — первый пункт листа «Производство» (Общее решение 13).
+  await tapTile(page, 'produce', MV.issue.title);
   await screens.step('строки', page.getByRole('button', { name: 'Работник цеха 1', exact: true }));
   await page.getByRole('button', { name: 'Работник цеха 1', exact: true }).click();
   await addProduct(page, RCV.sheet.addProduct, 'Баранина');
@@ -191,7 +192,8 @@ test('выдача работнику: строки → экран работн�
 
 test('выпуск: форма → «Записано»', async ({ page }) => {
   const screens = await atHome(page, 'cex', '/l');
-  await tapAction(page);
+  // Строка действия мясного цеха — «Разделка»; выпуск — пункт листа «Производство».
+  await tapTile(page, 'produce', MV.output.title);
   await screens.step('форма', page.getByRole('button', { name: MV.output.submit, exact: true }));
   await addProduct(page, RCV.sheet.addProduct, 'Баранина');
   await page.locator('input[name="qty-0"]').fill('3');

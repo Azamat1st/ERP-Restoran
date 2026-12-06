@@ -19,7 +19,7 @@ const thresholdsSchema = z.object({
   duplicateWindowDays: positive, duplicateNoNumberDays: positive, receiveDeadlineHours: positive,
   toleranceMeatSupplierPct: pct, toleranceMeatInternalPct: pct, toleranceWeightedPct: pct,
   receiptTotalTolerancePerLine: z.number('errors.field.number').int('errors.field.integer').min(0, 'errors.field.negative'),
-  photoTimeWindowMinutes: positive, ownCancelWindowHours: positive, clockSkewFlagMinutes: positive,
+  photoTimeWindowMinutes: positive, ownCancelWindowHours: positive, clockSkewFlagMinutes: positive, cuttingWasteTolerancePct: pct,
   // второй круг: деньги — целые копейки ≥ 0, дни и часы > 0, проценты 0–100
   cashDiscrepancyCommentMax: kopecks, reportDeadlineMinutes: positive, receiptPhotoMin: kopecks, discountNormPct: pct,
   managerCashLimit: kopecks, managerHandoverDays: positive, managerExpenseMax: kopecks, mainCashIssueApprovalMin: kopecks,

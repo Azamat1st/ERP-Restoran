@@ -32,7 +32,8 @@
     "dead_soul": "\"Oʻlik jon\" shubhasi",
     "hr_document_due": "Kadr hujjati muddati",
     "mvd_notice_overdue": "IIVʼga xabar yuborilmadi",
-    "request_overdue": "Buyurtma muddatida yopilmadi"
+    "request_overdue": "Buyurtma muddatida yopilmadi",
+    "cutting_over_waste": "Boʻlish chiqindisi meʼyordan yuqori"
   },
   "action": {
     "supplier_claim": "Yetkazib beruvchiga daʼvo",

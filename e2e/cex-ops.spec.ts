@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
 import { resetE2eDb } from './support/db';
-import { tapTile, tapAction, awaitingRow } from './support/ui';
+import { tapTile, awaitingRow } from './support/ui';
 
 // Таск 10, половина A: §18 № 6 — цех: выдача работнику под PIN (сначала неверный, «Не согласен» ничего не пишет) → выпуск →
 // отгрузка в Маркет → Маркет принимает туши «по одной». Дёшево рядом: списание с причиной и фото, возврат поставщику.
@@ -105,7 +105,8 @@ test('№ 6: цех — выдача под PIN (неверный, «Не сог
 
   // Выдача: работник и строка → «Передать» → экран работника → неверный PIN → «Не согласен» → строки целы, ничего не записано.
   await page.goto('/l');
-  await tapTile(page, 'issue');
+  // Разделка готова: у мясного цеха выдача — первый пункт листа «Производство» (Общее решение 13).
+  await tapTile(page, 'produce', MV.issue.title);
   await page.getByRole('button', { name: ISSUE_WORKER, exact: true }).click();
   await addProduct(page, MEAT);
   await page.locator('input[name="qty-0"]').fill('5');
@@ -126,7 +127,8 @@ test('№ 6: цех — выдача под PIN (неверный, «Не сог
 
   // Выпуск: что получилось и кто делал → «Записано».
   await page.goto('/l');
-  await tapAction(page);
+  // Строка действия мясного цеха — «Разделка»; выпуск — пункт листа «Производство».
+  await tapTile(page, 'produce', MV.output.title);
   await addProduct(page, MEAT);
   await page.locator('input[name="qty-0"]').fill('8');
   await page.locator('select[name="worker-0"]').selectOption({ label: ISSUE_WORKER });

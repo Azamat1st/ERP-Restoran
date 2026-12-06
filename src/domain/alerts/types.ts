@@ -10,7 +10,9 @@ export const ALERT_TYPES = ['receipt_discrepancy', 'price_growth', 'purchase_dup
   'advance_overdue', 'prepayment_open', 'supplier_debt_overdue',
   'payroll_advance_over_limit', 'timesheet_not_closed', 'dead_soul', 'hr_document_due', 'mvd_notice_overdue',
   // третий круг: просрочка «Нужно к» заявки (R28) — регистрирует movement
-  'request_overdue'] as const;
+  'request_overdue',
+  // третий круг: отход разделки сверх нормы (R06) — регистрирует production
+  'cutting_over_waste'] as const;
 export type AlertType = (typeof ALERT_TYPES)[number];
 export type AlertStatus = 'open' | 'waiting_explanation' | 'resolved' | 'auto_closed';
 export const NOTIFICATION_KINDS = ['alert_new', 'explanation_requested', 'explanation_given', 'task_new', 'incoming', 'receipt_overdue',
@@ -50,6 +52,7 @@ export const ALERT_ACTIONS: Record<AlertType, readonly string[]> = {
   hr_document_due: ['done'],
   mvd_notice_overdue: ['mark_sent'],
   request_overdue: ['accepted', 'ask_purchaser'],
+  cutting_over_waste: ['accepted', 'ask'],
 };
 
 /**
@@ -94,6 +97,7 @@ export const ALERT_POLICY: Record<AlertType, AlertPolicy> = {
   hr_document_due: { audience: [IP, CH, A], resolvers: [IP] },
   mvd_notice_overdue: { audience: [IP, CH, A], resolvers: [IP] },
   request_overdue: { audience: [A, PU], resolvers: [], onlyResponsible: [PU] },
+  cutting_over_waste: { audience: [A], resolvers: [] },
 };
 export const alertActionLabelKey = (actionId: string) => `alerts.action.${actionId}`;
 export const alertTypeLabelKey = (type: string) => `alerts.type.${type}`;

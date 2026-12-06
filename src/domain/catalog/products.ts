@@ -52,7 +52,8 @@ async function checkCut(tx: Tx, p: ProductInput, exceptId?: Id): Promise<Result<
   if (from === null || pct === null) return null;
   if (pct < YIELD_PCT_MIN || pct > YIELD_PCT_MAX) return fieldError('yieldPct', 'catalog.product.yieldRange');
   if (from === exceptId) return fieldError('cutFromProductId', 'catalog.product.cutSelf');
-  const [raw] = await tx.select({ unit: products.baseUnit }).from(products).where(eq(products.id, from));
+  // Строка сырья под FOR UPDATE: два одновременных сохранения частей одного сырья читают сумму норм по очереди и не дают > 100 %.
+  const [raw] = await tx.select({ unit: products.baseUnit }).from(products).where(eq(products.id, from)).for('update');
   if (!raw) return fieldError('cutFromProductId', 'catalog.product.cutFromInvalid');
   if (p.baseUnit !== 'kg' || raw.unit !== 'kg') return fieldError('cutFromProductId', 'catalog.product.cutOnlyKg');
   const where = [eq(products.cutFromProductId, from), eq(products.isActive, true)];
@@ -145,6 +146,10 @@ export async function setProductActive(ctx: Ctx, input: { id: Id; active: boolea
   return withTx(async (tx) => {
     const [row] = await tx.select().from(products).where(eq(products.id, parsed.data.id));
     if (!row) return err('NOT_FOUND');
+    if (parsed.data.active && !row.isActive) {
+      const problem = await checkCut(tx, snapshot(toProduct(row)), row.id); // включённая часть снова входит в сумму норм своего сырья
+      if (problem) return problem;
+    }
     await tx.update(products).set({ isActive: parsed.data.active }).where(eq(products.id, row.id));
     await recordChange(tx, { at: ctx.now, actorUserId: ctx.actor.userId, entity: 'product', entityId: row.id,
       action: parsed.data.active ? 'activate' : 'deactivate', before: { isActive: row.isActive }, after: { isActive: parsed.data.active } });

@@ -52,12 +52,18 @@ describe('главная точки: каждая операция operationsFor
     expect(homePathOf('cex', '/l/issue', 'meat', ALL)).toMatchObject({ tileId: 'produce', inSheet: true });
   });
 
-  it('пока экранов разделки и выпуска по рецепту нет, у цеха прежняя плитка «Выдача» и прежние операции', () => {
-    for (const kind of ['meat', 'production', null] as const) {
+  it('пока экрана выпуска по рецепту нет, у производственного цеха прежняя плитка «Выдача» и прежние операции', () => {
+    for (const kind of ['production', null] as const) {
       expect(operationsFor('cex', kind).map((o) => o.href)).toEqual(POINT_OPERATIONS.cex.filter((o) => !o.cexKind).map((o) => o.href));
       expect(homePathOf('cex', '/l/issue', kind)).toEqual({ tileId: 'issue', inSheet: false });
     }
     expect(operationsFor('warehouse', 'meat', { includeNotReady: true })).toEqual(POINT_OPERATIONS.warehouse);
+  });
+
+  it('разделка готова: у мясного цеха лист «Производство» — первой прежняя выдача, затем выпуск и разделка', () => {
+    expect(operationsFor('cex', 'meat').map((o) => o.href)).toContain('/l/cutting');
+    expect(homePathOf('cex', '/l/issue', 'meat')).toMatchObject({ tileId: 'produce', inSheet: true });
+    expect(homeTiles('cex', 'meat').find((t) => t.id === 'produce')?.sheet?.map((e) => e.href)).toEqual(['/l/issue', '/l/output', '/l/cutting']);
   });
 
   it('«Приёмка» у любой точки — лист «Ждут приёмки / Без заказа»', () => {

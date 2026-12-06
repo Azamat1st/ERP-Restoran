@@ -65,5 +65,8 @@
     "belowMin": "minimumdan past"
   },
   "idempotencyKeyTaken": "Bu yozuvni boshqa odam allaqachon yuborgan. Ekranni yangilab, tekshiring.",
-  "statusChanged": "Hujjat allaqachon oʻzgartirilgan"
+  "statusChanged": "Hujjat allaqachon oʻzgartirilgan",
+  "err": {
+    "lineDirection": "Hujjat qatori belgisiz yoki bu turga kerak boʻlmagan belgi bilan yozilgan"
+  }
 }

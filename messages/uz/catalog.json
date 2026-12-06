@@ -104,6 +104,7 @@
       "photoTimeWindowMinutes": "Surat yangi hisoblanadi, daqiqa",
       "ownCancelWindowHours": "Oʻz yozuvini bekor qilish, soat",
       "clockSkewFlagMinutes": "Telefon vaqti farq qilishi mumkin, daqiqa",
+      "cuttingWasteTolerancePct": "Boʻlish chiqindisi uchun meʼyordan ortiq ruxsat, p. p.",
       "cashDiscrepancyCommentMax": "Sababsiz kassa kamomadi chegarasi, {currency}",
       "reportDeadlineMinutes": "Kun hisobotini topshirish muddati, yarim tundan daqiqa",
       "receiptPhotoMin": "Chek surati summadan, {currency}",
@@ -153,7 +154,8 @@
       "priceSanityFactor": "Narx odatdagidan shuncha marta va undan baland boʻlsa, shubhali hisoblanadi.",
       "duplicateNoNumberDays": "Nakladnoy raqamisiz xaridlar shu oraliqda takror sifatida tekshiriladi.",
       "photoTimeWindowMinutes": "Bu muddatdan eski surat «Shubhali surat»ga tushadi.",
-      "clockSkewFlagMinutes": "Telefon vaqti bundan koʻp notoʻgʻri boʻlsa, yozuv belgilanadi."
+      "clockSkewFlagMinutes": "Telefon vaqti bundan koʻp notoʻgʻri boʻlsa, yozuv belgilanadi.",
+      "cuttingWasteTolerancePct": "Agar boʻlish chiqindisi meʼyordan shuncha punktdan koʻp oshsa, taʼsischi ogohlantirish oladi."
     }
   }
 }

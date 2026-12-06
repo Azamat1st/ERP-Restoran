@@ -1,0 +1,54 @@
+{
+  "alert": {
+    "cancelled": "Boʻlish bekor qilindi",
+    "field": {
+      "deviation": "Ogʻish, p. p.",
+      "normWastePct": "Chiqindi meʼyori",
+      "rawProduct": "Xomashyo",
+      "rawQty": "Olindi",
+      "wastePct": "Chiqindi",
+      "wasteValue": "Chiqindi qiymati"
+    }
+  },
+  "cutting": {
+    "batchLine": "Kirim № {number} · {date} · {supplier}",
+    "card": {
+      "batch": "Partiya: kirim № {number}",
+      "deviation": "Ogʻish {value} p. p.",
+      "noNorm": "meʼyorsiz",
+      "norm": "Chiqindi meʼyori {pct} %",
+      "overTolerance": "Ruxsatdan {pct} p. p. yuqori",
+      "partFact": "{fact} % · meʼyor {norm} %",
+      "title": "Boʻlaklash",
+      "unitCost": "kg uchun tannarx",
+      "waste": "Chiqindi {qty} ({pct} %)",
+      "wasteValue": "Chiqindi qiymati"
+    },
+    "deviation": "Ogʻish",
+    "done": "Boʻlaklash yozildi",
+    "empty": "Partiyalar yoʻq — xomashyoni qabul qiling",
+    "err": {
+      "batch": "Bu sexda partiya topilmadi",
+      "noParts": "Kamida bitta qism qoʻshing",
+      "onlyKg": "Kg dagi mahsulot kerak",
+      "overBatch": "Partiyada kamroq qolgan",
+      "partRepeat": "Bu qism roʻyxatda bor",
+      "partsOverRaw": "Qismlar olingan xomashyodan koʻp"
+    },
+    "got": "Chiqdi",
+    "left": "Qoldi {qty}",
+    "noBatch": "Partiyasiz",
+    "noNorms": "Meʼyorlar berilmagan",
+    "norm": "meʼyor {pct} %",
+    "normWaste": "Chiqindi meʼyori",
+    "otherBatch": "Boshqa partiya",
+    "parts": "Qismlar",
+    "pickBatch": "Nimani boʻlaklaymiz",
+    "points": "{value} p. p.",
+    "rawQty": "Olindi, kg",
+    "submit": "Boʻlaklashni yozish",
+    "title": "Boʻlaklash",
+    "unitCost": "kg uchun {price}",
+    "waste": "Chiqindi"
+  }
+}

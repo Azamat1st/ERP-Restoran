@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from '@/db/client';
 import { changeLog } from '@/db/schema';
 import { makeWorld, resetDb, type World } from '@/testkit';
-import { createLocation, createProduct, listLocations, listProducts, updateLocation, updateProduct } from './index';
+import { setMeatParts } from '@/testkit/productionWorld';
+import { createLocation, createProduct, listLocations, listProducts, setProductActive, updateLocation, updateProduct } from './index';
 
 let w: World;
 
@@ -96,5 +97,16 @@ describe('часть туши: из какого сырья и норма вых
   it('поля части правит только учредитель (как справочник товаров)', async () => {
     const r = await updateProduct(w.ctx.purchaser, { id: w.products.lambMeat, cutFromProductId: w.products.lambCarcass, yieldPct: 50 });
     expect(r).toMatchObject({ ok: false, error: { code: 'FORBIDDEN' } });
+  });
+
+  it('включение части проходит ту же проверку суммы норм: 70 + 25 + 10 → VALIDATION с суммой 105', async () => {
+    const { bones } = await setMeatParts(w);
+    expect((await setProductActive(w.ctx.admin, { id: bones, active: false })).ok).toBe(true);
+    const liver = await createProduct(w.ctx.admin, { idempotencyKey: 'liver', name: 'Печень баранья', group: null, baseUnit: 'kg', packUnits: [],
+      isMeat: true, hasPieces: false, supplyLocationId: null, cutFromProductId: w.products.lambCarcass, yieldPct: 25 });
+    expect(liver.ok).toBe(true);
+    const back = await setProductActive(w.ctx.admin, { id: bones, active: true });
+    expect(back).toMatchObject({ ok: false, error: { code: 'VALIDATION', fields: { yieldPct: 'catalog.product.yieldOver100' }, meta: { sum: 105 } } });
+    expect((await productById(bones))?.isActive).toBe(false);
   });
 });

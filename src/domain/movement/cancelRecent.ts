@@ -8,6 +8,7 @@ import type { Ctx, Id, Result } from '@/domain/platform/types';
 import { invalid, uuid } from './common';
 import { afterDecrease } from './stockOps';
 import { REASON_MIN, RECENT_CANCEL_TYPES } from './types';
+import { closeCuttingAlert } from '@/domain/production/alert';
 
 const MS_PER_HOUR = 3_600_000;
 const cancelSchema = z.object({ documentId: uuid, reason: z.string().trim().max(500).nullish().transform((s) => s ?? '') });
@@ -52,6 +53,7 @@ export async function cancelRecent(ctx: Ctx, input: { documentId: Id; reason?: s
     const refused = cancelRefusal(ctx, doc, thresholds.ownCancelWindowHours, parsed.data.reason);
     if (refused) return refused;
     await cancelDocument(tx, ctx, { documentId: doc.id, reason: parsed.data.reason });
+    if (doc.type === 'cutting') await closeCuttingAlert(tx, ctx, doc.id);
     await afterDecrease(tx, ctx, doc.location.id, doc.lines.map((l) => l.productId));
     return ok(undefined);
   }));

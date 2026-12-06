@@ -141,12 +141,12 @@ describe('listAlerts и уведомления', () => {
 });
 
 describe('подписи видов, кнопок и уведомлений (§11)', () => {
-  it.each(['ru', 'uz'] as const)('%s: alerts.json знает все 31 вид, их кнопки и 12 видов уведомлений', async (locale) => {
+  it.each(['ru', 'uz'] as const)('%s: alerts.json знает все 32 вида, их кнопки и 12 видов уведомлений', async (locale) => {
     const { loadMessages } = await import('@/i18n/messages');
     const { ALERT_ACTIONS, ALERT_TYPES, NOTIFICATION_KINDS, alertActionLabelKey, alertTypeLabelKey } = await import('./types');
     const messages = await loadMessages(locale);
     const lookup = (key: string) => key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], messages);
-    expect(ALERT_TYPES).toHaveLength(31);
+    expect(ALERT_TYPES).toHaveLength(32);
     expect(NOTIFICATION_KINDS).toHaveLength(12);
     const keys = [...ALERT_TYPES.map(alertTypeLabelKey), ...ALERT_TYPES.flatMap((t) => ALERT_ACTIONS[t].map(alertActionLabelKey)),
       ...NOTIFICATION_KINDS.map((k) => `alerts.notification.kind.${k}`)];

@@ -32,7 +32,8 @@
     "dead_soul": "Подозрение на «мёртвую душу»",
     "hr_document_due": "Срок кадрового документа",
     "mvd_notice_overdue": "Уведомление в МВД не отправлено",
-    "request_overdue": "Заявка не закрыта к сроку"
+    "request_overdue": "Заявка не закрыта к сроку",
+    "cutting_over_waste": "Отход разделки выше нормы"
   },
   "action": {
     "supplier_claim": "Претензия поставщику",

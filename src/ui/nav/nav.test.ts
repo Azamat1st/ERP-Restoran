@@ -108,9 +108,9 @@ describe('navFor: состав пространств равен картинк�
   it('строка действия цеха меняется по виду, только когда пункт готов; до того — прежний «Выпуск»', async () => {
     const ctx = await buildCtx(w.ctx.cex.actor, clock.now(), null);
     const meat = navForCtx(ctx, 'cex', 'meat');
-    expect(navFor('cex', new Set(meat.allowed), { cexKind: 'meat' }).actionRow?.href).toBe('/l/output');
-    expect(navFor('cex', new Set(meat.allowed), { cexKind: 'meat', includeNotReady: true }).actionRow?.href).toBe('/l/cutting');
+    expect(navFor('cex', new Set(meat.allowed), { cexKind: 'meat' }).actionRow?.href).toBe('/l/cutting');
     const production = navForCtx(ctx, 'cex', 'production');
+    expect(navFor('cex', new Set(production.allowed), { cexKind: 'production' }).actionRow?.href).toBe('/l/output');
     expect(navFor('cex', new Set(production.allowed), { cexKind: 'production', includeNotReady: true }).actionRow?.href).toBe('/l/production');
   });
 

@@ -1,0 +1,54 @@
+{
+  "alert": {
+    "cancelled": "Разделку отменили",
+    "field": {
+      "deviation": "Отклонение, п. п.",
+      "normWastePct": "Норма отхода",
+      "rawProduct": "Сырьё",
+      "rawQty": "Взяли",
+      "wastePct": "Отход",
+      "wasteValue": "Стоимость отхода"
+    }
+  },
+  "cutting": {
+    "batchLine": "Приход № {number} · {date} · {supplier}",
+    "card": {
+      "batch": "Партия: приход № {number}",
+      "deviation": "Отклонение {value} п. п.",
+      "noNorm": "без нормы",
+      "norm": "Норма отхода {pct} %",
+      "overTolerance": "Выше допуска {pct} п. п.",
+      "partFact": "{fact} % · норма {norm} %",
+      "title": "Разделка",
+      "unitCost": "Себестоимость за кг",
+      "waste": "Отход {qty} ({pct} %)",
+      "wasteValue": "Стоимость отхода"
+    },
+    "deviation": "Отклонение",
+    "done": "Разделка записана",
+    "empty": "Партий нет — примите сырьё",
+    "err": {
+      "batch": "Партия не найдена в этом цехе",
+      "noParts": "Добавьте хотя бы одну часть",
+      "onlyKg": "Нужен товар в кг",
+      "overBatch": "В партии осталось меньше",
+      "partRepeat": "Эта часть уже есть в списке",
+      "partsOverRaw": "Частей больше, чем взяли сырья"
+    },
+    "got": "Получено",
+    "left": "Осталось {qty}",
+    "noBatch": "Без партии",
+    "noNorms": "Нормы не заданы",
+    "norm": "норма {pct} %",
+    "normWaste": "Норма отхода",
+    "otherBatch": "Другая партия",
+    "parts": "Части",
+    "pickBatch": "Что разделываем",
+    "points": "{value} п. п.",
+    "rawQty": "Взяли, кг",
+    "submit": "Записать разделку",
+    "title": "Разделка",
+    "unitCost": "{price} за кг",
+    "waste": "Отход"
+  }
+}

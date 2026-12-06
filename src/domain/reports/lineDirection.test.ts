@@ -1,7 +1,7 @@
 // Круг 3, часть A1 (решения 2.7 и 2.8): строки со знаком у разделки и выпуска по рецепту — в журнале и в «товаре за день».
 import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { cancelDocument, createDocument, postMovements } from '@/domain/ledger';
+import { cancelDocument, createDocument, postMovements, reviseDocument } from '@/domain/ledger';
 import { withTx } from '@/domain/platform';
 import { clock } from '@/domain/platform/clock';
 import type { Id } from '@/domain/platform/types';
@@ -64,5 +64,13 @@ describe('location_daily: корзины разделки и выпуска по
     const { carcass, meat } = await daily();
     expect(carcass).toMatchObject({ outputQty: 10, otherQty: 0, endQty: 10 });
     expect(meat).toMatchObject({ outputQty: 0, otherQty: 0, endQty: 0 });
+  });
+
+  it('корзину решает строка той же ревизии: товар, переведённый исправлением из частей в сырьё, не попадает в «Выпущено»', async () => {
+    const cuttingId = await seedCutting();
+    await withTx((tx) => reviseDocument(tx, cexCtx(), { documentId: cuttingId, reason: 'перепутали строки',
+      lines: [{ productId: w.products.lambMeat, qty: 5, direction: -1 }, { productId: w.products.lambCarcass, qty: 4, direction: 1 }] }));
+    const { meat } = await daily();
+    expect(meat).toMatchObject({ outputQty: 0, otherQty: -5, endQty: -5 });
   });
 });

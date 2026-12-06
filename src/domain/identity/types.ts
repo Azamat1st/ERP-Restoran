@@ -5,7 +5,7 @@ export type DeviceInfo = { deviceId: string | null; userAgent: string | null; ip
 
 export const PERMISSIONS = [
   'purchase.create', 'receipt.confirm', 'request.create', 'request.pick', 'transfer.create',
-  'supplier_return.create', 'issue.create', 'output.create', 'write_off.create',
+  'supplier_return.create', 'issue.create', 'output.create', 'cutting.create', 'write_off.create',
   'inventory.run', 'balances.view', 'tasks.work', 'tasks.cancel', 'tasks.assign', 'tasks.overview', 'min_stock.set',
   'catalog.manage', 'catalog.quick_add', 'users.manage', 'settings.manage',
   'alerts.resolve', 'alerts.explain', 'document.admin_fix', 'journal.view_all',

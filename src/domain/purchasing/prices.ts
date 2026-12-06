@@ -1,7 +1,7 @@
 // Цены для сверки (§9): цена строки закупки и цена оценки. Внутренние — в транзакции вызывающего модуля, только чтение.
 import { type SQL, sql } from 'drizzle-orm';
 import type { Tx } from '@/domain/platform';
-import type { Id, Money } from '@/domain/platform/types';
+import { PRODUCTION_DOC_TYPES, type Id, type Money } from '@/domain/platform/types';
 
 const VALUATION_WINDOW_DAYS = 30;
 type Rows = { rows: Record<string, unknown>[] };
@@ -35,9 +35,21 @@ function valuationLines(productId: SQL, at: SQL): SQL {
 }
 
 /**
+ * Приход цеха (часть A1, решение 3.2): приходные строки (direction = 1) неотменённых разделок и выпусков по рецепту текущей ревизии
+ * с себестоимостью в price_per_unit. Колонки те же, что у valuationLines; алиасы — vp_*.
+ */
+function productionCostLines(productId: SQL, at: SQL): SQL {
+  const types = sql.join(PRODUCTION_DOC_TYPES.map((t) => sql`${t}`), sql`, `);
+  return sql`SELECT vp_pl.qty::float8 AS qty, vp_pl.price_per_unit::float8 AS price, vp_pd.created_at
+    FROM documents vp_pd JOIN document_lines vp_pl ON vp_pl.document_id = vp_pd.id AND vp_pl.revision = vp_pd.current_revision
+    WHERE vp_pd.type IN (${types}) AND vp_pd.status <> 'cancelled' AND vp_pl.direction = 1 AND vp_pl.price_per_unit IS NOT NULL
+      AND vp_pl.product_id = ${productId} AND vp_pd.created_at <= ${at}`;
+}
+
+/**
  * Последняя цена закупки товара до момента at (накладная заказа, иначе цена строки) одним SQL-фрагментом: SELECT с одной строкой
  * и колонкой price (float8; null — закупок не было). Скалярно — `(${lastPurchasePriceSql(sql`p.id`, at)})`. Алиасы — vp_, как у оценки.
- * Единственное место правила «последняя цена»: панель и цена оценки берут его.
+ * Единственное место правила «последняя цена закупки»: панель и «в прошлый раз» берут его; себестоимость цеха сюда не входит.
  */
 export function lastPurchasePriceSql(productIdExpr: SQL, atExpr: SQL): SQL {
   return sql`SELECT vp_l.price FROM (${valuationLines(productIdExpr, atExpr)}) vp_l
@@ -45,22 +57,24 @@ export function lastPurchasePriceSql(productIdExpr: SQL, atExpr: SQL): SQL {
 }
 
 /**
- * Цена оценки (§9) одним SQL-фрагментом: SELECT с одной строкой и колонкой price (float8, не округлена; null — закупок не было).
+ * Цена оценки (§9) одним SQL-фрагментом: SELECT с одной строкой и колонкой price (float8, не округлена; null — ни закупок, ни прихода цеха).
+ * Строки — закупки и приход цеха с себестоимостью (решение 3.1): у товаров, которых цех не выпускал, цена прежняя.
  * Для выборок по многим строкам — `LEFT JOIN LATERAL (${valuationPriceSql(sql`dl.product_id`, sql`d.created_at`)}) vp ON true`.
  * productIdExpr — uuid, atExpr — timestamptz. Единственное место правила: getValuationPrice и отчёты берут его.
  * Внутренние алиасы — только vp_*: внешние выражения не перекрываются (не называйте так алиасы внешнего запроса).
  */
 export function valuationPriceSql(productIdExpr: SQL, atExpr: SQL): SQL {
+  const lines = sql`${valuationLines(productIdExpr, atExpr)} UNION ALL ${productionCostLines(productIdExpr, atExpr)}`;
   return sql`SELECT coalesce(
-      (SELECT sum(vp_l.qty * vp_l.price) / nullif(sum(vp_l.qty), 0) FROM (${valuationLines(productIdExpr, atExpr)}) vp_l
+      (SELECT sum(vp_l.qty * vp_l.price) / nullif(sum(vp_l.qty), 0) FROM (${lines}) vp_l
         WHERE vp_l.price IS NOT NULL AND vp_l.created_at > ${atExpr} - make_interval(days => ${VALUATION_WINDOW_DAYS}::int)),
-      (${lastPurchasePriceSql(productIdExpr, atExpr)})
+      (SELECT vp_l.price FROM (${lines}) vp_l WHERE vp_l.price IS NOT NULL ORDER BY vp_l.created_at DESC LIMIT 1)
     )::float8 AS price`;
 }
 
 /**
- * Цена оценки (§9): средняя цена закупок товара за 30 дней до момента, взвешенная по количеству (у заказа поставщику —
- * цена по накладной, иначе согласованная; у прихода без заказа строки уже несут цену накладной); иначе последняя; иначе null.
+ * Цена оценки (§9): средняя цена закупок и прихода цеха за 30 дней до момента, взвешенная по количеству (у заказа поставщику —
+ * цена по накладной, иначе согласованная; у прихода без заказа строки уже несут цену накладной; у цеха — себестоимость); иначе последняя; иначе null.
  */
 export async function getValuationPrice(tx: Tx, args: { productId: Id; at: Date }): Promise<Money | null> {
   const res = (await tx.execute(valuationPriceSql(sql`${args.productId}::uuid`, sql`${args.at.toISOString()}::timestamptz`))) as unknown as Rows;

@@ -241,6 +241,18 @@
     "hint": "Sotib olinishi kerak boʻlgan ombor buyurtmalari",
     "what": "Ombor buyurtmalari, ular boʻyicha tovar sotib olish kerak."
   },
+  "wh_cutting": {
+    "btn": {
+      "cutting-other-batch": "Partiyalar roʻyxatiga qaytib, boshqasini tanlash.",
+      "cutting-submit": "Xomashyo qoldiqdan chiqadi, qismlar vazn boʻyicha tannarx bilan kiradi. Xato boʻlsa — yozuvni bekor qilib, qaytadan yozing."
+    },
+    "hint": "Boʻlaklash",
+    "label": {
+      "cutting-other-batch": "Boshqa partiya",
+      "cutting-submit": "Boʻlaklashni yozish"
+    },
+    "what": "Xomashyo partiyasini boʻlaklash: partiyani tanlang va qismlarni torting. Chiqindi va meʼyordan ogʻish yozishdan oldin koʻrinadi."
+  },
   "wh_home": {
     "hint": "Yigʻilishi va joʻnatilishi kerak boʻlgan buyurtmalar",
     "what": "Yigʻilishi va joʻnatilishi kerak boʻlgan buyurtmalar. Buyurtmani oching va yigʻing."
@@ -612,6 +624,10 @@
   "op_output": {
     "what": "Chiqarish: sex nima va qancha ishlab chiqarganini yozadi. Tayyor mahsulot sex qoldigʻiga tushadi.",
     "hint": "Chiqarish"
+  },
+  "op_cutting": {
+    "what": "Boʻlish: partiyadan xomashyo olasiz, qismlarni tortasiz. Xomashyo qoldiqdan chiqadi, qismlar kiradi, chiqindi va meʼyor darhol koʻrinadi.",
+    "hint": "Boʻlish"
   },
   "op_write_off": {
     "what": "Hisobdan chiqarish: buzilgan yoki yoʻqolgan tovarni qoldiqdan olib tashlaysiz. Sababni yozing.",

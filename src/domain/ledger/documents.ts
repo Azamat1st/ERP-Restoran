@@ -60,6 +60,7 @@ async function findByKey(tx: Tx, ctx: Ctx, key: string): Promise<{ id: Id; numbe
 export async function createDocument(tx: Tx, ctx: Ctx, draft: DocumentDraft): Promise<{ id: Id; number: number; replayed: boolean }> {
   const existing = await findByKey(tx, ctx, draft.idempotencyKey);
   if (existing) return existing;
+  assertLineDirections(draft.type, draft.lines);
   const performedByAdmin = isPerformedByAdmin(ctx);
   const number = await nextNumber(tx, draft.type);
   const [row] = await tx.insert(documents).values({
@@ -162,6 +163,16 @@ export async function postMovements(tx: Tx, args: { documentId: Id; at?: Date })
   await writeMovements(tx, doc, doc.currentRevision, args.at ?? doc.createdAt);
 }
 
+/**
+ * Знак строки проверяется при записи строк (документ и исправление), а не только при движениях: у вида с правилом `line`
+ * знак обязателен, у остальных видов — пуст. Иначе — ошибка вызывающего кода (VALIDATION `ledger.err.lineDirection`).
+ */
+function assertLineDirections(type: DocType, lines: LineInput[]): void {
+  const byLine = MOVEMENT_RULE[type] === 'line';
+  const bad = lines.some((l) => (byLine ? l.direction !== 1 && l.direction !== -1 : l.direction !== undefined && l.direction !== null));
+  if (bad) fail('VALIDATION', 'ledger.err.lineDirection');
+}
+
 /** Знак строки у правила `line`; строка без знака — ошибка вызывающего кода (VALIDATION `ledger.err.lineDirection`). */
 function lineSign(direction: number | null): 1 | -1 {
   if (direction !== 1 && direction !== -1) fail('VALIDATION', 'ledger.err.lineDirection');
@@ -211,6 +222,7 @@ export async function reviseDocument(tx: Tx, ctx: Ctx, args: { documentId: Id; l
   patch?: HeaderPatch; eventData?: Record<string, unknown> }): Promise<{ revision: number }> {
   const doc = await lockRow(tx, args.documentId);
   if (doc.status === 'cancelled') await conflict(tx, doc);
+  assertLineDirections(doc.type, args.lines);
   const revision = doc.currentRevision + 1;
   const patch = args.patch ?? {};
   const header = Object.fromEntries(PATCH_COLUMNS.filter((k) => patch[k] !== undefined).map((k) => [k, patch[k]]));

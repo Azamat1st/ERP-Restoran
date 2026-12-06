@@ -18,6 +18,8 @@ export type Thresholds = {
   photoTimeWindowMinutes: number;
   ownCancelWindowHours: number;
   clockSkewFlagMinutes: number;
+  /** Допуск отхода разделки сверх нормы, п. п. (третий круг, R06). */
+  cuttingWasteTolerancePct: number;
   // второй круг (M.3.7): деньги — целые копейки
   cashDiscrepancyCommentMax: Money;
   reportDeadlineMinutes: number;
@@ -63,7 +65,7 @@ export const THRESHOLD_GROUP_KEYS: Record<ThresholdGroup, readonly (keyof Thresh
   goods: ['priceGrowthGoodsPct', 'priceGrowthGoodsWindowDays', 'priceGrowthMeatPct', 'priceGrowthMeatWindowDays', 'priceSanityFactor',
     'overTaskPct', 'duplicateWindowDays', 'duplicateNoNumberDays', 'receiveDeadlineHours', 'toleranceMeatSupplierPct',
     'toleranceMeatInternalPct', 'toleranceWeightedPct', 'receiptTotalTolerancePerLine', 'photoTimeWindowMinutes',
-    'ownCancelWindowHours', 'clockSkewFlagMinutes'],
+    'ownCancelWindowHours', 'clockSkewFlagMinutes', 'cuttingWasteTolerancePct'],
   cash: ['cashDiscrepancyCommentMax', 'reportDeadlineMinutes', 'receiptPhotoMin', 'discountNormPct', 'managerCashLimit',
     'managerHandoverDays', 'managerExpenseMax', 'mainCashIssueApprovalMin', 'founderPayoutBothMin'],
   bank: ['cardReconTolerancePct', 'cardReconToleranceAbs', 'cardReconSearchDays', 'statementGraceDays', 'statementStaleDays',
@@ -97,6 +99,7 @@ export const DEFAULT_THRESHOLDS: Thresholds = {
   photoTimeWindowMinutes: 10,
   ownCancelWindowHours: 2,
   clockSkewFlagMinutes: 5,
+  cuttingWasteTolerancePct: 2, // заготовка: допуска заказчика нет (спецификация, «Открытые места»)
   cashDiscrepancyCommentMax: 20_000, // 200 ₽
   reportDeadlineMinutes: 600, // 10:00 следующего дня
   receiptPhotoMin: 100_000, // 1 000 ₽

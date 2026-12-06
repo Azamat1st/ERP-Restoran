@@ -20,6 +20,7 @@ import { type TransferRights, transferRights } from './correction';
 import { ReceivingBlock } from './ReceivingBlock';
 import { AdvanceLine } from './AdvanceLine';
 import { DeliveryDatesBlock } from './DeliveryDatesBlock';
+import { CuttingBlock } from '@/ui/production/CuttingBlock';
 import { ShowInJournal } from '@/ui/dashboard/ShowInJournal';
 import { backTargetFrom } from './backTarget';
 import { CancelControl, type CancelKind } from './CancelControl';
@@ -63,6 +64,7 @@ export default async function DocumentPage({ params, searchParams }: { params: P
         <>
           <Main doc={doc} t={t} fmt={fmt} viewer={ctx.actor} transfer={transferRights(ctx, doc)} />
           <DeliveryDatesBlock ctx={ctx} doc={doc} />
+          <CuttingBlock ctx={ctx} doc={doc} />
           <AdvanceLine ctx={ctx} doc={doc} />
           <ReceivingBlock ctx={ctx} doc={doc} />
           {cancel && <div className="mt-6"><CancelControl documentId={doc.id} kind={cancel.kind} number={doc.number} typeLabel={t(`common.docType.${doc.type}`)}
