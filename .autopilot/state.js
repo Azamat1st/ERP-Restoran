@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/azamat/.codex/skills/autopilot",
   "startedAt": "2026-12-05T21:19:45+05:00",
-  "updatedAt": "2026-12-06T13:32:12+05:00",
+  "updatedAt": "2026-12-06T13:59:51+05:00",
   "finishedAt": null,
   "stages": [
     {
@@ -2169,7 +2169,7 @@ window.STATE =
       "retries": 0,
       "repairs": 0,
       "handoffs": 1,
-      "agent": "t33b-texts + t33a2-system-articles",
+      "agent": "t33c-final",
       "startedAt": "2026-12-06T13:19:39+05:00",
       "review": {
         "risk": "pass 1 (proxy, act_as): no blocking"
@@ -3586,6 +3586,27 @@ window.STATE =
       "where": "/p",
       "what": "Карточка «Закупить» (задачи закупщика) и «Все задачи (N)» (все источники) показывают разные числа с разными подписями — критерий «одно число или различающие подписи» выполнен подписями.",
       "at": "2026-12-06T13:32:12+05:00"
+    },
+    {
+      "ticket": "33",
+      "axis": "main",
+      "where": "src/domain/money/incomeExpense.ts:117",
+      "what": "Имя статьи попадает в data тревоги other_income_missing строкой без локали: для системной «Аренда (доход)» в карточке тревоги останется русским, пока тревога не получит systemCode в fields.",
+      "at": "2026-12-06T13:46:14+05:00"
+    },
+    {
+      "ticket": "33",
+      "axis": "main",
+      "where": "messages/{ru,uz}/identity.json",
+      "what": "Незакоммиченные правки пользователя не тронуты: в ru остались «Работать за точку», «название-заготовка», «работник», в uz — «Ishchi». Тест стоп-слов исключает файл (USER_FILES в src/i18n/texts.test.ts) — убрать исключение, когда пользователь закоммитит свои правки.",
+      "at": "2026-12-06T13:59:51+05:00"
+    },
+    {
+      "ticket": "33",
+      "axis": "main",
+      "where": "src/i18n/texts.test.ts",
+      "what": "Плитка ≤ 2 слов проверяется только по tour.title.tile-* и nav.home.card*; *.tile.* других словарей (3–5 слов) не проверены. В uz «Долги поставщикам» — «Yetkazib beruvchi qarzi» в меню и «Yetkazuvchilar hisoboti» в отчёте (предел 24 знака).",
+      "at": "2026-12-06T13:59:51+05:00"
     }
   ],
   "reviewers": {
