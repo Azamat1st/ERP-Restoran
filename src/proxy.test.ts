@@ -15,6 +15,7 @@ describe('proxy: act_as на адресах сети', () => {
     ['next-router-prefetch', { 'next-router-prefetch': '1' }],
     ['purpose', { purpose: 'prefetch' }],
     ['sec-purpose', { 'sec-purpose': 'prefetch;prerender' }],
+    ['sec-fetch-dest (RSC-запрос без заголовков Next: их вырезает сам Next)', { 'sec-fetch-dest': 'empty' }],
   ])('предзагрузка (%s) cookie не трогает', (_name, headers) => {
     expect(isPrefetchRequest(new NextRequest('http://localhost:3000/a/alerts', { headers }))).toBe(true);
     expect(dropsActAs(get('/a/alerts', headers))).toBe(false);
@@ -22,6 +23,10 @@ describe('proxy: act_as на адресах сети', () => {
 
   it('обычный переход не считается предзагрузкой', () => {
     expect(isPrefetchRequest(new NextRequest('http://localhost:3000/a', { headers: { 'x-nextjs-data': '1' } }))).toBe(false);
+  });
+
+  it('загрузка страницы (sec-fetch-dest: document) снимает act_as', () => {
+    expect(dropsActAs(get('/a/journal', { 'sec-fetch-dest': 'document' }))).toBe(true);
   });
 
   it('вне сети act_as остаётся', () => {

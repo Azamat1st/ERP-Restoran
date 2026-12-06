@@ -101,3 +101,29 @@ test('«Расхождения»: приёмка ресторана 1 — «не
   const row = file.rows.find((r) => r[col.location] === 'Ресторан 1');
   expect(row).toMatchObject({ [col.notBlind]: REP.bool.true, [col.byAdmin]: REP.bool.true, [col.receivedBy]: 'Админ 1' });
 });
+
+type NextWindow = { next: { router: { push: (href: string) => void; prefetch: (href: string) => void } } };
+
+test('клиентский переход на адрес сети снимает «работу за точку»; предзагрузка адреса сети — нет', async ({ page }) => {
+  await signIn(page, 'admin', password);
+  await page.goto('/a/act-as');
+  await page.getByRole('button', { name: `Ресторан 1 · ${COMMON.locationType.restaurant}` }).click();
+  await page.waitForURL((url) => url.pathname === '/l');
+  const banner = page.getByRole('status').filter({ hasText: ID.actAs.banner.replace('{name}', 'Ресторан 1') });
+  await expect(banner).toBeVisible();
+  // Предзагрузка (RSC-запрос без перехода) cookie не трогает.
+  await page.evaluate(() => (window as unknown as NextWindow).next.router.prefetch('/a/journal'));
+  await page.waitForLoadState('networkidle');
+  await page.reload();
+  await expect(banner).toBeVisible();
+  // Клиентский (soft) переход — не goto: страница не перезагружается.
+  await page.evaluate(() => { (window as unknown as { __soft: boolean }).__soft = true; (window as unknown as NextWindow).next.router.push('/a/journal'); });
+  await page.waitForURL((url) => url.pathname === '/a/journal');
+  await expect(page.getByTestId('table-journal')).toBeVisible();
+  await expect.poll(async () => (await page.context().cookies()).some((c) => c.name === 'act_as')).toBe(false);
+  expect(await page.evaluate(() => (window as unknown as { __soft?: boolean }).__soft)).toBe(true);
+  await expect(page.getByRole('status').filter({ hasText: ID.actAs.banner.replace('{name}', 'Ресторан 1') })).toHaveCount(0);
+  // Без места /l ведёт себя как раньше: экран точки админу без act_as не открывается.
+  await page.goto('/l');
+  await expect(page.getByRole('status').filter({ hasText: ID.actAs.banner.replace('{name}', 'Ресторан 1') })).toHaveCount(0);
+});

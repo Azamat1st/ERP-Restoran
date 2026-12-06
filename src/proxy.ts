@@ -17,10 +17,14 @@ function isForeignOrigin(request: NextRequest): boolean {
 /** Адрес сети: `/a` и всё под ним, кроме полноэкранного выбора места `/a/act-as`. */
 const isNetworkPath = (pathname: string) => (pathname === '/a' || pathname.startsWith('/a/')) && pathname !== '/a/act-as' && !pathname.startsWith('/a/act-as/');
 
-/** Предзагрузка ссылки, а не переход: явные заголовки Next (`next-router-prefetch`) и браузера (`purpose`, `sec-purpose`). */
+/**
+ * Предзагрузка ссылки или клиентский переход, а не загрузка страницы. Next вырезает заголовки `rsc` и `next-router-prefetch` до proxy
+ * (`strip FLIGHT_HEADERS` в web/adapter.js), поэтому прод их не видит; остаются `purpose`/`sec-purpose` и `Sec-Fetch-Dest: empty` —
+ * так браузер помечает любой `fetch()`, в том числе RSC-предзагрузку боковой панели. Загрузка страницы — `document`.
+ */
 export function isPrefetchRequest(request: NextRequest): boolean {
   const { headers } = request;
-  return headers.has('next-router-prefetch') || headers.get('purpose') === 'prefetch' || (headers.get('sec-purpose') ?? '').includes('prefetch');
+  return headers.has('next-router-prefetch') || headers.get('sec-fetch-dest') === 'empty' || headers.get('purpose') === 'prefetch' || (headers.get('sec-purpose') ?? '').includes('prefetch');
 }
 
 export function proxy(request: NextRequest): NextResponse {

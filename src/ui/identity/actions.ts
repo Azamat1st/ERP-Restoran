@@ -80,6 +80,11 @@ export async function stopActingAction(): Promise<void> {
   redirect('/a');
 }
 
+/** Клиентский переход на адрес сети снимает «работу за точку» без перехода: человек остаётся на открытом экране сети (U.3.3). */
+export async function leaveActingAction(): Promise<void> {
+  await setActAsCookie(null);
+}
+
 /**
  * Переключатель места (U.3.3): значение проверяется по `listWorkspaces`, ставится cookie `act_as` (у сети — снимается) и человек
  * идёт на главную места. Сотруднику доступно только своё место: чужое — FORBIDDEN, cookie он не меняет.
