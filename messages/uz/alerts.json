@@ -62,7 +62,7 @@
     "checked": "Tekshirildi",
     "disable_employee": "Xodimni o'chirish",
     "done": "Bajarildi",
-    "mark_sent": "Yuborildi deb belgilash"
+    "mark_sent": "Yuborildi deb belgilash (sana — izohda)"
   },
   "hint": {
     "fixPurchase": "Xarid allaqachon qabul qilingan — xaridni tuzating"

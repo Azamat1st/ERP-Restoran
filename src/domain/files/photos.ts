@@ -7,7 +7,7 @@ import { Readable } from 'node:stream';
 import { and, eq, inArray, lt, notExists, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { getDb } from '@/db/client';
-import { documentPhotos, documents, files, suggestions } from '@/db/schema';
+import { documentPhotos, documents, files, hrDocuments, suggestions } from '@/db/schema';
 import { getSettings } from '@/domain/catalog/settings';
 import { can } from '@/domain/identity/permissions';
 import { isBlindFor } from '@/domain/ledger/access';
@@ -15,9 +15,10 @@ import { catchFailure, DomainFailure, fail } from '@/domain/ledger/failure';
 import { recountWindowFor } from '@/domain/receiving/window';
 import { config, err, logger, ok, validationError, withTx, type Tx } from '@/domain/platform';
 import type { Ctx, Id, IsoDateTime, Result, SysCtx } from '@/domain/platform/types';
-import { sniffImage } from './sniff';
+import { openHrFile } from '@/domain/payroll/hr/access';
+import { sniffImage, sniffPdf } from './sniff';
 
-export const PHOTO_PURPOSES = ['receipt', 'invoice', 'goods', 'scale', 'damage', 'suggestion', 'z_report'] as const;
+export const PHOTO_PURPOSES = ['receipt', 'invoice', 'goods', 'scale', 'damage', 'suggestion', 'z_report', 'hr_document'] as const;
 export type PhotoPurpose = (typeof PHOTO_PURPOSES)[number];
 export type TakenAtSource = 'exif' | 'file' | 'unknown';
 export type StorePhotoInput = { idempotencyKey: string; bytes: Uint8Array; mimeType: string; purpose: PhotoPurpose;
@@ -61,7 +62,7 @@ export async function storePhotoInTx(tx: Tx, ctx: Ctx, input: StorePhotoInput): 
     if (existing.uploadedBy !== ctx.actor.userId) fail('CONFLICT', 'files.idempotencyKeyTaken');
     return stored(existing);
   }
-  const type = sniffImage(data.bytes);
+  const type = sniffImage(data.bytes) ?? (data.purpose === 'hr_document' ? sniffPdf(data.bytes) : null);
   if (!type) throw new DomainFailure({ code: 'VALIDATION', messageKey: 'errors.validation', fields: { file: 'files.badType' } });
   const exifTakenAt = data.exifTakenAt ? new Date(data.exifTakenAt) : null;
   const clientTakenAt = data.fileModifiedAt ? new Date(data.fileModifiedAt) : null;
@@ -84,12 +85,16 @@ export async function storePhotoInTx(tx: Tx, ctx: Ctx, input: StorePhotoInput): 
 
 /** Команда: JPEG, PNG, WebP, HEIC до 10 МБ, тип по первым байтам, идемпотентно по ключу. */
 export async function storePhoto(ctx: Ctx, input: StorePhotoInput): Promise<Result<StoredPhoto>> {
+  // Кадровые файлы кладёт только модуль payroll/hr: у него проверка права и привязка к сотруднику.
+  if (input.purpose === 'hr_document') return err('FORBIDDEN');
   return catchFailure(() => withTx(async (tx) => ok(await storePhotoInTx(tx, ctx, input))));
 }
 
 /** Админ, загрузивший, люди точек документа с этим фото; фото предложения — админ и автор (§14). */
 async function mayRead(ctx: Ctx, file: typeof files.$inferSelect): Promise<boolean> {
   const { actor } = ctx;
+  // Кадровый файл: «загрузивший» и «админ» не пропуск — решает право на сотрудника, а открытие пишется в журнал просмотров (M-85).
+  if (file.purpose === 'hr_document') return openHrFile(ctx, file.id);
   if (actor.role === 'admin' || file.uploadedBy === actor.userId) return true;
   const db = getDb();
   const [bySuggestion] = await db.select({ one: sql`1` }).from(suggestions).where(and(eq(suggestions.photoFileId, file.id),
@@ -114,7 +119,7 @@ async function mayRead(ctx: Ctx, file: typeof files.$inferSelect): Promise<boole
   });
 }
 
-export async function readPhoto(ctx: Ctx, input: { fileId: Id }): Promise<Result<{ stream: ReadableStream; mimeType: string; size: number }>> {
+export async function readPhoto(ctx: Ctx, input: { fileId: Id }): Promise<Result<{ stream: ReadableStream; mimeType: string; size: number; isSensitive: boolean }>> {
   const parsed = z.object({ fileId: z.uuid('errors.field.invalid') }).safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
   const [file] = await getDb().select().from(files).where(eq(files.id, parsed.data.fileId));
@@ -126,7 +131,7 @@ export async function readPhoto(ctx: Ctx, input: { fileId: Id }): Promise<Result
     logger.error('files.missing_on_disk', { fileId: file.id });
     return err('NOT_FOUND');
   }
-  return ok({ stream: Readable.toWeb(createReadStream(fullPath)) as ReadableStream, mimeType: file.mime, size: info.size });
+  return ok({ stream: Readable.toWeb(createReadStream(fullPath)) as ReadableStream, mimeType: file.mime, size: info.size, isSensitive: file.purpose === 'hr_document' });
 }
 
 /** Внутренняя: время снимков против времени операции — дальше окна → far, время неизвестно → unknown (история 34). */
@@ -144,7 +149,8 @@ export async function deleteOrphanPhotos(sys: SysCtx): Promise<{ deleted: number
   const cutoff = new Date(sys.now.getTime() - ORPHAN_AGE_MS);
   const orphans = await getDb().delete(files).where(and(lt(files.uploadedAt, cutoff),
     notExists(getDb().select({ one: sql`1` }).from(documentPhotos).where(eq(documentPhotos.fileId, files.id))),
-    notExists(getDb().select({ one: sql`1` }).from(suggestions).where(eq(suggestions.photoFileId, files.id)))))
+    notExists(getDb().select({ one: sql`1` }).from(suggestions).where(eq(suggestions.photoFileId, files.id))),
+    notExists(getDb().select({ one: sql`1` }).from(hrDocuments).where(eq(hrDocuments.fileId, files.id)))))
     .returning({ path: files.path });
   for (const o of orphans) await rm(path.join(config.uploadDir, o.path), { force: true });
   if (orphans.length > 0) logger.info('files.orphans_deleted', { deleted: orphans.length });

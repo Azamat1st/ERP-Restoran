@@ -5,13 +5,20 @@
       "employee": "Xodim",
       "month": "Oy",
       "other": "Ikkilamchi",
-      "reason": "Sabab"
+      "reason": "Sabab",
+      "kind": "Muddat",
+      "date": "Sana"
     },
     "reason": {
       "phone": "Bir xil telefon",
       "card": "Bir xil karta",
       "passport": "Bir xil pasport",
       "no_shifts": "Tabelda smenasiz to‘lov"
+    },
+    "hrKind": {
+      "patent_pay": "Patent to'lovi",
+      "patent_end": "Patent tugashi",
+      "contract_end": "Shartnoma tugashi"
     }
   },
   "dismiss": {

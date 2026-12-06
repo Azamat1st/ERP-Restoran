@@ -11,6 +11,7 @@ import { formatMoney } from '@/i18n/format';
 import { AdvanceForm, DismissDecision, DismissForm, OpeningDebtForm } from '@/ui/payroll/EmployeeMoney';
 import { CancelTransferButton, LinkForm, RateForm, TransferForm } from '@/ui/payroll/EmployeeActions';
 import { rateLabel } from '@/ui/payroll/EmployeeRows';
+import { HrSection } from '@/ui/payroll/HrSection';
 
 const MONTH_LEN = 7;
 
@@ -106,6 +107,7 @@ export default async function EmployeePage({ params }: { params: Promise<{ id: s
             <TransferForm employeeId={card.id} locations={locations} month={today.slice(0, MONTH_LEN)} />
           </>
         )}
+        <HrSection ctx={ctx} employeeId={card.id} locale={locale} timeZone={settings.timezone} today={today} />
         {unlinked?.ok && <LinkForm employeeId={card.id} users={unlinked.data.users} workers={unlinked.data.workers} />}
       </div>
     </Screen>

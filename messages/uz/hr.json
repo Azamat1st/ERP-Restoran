@@ -1,0 +1,65 @@
+{
+  "kind": {
+    "passport": "Pasport",
+    "patent": "Patent",
+    "migration_card": "Migratsiya kartasi",
+    "contract": "Mehnat shartnomasi"
+  },
+  "docs": {
+    "title": "Hujjatlar",
+    "empty": "Hujjatlar hali yo'q"
+  },
+  "upload": {
+    "kind": "Nimani yuklaymiz",
+    "file": "Fayl (rasm yoki PDF, 10 MB gacha)",
+    "consent": "Xodim hujjatni saqlashga rozilik berdi",
+    "submit": "Yuklash",
+    "done": "Hujjat yuklandi"
+  },
+  "contract": {
+    "title": "Mehnat shartnomasi",
+    "empty": "Shartnoma davrlari hali yo'q",
+    "open": "muddatsiz",
+    "from": "Qaysi sanadan",
+    "to": "Qaysi sanagacha (bo'sh — muddatsiz)",
+    "hint": "Uzaytirish — oldingisidan keyin yangi davr: davrlar kesishmaydi, oldingilari ro'yxatda qoladi.",
+    "add": "Shartnomani yozish",
+    "extend": "Uzaytirish qo'shish",
+    "kind": {
+      "start": "Boshlanishi",
+      "extension": "Uzaytirish"
+    }
+  },
+  "patent": {
+    "validTo": "Patent amal qiladi (gacha)",
+    "paidTo": "Patent to'langan (gacha)",
+    "region": "Patent hududi",
+    "save": "Patentni saqlash"
+  },
+  "mvd": {
+    "title": "IIV",
+    "sent": "Xabar yuborilgan: {date}",
+    "notSent": "IIV'ga xabar yuborilmagan",
+    "deadline": "Muddat: {date} gacha",
+    "date": "Yuborilgan sana",
+    "mark": "IIV'ga xabar yuborildi",
+    "correct": "Sanani tuzatish"
+  },
+  "err": {
+    "consentRequired": "Xodimning roziligi belgilanishi kerak",
+    "notForeign": "Maydon faqat chet ellik xodimlar uchun",
+    "mvdDateComment": "Yuborilgan sanani izohda ko'rsating: YYYY-MM-DD yoki DD.MM.YYYY",
+    "dateInFuture": "Sana bugundan keyin bo'lishi mumkin emas",
+    "periodOverlap": "Davr oldingisi bilan kesishadi — uzaytirish uning oxiridan keyin boshlanadi",
+    "periodEndBeforeStart": "Oxiri boshidan oldin",
+    "contractStarted": "Shartnoma allaqachon yozilgan — uzaytirish qo'shing",
+    "noContract": "Avval shartnoma boshlanishini yozing"
+  },
+  "alert": {
+    "closed": {
+      "dateChanged": "Sana o'zgartirildi",
+      "extended": "Shartnoma uzaytirildi",
+      "mvdMarked": "Xabar yuborildi"
+    }
+  }
+}

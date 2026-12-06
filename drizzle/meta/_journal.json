@@ -225,6 +225,20 @@
       "when": 1796523787105,
       "tag": "0031_ordinary_satana",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796525250075,
+      "tag": "0032_premium_dorian_gray",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796525252555,
+      "tag": "0033_hr_contract_periods_append_only",
+      "breakpoints": true
     }
   ]
 }

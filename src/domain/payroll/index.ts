@@ -16,3 +16,4 @@ export { detectDeadSouls, raiseNoShiftsPayout } from './deadSouls';
 export { monthEnd, monthOf, normalizePhone, previousMonth } from './shared';
 export * from './sheet';
 export * from './payouts';
+export * from './hr';

@@ -7,6 +7,9 @@ export const dynamic = 'force-dynamic';
 
 /** Кэшировать можно только в браузере этого человека: права проверяются на каждый запрос (§14). */
 const PHOTO_CACHE_CONTROL = 'private, max-age=86400';
+/** Кадровые документы (паспорт, патент) браузер не запоминает: каждое открытие идёт на сервер и в журнал просмотров. */
+const HR_CACHE_CONTROL = 'private, no-store';
+const isImage = (mimeType: string) => mimeType.startsWith('image/');
 
 /** GET /api/files/:id → изображение; права — files.readPhoto (админ, загрузивший, люди точек документа, автор предложения). */
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }): Promise<Response> {
@@ -18,8 +21,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     headers: {
       'Content-Type': result.data.mimeType,
       'Content-Length': String(result.data.size),
-      'Cache-Control': PHOTO_CACHE_CONTROL,
+      'Cache-Control': result.data.isSensitive ? HR_CACHE_CONTROL : PHOTO_CACHE_CONTROL,
       'X-Content-Type-Options': 'nosniff',
+      // Кадровый PDF скачивается, а не открывается во вкладке; изображения остаются inline.
+      ...(result.data.isSensitive && !isImage(result.data.mimeType) ? { 'Content-Disposition': 'attachment' } : {}),
     },
   });
 }
