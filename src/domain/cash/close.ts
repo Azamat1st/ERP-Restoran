@@ -1,4 +1,5 @@
 // Закрытие смены: слепой пересчёт вдвоём (M-17) и сдача (M-11, M-12, M-13, M-14, M-16, M-18). Деньги пишутся один раз, при сдаче.
+import { syncShiftExpensesOnCredit } from '@/domain/payables';
 import { raiseAdvanceOverLimit } from '@/domain/payroll';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
@@ -106,6 +107,7 @@ export async function submitShift(ctx: Ctx, input: z.input<typeof submitSchema>)
     const zRows = prepared.data.flatMap((p) => (p.input.kind === 'revenue_cash' && p.input.registerId && p.input.photoFileId ? [{ shiftId: shift.id, revision, cashRegisterId: p.input.registerId,
       zNumber: p.input.zNumber ?? null, checksCount: p.input.checks ?? null, cumulativeTotal: p.input.cumulativeTotal ?? null, photoFileId: p.input.photoFileId, createdAt: ctx.now }] : []));
     if (zRows.length > 0) await tx.insert(zReports).values(zRows);
+    await syncShiftExpensesOnCredit(tx, ctx, { shiftId: shift.id, revision, locationId: report.locationId, lines: prepared.data.map((p, i) => ({ id: inserted[i].id, ...p.input, legalEntityId: p.legalEntityId })) });
     const movements = await buildMovements(tx, { now: ctx.now, locationId: report.locationId, businessDate: report.businessDate, prepared: prepared.data,
       gap: shift.openedCount - (shift.handedOver ?? shift.openedCount), closingDiff: diff });
     if (movements.length > 0) await postMoneyMovements(tx, ctx, { source: { kind: 'shift', id: shift.id }, revision, lines: movements, allowOverdraft: true });

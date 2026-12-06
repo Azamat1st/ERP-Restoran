@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import { receiptInvoiceLines, receiptInvoices } from '@/db/schema';
 import { autoClose, notify, raise } from '@/domain/alerts';
+import { recordSupplierInvoice } from '@/domain/payables/debts/internal';
 import { catchFailure, fail, lockDocument, reviseDocument, transition } from '@/domain/ledger';
 import { ok, validationError, withTx, type Result, type Tx } from '@/domain/platform';
 import type { Ctx, Id } from '@/domain/platform/types';
@@ -68,6 +69,7 @@ export async function submitInvoice(ctx: Ctx, input: { receiptId: Id; invoiceNum
     const photos = await ownPhotos(tx, ctx, p.photoIds, 'invoice');
     const [inv] = await tx.insert(receiptInvoices).values({ receiptId: receipt.id, revision: receipt.currentRevision + 1, invoiceNumber: p.invoiceNumber,
       invoiceTotal: p.invoiceTotal, createdBy: ctx.actor.userId, createdAt: ctx.now }).returning({ id: receiptInvoices.id });
+    await recordSupplierInvoice(tx, ctx, { receiptId: receipt.id, invoiceTotal: p.invoiceTotal, invoiceNumber: p.invoiceNumber });
     await tx.insert(receiptInvoiceLines).values(p.lines.map((l) => ({ receiptInvoiceId: inv.id, incomingLineId: l.incomingLineId, productId: l.productId,
       invoiceQty: l.invoiceQty, invoicePrice: l.invoicePrice })));
     const kept = (await currentLines(tx, receipt)).map(toLineInput);

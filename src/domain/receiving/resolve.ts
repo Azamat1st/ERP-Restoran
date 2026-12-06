@@ -1,9 +1,11 @@
 // Решение админа по расхождению (§9): только метка, остаток не меняется; сравнение для экрана результата.
 import { and, desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { discrepancies } from '@/db/schema';
+import { discrepancies, documents } from '@/db/schema';
+import { recordSupplierClaim } from '@/domain/payables/debts/internal';
+import { addEmployeeDebtInternal } from '@/domain/payroll';
 import type { AlertView } from '@/domain/alerts';
-import { catchFailure, fail } from '@/domain/ledger';
+import { catchFailure, DomainFailure, fail } from '@/domain/ledger';
 import { ok, recordEntityEvent, validationError, withTx, type Result, type Tx } from '@/domain/platform';
 import type { Ctx, Id } from '@/domain/platform/types';
 import { toLocationOf } from '@/domain/ledger/access';
@@ -37,6 +39,27 @@ export async function onDiscrepancyAction(tx: Tx, ctx: Ctx, alert: AlertView, ac
   if (!d) return;
   const employee = resolution === 'employee_fault' ? (input.employeeUserId ?? alert.responsible?.userId ?? null) : null;
   await resolveDiscrepancy(tx, ctx, { discrepancyId: d.id, resolution, employeeUserId: employee, comment: input.comment });
+  await moveShortageMoney(tx, ctx, { discrepancyId: d.id, resolution, employeeUserId: employee });
+}
+
+/** «Претензия поставщику» уменьшает долг по накладной, «вина закупщика / отправителя» — долг сотрудника (M-47). Недостача без суммы — только метка, как в первом круге. */
+async function moveShortageMoney(tx: Tx, ctx: Ctx, a: { discrepancyId: Id; resolution: DiscrepancyResolution; employeeUserId: Id | null }): Promise<void> {
+  if (a.resolution !== 'supplier_claim' && a.resolution !== 'employee_fault') return;
+  const [d] = await tx.select({ amount: discrepancies.shortageValue, incoming: discrepancies.incomingDocumentId }).from(discrepancies).where(eq(discrepancies.id, a.discrepancyId));
+  const amount = Number(d?.amount ?? 0);
+  if (!d || amount <= 0) return;
+  if (a.resolution === 'supplier_claim') {
+    const [incoming] = d.incoming ? await tx.select({ supplierId: documents.supplierId }).from(documents).where(eq(documents.id, d.incoming)) : [];
+    if (incoming?.supplierId) await recordSupplierClaim(tx, ctx, { discrepancyId: a.discrepancyId, supplierId: incoming.supplierId, amount });
+    return;
+  }
+  if (!a.employeeUserId) return;
+  try {
+    await addEmployeeDebtInternal(tx, ctx, { userId: a.employeeUserId, kind: 'goods_fault', amount, source: { discrepancyId: a.discrepancyId } });
+  } catch (e) {
+    if (e instanceof DomainFailure && e.error.code === 'NOT_FOUND') fail('VALIDATION', 'debts.err.createEmployeeCard');
+    throw e;
+  }
 }
 
 /** Сравнение видят админ, автор входящего и люди точки приёмки. */

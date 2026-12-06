@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from '@/db/client';
-import { discrepancies, documents } from '@/db/schema';
+import { discrepancies, documents, employees } from '@/db/schema';
 import { act, listAlerts, listNotifications, type AlertType } from '@/domain/alerts';
 import { createDocument, getBalance, getDocument, postMovements, type LineInput } from '@/domain/ledger';
 import { withTx } from '@/domain/platform';
@@ -375,6 +375,9 @@ describe('решение админа и исправления после пр�
     const id = await selfPurchase();
     await receive(w.ctx.rest1, id, [45]);
     const [alert] = await alertsOf('receipt_discrepancy');
+    // у закупщика есть карточка зарплаты: «вина закупщика» теперь пишет его долг (M-47), без карточки — VALIDATION (тест в payables/debts)
+    await getDb().insert(employees).values({ fullName: 'Закупщик', position: 'Закупщик', employment: 'unofficial', status: 'active', userId: w.ctx.purchaser.actor.userId,
+      createdByUserId: w.ctx.admin.actor.userId, createdAt: w.ctx.admin.now });
     data(await act(w.ctx.admin, { alertId: alert.id, actionId: 'purchaser_fault', employeeUserId: w.ctx.purchaser.actor.userId, comment: 'недовес' }));
     expect(await discOf(id)).toMatchObject([{ status: 'resolved', resolution: 'employee_fault', employeeUserId: w.ctx.purchaser.actor.userId,
       resolvedBy: w.ctx.admin.actor.userId, comment: 'недовес' }]);

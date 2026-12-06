@@ -82,6 +82,9 @@ const MATRIX: Record<Permission, Row> = {
   'advance.receive': { purchaser: 'self' },
   'advance.check': CHIEF,
   'purchase.settlement_edit': CHIEF,
+  'debts.view': { chief_accountant: 'yes', purchaser: 'yes', point_manager: 'own' },
+  'debts.pay': CHIEF,
+  'debts.opening': CHIEF,
   'payment_request.create': { chief_accountant: 'yes', point_manager: 'own', purchaser: 'self' },
   'payment_request.mark_sent': CHIEF_OR_IP,
 

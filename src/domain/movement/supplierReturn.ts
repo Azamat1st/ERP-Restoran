@@ -3,6 +3,7 @@ import { eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { suppliers } from '@/db/schema';
 import { createDocument, postMovements } from '@/domain/ledger';
+import { recordSupplierReturn } from '@/domain/payables/debts/internal';
 import { catchFailure } from '@/domain/ledger/failure';
 import { err, ok, validationError, withTx, type Tx } from '@/domain/platform';
 import type { Ctx, Id, Result } from '@/domain/platform/types';
@@ -52,6 +53,7 @@ export async function returnToSupplier(ctx: Ctx, input: SupplierReturnInput): Pr
       idempotencyKey: s.idempotencyKey, clientCreatedAt: s.clientCreatedAt });
     if (doc.replayed) return { ok: true as const, data: { documentId: doc.id, number: doc.number }, replayed: true };
     await postMovements(tx, { documentId: doc.id });
+    await recordSupplierReturn(tx, ctx, { documentId: doc.id });
     await flagPhotos(tx, doc.id, s.photoIds, s.clientCreatedAt);
     await afterDecrease(tx, ctx, at, built.data.lines.map((l) => l.productId));
     return ok({ documentId: doc.id, number: doc.number });

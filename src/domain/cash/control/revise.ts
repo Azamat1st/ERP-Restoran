@@ -2,6 +2,7 @@
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { dailyReportEvents, dailyReports, shiftLines, shifts, zReports } from '@/db/schema';
+import { syncShiftExpensesOnCredit } from '@/domain/payables';
 import { catchFailure } from '@/domain/ledger/failure';
 import { assertClosedEditPermit, assertPeriodOpen, postMoneyMovements, reverseMoneyMovements } from '@/domain/money';
 import { err, ok, validationError, withTx, type Tx } from '@/domain/platform';
@@ -91,10 +92,11 @@ export async function reviseReport(ctx: Ctx, input: z.input<typeof reviseSchema>
     const before = { revision: shift.currentRevision, expected: shift.expectedClosing, diff: shift.diff, diffComment: shift.diffComment, lines: await currentLinesAsInput(tx, shift.id, shift.currentRevision) };
     const revision = shift.currentRevision + 1;
     await tx.update(shifts).set({ currentRevision: revision, expectedClosing: expected, diff, diffComment: s.diffComment?.trim() || shift.diffComment }).where(eq(shifts.id, shift.id));
-    if (prepared.data.length > 0) await tx.insert(shiftLines).values(prepared.data.map((p) => lineRow(shift.id, revision, p, ctx.now)));
+    const inserted = prepared.data.length === 0 ? [] : await tx.insert(shiftLines).values(prepared.data.map((p) => lineRow(shift.id, revision, p, ctx.now))).returning({ id: shiftLines.id });
     const zRows = prepared.data.flatMap((p) => (p.input.kind === 'revenue_cash' && p.input.registerId && p.input.photoFileId ? [{ shiftId: shift.id, revision, cashRegisterId: p.input.registerId,
       zNumber: p.input.zNumber ?? null, checksCount: p.input.checks ?? null, cumulativeTotal: p.input.cumulativeTotal ?? null, photoFileId: p.input.photoFileId, createdAt: ctx.now }] : []));
     if (zRows.length > 0) await tx.insert(zReports).values(zRows);
+    await syncShiftExpensesOnCredit(tx, ctx, { shiftId: shift.id, revision, locationId: report.locationId, lines: prepared.data.map((p, i) => ({ id: inserted[i].id, ...p.input, legalEntityId: p.legalEntityId })) });
     const source = { kind: 'shift' as const, id: shift.id };
     const permit = s.closedEditId ?? undefined;
     await reverseMoneyMovements(tx, ctx, { source, revision: shift.currentRevision, closedEditId: permit });

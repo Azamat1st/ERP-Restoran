@@ -40,6 +40,11 @@ test.beforeAll(async () => {
   password = WORLD_PASSWORD;
   await resetE2eDb();
   const w = await makeWorld();
+  // «Вина закупщика» пишет его долг (M-47) и требует карточку зарплаты: даём закупщику карточку, утверждения теста не меняются.
+  const { getDb } = await import('../src/db/client');
+  const { employees } = await import('../src/db/schema');
+  await getDb().insert(employees).values({ fullName: 'Закупщик', position: 'Закупщик', employment: 'unofficial', status: 'active', userId: w.ctx.purchaser.actor.userId,
+    createdByUserId: w.ctx.admin.actor.userId, createdAt: w.ctx.admin.now });
   const must = <T>(r: { ok: true; data: T } | { ok: false; error: { code: string } }): T => {
     if (!r.ok) throw new Error(`seed: ${r.error.code}`);
     return r.data;

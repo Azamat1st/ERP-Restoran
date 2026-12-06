@@ -1,0 +1,72 @@
+{
+  "alert": {
+    "field": {
+      "supplier": "Yetkazib beruvchi",
+      "amount": "Summa",
+      "since": "Kiritilgan sana",
+      "invoiceNumber": "Hisob-faktura",
+      "dueDate": "Toʻlov muddati",
+      "remaining": "Toʻlash qoldi"
+    },
+    "prepaymentClosed": "Oldindan toʻlov yetkazib berish bilan yopildi",
+    "paid": "Hisob-faktura toʻlandi"
+  },
+  "err": {
+    "supplierNotFound": "Yetkazib beruvchi topilmadi",
+    "allocation": "Toʻlov taqsimoti notoʻgʻri koʻrsatilgan",
+    "exceedsInvoice": "Hisob-faktura summasi qarz qoldigʻidan katta",
+    "allocationOverPayment": "Hisob-fakturalar boʻyicha toʻlov summasidan koʻp taqsimlangan",
+    "amount": "Noldan katta summa kiriting",
+    "createEmployeeCard": "Ish haqi loyihasida xodim kartochkasini yarating: usiz qarzni yozib boʻlmaydi",
+    "invoicePhotoRequired": "Imzolangan nakladnoy suratini biriktiring",
+    "purchaserRequired": "Xaridorni tanlang"
+  },
+  "ui": {
+    "totalDebt": "Jami qarz",
+    "totalWeek": "Shu hafta toʻlanadi",
+    "totalOverdue": "Muddati oʻtgan",
+    "empty": "Qarzlar yoʻq",
+    "credit": "Yetkazib beruvchidagi oldindan toʻlov va kredit: {amount}",
+    "kind": {
+      "invoice": "Hisob-faktura",
+      "expense_on_credit": "Qarzga xarajat",
+      "opening": "Boshlangʻich qoldiq"
+    },
+    "line": "Summa {amount} · toʻlangan {paid}",
+    "due": "{date} gacha toʻlash",
+    "noDue": "muddat koʻrsatilmagan",
+    "overdue": "Muddati oʻtgan",
+    "thisWeek": "Shu hafta",
+    "payTitle": "Asosiy kassadan toʻlov",
+    "remaining": "qoldi {amount}"
+  },
+  "pay": {
+    "title": "Toʻlov: {supplier}",
+    "entity": "Toʻlovchi yuridik shaxs (YaTT)",
+    "total": "Umumiy summa (eski hisob-fakturalar birinchi)",
+    "submit": "Asosiy kassadan toʻlash",
+    "paid": "Toʻlov bajarildi",
+    "invoicePhoto": "Imzolangan nakladnoy surati",
+    "awaitingApproval": "Tasdiq kutilmoqda: pul uchrediteldan qaror chiqqach kassadan chiqadi"
+  },
+  "opening": {
+    "title": "Yetkazib beruvchiga boshlangʻich qarz qoldigʻi",
+    "supplier": "Yetkazib beruvchi",
+    "entity": "Yuridik shaxs (YaTT)",
+    "invoiceNumber": "Hisob-faktura raqami",
+    "dueDate": "Toʻlov muddati",
+    "amount": "Qarz summasi",
+    "submit": "Qoldiqni kiritish",
+    "done": "Qoldiq kiritildi"
+  },
+  "advancePay": {
+    "title": "Hisobdan to'lov: {supplier}",
+    "purchaser": "To'lagan xaridor",
+    "entity": "Yuridik shaxs (YaTT)",
+    "invoice": "Nakladnoy",
+    "oldestFirst": "Avval eski nakladnoylar",
+    "amount": "To'lov summasi",
+    "submit": "Hisobdan to'lovni belgilash",
+    "paid": "To'lov belgilandi, hisob kamaydi"
+  }
+}

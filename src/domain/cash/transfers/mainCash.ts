@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { cashTransfers, locations, moneyDocs } from '@/db/schema';
 import { getSettings } from '@/domain/catalog';
+import { applyDebtPaymentOfDoc } from '@/domain/payables/debts/payDoc';
 import { addEmployeeDebtInternal, checkSalaryAdvance, raiseAdvanceOverLimit, type SalaryAdvanceCheck } from '@/domain/payroll';
 import { can } from '@/domain/identity/permissions';
 import { catchFailure, fail } from '@/domain/ledger/failure';
@@ -26,7 +27,7 @@ const APPROVAL = 'main_cash_issue' as const;
 type Tx = Parameters<Parameters<typeof withTx>[0]>[0];
 
 /** Предложение утверждается; завершено сразу (гл. бухгалтер ниже порога сам делает единственный шаг) — документ проводится. */
-async function settle(tx: Tx, ctx: Ctx, docId: Id): Promise<string> {
+export async function settleMainCashIssue(tx: Tx, ctx: Ctx, docId: Id): Promise<string> {
   const state = (await approvalState(tx, APPROVAL, [docId])).get(docId);
   if (state?.complete) {
     await transitionMoneyDoc(tx, ctx, { docId, to: 'approved' });
@@ -69,7 +70,7 @@ export async function issueFromMainCash(ctx: Ctx, input: z.input<typeof issueSch
       await raiseAdvanceOverLimit(tx, ctx, { employeeId: a.employeeId as string, month: a.month as string, locationId: advance.locationId, location: place?.name ?? '',
         date: localDateIn(ctx.now, settings.timezone), amount: a.amount, over: advance.over });
     }
-    return ok<IssueResult>({ docId: created.id, number: created.number, status: await settle(tx, ctx, created.id), replayed: false });
+    return ok<IssueResult>({ docId: created.id, number: created.number, status: await settleMainCashIssue(tx, ctx, created.id), replayed: false });
   }));
 }
 
@@ -114,7 +115,9 @@ export async function decideMainCashIssue(ctx: Ctx, input: z.input<typeof decide
     if (a.decision === 'rejected' && !reasonText.safeParse(a.comment).success) return err('VALIDATION', 'transfers.err.reasonShort');
     await recordApproval(tx, ctx, { subject: APPROVAL, subjectId: a.docId, step: a.step, decision: a.decision, comment: a.comment ?? null });
     if (a.decision === 'rejected') return ok({ docId: a.docId, status: (await transitionMoneyDoc(tx, ctx, { docId: a.docId, to: 'rejected', reason: a.comment })).status });
-    return ok({ docId: a.docId, status: await settle(tx, ctx, a.docId) });
+    const status = await settleMainCashIssue(tx, ctx, a.docId);
+    if (status === 'done') await applyDebtPaymentOfDoc(tx, ctx, a.docId);
+    return ok({ docId: a.docId, status });
   }));
 }
 
