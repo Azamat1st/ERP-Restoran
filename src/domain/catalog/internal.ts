@@ -5,7 +5,7 @@ import { DEFAULT_THRESHOLDS, type Tx } from '@/domain/platform';
 import type { CexKind, Id, LocationType } from '@/domain/platform/types';
 
 export type ChangeEntry = {
-  at: Date; actorUserId: Id | null; entity: 'user' | 'worker' | 'location' | 'product' | 'supplier' | 'min_stock' | 'settings' | 'revenue_plan' | 'customer';
+  at: Date; actorUserId: Id | null; entity: 'user' | 'worker' | 'location' | 'product' | 'supplier' | 'min_stock' | 'settings' | 'revenue_plan' | 'customer' | 'recipe';
   entityId: string; action: string; before: Record<string, unknown> | null; after: Record<string, unknown> | null;
 };
 

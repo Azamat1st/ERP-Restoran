@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { listAlerts } from '@/domain/alerts';
-import { updateLocation } from '@/domain/catalog';
+import { updateLocation, updateProduct } from '@/domain/catalog';
 import { getBalance, getDocument } from '@/domain/ledger';
 import { cancelRecent, ship } from '@/domain/movement';
 import { withTx } from '@/domain/platform';
@@ -13,7 +13,9 @@ import { confirmReceipt, getBlindSheet } from '@/domain/receiving';
 import { runReport } from '@/domain/reports';
 import { deactivateRestWorker, fakePhoto, makeWorld, resetDb, type World } from '@/testkit';
 import { setMeatParts, type MeatParts } from '@/testkit/productionWorld';
-import { getProductionSummary, listOpenBatches, recordCutting, type CuttingPartInput } from './index';
+import { getProductionSummary, listOpenBatches, recordCutting, type CuttingPartInput, type CuttingSummary } from './index';
+import { batchOf, openBatchRows } from './batches';
+import { partUnitCosts } from './types';
 
 let w: World;
 let parts: MeatParts;
@@ -66,6 +68,14 @@ describe('открытые партии (решения 4.3–4.4)', () => {
     expect(data(await listOpenBatches(adminAtCex()))[0].unitCost).toBe(CARCASS_PRICE);
   });
 
+  it('разделанная целиком партия не читается экраном партий (отсекает SQL), а сама партия для разделки видна с остатком 0', async () => {
+    const second = await receiveCarcass();
+    data(await cut(w.ctx.cex, 40, meatAndBones(30, 4))); // первая партия — целиком
+    const rows = await withTx((tx) => openBatchRows(tx, w.loc.cex));
+    expect(rows.map((r) => r.receipt_id)).toEqual([second]);
+    expect(await withTx((tx) => batchOf(tx, w.loc.cex, receiptId, w.products.lambCarcass))).toMatchObject({ remaining: 0 });
+  });
+
   it('разделанное уходит из остатка партии; ресторан и гл. бухгалтер — FORBIDDEN', async () => {
     data(await cut(w.ctx.cex, 10, meatAndBones(7, 1)));
     expect(data(await listOpenBatches(w.ctx.cex))[0].remainingQty).toBe(30);
@@ -84,13 +94,35 @@ describe('разделка (решения 4.5–4.6)', () => {
       [w.products.lambCarcass, -1, 10, CARCASS_PRICE], [parts.meat, 1, 7, 87_500], [parts.bones, 1, 1, 87_500]]);
   });
 
+  it('остаток округления цены — на одну часть, где расхождение меньше: Σ частей = стоимость взятого сырья до копейки', async () => {
+    // 10 кг × 70 000 = 700 000 на 7,8 кг частей → 89 743,59 → 89 744 за кг; поровну Σ = 700 003,2 (лишние 3,2 коп.).
+    // Сдвиг у баранины (6,8 кг) на целую копейку за кг даёт ±6,8 — остаётся 3,2; у костей (1 кг) −3 коп. за кг → остаётся 0,2.
+    const res = data(await cut(w.ctx.cex, 10, meatAndBones(6.8, 1)));
+    const doc = data(await getDocument(w.ctx.admin, { id: res.documentId }));
+    expect(doc.lines.map((l) => [l.productId, l.pricePerUnit])).toEqual([[w.products.lambCarcass, CARCASS_PRICE], [parts.meat, 89_744], [parts.bones, 89_741]]);
+    const partsValue = doc.lines.filter((l) => l.direction === 1).reduce((s, l) => s + (l.qty ?? 0) * (l.pricePerUnit ?? 0), 0);
+    expect(Math.abs(partsValue - 10 * CARCASS_PRICE)).toBeLessThan(0.5);
+  });
+
+  it('предел расхождения при тяжёлых частях — половина веса самой лёгкой части в копейках', () => {
+    // 40 кг × 70 000 = 2 800 000 на 33 кг → 84 848 за кг, поровну недобор 16 коп.; кости (7,7 кг) +2 коп. за кг → недобор 0,6 коп.
+    expect(partUnitCosts(40, CARCASS_PRICE, [25.3, 7.7])).toEqual([84_848, 84_850]);
+    const cases: [number, number, number[]][] = [[40, 70_001, [20.5, 19.25]], [37.123, 69_999, [12.345, 11.111, 9.999]], [25, 70_000, [8.333, 8.333, 8.333]]];
+    for (const [rawQty, rawPrice, qtys] of cases) {
+      const prices = partUnitCosts(rawQty, rawPrice, qtys);
+      const partsValue = qtys.reduce((s, q, i) => s + q * (prices[i] ?? 0), 0);
+      expect(Math.abs(partsValue - rawQty * rawPrice)).toBeLessThanOrEqual(Math.min(...qtys) / 2 + 1e-6);
+    }
+    expect(partUnitCosts(10, null, [7, 1])).toEqual([null, null]);
+  });
+
   it('карточка: отход 2 кг (20 %) при норме 20 %, факт и норма каждой части; деньги — только учредителю', async () => {
     const { documentId } = data(await cut(w.ctx.cex, 10, meatAndBones(7, 1)));
-    const admin = data(await getProductionSummary(w.ctx.admin, { documentId }));
+    const admin = data(await getProductionSummary(w.ctx.admin, { documentId })) as CuttingSummary;
     expect(admin).toMatchObject({ rawQty: 10, partsQty: 8, wasteQty: 2, wastePct: 20, normWastePct: 20, deviation: 0, overTolerance: false,
       receiptId, rawUnitCost: CARCASS_PRICE, wasteValue: 140_000 });
     expect(admin.parts.map((p) => [p.productId, p.factPct, p.normPct, p.unitCost])).toEqual([[parts.meat, 70, 70, 87_500], [parts.bones, 10, 10, 87_500]]);
-    const own = data(await getProductionSummary(w.ctx.cex, { documentId }));
+    const own = data(await getProductionSummary(w.ctx.cex, { documentId })) as CuttingSummary;
     expect(own.wasteQty).toBe(2);
     expect(['rawUnitCost' in own, 'wasteValue' in own, 'unitCost' in own.parts[0]]).toEqual([false, false, false]);
     expect(code(await getProductionSummary(w.ctx.rest1, { documentId }))).toBe('NOT_FOUND');
@@ -101,6 +133,12 @@ describe('разделка (решения 4.5–4.6)', () => {
     expect(heavy.ok ? null : heavy.error.fields).toEqual({ parts: 'production.cutting.err.partsOverRaw' });
     const over = await cut(w.ctx.cex, 41, meatAndBones(30, 3));
     expect(over.ok ? null : [over.error.fields, over.error.meta]).toEqual([{ rawQty: 'production.cutting.err.overBatch' }, { remaining: 40 }]);
+    expect(await qty(w.loc.cex, w.products.lambCarcass)).toBe(40);
+  });
+
+  it('часть разделки — только часть этого сырья: рис в кг — VALIDATION notPart, ничего не записано', async () => {
+    const res = await cut(w.ctx.cex, 10, [{ productId: parts.meat, qty: 7 }, { productId: w.products.rice, qty: 1 }]);
+    expect(res.ok ? null : res.error.fields).toEqual({ 'parts.1.productId': 'production.cutting.err.notPart' });
     expect(await qty(w.loc.cex, w.products.lambCarcass)).toBe(40);
   });
 
@@ -118,6 +156,18 @@ describe('разделка (решения 4.5–4.6)', () => {
     expect(code(await cut(w.ctx.chief, 10, meatAndBones(7, 1)))).toBe('FORBIDDEN');
     data(await updateLocation(w.ctx.admin, { id: w.loc.cex, cexKind: 'production' }));
     expect(code(await cut(w.ctx.cex, 10, meatAndBones(7, 1)))).toBe('FORBIDDEN');
+  });
+});
+
+describe('«Из какого сырья» без циклов (ревью 03)', () => {
+  it('A → B → A и A → B → C → A — VALIDATION cutCycle; цепочка без цикла сохраняется', async () => {
+    // Баранина — часть туши; туша частью баранины стать не может.
+    const back = await updateProduct(w.ctx.admin, { id: w.products.lambCarcass, cutFromProductId: parts.meat, yieldPct: 50 });
+    expect(back.ok ? null : back.error.fields).toEqual({ cutFromProductId: 'catalog.product.cutCycle' });
+    // Кости — часть баранины (цепочка туша → баранина → кости допустима), но туша частью костей — снова цикл.
+    data(await updateProduct(w.ctx.admin, { id: parts.bones, cutFromProductId: parts.meat, yieldPct: 10 }));
+    const far = await updateProduct(w.ctx.admin, { id: w.products.lambCarcass, cutFromProductId: parts.bones, yieldPct: 50 });
+    expect(far.ok ? null : far.error.fields).toEqual({ cutFromProductId: 'catalog.product.cutCycle' });
   });
 });
 

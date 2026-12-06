@@ -41,8 +41,16 @@ const toColumns = (p: ProductInput) => ({
 const snapshot = (p: ProductInput) => ({ name: p.name, group: p.group, baseUnit: p.baseUnit, packUnits: p.packUnits, isMeat: p.isMeat, hasPieces: p.hasPieces,
   supplyLocationId: p.supplyLocationId, cutFromProductId: p.cutFromProductId ?? null, yieldPct: p.yieldPct ?? null });
 
+/** Цепочка «из какого сырья» вверх от `from` доходит до `target` — сохранение замкнуло бы цикл (A → B → A, A → B → C → A). */
+async function cutChainReaches(tx: Tx, from: Id, target: Id): Promise<boolean> {
+  const res = await tx.execute(sql`WITH RECURSIVE up(id) AS (
+      SELECT ${from}::uuid UNION SELECT p.cut_from_product_id FROM products p JOIN up ON p.id = up.id WHERE p.cut_from_product_id IS NOT NULL)
+    SELECT 1 FROM up WHERE id = ${target}::uuid LIMIT 1`);
+  return res.rows.length > 0;
+}
+
 /**
- * Часть туши (В3): «из какого сырья» и норма выхода заданы вместе; часть и сырьё — в кг; часть ≠ сырью;
+ * Часть туши (В3): «из какого сырья» и норма выхода заданы вместе; часть и сырьё — в кг; часть ≠ сырью; цепочка без циклов;
  * сумма норм активных частей одного сырья не выше 100 % (`meta.sum`).
  */
 async function checkCut(tx: Tx, p: ProductInput, exceptId?: Id): Promise<Result<never> | null> {
@@ -56,6 +64,7 @@ async function checkCut(tx: Tx, p: ProductInput, exceptId?: Id): Promise<Result<
   const [raw] = await tx.select({ unit: products.baseUnit }).from(products).where(eq(products.id, from)).for('update');
   if (!raw) return fieldError('cutFromProductId', 'catalog.product.cutFromInvalid');
   if (p.baseUnit !== 'kg' || raw.unit !== 'kg') return fieldError('cutFromProductId', 'catalog.product.cutOnlyKg');
+  if (exceptId && (await cutChainReaches(tx, from, exceptId))) return fieldError('cutFromProductId', 'catalog.product.cutCycle');
   const where = [eq(products.cutFromProductId, from), eq(products.isActive, true)];
   if (exceptId) where.push(ne(products.id, exceptId));
   const [others] = await tx.select({ sum: sql<string | null>`sum(${products.yieldPct})` }).from(products).where(and(...where));

@@ -52,6 +52,7 @@
     "cutting": "Boʻlish",
     "market_revisions": "Market reviziyalari",
     "period_summary": "Davr hisoboti",
+    "production": "Ishlab chiqarish",
     "payroll_taxes": "Ish haqi fondidan soliq va badallar"
   },
   "col": {
@@ -261,7 +262,12 @@
     "decision": "Qaror",
     "comment": "Izoh",
     "expenses": "Xarajatlar",
-    "place": "Kassa"
+    "place": "Kassa",
+    "outputValue": "Chiqarildi",
+    "transferredValue": "Nuqtalarga berildi",
+    "writtenOffValue": "Hisobdan chiqarildi",
+    "lossValue": "Yoʻqotishlar",
+    "closingValue": "Oxiridagi qoldiq"
   },
   "filter": {
     "advance": "Berilgan hisobdor pul",

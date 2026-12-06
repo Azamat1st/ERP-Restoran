@@ -98,12 +98,12 @@ export function CuttingForm({ batches, products, timeZone, currencySymbol, toler
 type PartLinesProps = { picked: Picked; products: CuttingProduct[]; fieldError: (field: string) => string | null; onChange: (lines: OpLine[]) => void;
   normOf: (productId: Id) => number | null; factOf: (qty: number) => string };
 
-/** Части: строки операций точки («Убрать», «+ Товар»); под весом — «факт % · норма %». Ошибки команды приходят как `parts.N.*`. */
+/** Части: строки операций точки («Убрать», «+ Товар» — только части этого сырья); под весом — «факт % · норма %». Ошибки команды приходят как `parts.N.*`. */
 function PartLines({ picked, products, fieldError, onChange, normOf, factOf }: PartLinesProps) {
   const t = useTranslations('production.cutting');
   const taken = new Set([picked.batch.productId, ...picked.lines.map((l) => l.product.id)]);
   return (
-    <LinesField lines={picked.lines} products={products.filter((p) => !taken.has(p.id))} fieldError={(f) => fieldError(f.replace(/^lines/, 'parts'))}
+    <LinesField lines={picked.lines} products={partsOf(products, picked.batch.productId).filter((p) => !taken.has(p.id))} fieldError={(f) => fieldError(f.replace(/^lines/, 'parts'))}
       onChange={onChange} extra={(l) => {
         const norm = normOf(l.product.id);
         const qty = qtyOf(l.qty);

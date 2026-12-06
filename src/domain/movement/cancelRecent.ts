@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { getSettings } from '@/domain/catalog';
 import { cancelDocument, lockDocument, type DocumentView } from '@/domain/ledger';
 import { catchFailure } from '@/domain/ledger/failure';
-import { closeCuttingAlert } from '@/domain/production/alert';
+import { closeCuttingAlert } from '@/domain/production';
 import { err, ok, validationError, withTx } from '@/domain/platform';
 import type { Ctx, Id, Result } from '@/domain/platform/types';
 import { invalid, uuid } from './common';

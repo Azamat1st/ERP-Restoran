@@ -66,11 +66,19 @@
     "what": "Omborlardagi qoldiqlar, tovarlar va minimumlar. Koʻrinadigan narsani yorliqlar almashtiradi.",
     "btn": {
       "close-month": "Oyni yopish: shu oydagi tovar yozuvlari keyin faqat taʼsischi ruxsati bilan tuzatiladi.",
+      "recipe-activate": "Retsept sexga yana koʻrinadi, u boʻyicha chiqarish mumkin.",
+      "recipe-deactivate": "Sex bu retsept boʻyicha chiqarmaydi. Uni qaytarish mumkin.",
+      "recipe-new": "Retsept kiritish: nima chiqaramiz, qancha chiqadi, nimadan va qancha.",
+      "recipe-save": "Tarkibni saqlash. Yozilgan chiqarishlar oʻzgarmaydi.",
       "recipes": "Retseptlar: ishlab chiqarish sexi nima chiqaradi va nimadan.",
       "stock_months": "Tovar boʻyicha oyni yopish: yopilgan oy yozuvlari faqat ruxsat bilan oʻzgaradi."
     },
     "label": {
-      "close-month": "Oyni yopish"
+      "close-month": "Oyni yopish",
+      "recipe-activate": "Retseptni qaytarish",
+      "recipe-deactivate": "Retseptni olib tashlash",
+      "recipe-new": "Yangi retsept",
+      "recipe-save": "Retseptni saqlash"
     }
   },
   "net_purchasing": {
@@ -282,6 +290,22 @@
       "cutting-submit": "Boʻlaklashni yozish"
     },
     "what": "Xomashyo partiyasini boʻlaklash: partiyani tanlang va qismlarni torting. Chiqindi va meʼyordan ogʻish yozishdan oldin koʻrinadi."
+  },
+  "wh_production": {
+    "btn": {
+      "production-other-recipe": "Retseptlar roʻyxatiga qaytib, boshqasini tanlash.",
+      "production-submit": "Xomashyo kiritilgan fakt boʻyicha qoldiqdan chiqadi, mahsulot tannarx bilan kiradi. Xato boʻlsa — yozuvni bekor qilib, qaytadan yozing."
+    },
+    "hint": "Retsept boʻyicha chiqarish",
+    "label": {
+      "production-other-recipe": "Boshqa retsept",
+      "production-submit": "Chiqarishni yozish"
+    },
+    "what": "Retsept boʻyicha chiqarish: retseptni tanlang va qancha qilinganini kiriting. Xomashyo meʼyor boʻyicha qoʻyiladi — yozishdan oldin faktga tuzating."
+  },
+  "wh_recipes": {
+    "hint": "Retseptlar",
+    "what": "Sex retseptlari: nima chiqaramiz va nimadan. Faqat koʻrish — retseptlarni taʼsischi yuritadi."
   },
   "wh_home": {
     "hint": "Yigʻilishi va joʻnatilishi kerak boʻlgan buyurtmalar",
@@ -692,6 +716,10 @@
   "op_cutting": {
     "what": "Boʻlish: partiyadan xomashyo olasiz, qismlarni tortasiz. Xomashyo qoldiqdan chiqadi, qismlar kiradi, chiqindi va meʼyor darhol koʻrinadi.",
     "hint": "Boʻlish"
+  },
+  "op_production": {
+    "what": "Retsept boʻyicha chiqarish: xomashyo meʼyor boʻyicha qoʻyilgan, fakt yozishdan oldin tuzatiladi. Xomashyo qoldiqdan chiqadi, mahsulot tannarx bilan kiradi.",
+    "hint": "Retsept boʻyicha chiqarish"
   },
   "op_write_off": {
     "what": "Hisobdan chiqarish: buzilgan yoki yoʻqolgan tovarni qoldiqdan olib tashlaysiz. Sababni yozing.",

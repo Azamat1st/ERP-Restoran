@@ -13,11 +13,12 @@ import { signedNumber } from './format';
  */
 export async function CuttingBlock({ ctx, doc }: { ctx: Ctx; doc: DocumentView }) {
   if (doc.type !== 'cutting') return null;
-  const r = await getProductionSummary(ctx, { documentId: doc.id });
-  if (!r.ok) return null;
+  const [r, t, tu, locale, settings] = await Promise.all([getProductionSummary(ctx, { documentId: doc.id }), getTranslations('production.cutting'),
+    getTranslations('common.unit'), getLocale() as Promise<Locale>, getSettings()]);
+  if (!r.ok || r.data.kind !== 'cutting') {
+    return <p className="mt-5 text-body text-ink-muted" data-testid="cutting-summary-failed">{t('card.loadFailed')}</p>;
+  }
   const s = r.data;
-  const [t, tu, locale, settings] = await Promise.all([getTranslations('production.cutting'), getTranslations('common.unit'),
-    getLocale() as Promise<Locale>, getSettings()]);
   const num = (v: number) => formatQty(v, locale);
   const money = (v: number) => formatMoney(v, { locale, symbol: settings.currencySymbol });
   return (
@@ -38,7 +39,7 @@ export async function CuttingBlock({ ctx, doc }: { ctx: Ctx; doc: DocumentView }
             <span className="min-w-0">
               <span className="block text-body font-semibold">{p.productName}</span>
               <span className="block text-small text-ink-muted">
-                {p.normPct === null ? `${num(p.factPct)} % · ${t('card.noNorm')}` : t('card.partFact', { fact: num(p.factPct), norm: num(p.normPct) })}
+                {p.normPct === null ? t('card.partFactNoNorm', { fact: num(p.factPct) }) : t('card.partFact', { fact: num(p.factPct), norm: num(p.normPct) })}
               </span>
             </span>
             {p.unitCost !== undefined && p.unitCost !== null && (

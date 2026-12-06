@@ -60,7 +60,7 @@ export type WriteOffReason = (typeof WRITE_OFF_REASONS)[number];
 export const SUPPLIER_RETURN_REASONS = ['defect', 'spoiled', 'wrong_item', 'other'] as const;
 export type SupplierReturnReason = (typeof SUPPLIER_RETURN_REASONS)[number];
 /** Документы, которые отменяет cancelRecent: автор — в окне ownCancelWindowHours, кроме выдачи; админ — всегда с причиной. */
-export const RECENT_CANCEL_TYPES = ['issue', 'output', 'write_off', 'supplier_return', 'cutting'] as const;
+export const RECENT_CANCEL_TYPES = ['issue', 'output', 'write_off', 'supplier_return', 'cutting', 'production'] as const;
 export type PostedResult = { documentId: Id; number: number };
 export type IssueInput = { idempotencyKey: string; workerId: Id; pin: string; lines: QtyLine[]; overdraftConfirmed: boolean; clientCreatedAt: IsoDateTime };
 export type OutputInput = { idempotencyKey: string; lines: (QtyLine & { workerId?: Id | null })[]; clientCreatedAt: IsoDateTime };

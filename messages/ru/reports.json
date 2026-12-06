@@ -52,6 +52,7 @@
     "cutting": "Разделка",
     "market_revisions": "Ревизии Маркета",
     "period_summary": "Отчёт за период",
+    "production": "Производство",
     "payroll_taxes": "Налоги и взносы с ФОТ"
   },
   "col": {
@@ -261,7 +262,12 @@
     "decision": "Решение",
     "comment": "Комментарий",
     "expenses": "Расходы",
-    "place": "Касса"
+    "place": "Касса",
+    "outputValue": "Выпуск",
+    "transferredValue": "Передано точкам",
+    "writtenOffValue": "Списано",
+    "lossValue": "Потери",
+    "closingValue": "Остаток на конец"
   },
   "filter": {
     "advance": "Выдача подотчёта",

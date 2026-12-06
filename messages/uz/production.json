@@ -15,10 +15,12 @@
     "card": {
       "batch": "Partiya: kirim № {number}",
       "deviation": "Ogʻish {value} p. p.",
+      "loadFailed": "Boʻlish xulosasini yuklab boʻlmadi. Sahifani yangilang.",
       "noNorm": "meʼyorsiz",
       "norm": "Chiqindi meʼyori {pct} %",
       "overTolerance": "Ruxsatdan {pct} p. p. yuqori",
       "partFact": "{fact} % · meʼyor {norm} %",
+      "partFactNoNorm": "{fact} % · meʼyorsiz",
       "title": "Boʻlaklash",
       "unitCost": "kg uchun tannarx",
       "waste": "Chiqindi {qty} ({pct} %)",
@@ -30,6 +32,7 @@
     "err": {
       "batch": "Bu sexda partiya topilmadi",
       "noParts": "Kamida bitta qism qoʻshing",
+      "notPart": "Bu shu xom ashyoning qismi emas",
       "onlyKg": "Kg dagi mahsulot kerak",
       "overBatch": "Partiyada kamroq qolgan",
       "partRepeat": "Bu qism roʻyxatda bor",
@@ -50,5 +53,68 @@
     "title": "Boʻlaklash",
     "unitCost": "kg uchun {price}",
     "waste": "Chiqindi"
+  },
+  "recipe": {
+    "err": {
+      "lineIsOutput": "Xomashyo chiqariladigan mahsulotning oʻzi boʻlolmaydi",
+      "lineRepeat": "Bu mahsulot retseptda bor",
+      "noLines": "Kamida bitta xomashyo qatorini qoʻshing",
+      "productMissing": "Mahsulot topilmadi",
+      "productTaken": "Bu mahsulotning amaldagi retsepti bor",
+      "tooManyLines": "50 qatordan koʻp emas"
+    }
+  },
+  "run": {
+    "err": {
+      "lineIsOutput": "Xomashyo chiqariladigan mahsulotning oʻzi boʻlolmaydi",
+      "lineRepeat": "Bu mahsulot roʻyxatda bor",
+      "noLines": "Xomashyo qoʻshing",
+      "recipe": "Retsept topilmadi yoki olib tashlangan",
+      "worker": "Xodim bu sexdan emas"
+    },
+    "title": "Retsept boʻyicha chiqarish",
+    "empty": "Retseptlar yoʻq — ularni taʼsischi kiritadi",
+    "recipeYield": "{qty} {unit} uchun",
+    "otherRecipe": "Boshqa retsept",
+    "outputQty": "Qancha qilindi",
+    "raw": "Xomashyo",
+    "norm": "meʼyor {qty} {unit}",
+    "notInRecipe": "retseptda yoʻq",
+    "worker": "Kim qildi",
+    "workerNone": "Koʻrsatilmagan",
+    "hint": "Retsept boʻyicha chiqarish xomashyoni oʻzi hisobdan chiqaradi — uni xodimga alohida berish shart emas.",
+    "estTotal": "Partiya tannarxi ≈",
+    "estUnit": "Birlik uchun ≈",
+    "submit": "Chiqarishni yozish",
+    "done": "Chiqarish yozildi",
+    "card": {
+      "title": "Retsept boʻyicha chiqarish",
+      "output": "Chiqarildi: {qty}",
+      "worker": "Kim qildi: {name}",
+      "lineFact": "olindi {qty}, meʼyor {norm}",
+      "lineFactNoNorm": "olindi {qty}, retseptda yoʻq",
+      "unitCost": "Birlik tannarxi",
+      "totalCost": "Partiya tannarxi",
+      "noPrice": "Narxi yoʻq: {names}",
+      "loadFailed": "Chiqarish xulosasini yuklab boʻlmadi"
+    }
+  },
+  "recipes": {
+    "title": "Retseptlar",
+    "yield": "Chiqish: {qty} {unit}",
+    "lines": "Xomashyo qatorlari: {count}",
+    "estUnitCost": "Retsept boʻyicha hozir ≈ {cost} birlik uchun",
+    "inactive": "Olib tashlangan",
+    "new": "Yangi retsept",
+    "edit": "Retsept: {name}",
+    "product": "Nima chiqaramiz",
+    "pick": "Mahsulotni tanlang",
+    "outputQty": "Qancha chiqadi",
+    "note": "Izoh",
+    "raw": "Nimadan va qancha",
+    "save": "Retseptni saqlash",
+    "deactivate": "Retseptni olib tashlash",
+    "activate": "Retseptni qaytarish",
+    "readOnly": "Retseptlarni taʼsischi yuritadi. Bu yerda faqat koʻrish."
   }
 }

@@ -32,6 +32,9 @@ const MATRIX: Record<Permission, Row> = {
   'issue.create': STOCK_POINTS_OWN,
   'output.create': { cex_receiver: 'own' },
   'cutting.create': { cex_receiver: 'own' }, // вид цеха (мясной) сверяет команда, как тип точки
+  'production.create': { cex_receiver: 'own' }, // вид цеха (производственный) сверяет команда
+  'recipe.view': { cex_receiver: 'yes' },
+  'recipe.manage': ADMIN_ONLY,
   'write_off.create': ANY_STAFF_OWN,
   'inventory.run': { ...STOCK_POINTS_OWN, point_manager: 'own' }, // управляющий — ревизия Маркета; тип точки сверяет команда
   'balances.view': { purchaser: 'stock', ...ANY_STAFF_OWN },

@@ -23,6 +23,7 @@ import { AdvanceLine } from './AdvanceLine';
 import { PurchasePaymentBlock } from '@/ui/debts/PurchasePaymentBlock';
 import { DeliveryDatesBlock } from './DeliveryDatesBlock';
 import { ShowInJournal } from '@/ui/dashboard/ShowInJournal';
+import { ProductionBlock } from '@/ui/production/ProductionBlock';
 import { CuttingBlock } from '@/ui/production/CuttingBlock';
 import { backTargetFrom } from './backTarget';
 import { CancelControl, type CancelKind } from './CancelControl';
@@ -76,6 +77,7 @@ export default async function DocumentPage({ params, searchParams }: { params: P
           <PurchasePaymentBlock ctx={ctx} doc={doc} />
           <ReceivingBlock ctx={ctx} doc={doc} locked={stockEdit.locked} />
           <SaleBlock ctx={ctx} doc={doc} locked={stockEdit.locked} />
+          <ProductionBlock ctx={ctx} doc={doc} />
           <CuttingBlock ctx={ctx} doc={doc} />
           {cancel && <div className="mt-6"><CancelControl documentId={doc.id} kind={cancel.kind} number={doc.number} typeLabel={t(`common.docType.${doc.type}`)}
             reasonRequired={cancel.reasonRequired} /></div>}

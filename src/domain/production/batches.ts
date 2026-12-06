@@ -1,14 +1,13 @@
 // Партии сырья мясного цеха (решения 4.2–4.4): партия = строка принятой приёмки сырья, отдельной таблицы нет.
 import { type SQL, sql } from 'drizzle-orm';
-import { getBalancesTx } from '@/domain/ledger';
+import type { Location } from '@/domain/catalog/types';
+import { catchFailure, getBalancesTx } from '@/domain/ledger';
 import { seesMoney } from '@/domain/ledger/access';
-import { catchFailure } from '@/domain/ledger/failure';
-import { EPS, round3 } from '@/domain/movement/common';
-import { isBookHidden } from '@/domain/movement/pointStock';
-import { pointOf, pointOfType } from '@/domain/movement/stockOps';
+import { isBookHidden, pointOf, pointOfType } from '@/domain/movement';
 import { err, ok, withTx, type Tx } from '@/domain/platform';
 import type { Ctx, Id, Money, Result } from '@/domain/platform/types';
 import { getValuationPrice, receivedUnitPriceSql } from '@/domain/purchasing/prices';
+import { EPS, round3 } from './common';
 import type { OpenBatch } from './types';
 
 type Rows<T> = { rows: T[] };
@@ -46,25 +45,32 @@ export async function batchOf(tx: Tx, locationId: Id, receiptId: Id, productId: 
 
 const iso = (v: Date | string) => (v instanceof Date ? v : new Date(v)).toISOString();
 
+/** Строки партий для экрана (ревью 03): разделанные целиком отсекает SQL — выборка не растёт с историей приёмок. */
+export async function openBatchRows(tx: Tx, locationId: Id): Promise<BatchRow[]> {
+  const res = (await tx.execute(sql`SELECT * FROM (${batchesSql(locationId, sql``)}) ob
+    WHERE ob.received - ob.cut > ${EPS} ORDER BY ob.created_at DESC, ob.number DESC`)) as unknown as Rows<BatchRow>;
+  return res.rows;
+}
+
 /**
  * Открытые партии с FIFO-потолком (решение 4.4): от новых к старым остаток партии срезается так, чтобы сумма не превысила
  * остаток цеха по товару; излишек остатка над партиями — строка «Без партии» с ценой оценки на сейчас. Пока идёт подсчёт —
  * без потолка, без «Без партии» и без чисел остатка.
  */
 async function openBatches(tx: Tx, ctx: Ctx, locationId: Id): Promise<OpenBatch[]> {
-  const res = (await tx.execute(batchesSql(locationId, sql``))) as unknown as Rows<BatchRow>;
+  const rows = await openBatchRows(tx, locationId);
   const withMoney = seesMoney(ctx.actor);
   const cost = (price: Money | null) => (withMoney ? { unitCost: price } : {});
   const batch = (r: BatchRow, remainingQty: number | null): OpenBatch => ({ receiptId: r.receipt_id, receiptNumber: Number(r.number),
     receivedAt: iso(r.created_at), supplierName: r.supplier, productId: r.product_id, productName: r.product, remainingQty, ...cost(money(r.price)) });
   if (await isBookHidden(tx, ctx, locationId)) {
-    return res.rows.filter((r) => Number(r.received) - Number(r.cut) > EPS).map((r) => batch(r, null));
+    return rows.map((r) => batch(r, null));
   }
   const raws = (await tx.execute(sql`SELECT p.id::text AS id, p.name FROM products p WHERE ${rawProductSql} ORDER BY p.name`)) as unknown as Rows<{ id: string; name: string }>;
   const book = await getBalancesTx(tx, { locationId, productIds: raws.rows.map((p) => p.id) });
   const left = new Map(raws.rows.map((p) => [p.id, Math.max(0, book.get(p.id)?.qty ?? 0)]));
   const out: OpenBatch[] = [];
-  for (const r of res.rows) {
+  for (const r of rows) {
     const capped = round3(Math.min(Number(r.received) - Number(r.cut), left.get(r.product_id) ?? 0));
     if (capped <= EPS) continue;
     left.set(r.product_id, round3((left.get(r.product_id) ?? 0) - capped));
@@ -80,18 +86,18 @@ async function openBatches(tx: Tx, ctx: Ctx, locationId: Id): Promise<OpenBatch[
 }
 
 /** Точка разделки: право cutting.create на выбранной точке, активный цех вида «мясной»; иначе null → FORBIDDEN. */
-export async function meatCexOf(tx: Tx, ctx: Ctx): Promise<Id | null> {
+export async function meatCexOf(tx: Tx, ctx: Ctx): Promise<Location | null> {
   const at = pointOf(ctx, 'cutting.create');
   if (!at) return null;
   const loc = await pointOfType(tx, at, ['cex']);
-  return loc?.cexKind === 'meat' ? at : null;
+  return loc?.cexKind === 'meat' ? loc : null;
 }
 
 /** Открытые партии мясного цеха (решение 4.4): точка — ctx.actingLocationId, право cutting.create. */
 export async function listOpenBatches(ctx: Ctx): Promise<Result<OpenBatch[]>> {
   if (!pointOf(ctx, 'cutting.create')) return err('FORBIDDEN');
   return catchFailure(() => withTx(async (tx) => {
-    const at = await meatCexOf(tx, ctx);
-    return at ? ok(await openBatches(tx, ctx, at)) : err('FORBIDDEN');
+    const loc = await meatCexOf(tx, ctx);
+    return loc ? ok(await openBatches(tx, ctx, loc.id)) : err('FORBIDDEN');
   }));
 }

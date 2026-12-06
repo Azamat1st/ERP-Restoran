@@ -33,6 +33,8 @@ export const REPORT_IDS = [
   'locations_compare', 'location_daily', 'supplier_receipts',
   // третий круг: разделка мясного цеха (R06) — SQL у модуля production
   'cutting',
+  // третий круг: «Производство» — строка на цех (R11) — SQL у модуля production
+  'production',
   // третий круг: ревизии Маркета (R16)
   'market_revisions',
   // третий круг: отчёт за период (R40)

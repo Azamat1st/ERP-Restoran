@@ -61,11 +61,12 @@ describe('главная точки: каждая операция operationsFor
     expect(homePathOf('cex', '/l/issue', 'meat', ALL)).toMatchObject({ tileId: 'produce', inSheet: true });
   });
 
-  it('пока экрана выпуска по рецепту нет, у производственного цеха прежняя плитка «Выдача» и прежние операции', () => {
-    for (const kind of ['production', null] as const) {
-      expect(operationsFor('cex', kind).map((o) => o.href)).toEqual(POINT_OPERATIONS.cex.filter((o) => !o.cexKind).map((o) => o.href));
-      expect(homePathOf('cex', '/l/issue', kind)).toEqual({ tileId: 'issue', inSheet: false });
-    }
+  it('производственный цех: «Выдача» — первый пункт листа «Производство», рядом «Выпуск по рецепту»; цех без вида — по-прежнему', () => {
+    expect(operationsFor('cex', 'production').map((o) => o.href)).toContain('/l/production');
+    expect(homePathOf('cex', '/l/issue', 'production')).toMatchObject({ tileId: 'produce', inSheet: true });
+    expect(homeTiles('cex', 'production').find((t) => t.id === 'produce')?.sheet?.map((e) => e.href)).toEqual(['/l/issue', '/l/output', '/l/production']);
+    expect(operationsFor('cex', null).map((o) => o.href)).toEqual(POINT_OPERATIONS.cex.filter((o) => !o.cexKind).map((o) => o.href));
+    expect(homePathOf('cex', '/l/issue', null)).toEqual({ tileId: 'issue', inSheet: false });
     expect(operationsFor('warehouse', 'meat', { includeNotReady: true })).toEqual(POINT_OPERATIONS.warehouse);
   });
 

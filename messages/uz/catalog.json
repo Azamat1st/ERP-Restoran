@@ -52,6 +52,7 @@
     "yieldHint": "Faqat tana qismi uchun: xom ashyo vaznining necha foizi shu qismga chiqadi",
     "cutPair": "Xom ashyo va chiqish meʼyorini birga kiriting",
     "cutSelf": "Tovar oʻzining qismi boʻla olmaydi",
+    "cutCycle": "Bu xom ashyoning oʻzi shu tovardan olingan",
     "cutOnlyKg": "Qism va xom ashyo — faqat kg da",
     "cutFromInvalid": "Bunday xom ashyo yoʻq",
     "yieldRange": "Meʼyor — 0,01 dan 100 % gacha",

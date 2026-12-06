@@ -57,4 +57,11 @@ export function isBlindFor(actor: Actor, doc: Pick<DocRow, 'type' | 'status' | '
 export function canSee(actor: Actor, doc: Pick<DocRow, 'authorUserId' | 'locationId' | 'fromLocationId' | 'toLocationId'>): boolean {
   if (actor.role === 'admin' || actor.userId === doc.authorUserId) return true;
   return Boolean(actor.locationId) && [doc.locationId, doc.fromLocationId, doc.toLocationId].includes(actor.locationId);
+
+/** «Откуда» в SQL — то же правило, что `fromLocationOf`: `from_location_id`, иначе точка документа у видов, где она и есть «откуда». */
+export function fromLocationSql(alias: string): SQL {
+  const fromIsLocation = sql.join(FROM_IS_LOCATION.map((t) => sql`${t}`), sql`, `);
+  const a = sql.raw(alias);
+  return sql`coalesce(${a}.from_location_id, CASE WHEN ${a}.type IN (${fromIsLocation}) THEN ${a}.location_id END)`;
+}
 }
