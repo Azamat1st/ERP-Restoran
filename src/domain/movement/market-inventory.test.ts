@@ -76,12 +76,12 @@ describe('ревизия Маркета', () => {
     await move(w.loc.market, w.products.rice, 80);
     const first = await revise(w.ctx.market, [{ productId: w.products.rice, qty: 50 }, { productId: w.products.water, qty: 10 }]);
     expect(first.sheet.kind).toBe('opening');
-    expect(first.result).toMatchObject({ kind: 'opening', soldValue: null });
+    expect(first.result).toMatchObject({ kind: 'opening', goneValue: null });
     at('2026-12-04T15:00:00Z');
     const second = await revise(w.ctx.market, [{ productId: w.products.rice, qty: 40 }, { productId: w.products.water, qty: 12 }]);
     expect(second.sheet.kind).toBe('shelf_count');
     // Управляющий видит «ушло» и «больше учёта» без денег.
-    expect(second.result).toMatchObject({ kind: 'shelf_count', soldValue: null, surplusValue: null, shortageValue: null });
+    expect(second.result).toMatchObject({ kind: 'shelf_count', goneValue: null, surplusValue: null, shortageValue: null });
     expect(second.result.lines.map((l) => [l.diff, l.value])).toEqual(expect.arrayContaining([[-10, null], [2, null]]));
     expect(await marketBalance(w.products.rice)).toBe(40);
     expect(await getDb().select().from(discrepancies).where(eq(discrepancies.inventoryId, second.sheet.inventoryId))).toHaveLength(0);
@@ -109,7 +109,7 @@ describe('отчёт «Ревизии Маркета»', () => {
     }
     at('2026-12-04T15:00:00Z');
     const { result } = await revise(asAdmin(w.loc.market), [{ productId: w.products.rice, qty: 40 }, { productId: w.products.water, qty: 12 }]);
-    expect(result).toMatchObject({ kind: 'shelf_count', soldValue: 150_000 });
+    expect(result).toMatchObject({ kind: 'shelf_count', goneValue: 150_000 });
     const filters = { period: { from: '2026-12-01', to: '2026-12-31' } };
     const report = data(await runReport(w.ctx.chief, { reportId: 'market_revisions', filters }));
     // Выручка 12-01 — день первой ревизии, в период не входит; 12-04 без отчёта.
@@ -118,5 +118,19 @@ describe('отчёт «Ревизии Маркета»', () => {
     expect(report.totals).toMatchObject({ goneValue: 150_000, soldValue: 150_000, revenue: 300_000 });
     expect(code(await runReport(w.ctx.market, { reportId: 'market_revisions', filters }))).toBe('FORBIDDEN');
     expect(data(await runReport(w.ctx.admin, { reportId: 'market_revisions', filters: { ...filters, location: w.loc.rest1 } })).rows).toHaveLength(0);
+  });
+
+  it('ревью 04: излишек с ценой — итог ревизии «ушло» без излишка, отчёт «продано и потеряно» = ушло − больше', async () => {
+    await purchased(w.products.rice, 10, 15_000);
+    await purchased(w.products.water, 10, 8_000);
+    await move(w.loc.market, w.products.rice, 50);
+    await move(w.loc.market, w.products.water, 10);
+    await revise(w.ctx.market, [{ productId: w.products.rice, qty: 50 }, { productId: w.products.water, qty: 10 }]);
+    at('2026-12-04T15:00:00Z');
+    // Рис: 50 → 40, ушло 10 × 150,00 = 1 500,00; вода: 10 → 12, больше на 2 × 80,00 = 160,00.
+    const { result } = await revise(asAdmin(w.loc.market), [{ productId: w.products.rice, qty: 40 }, { productId: w.products.water, qty: 12 }]);
+    expect(result).toMatchObject({ goneValue: 150_000, surplusValue: 16_000 });
+    const report = data(await runReport(w.ctx.admin, { reportId: 'market_revisions', filters: { period: { from: '2026-12-01', to: '2026-12-31' } } }));
+    expect(report.rows).toEqual([expect.objectContaining({ goneValue: 150_000, surplusValue: 16_000, soldValue: 134_000, noPriceCount: 0 })]);
   });
 });

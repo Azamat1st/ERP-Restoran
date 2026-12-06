@@ -85,8 +85,8 @@ export type InventoryCountInput = { productId: Id; qty: number | null; unit?: st
 export type InventoryResult = { inventoryId: Id; number: number; kind: InventoryKind; movementsDuringCount: number; blanksKept: number;
   lines: { productId: Id; productName: string; unit: BaseUnit; expected: Qty; counted: Qty; diff: Qty; diffPieces: number | null; value: Money | null }[];
   shortageValue: Money | null; surplusValue: Money | null;
-  /** Ревизия Маркета: Σ ушедшего по цене строки (> 0) — только при seesMoney. */
-  soldValue: Money | null };
+  /** Ревизия Маркета: «ушло» — Σ недостающего по цене строки, без излишка (продано и потеряно = ушло − больше — в отчёте `market_revisions`); только при seesMoney. */
+  goneValue: Money | null };
 
 // Таск 10 (исполнитель A): закупки поставщика на точку — ссылка в возврате поставщику.
 export type SupplierPurchaseRef = { documentId: Id; number: number; createdAt: IsoDateTime };

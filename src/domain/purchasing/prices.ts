@@ -81,6 +81,16 @@ export async function getValuationPrice(tx: Tx, args: { productId: Id; at: Date 
   return money(res.rows[0]?.price);
 }
 
+/** Цена оценки многих товаров на один момент — одним запросом (`valuationPriceSql` в `LATERAL`); товар без цены — `null`. */
+export async function getValuationPrices(tx: Tx, args: { productIds: readonly Id[]; at: Date }): Promise<Map<Id, Money | null>> {
+  const ids = [...new Set(args.productIds)];
+  if (ids.length === 0) return new Map();
+  const res = (await tx.execute(sql`SELECT gvp_p.id::text AS product_id, vp.price
+    FROM unnest(ARRAY[${sql.join(ids.map((id) => sql`${id}`), sql`, `)}]::uuid[]) AS gvp_p(id)
+    LEFT JOIN LATERAL (${valuationPriceSql(sql`gvp_p.id`, sql`${args.at.toISOString()}::timestamptz`)}) vp ON true`)) as unknown as Rows;
+  return new Map(res.rows.map((r) => [String(r.product_id), money(r.price)]));
+}
+
 /**
  * Цена единицы принятого (§9, §12) — одно правило для отчёта received, «Принято ₽» панели и цены партии цеха: цена закупки (накладная приёмки,
  * иначе цена строки закупки); у отгрузок между точками цены закупки нет — цена оценки на момент приёмки (§9 «для отгрузок»);

@@ -10,7 +10,9 @@
       "scope": "Nuqta yoki hudud",
       "period": "Davr",
       "reason": "Sabab",
-      "selfApproved": "Taʼsischi oʻzi tuzatmoqda"
+      "selfApproved": "Taʼsischi oʻzi tuzatmoqda",
+      "docType": "Hujjat",
+      "docNumber": "Hujjat raqami"
     },
     "payoutRejected": "Toʻlov rad etildi",
     "payoutDone": "Toʻlov tasdiqlandi",
@@ -128,5 +130,12 @@
       "noEvents": "Bu kunlarda nuqta toʻlovlari yoʻq",
       "note": "Kelgusi tushumsiz: nuqtaning hozirgi puli va uning rejalashtirilgan toʻlovlari"
     }
+  },
+  "periodKind": {
+    "bank_week": "Bank haftasi",
+    "day": "Nuqta kuni",
+    "payroll_month": "Ish haqi oyi",
+    "stock_month": "Tovar oyi",
+    "timesheet_month": "Tabel oyi"
   }
 }

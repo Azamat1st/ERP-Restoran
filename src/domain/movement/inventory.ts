@@ -12,7 +12,7 @@ import { catchFailure, fail } from '@/domain/ledger/failure';
 import { err, ok, recordEntityEvent, validationError, withTx, type Tx } from '@/domain/platform';
 import type { Ctx, Id, LocationType, Money, Result } from '@/domain/platform/types';
 import { ensureMinStockTask } from '@/domain/purchasing/minStock';
-import { getValuationPrice } from '@/domain/purchasing/prices';
+import { getValuationPrice, getValuationPrices } from '@/domain/purchasing/prices';
 import { recordInventoryDifferences, supersedeInventoryDifferences } from '@/domain/receiving/inventory';
 import { baseQty, invalid, loadLocations, loadProducts, round3, uuid } from './common';
 import { INVENTORY_BLANKS, REASON_MIN, type InventoryCountInput, type InventoryKind, type InventoryResult, type InventorySheet,
@@ -204,12 +204,9 @@ async function recordDifferences(tx: Tx, ctx: Ctx, doc: InventoryRow, lines: Fin
   return priced;
 }
 
-/** Цена оценки каждой посчитанной строки на момент завершения (ревизия Маркета пишет её в строку документа). */
-async function linePrices(tx: Tx, ctx: Ctx, lines: InventorySheetLine[]): Promise<Map<Id, Money | null>> {
-  const prices = new Map<Id, Money | null>();
-  for (const l of lines) prices.set(l.productId, await getValuationPrice(tx, { productId: l.productId, at: ctx.now }));
-  return prices;
-}
+/** Цена оценки каждой посчитанной строки на момент завершения (ревизия Маркета пишет её в строку документа) — одним запросом на лист. */
+const linePrices = (tx: Tx, ctx: Ctx, lines: InventorySheetLine[]): Promise<Map<Id, Money | null>> =>
+  getValuationPrices(tx, { productIds: lines.map((l) => l.productId), at: ctx.now });
 
 /** Ревизия Маркета: сумма строки = разница × цена строки; расхождения и тревоги нет — решать некому. */
 const shelfValued = (lines: FinishedLine[], prices: Map<Id, Money | null>): FinishedLine[] => lines.map((l) => {
@@ -253,17 +250,17 @@ export async function finishInventory(ctx: Ctx, input: { inventoryId: Id; blanks
       blanksKept: blanks === 'keep_book' ? blankCount : 0, lines: lines.map((l) => ({ productId: l.productId, productName: l.productName, unit: l.unit,
         expected: l.expected, counted: l.counted, diff: l.diff, diffPieces: l.diffPieces, value: money ? l.value : null })),
       shortageValue: money && !shelf ? sumValues(lines, -1) : null, surplusValue: money ? sumValues(lines, 1) : null,
-      soldValue: money && shelf ? sumValues(lines, -1) : null });
+      goneValue: money && shelf ? sumValues(lines, -1) : null });
   }));
 }
 
-const cancelSchema = z.object({ inventoryId: uuid, reason: z.string().trim().max(500) });
+const cancelSchema = z.object({ inventoryId: uuid, reason: z.string().trim().max(500), closedEditId: uuid.nullish() });
 
 /** Отмена: идущую — автор (или админ); завершённую — только админ с причиной; обратные движения, расхождение и тревога снимаются. */
-export async function cancelInventory(ctx: Ctx, input: { inventoryId: Id; reason: string }): Promise<Result<void>> {
+export async function cancelInventory(ctx: Ctx, input: { inventoryId: Id; reason: string; closedEditId?: Id | null }): Promise<Result<void>> {
   const parsed = cancelSchema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
-  const { inventoryId, reason } = parsed.data;
+  const { inventoryId, reason, closedEditId } = parsed.data;
   return catchFailure(() => withTx(async (tx) => {
     const doc = await inventoryRow(tx, inventoryId, 'update');
     const isAdmin = ctx.actor.role === 'admin';
@@ -274,7 +271,7 @@ export async function cancelInventory(ctx: Ctx, input: { inventoryId: Id; reason
     if (doc.status === 'finished' && reason.length < REASON_MIN) return invalid({ reason: 'movement.err.reasonShort' });
     const raised = await tx.select({ productId: stockMovements.productId }).from(stockMovements)
       .where(and(eq(stockMovements.documentId, doc.id), gt(stockMovements.qtyDelta, 0)));
-    await cancelDocument(tx, ctx, { documentId: doc.id, reason });
+    await cancelDocument(tx, ctx, { documentId: doc.id, reason, closedEditId });
     if (doc.status === 'finished') {
       const discrepancyId = await supersedeInventoryDifferences(tx, ctx, { inventoryId: doc.id, reason });
       if (discrepancyId) await autoClose(tx, { dedupeKey: shortageDedupeKey(discrepancyId), reasonKey: 'movement.inventory.alert.cancelled', at: ctx.now });

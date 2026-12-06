@@ -335,5 +335,34 @@
   "draftPhoto": {
     "restored": "Qoralamadagi rasm",
     "remove": "Rasmni olib tashlash"
+  },
+  "stockMonth": {
+    "err": {
+      "notEnded": "Faqat oʻtgan oyni yopish mumkin",
+      "notClosed": "Bu hujjatning oyi yopilmagan — odatdagidek tuzating"
+    },
+    "ui": {
+      "approved": "Taʼsischi tuzatishga ruxsat berdi — hujjatni tuzatish yoki bekor qilish mumkin",
+      "ask": "Ruxsat soʻrash",
+      "askConsequence": "Taʼsischi soʻrovni oladi va qaror qiladi: ruxsat berish yoki rad etish.",
+      "back": "Orqaga",
+      "band": "Oy yopilgan: {month}",
+      "bandHint": "Bu hujjatni faqat taʼsischi ruxsati bilan tuzatish yoki bekor qilish mumkin.",
+      "close": "Oyni yopish",
+      "closeConsequence": "Yopilgandan keyin {month} hujjatlari faqat taʼsischi ruxsati bilan tuzatiladi.",
+      "closeTitle": "Oyni yopish: {month}?",
+      "closed": "Yopilgan",
+      "closedMeta": "Yopildi {at} · {by}",
+      "empty": "Yozuvli oʻtgan oylar hali yoʻq",
+      "hint": "Yopilgan oyda tovar yozuvlari faqat taʼsischi ruxsati bilan tuzatiladi va bekor qilinadi. Xaridlar ochiq qoladi.",
+      "loadFailed": "Hujjat oyini tekshirib boʻlmadi",
+      "open": "Ochiq",
+      "openEdit": "Tahrirga ochish",
+      "ownConsequence": "Tuzatishga darhol ruxsat beriladi, sabab jurnalda qoladi.",
+      "pending": "Taʼsischi qarorini kutmoqda",
+      "reason": "Sabab",
+      "reasonPlaceholder": "Nimani va nega tuzatish kerak",
+      "rejected": "Taʼsischi rad etdi"
+    }
   }
 }

@@ -30,6 +30,8 @@ export const PERMISSIONS = [
   'hr.docs.upload', 'hr.docs.view', 'hr.mvd.mark',
   // покупатели (третий круг, САЛОМ): справочник — гл. бухгалтер, цены — только учредитель
   'sales.customers.manage', 'sales.prices.manage',
+  // закрытый месяц по товару (третий круг, R12): закрывает учредитель, просит сотрудник точки документа
+  'stock.month.close', 'stock.month.request_edit',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 

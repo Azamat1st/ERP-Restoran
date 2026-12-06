@@ -19,7 +19,9 @@ const recountSchema = z.object({ idempotencyKey: keySchema, receiptId: uuid, lin
 const correctSchema = z.object({ idempotencyKey: keySchema, receiptId: uuid, expectedRevision: z.number().int().min(1),
   lines: z.array(receiptLineSchema).min(1).max(200), reason: z.string().trim().min(1, 'errors.field.required').max(500),
   /** Новая сумма накладной (копейки); без неё накладная и долг по ней не трогаются. */
-  invoiceTotal: z.number().int().min(0).max(1e13).optional() });
+  invoiceTotal: z.number().int().min(0).max(1e13).optional(),
+  /** Разрешение учредителя на правку закрытого месяца; проверяет ledger. */
+  closedEditId: uuid.nullish() });
 
 /** Входящий и приёмка под блокировкой: сначала входящий, потом приёмка (порядок блокировок ledger). */
 async function lockReceipt(tx: Tx, receiptId: Id): Promise<{ receipt: DocRow; incoming: DocRow }> {
@@ -72,7 +74,7 @@ async function correctInvoiceTotal(tx: Tx, ctx: Ctx, args: { receiptId: Id; revi
  * expectedRevision — версия, на которой открыта форма (иначе CONFLICT «обновите страницу»); тот же ключ — прежний ответ (replayed).
  */
 export async function correctReceipt(ctx: Ctx, input: { idempotencyKey: string; receiptId: Id; expectedRevision: number; lines: ReceiptLineInput[];
-  reason: string; invoiceTotal?: number }): Promise<Result<{ comparison: Comparison }>> {
+  reason: string; invoiceTotal?: number; closedEditId?: Id | null }): Promise<Result<{ comparison: Comparison }>> {
   if (ctx.actor.role !== 'admin' || !can(ctx.actor, 'document.admin_fix')) return { ok: false, error: { code: 'FORBIDDEN', messageKey: 'errors.forbidden' } };
   const parsed = correctSchema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
@@ -85,7 +87,7 @@ export async function correctReceipt(ctx: Ctx, input: { idempotencyKey: string; 
     if (receipt.status !== 'done') fail('CONFLICT', 'receiving.err.invoiceFirst', { status: receipt.status });
     if (receipt.currentRevision !== p.expectedRevision) fail('CONFLICT', STALE_REVISION, { revision: receipt.currentRevision });
     const lines = buildLines(await productsByIds(tx, p.lines.map((l) => l.productId)), p.lines);
-    await reviseDocument(tx, ctx, { documentId: receipt.id, lines, reason: p.reason, eventData: { correctionKey: p.idempotencyKey } });
+    await reviseDocument(tx, ctx, { documentId: receipt.id, lines, reason: p.reason, eventData: { correctionKey: p.idempotencyKey }, closedEditId: p.closedEditId });
     if (p.invoiceTotal !== undefined) await correctInvoiceTotal(tx, ctx, { receiptId: receipt.id, revision: receipt.currentRevision + 1, invoiceTotal: p.invoiceTotal });
     return ok({ comparison: await reconcile(tx, ctx, { receipt: await mustDoc(tx, receipt.id), mode: 'correction' }) });
   }));

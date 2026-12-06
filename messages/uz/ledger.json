@@ -67,6 +67,7 @@
   "idempotencyKeyTaken": "Bu yozuvni boshqa odam allaqachon yuborgan. Ekranni yangilab, tekshiring.",
   "statusChanged": "Hujjat allaqachon oʻzgartirilgan",
   "err": {
-    "lineDirection": "Hujjat qatori belgisiz yoki bu turga kerak boʻlmagan belgi bilan yozilgan"
+    "lineDirection": "Hujjat qatori belgisiz yoki bu turga kerak boʻlmagan belgi bilan yozilgan",
+    "monthClosed": "Oy yopilgan: yozuvni faqat taʼsischi ruxsati bilan tuzatish yoki bekor qilish mumkin"
   }
 }

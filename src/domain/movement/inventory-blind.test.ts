@@ -6,7 +6,7 @@ import { withTx } from '@/domain/platform';
 import type { Ctx, Id } from '@/domain/platform/types';
 import { runReport } from '@/domain/reports';
 import { fakePhoto, makeWorld, resetDb, type World } from '@/testkit';
-import { createRequest, finishInventory, getPickList, saveInventoryCounts, ship, startInventory, writeOff, type ShipInput } from './index';
+import { createRequest, finishInventory, getPickList, getPointStock, saveInventoryCounts, ship, startInventory, writeOff, type ShipInput } from './index';
 
 let w: World;
 const T0 = new Date('2026-12-05T06:00:00Z');
@@ -67,10 +67,23 @@ describe('D10: учёт скрыт от работников точки на в�
     const blind = await rice(w.ctx.warehouse);
     expect(blind).toMatchObject({ product: expect.any(String), unit: 'kg', qty: null, pieces: null, minQty: null, belowMin: null, negative: null });
     expect(await rice(w.ctx.admin)).toMatchObject({ qty: 10 });
-    expect(await rice(w.ctx.purchaser)).toMatchObject({ qty: 10 });
+    expect(await rice(w.ctx.purchaser)).toMatchObject({ qty: null });
 
     await finish();
     expect(await rice(w.ctx.warehouse)).toMatchObject({ qty: 9 });
+  });
+
+  it('ревью 04: подсчёт склада и Маркета — закупщик не видит учёт этих точек ни в «Остатках» без фильтра, ни в остатках точки (/p/stock); админ видит', async () => {
+    await stock(w.loc.market, w.products.rice, 5);
+    await countWarehouse();
+    data(await startInventory(w.ctx.market, { idempotencyKey: key() }));
+    const counting = new Set<Id>([w.loc.warehouse, w.loc.market]);
+    const rows = data(await runReport(w.ctx.purchaser, { reportId: 'balances', filters: {} })).rows.filter((r) => counting.has(r.locationId as Id));
+    expect(rows.length).toBeGreaterThanOrEqual(2);
+    expect(numbersIn(rows)).toEqual([]);
+    for (const locationId of counting) expect(data(await getPointStock(w.ctx.purchaser, { locationId }))).toMatchObject({ blind: true });
+    const adminRows = data(await runReport(w.ctx.admin, { reportId: 'balances', filters: {} })).rows.filter((r) => counting.has(r.locationId as Id));
+    expect(adminRows.map((r) => r.qty).sort()).toEqual([10, 5].sort());
   });
 
   it('перерасход: приёмщику считающей точки — «учёт скрыт» без единого числа (отгрузка и списание); админу — с учётом; после завершения — с учётом', async () => {

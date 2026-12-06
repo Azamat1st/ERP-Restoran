@@ -30,7 +30,8 @@
     "businessDateRequired": "Nuqtali qatorda hisob sanasi boʻlishi kerak",
     "approvalKeyTaken": "Bu tasdiqlash kaliti boshqa muallifga tegishli",
     "noOwnStep": "Oʻz arizangizni tasdiqlab boʻlmaydi: boshqa muassis tasdiqlashi kerak",
-    "ownRequest": "Oʻz arizangizni tasdiqlab boʻlmaydi: boshqa muassis tasdiqlashi kerak"
+    "ownRequest": "Oʻz arizangizni tasdiqlab boʻlmaydi: boshqa muassis tasdiqlashi kerak",
+    "closedEditOtherDocument": "Ruxsat boshqa hujjat uchun berilgan"
   },
   "refs": {
     "title": {

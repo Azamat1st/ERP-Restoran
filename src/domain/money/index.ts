@@ -13,7 +13,8 @@ export {
 } from './docs';
 export { approvalState, approvalVacancy, planFor, recordApproval, requireApproval, type RecordApprovalArgs } from './approvals';
 export { assertPeriodOpen, closePeriod, findClosedPeriod } from './periods';
-export { assertClosedEditPermit, decideClosedEdit, decideClosedEditInternal, requestClosedEdit, type ClosedEditRequest, type ClosedEditResult } from './closedEdit';
+export { assertClosedEditPermit, decideClosedEdit, decideClosedEditInternal, requestClosedEdit, requestClosedEditInternal, type ClosedEditRequest, type ClosedEditRequestArgs, type ClosedEditResult } from './closedEdit';
+export { checkClosedEditPermit, closedEditRequestData, type ClosedEditData } from './closedEditPermit';
 export { postOpeningBalance, type OpeningBalanceInput, type OpeningBalanceResult } from './opening';
 export { getWhereMoney, type WhereGroup, type WhereMoney, type WherePlace } from './where';
 export * from './refs';

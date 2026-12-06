@@ -24,10 +24,13 @@ async function comparisonFor(ctx: Ctx, doc: DocumentView): Promise<Comparison | 
   return null;
 }
 
-/** Блок «Сверка приёмки» и кнопки админа «Исправить закупку» / «Исправить приёмку» (история 37). У закупщика после приёмки кнопок нет. */
-export async function ReceivingBlock({ ctx, doc }: { ctx: Ctx; doc: DocumentView }) {
+/**
+ * Блок «Сверка приёмки» и кнопки админа «Исправить закупку» / «Исправить приёмку» (история 37). У закупщика после приёмки кнопок нет;
+ * `locked` — месяц документа закрыт без разрешения: кнопок нет, вместо них полоса с просьбой (решение 6.7 части A1).
+ */
+export async function ReceivingBlock({ ctx, doc, locked = false }: { ctx: Ctx; doc: DocumentView; locked?: boolean }) {
   const comparison = await comparisonFor(ctx, doc);
-  const isAdmin = ctx.actor.role === 'admin';
+  const isAdmin = ctx.actor.role === 'admin' && !locked;
   const fixPurchase = isAdmin && correctionKind(doc) === 'purchase';
   const receiptId = doc.type === 'receipt' ? doc.id : comparison?.receiptId ?? null;
   const fixReceipt = isAdmin && receiptId !== null && (doc.type !== 'receipt' || correctionKind(doc) === 'receipt');

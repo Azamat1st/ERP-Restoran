@@ -57,8 +57,12 @@
     "hint": "Qoldiqlar, tovarlar, minimumlar va ombor hisobotlari",
     "what": "Omborlardagi qoldiqlar, tovarlar va minimumlar. Koʻrinadigan narsani yorliqlar almashtiradi.",
     "btn": {
+      "close-month": "Oyni yopish: shu oydagi tovar yozuvlari keyin faqat taʼsischi ruxsati bilan tuzatiladi.",
       "recipes": "Retseptlar: ishlab chiqarish sexi nima chiqaradi va nimadan.",
       "stock_months": "Tovar boʻyicha oyni yopish: yopilgan oy yozuvlari faqat ruxsat bilan oʻzgaradi."
+    },
+    "label": {
+      "close-month": "Oyni yopish"
     }
   },
   "net_purchasing": {
@@ -298,6 +302,8 @@
   },
   "common": {
     "btn": {
+      "ask-permission": "Ruxsat soʻrash: taʼsischi yopilgan oy hujjatini tuzatish soʻrovini oladi.",
+      "open-for-edit": "Tahrirga ochish: taʼsischi yopilgan oy hujjatini tuzatishga oʻziga ruxsat beradi, sabab jurnalda qoladi.",
       "primary": "Ekranning asosiy tugmasi: bu yerdagi eng koʻp qilinadigan amal.",
       "filters": "Filtrlar: roʻyxatda faqat keraklisini qoldiring, masalan bitta nuqta yoki davr.",
       "search": "Qidiruv: nomning bir qismini yozing, roʻyxat qisqaradi.",
@@ -477,6 +483,8 @@
       "compare-revenue": "Tushum bilan solishtirish: «Market reviziyalari» hisoboti — sotilgan va yoʻqolgan tovar shu davr tushumi yonida."
     },
     "label": {
+      "ask-permission": "Ruxsat soʻrash",
+      "open-for-edit": "Tahrirga ochish",
       "save": "Saqlash",
       "saveReasons": "Sabablarni saqlash",
       "cancel": "Bekor qilish",

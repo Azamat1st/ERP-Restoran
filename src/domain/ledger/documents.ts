@@ -6,6 +6,7 @@ import { isPerformedByAdmin } from '@/domain/identity/context';
 import { nextNumber, type Tx } from '@/domain/platform';
 import type { Ctx, DocStatus, DocType, Id, SysCtx } from '@/domain/platform/types';
 import { fail } from './failure';
+import { assertStockMonthOpen, netMovementsOf, sameMovements, stockMonthStatus } from './stockMonth';
 import type { DocumentDraft, HeaderPatch, HeaderSnapshot, LineInput, PhotoFlag } from './types';
 
 type DocRow = typeof documents.$inferSelect;
@@ -202,6 +203,12 @@ async function hasPostedMovements(tx: Tx, documentId: Id): Promise<boolean> {
   return Boolean(row);
 }
 
+/** Месяц документа и закрыт ли он для правки: месяц закрыт и документ уже двигал остаток (закупка и неначатый подсчёт — открыты). */
+export async function stockMonthLockOf(tx: Tx, doc: Pick<DocRow, 'id' | 'createdAt'>): Promise<{ month: string; closed: boolean }> {
+  const { month, periodId } = await stockMonthStatus(tx, doc);
+  return { month, closed: periodId !== null && (await hasPostedMovements(tx, doc.id)) };
+}
+
 /** Обратные движения версии: сумма по (точка, товар) с обратным знаком. */
 async function reverseMovements(tx: Tx, doc: DocRow, revision: number, at: Date): Promise<void> {
   const net = await tx.select({ locationId: stockMovements.locationId, productId: stockMovements.productId,
@@ -217,12 +224,19 @@ async function reverseMovements(tx: Tx, doc: DocRow, revision: number, at: Date)
 const PATCH_COLUMNS = ['supplierId', 'toLocationId', 'invoiceNumber', 'receiptTotal', 'noReceipt', 'totalMismatchReason', 'deliveryDate', 'deliveryNote',
   'paymentMethod', 'paymentLegalEntityId'] as const;
 
-/** Исправление = новая версия: строки заново с revision + 1, прежняя шапка — в document_events (revised, data.before), движения пересчитаны. */
+/**
+ * Исправление = новая версия: строки заново с revision + 1, прежняя шапка — в document_events (revised, data.before), движения пересчитаны.
+ * Закрытый месяц (`ledger/stockMonth.ts`): исправление `kind: 'edit'`, меняющее движения (сумма по точке и товару), требует
+ * разрешения `closedEditId`; оно ложится в `data` события. `kind: 'acceptance'` (приёмка покупателем) — новое событие, не правка.
+ */
 export async function reviseDocument(tx: Tx, ctx: Ctx, args: { documentId: Id; lines: LineInput[]; reason: string | null;
-  patch?: HeaderPatch; eventData?: Record<string, unknown> }): Promise<{ revision: number }> {
+  patch?: HeaderPatch; eventData?: Record<string, unknown>; closedEditId?: Id | null; kind?: 'edit' | 'acceptance' }): Promise<{ revision: number }> {
   const doc = await lockRow(tx, args.documentId);
   if (doc.status === 'cancelled') await conflict(tx, doc);
   assertLineDirections(doc.type, args.lines);
+  const posted = await hasPostedMovements(tx, doc.id);
+  const monthClosed = posted && (args.kind ?? 'edit') === 'edit' && (await stockMonthStatus(tx, doc)).periodId !== null;
+  const before = monthClosed ? await netMovementsOf(tx, doc.id, doc.currentRevision) : null;
   const revision = doc.currentRevision + 1;
   const patch = args.patch ?? {};
   const header = Object.fromEntries(PATCH_COLUMNS.filter((k) => patch[k] !== undefined).map((k) => [k, patch[k]]));
@@ -233,22 +247,28 @@ export async function reviseDocument(tx: Tx, ctx: Ctx, args: { documentId: Id; l
       .where(and(eq(documentPhotos.documentId, doc.id), eq(documentPhotos.revision, doc.currentRevision))));
   if (photos.length > 0) await tx.insert(documentPhotos).values(photos.map((p) => ({ documentId: doc.id, revision, fileId: p.fileId, role: p.role })));
   await tx.insert(documentEvents).values({ documentId: doc.id, at: ctx.now, actorUserId: ctx.actor.userId, kind: 'revised',
-    reason: args.reason, data: { ...args.eventData, revision, before: headerOf(doc) } });
-  if (await hasPostedMovements(tx, doc.id)) {
+    reason: args.reason, data: { ...args.eventData, revision, before: headerOf(doc), ...(monthClosed && args.closedEditId ? { closedEditId: args.closedEditId } : {}) } });
+  if (posted) {
     await reverseMovements(tx, doc, doc.currentRevision, ctx.now);
     await writeMovements(tx, { ...doc, ...header }, revision, ctx.now);
+  }
+  // правка без изменения остатка (накладная, фото, шапка) закрытый месяц не трогает; иначе — откат всей транзакции
+  if (before && !sameMovements(before, await netMovementsOf(tx, doc.id, revision))) {
+    await assertStockMonthOpen(tx, { doc, closedEditId: args.closedEditId });
   }
   return { revision };
 }
 
-/** Отмена: обратные движения текущей версии и статус cancelled. */
-export async function cancelDocument(tx: Tx, ctx: Ctx, args: { documentId: Id; reason: string }): Promise<void> {
+/** Отмена: обратные движения текущей версии и статус cancelled. Документ, двигавший остаток закрытого месяца, — только по разрешению. */
+export async function cancelDocument(tx: Tx, ctx: Ctx, args: { documentId: Id; reason: string; closedEditId?: Id | null }): Promise<void> {
   const doc = await lockRow(tx, args.documentId);
   if (doc.status === 'cancelled') await conflict(tx, doc);
+  const guarded = await hasPostedMovements(tx, doc.id);
+  if (guarded) await assertStockMonthOpen(tx, { doc, closedEditId: args.closedEditId });
   await reverseMovements(tx, doc, doc.currentRevision, ctx.now);
   await tx.update(documents).set({ status: 'cancelled', cancelledAt: ctx.now }).where(eq(documents.id, doc.id));
   await tx.insert(documentEvents).values({ documentId: doc.id, at: ctx.now, actorUserId: ctx.actor.userId, kind: 'cancelled',
-    fromStatus: doc.status, toStatus: 'cancelled', reason: args.reason });
+    fromStatus: doc.status, toStatus: 'cancelled', reason: args.reason, data: guarded && args.closedEditId ? { closedEditId: args.closedEditId } : null });
 }
 
 /** Метка «фото не с камеры?»: ставится один раз (триггер пускает photo_flag только из null). */

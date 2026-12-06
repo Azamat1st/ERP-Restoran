@@ -10,7 +10,9 @@ import { correctReceipt, type ReceiptLineInput } from '@/domain/receiving';
 export type CorrectionKind = 'purchase' | 'receipt' | 'transfer';
 export type CorrectionLine = { lineId: Id; qty: number | null; pricePerUnit: Money | null; pieces: number | null };
 /** expectedRevision — версия документа, на которой открыта форма: другая — CONFLICT «Документ уже изменён — обновите страницу». */
-export type CorrectionInput = { idempotencyKey: string; documentId: Id; expectedRevision: number; lines: CorrectionLine[]; reason: string };
+export type CorrectionInput = { idempotencyKey: string; documentId: Id; expectedRevision: number; lines: CorrectionLine[]; reason: string;
+  /** Разрешение правки закрытого месяца (ставит action из `getStockEditState`). */
+  closedEditId?: Id | null };
 export type TransferRights = { canEdit: boolean; canCancel: boolean; accepted: boolean };
 
 const ACCEPTED: DocStatus[] = ['received', 'received_with_discrepancy'];
@@ -61,7 +63,7 @@ async function correctTransferLines(ctx: Ctx, doc: DocumentView, input: Correcti
   const lines: QtyLine[] = kept.map((i) => ({ productId: products.get(input.lines[i].lineId)!, qty: input.lines[i].qty!, unit: null,
     pieces: input.lines[i].pieces }));
   const r = await correctTransfer(ctx, { idempotencyKey: input.idempotencyKey, documentId: doc.id, expectedRevision: input.expectedRevision, lines,
-    reason: input.reason.trim() || null });
+    reason: input.reason.trim() || null, closedEditId: input.closedEditId ?? null });
   if (r.ok || r.error.code !== 'VALIDATION' || !r.error.fields) return r.ok ? ok(undefined) : r;
   const fields = Object.fromEntries(Object.entries(r.error.fields).map(([key, value]) => {
     const m = /^lines\.(\d+)\.(.+)$/.exec(key);
@@ -84,6 +86,6 @@ export async function correctDocument(ctx: Ctx, doc: DocumentView, input: Correc
     return r.ok ? ok({ returnTo: doc.id }) : r;
   }
   const r = await correctReceipt(ctx, { idempotencyKey: input.idempotencyKey, receiptId: doc.id, expectedRevision: input.expectedRevision,
-    lines: receiptLines(doc, input), reason: input.reason });
+    lines: receiptLines(doc, input), reason: input.reason, closedEditId: input.closedEditId ?? null });
   return r.ok ? ok({ returnTo: r.data.comparison.incomingDocumentId }) : r;
 }

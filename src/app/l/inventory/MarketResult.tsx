@@ -8,23 +8,19 @@ import { formatMoney, formatQty } from '@/i18n/format';
 import { resolveLocale } from '@/i18n/locale';
 import { Screen } from '@/ui/kit/Screen';
 import { SECONDARY_BUTTON, TONE_CLASSES } from '@/ui/kit/tone';
-import { useViewer } from '@/ui/kit/viewer';
 import { CancelPanel } from './CancelPanel';
 
-export type MarketPoint = { locationId: Id };
-
-/** Кто видит ссылку на отчёт «Ревизии Маркета»: его `access` — учредитель и гл. бухгалтер. */
-const REPORT_ROLES = new Set(['admin', 'chief_accountant']);
+/** `canCompare` — открыт ли роли отчёт «Ревизии Маркета» (решает `access` отчёта в домене): тогда ссылка «Сравнить с выручкой». */
+export type MarketPoint = { locationId: Id; canCompare: boolean };
 
 /**
  * Итог ревизии Маркета (решение 2 части A2B, истории 4–6): первая — «Начальные остатки»; дальше разница — «Продано и потеряно»:
- * «ушло» и «больше, чем по учёту», без тревоги. Суммы приходят только ролям с деньгами (`soldValue`, `surplusValue`, `value`).
+ * «ушло» и «больше, чем по учёту», без тревоги. Суммы приходят только ролям с деньгами (`goneValue`, `surplusValue`, `value`).
  */
 export function MarketResult({ result, point, currencySymbol, adminCancel, onCancelled }: { result: InventoryResult; point: MarketPoint;
   currencySymbol: string; adminCancel: boolean; onCancelled: () => void }) {
   const t = useTranslations('movement.inventory.ui');
   const tc = useTranslations('common.unit');
-  const role = useViewer()?.role;
   const locale = resolveLocale(useLocale());
   const fmt = (qty: Qty, unit: BaseUnit) => `${formatQty(Math.abs(qty), locale)} ${tc(unit)}`;
   const money = (v: number) => formatMoney(Math.abs(v), { locale, symbol: currencySymbol });
@@ -58,9 +54,9 @@ export function MarketResult({ result, point, currencySymbol, adminCancel, onCan
             </li>
           ))}
         </ul>
-        {result.soldValue !== null && result.soldValue > 0 && <p className="text-body font-medium">{t('market.goneTotal', { value: money(result.soldValue) })}</p>}
+        {result.goneValue !== null && result.goneValue > 0 && <p className="text-body font-medium">{t('market.goneTotal', { value: money(result.goneValue) })}</p>}
         {result.surplusValue !== null && result.surplusValue > 0 && <p className="text-body font-medium">{t('market.moreTotal', { value: money(result.surplusValue) })}</p>}
-        {!opening && role && REPORT_ROLES.has(role) && (
+        {!opening && point.canCompare && (
           <Link href={`/a/reports/market_revisions?location=${point.locationId}`} className={`${SECONDARY_BUTTON} w-full`}>{t('market.compare')}</Link>
         )}
         {adminCancel && <CancelPanel inventoryId={result.inventoryId} reasonRequired onDone={onCancelled} />}

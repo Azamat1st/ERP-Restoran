@@ -13,7 +13,8 @@ export function registerFounders(): void {
     // «Разрешить / Отказать» — для просьбы; «Принято» — когда учредитель правил сам и тревога только сообщает
     actions: [{ id: 'allow', labelKey: alertActionLabelKey('allow'), availableWhen: awaitingDecision }, { id: 'deny', labelKey: alertActionLabelKey('deny'), availableWhen: awaitingDecision },
       { id: 'accepted', labelKey: alertActionLabelKey('accepted'), availableWhen: (alert) => !awaitingDecision(alert) }],
-    fields: [field('kind', 'text'), field('scope', 'text'), field('period', 'text'), field('reason', 'text'), field('selfApproved', 'text')],
+    fields: [{ ...field('kind', 'text'), valueKeyPrefix: 'founders.periodKind' }, field('scope', 'text'), field('period', 'text'),
+      { ...field('docType', 'text'), valueKeyPrefix: 'common.docType' }, field('docNumber', 'number'), field('reason', 'text'), field('selfApproved', 'text')],
     onAction: async (tx, ctx, alert, actionId, input) => {
       if (actionId === 'accepted') return;
       const requestId = alert.data.requestId as string | undefined;

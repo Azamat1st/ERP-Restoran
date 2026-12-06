@@ -42,7 +42,8 @@ export type DdsSection = (typeof DDS_SECTIONS)[number];
 export const PNL_SECTIONS = ['revenue', 'expense', 'other_income'] as const;
 export type PnlSection = (typeof PNL_SECTIONS)[number];
 
-export const MONEY_PERIOD_KINDS = ['day', 'bank_week', 'timesheet_month', 'payroll_month'] as const;
+// `stock_month` — закрытый месяц по товару (третий круг): проверяет ledger (`ledger/stockMonth.ts`), а не `checkPeriods`
+export const MONEY_PERIOD_KINDS = ['day', 'bank_week', 'timesheet_month', 'payroll_month', 'stock_month'] as const;
 export type MoneyPeriodKind = (typeof MONEY_PERIOD_KINDS)[number];
 
 export const MONEY_SOURCE_KINDS = ['doc', 'shift', 'bank_line', 'payout'] as const;

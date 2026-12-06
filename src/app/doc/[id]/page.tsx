@@ -21,11 +21,13 @@ import { ReceivingBlock } from './ReceivingBlock';
 import { AdvanceLine } from './AdvanceLine';
 import { PurchasePaymentBlock } from '@/ui/debts/PurchasePaymentBlock';
 import { DeliveryDatesBlock } from './DeliveryDatesBlock';
-import { CuttingBlock } from '@/ui/production/CuttingBlock';
 import { ShowInJournal } from '@/ui/dashboard/ShowInJournal';
+import { CuttingBlock } from '@/ui/production/CuttingBlock';
 import { backTargetFrom } from './backTarget';
 import { CancelControl, type CancelKind } from './CancelControl';
 import { TransferControls } from './TransferControls';
+import { StockMonthBlock } from './StockMonthBlock';
+import { stockEditView } from './stockMonth';
 
 type Translator = Awaited<ReturnType<typeof getTranslations>>;
 type Fmt = { at: (iso: string, withSeconds?: boolean) => string; money: (kopecks: number) => string; qty: (line: DocumentLineView) => string };
@@ -55,7 +57,10 @@ export default async function DocumentPage({ params, searchParams }: { params: P
     { id: 'main', href: `/doc/${doc.id}`, label: t('ledger.document.tabMain') },
     { id: HISTORY_TAB, href: `/doc/${doc.id}?tab=${HISTORY_TAB}`, label: t('ledger.document.tabHistory') },
   ];
-  const cancel = cancelRights(ctx, doc, settings.thresholds.ownCancelWindowHours);
+  // Закрытый месяц без разрешения: вместо «Исправить» / «Отменить» — полоса с просьбой (решение 6.7 части A1); отказ домена остаётся защитой.
+  const stockEdit = await stockEditView(ctx, doc.id);
+  const transfer = transferRights(ctx, doc);
+  const cancel = stockEdit.locked ? null : cancelRights(ctx, doc, settings.thresholds.ownCancelWindowHours);
 
   return (
     <Screen titleKey="ledger.document.title" titleValues={{ type: t(`common.docType.${doc.type}`), number: doc.number }} backHref={backHref}
@@ -63,12 +68,13 @@ export default async function DocumentPage({ params, searchParams }: { params: P
       {ctx.actor.role === 'admin' && <div className="mb-4"><ShowInJournal locationId={doc.location.id} at={doc.createdAt} timeZone={settings.timezone} /></div>}
       {isHistory ? <History doc={doc} t={t} fmt={fmt} /> : (
         <>
-          <Main doc={doc} t={t} fmt={fmt} viewer={ctx.actor} transfer={transferRights(ctx, doc)} />
+          <Main doc={doc} t={t} fmt={fmt} viewer={ctx.actor} transfer={stockEdit.locked ? { ...transfer, canEdit: false, canCancel: false } : transfer} />
+          <StockMonthBlock ctx={ctx} doc={doc} state={stockEdit.state} />
           <DeliveryDatesBlock ctx={ctx} doc={doc} />
-          <CuttingBlock ctx={ctx} doc={doc} />
           <AdvanceLine ctx={ctx} doc={doc} />
           <PurchasePaymentBlock ctx={ctx} doc={doc} />
-          <ReceivingBlock ctx={ctx} doc={doc} />
+          <ReceivingBlock ctx={ctx} doc={doc} locked={stockEdit.locked} />
+          <CuttingBlock ctx={ctx} doc={doc} />
           {cancel && <div className="mt-6"><CancelControl documentId={doc.id} kind={cancel.kind} number={doc.number} typeLabel={t(`common.docType.${doc.type}`)}
             reasonRequired={cancel.reasonRequired} /></div>}
         </>

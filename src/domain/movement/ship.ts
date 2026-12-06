@@ -227,14 +227,16 @@ async function requestOf(tx: Tx, lineIds: Id[]): Promise<Id | null> {
   return row?.requestId ?? null;
 }
 
-const correctSchema = z.object({ idempotencyKey: uuid, documentId: uuid, expectedRevision: z.number().int().positive(), lines: z.array(qtyLineSchema).min(1, 'movement.err.noLines').max(REQUEST_LINES_MAX), reason: optionalText });
+const correctSchema = z.object({ idempotencyKey: uuid, documentId: uuid, expectedRevision: z.number().int().positive(), lines: z.array(qtyLineSchema).min(1, 'movement.err.noLines').max(REQUEST_LINES_MAX), reason: optionalText,
+  /** Разрешение учредителя на правку закрытого месяца (`movement.requestStockEdit`); проверяет ledger. */
+  closedEditId: uuid.nullish() });
 
 /**
  * Исправление отгрузки: новая версия, движения и заявка пересчитаны; после приёмки — пересчёт сверки. expectedRevision — версия, на которой
  * открыта форма (другая — CONFLICT «Документ уже изменён — обновите страницу»); тот же ключ того же человека — прежний ответ с replayed.
  */
 export async function correctTransfer(ctx: Ctx, input: { idempotencyKey: string; documentId: Id; expectedRevision: number; lines: ShipInput['lines'];
-  reason: string | null }): Promise<Result<{ revision: number }>> {
+  reason: string | null; closedEditId?: Id | null }): Promise<Result<{ revision: number }>> {
   const parsed = correctSchema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
   const c = parsed.data;
@@ -260,7 +262,8 @@ export async function correctTransfer(ctx: Ctx, input: { idempotencyKey: string;
     const next = lines.filter((l): l is NonNullable<typeof l> => l !== null);
     const lineIds = [...new Set(doc.lines.map((l) => l.requestLineId).filter((x): x is string => Boolean(x)))];
     const requestId = await requestOf(tx, lineIds);
-    const { revision } = await reviseDocument(tx, ctx, { documentId: doc.id, lines: next, reason: c.reason, eventData: { correctionKey: c.idempotencyKey } });
+    const { revision } = await reviseDocument(tx, ctx, { documentId: doc.id, lines: next, reason: c.reason, eventData: { correctionKey: c.idempotencyKey },
+      closedEditId: c.closedEditId });
     await addShipped(tx, lineIds.map((id) => ({ requestLineId: id,
       qty: round3(next.filter((l) => l.requestLineId === id).reduce((a, l) => a + l.qty, 0) - doc.lines.filter((l) => l.requestLineId === id).reduce((a, l) => a + (l.qty ?? 0), 0)) })));
     if (requestId) await syncRequestStatus(tx, ctx, requestId);
@@ -271,8 +274,8 @@ export async function correctTransfer(ctx: Ctx, input: { idempotencyKey: string;
 }
 
 /** Отмена отгрузки до приёмки — отправитель или админ; после приёмки — только исправление админом (CONFLICT, §7). */
-export async function cancelTransfer(ctx: Ctx, input: { documentId: Id; reason: string }): Promise<Result<void>> {
-  const parsed = z.object({ documentId: uuid, reason: reasonSchema }).safeParse(input);
+export async function cancelTransfer(ctx: Ctx, input: { documentId: Id; reason: string; closedEditId?: Id | null }): Promise<Result<void>> {
+  const parsed = z.object({ documentId: uuid, reason: reasonSchema, closedEditId: uuid.nullish() }).safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
   return catchFailure(() => withTx(async (tx) => {
     const doc = await lockDocument(tx, parsed.data.documentId);
@@ -281,7 +284,7 @@ export async function cancelTransfer(ctx: Ctx, input: { documentId: Id; reason: 
     if (doc.status !== 'in_transit') return err('CONFLICT', ACCEPTED.includes(doc.status) ? 'movement.err.alreadyReceived' : 'ledger.statusChanged', { meta: { status: doc.status } });
     const lineIds = [...new Set(doc.lines.map((l) => l.requestLineId).filter((x): x is string => Boolean(x)))];
     const requestId = await requestOf(tx, lineIds);
-    await cancelDocument(tx, ctx, { documentId: doc.id, reason: parsed.data.reason });
+    await cancelDocument(tx, ctx, { documentId: doc.id, reason: parsed.data.reason, closedEditId: parsed.data.closedEditId });
     await addShipped(tx, doc.lines.filter((l) => l.requestLineId).map((l) => ({ requestLineId: l.requestLineId!, qty: -(l.qty ?? 0) })));
     if (requestId) await syncRequestStatus(tx, ctx, requestId);
     return ok(undefined);

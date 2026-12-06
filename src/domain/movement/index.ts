@@ -10,5 +10,6 @@ export { writeOff } from './writeOff';
 export { returnToSupplier } from './supplierReturn';
 export { cancelRecent, cancelRecordRights, type CancelRecordRights } from './cancelRecent';
 export { cancelInventory, finishInventory, getInventory, saveInventoryCounts, startInventory } from './inventory';
+export { closeStockMonth, getStockEditState, listStockMonths, previousStockMonth, requestStockEdit, STOCK_MONTHS_SHOWN, type StockEditPermit, type StockEditState, type StockMonthRow } from './stockMonth';
 export { getPointStock, type BlindStockRow, type PointStock } from './pointStock';
 export { listSupplierPurchases } from './supplierPurchases';

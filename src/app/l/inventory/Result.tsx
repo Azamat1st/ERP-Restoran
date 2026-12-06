@@ -68,7 +68,7 @@ export function Closed({ sheet, authorName, adminCancel, onCancelled }: { sheet:
   const tc = useTranslations('common');
   const { fmt } = useFmt();
   return (
-    <Screen titleKey="movement.inventory.ui.sheetTitle" titleValues={{ number: sheet.number }} backHref="/l">
+    <Screen titleKey={sheet.kind === 'shelf_count' ? 'movement.inventory.ui.market.sheetTitle' : 'movement.inventory.ui.sheetTitle'} titleValues={{ number: sheet.number }} backHref="/l">
       <div className="space-y-4">
         <p role="status" className={`rounded-card border p-4 text-h2 font-semibold ${TONE_CLASSES.neutral}`}>
           {tc(`docKind.${sheet.kind}`)} · {tc(`docStatus.${sheet.status}`)}

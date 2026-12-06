@@ -117,6 +117,8 @@ const MATRIX: Record<Permission, Row> = {
   'hr.mvd.mark': CHIEF_OR_IP,
   'sales.customers.manage': CHIEF,
   'sales.prices.manage': ADMIN_ONLY,
+  'stock.month.close': ADMIN_ONLY,
+  'stock.month.request_edit': ANY_STAFF_OWN, // просьба по документу своей точки; решает учредитель (`cash.report.closed_edit`)
 };
 
 /** Шаги утверждений: автор не делает шагов своего утверждения (ТЗ:170), даже учредитель. */

@@ -8,13 +8,23 @@ import { adminOr, bool, col, LOCATION, ownLocationScope, PRODUCT, qtyCol, SEARCH
 const BOOK_FIELDS = ['qty', 'pieces', 'minQty', 'belowMin', 'negative'] as const;
 const blank = (row: Row): Row => ({ ...row, ...Object.fromEntries(BOOK_FIELDS.map((f) => [f, null])) });
 
-/** Работнику точки, где идёт подсчёт (область — своя точка, не админ), — те же строки с пустыми ячейками учёта: экран и выгрузка. */
-const hidesBook = ({ ctx, scope }: QueryArgs) => (scope?.locationId ? withTx((tx) => isBookHidden(tx, ctx, scope.locationId!)) : Promise.resolve(false));
+/** Закон «Слепой подсчёт»: у строк каждой точки страницы, где идёт подсчёт (`isBookHidden` по точке), ячейки учёта пусты —
+ *  и с фильтром точки, и в общем списке без него (закупщик, гл. бухгалтер); экран и выгрузка. */
+async function hiddenLocations({ ctx }: QueryArgs, rows: readonly Row[]): Promise<Set<string>> {
+  const ids = [...new Set(rows.map((r) => String(r.locationId)))];
+  if (ids.length === 0) return new Set();
+  return withTx(async (tx) => {
+    const hidden = new Set<string>();
+    for (const id of ids) if (await isBookHidden(tx, ctx, id)) hidden.add(id);
+    return hidden;
+  });
+}
 const blindWhileCounting = (query: ReportQuery): ReportQuery => ({
   ...query,
   async page(args) {
     const page = await query.page(args);
-    return (await hidesBook(args)) ? { ...page, rows: page.rows.map(blank) } : page;
+    const hidden = await hiddenLocations(args, page.rows);
+    return hidden.size === 0 ? page : { ...page, rows: page.rows.map((r) => (hidden.has(String(r.locationId)) ? blank(r) : r)) };
   },
 });
 
