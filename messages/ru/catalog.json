@@ -80,18 +80,18 @@
       "priceGrowthGoodsWindowDays": "Окно роста цены товара, дней",
       "priceGrowthMeatPct": "Рост цены мяса, %",
       "priceGrowthMeatWindowDays": "Окно роста цены мяса, дней",
-      "priceSanityFactor": "Цена «в N раз» от обычной",
+      "priceSanityFactor": "Цена дороже обычной во столько раз",
       "overTaskPct": "Сверх задачи, %",
       "duplicateWindowDays": "Окно поиска дубля, дней",
-      "duplicateNoNumberDays": "Дубль без номера: ± дней",
+      "duplicateNoNumberDays": "Искать повтор закупки без номера накладной, ± дней",
       "receiveDeadlineHours": "Срок приёмки, часов",
       "toleranceMeatSupplierPct": "Допуск мяса от поставщика, %",
       "toleranceMeatInternalPct": "Допуск мяса между точками, %",
       "toleranceWeightedPct": "Допуск весового товара, %",
       "receiptTotalTolerancePerLine": "Допуск «итого по чеку» на строку, {currency}",
-      "photoTimeWindowMinutes": "Окно времени фото, минут",
+      "photoTimeWindowMinutes": "Фото считается свежим, минут",
       "ownCancelWindowHours": "Отмена своей записи, часов",
-      "clockSkewFlagMinutes": "Расхождение часов телефона, минут",
+      "clockSkewFlagMinutes": "Время телефона может отличаться, минут",
       "cashDiscrepancyCommentMax": "Недостача кассы без причины до, {currency}",
       "reportDeadlineMinutes": "Срок сдачи отчёта дня, минут от полуночи",
       "receiptPhotoMin": "Фото чека от суммы, {currency}",
@@ -134,7 +134,14 @@
       "bank": "Банк",
       "purchasing_debts": "Закупки и долги",
       "payroll": "Зарплата",
-      "founders": "Экран учредителей"
+      "founders": "Экран учредителей",
+      "general": "Общие"
+    },
+    "hint": {
+      "priceSanityFactor": "Цена выше обычной во столько раз и более считается подозрительной.",
+      "duplicateNoNumberDays": "Закупки без номера накладной у того же поставщика в этом окне проверяются как возможный повтор.",
+      "photoTimeWindowMinutes": "Фото старше этого срока попадает в «Фото под вопросом».",
+      "clockSkewFlagMinutes": "Если время телефона сбито сильнее, запись помечается."
     }
   }
 }

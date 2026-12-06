@@ -106,7 +106,7 @@ export const journal: ReportDefinition = {
   id: 'journal', titleKey: title('journal'), access: adminOnly, scope: noScope,
   columns: [col('at', 'datetime', { seconds: true }), col('docType', 'status', { enumKey: 'common.docType' }), col('number', 'number'),
     col('location', 'text'), col('route', 'text'), col('product', 'text'), qtyCol('qty'), col('pieces', 'number'), col('author', 'text'),
-    col('worker', 'text'), col('carrier', 'text'), col('device', 'text'), flagsCol()],
+    col('worker', 'text'), col('carrier', 'text'), col('device', 'text', { shortCode: true }), flagsCol()],
   // interval — ISO-8601: без смещения (поля «с / по», ссылки «Показать в журнале» interval_from / interval_to) — время пояса бизнеса.
   filters: [filter('interval', 'datetimeRange'), LOCATION, PRODUCT, PERSON, filter('docType', 'docType', { options: DOC_TYPES, enumKey: 'common.docType' }),
     filter('flag', 'status', { options: JOURNAL_FLAGS, enumKey: 'reports.flag' })],

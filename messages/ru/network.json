@@ -1,0 +1,27 @@
+{
+  "users": {
+    "servedTitle": "Точки менеджера кассы",
+    "servedHint": "Ничего не выбрано — все рестораны и Маркет.",
+    "servedSave": "Сохранить точки",
+    "legalEntities": "ИП бухгалтера",
+    "legalEntitiesNone": "ИП не назначены",
+    "legalEntitiesHint": "ИП назначаются в разделе «Банки и эквайринг».",
+    "transferTitle": "Отключить и передать",
+    "transferHint": "Учётка будет отключена, ИП, точки и открытые тревоги перейдут выбранному человеку той же роли.",
+    "transferTo": "Кому передать",
+    "transferNobody": "Нет другого человека с этой ролью",
+    "transferAsk": "Отключить {name} и передать дела?",
+    "transferConsequence": "Вход отключится сразу, действия {name} останутся в журнале.",
+    "transferConfirm": "Отключить и передать",
+    "transferBack": "Не отключать",
+    "deactivateAsk": "Отключить {name}?",
+    "deactivateConsequence": "Вход отключится сразу, действия {name} останутся в журнале.",
+    "deactivateBack": "Не отключать"
+  },
+  "alerts": {
+    "filtersApplied": "Применено фильтров: {count}"
+  },
+  "suggestions": {
+    "exportMenu": "Выгрузить в Excel"
+  }
+}

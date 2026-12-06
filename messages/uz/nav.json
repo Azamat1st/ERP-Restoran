@@ -59,7 +59,10 @@
     "workers": "PIN-kodlar",
     "received": "Qabul qilingan",
     "documents": "Hujjatlar",
-    "advances": "Xaridchilar hisobdorligi"
+    "advances": "Xaridchilar hisobdorligi",
+    "locations": "Nuqtalar",
+    "plan": "Tushum rejasi",
+    "settings": "Sozlamalar"
   },
   "group": {
     "home": "Bosh sahifa",

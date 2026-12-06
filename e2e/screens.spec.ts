@@ -90,6 +90,16 @@ test('менеджер открывает адреса админа → «Нет
   expect((await page.request.get('/api/reports/journal/export')).status()).toBe(403);
 });
 
+// Таск 22, U-44: настройки с двумя строками вкладок (разделы и группы порогов) не шире экрана 360 px.
+test('настройки на 360 px: две строки вкладок не шире экрана', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await signIn(page, 'admin', password);
+  await page.goto('/a/settings');
+  await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth), 'страница шире экрана').toBeLessThanOrEqual(360);
+  await expect(page.locator('a[href="/a/settings?group=cash"]').first(), 'строка групп порогов').toBeVisible();
+});
+
 // Приёмки идут раньше формы заказа поставщику: та создаёт ещё одно входящее на склад и вытесняет приёмки из трёх карточек «Сегодня».
 test('приёмка закупки: слепой лист → результат', async ({ page }) => {
   const screens = await atHome(page, 'warehouse', '/l');

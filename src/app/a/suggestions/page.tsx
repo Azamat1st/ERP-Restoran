@@ -7,8 +7,11 @@ import { SuggestionAdminCard } from '@/ui/feedback/SuggestionAdminCard';
 import { adminCtx } from '@/ui/identity/server';
 import { EmptyState } from '@/ui/kit/EmptyState';
 import { Screen } from '@/ui/kit/Screen';
-import { INPUT, SECONDARY_BUTTON } from '@/ui/kit/tone';
+import { Tabs } from '@/ui/kit/Tabs';
+import { SECONDARY_BUTTON } from '@/ui/kit/tone';
+import { SectionTabs } from '@/ui/nav/SectionTabs';
 import { filtersToQuery } from '@/ui/table/query';
+import { ExportMenu } from './ExportMenu';
 
 type Search = { status?: string; cursor?: string };
 const isStatus = (value: string | undefined): value is SuggestionStatus => SUGGESTION_STATUSES.includes(value as SuggestionStatus);
@@ -26,19 +29,16 @@ export default async function AdminSuggestionsPage({ searchParams }: { searchPar
   const moreHref = nextCursor ? `/a/suggestions?${new URLSearchParams({ ...(status ? { status } : {}), cursor: nextCursor })}` : null;
   const exportHref = `/api/reports/suggestions/export?${filtersToQuery(status ? { status } : {})}`;
 
+  const tabHref = (value: string) => (value ? `/a/suggestions?status=${value}` : '/a/suggestions');
+  const tabs = [{ id: 'all', label: t('feedback.admin.all'), href: tabHref('') },
+    ...SUGGESTION_STATUSES.map((s) => ({ id: s, label: t(`common.suggestionStatus.${s}`), href: tabHref(s) }))];
   return (
     <Screen titleKey="feedback.admin.title">
-      <form method="get" className="mb-4 flex flex-wrap items-end gap-2">
-        <label className="flex flex-col gap-1">
-          <span className="text-base">{t('feedback.admin.filter')}</span>
-          <select name="status" defaultValue={status ?? ''} className={INPUT}>
-            <option value="">{t('feedback.admin.all')}</option>
-            {SUGGESTION_STATUSES.map((s) => <option key={s} value={s}>{t(`common.suggestionStatus.${s}`)}</option>)}
-          </select>
-        </label>
-        <button type="submit" className={SECONDARY_BUTTON}>{t('feedback.admin.apply')}</button>
-        <a href={exportHref} className={SECONDARY_BUTTON}>{t('feedback.admin.export')}</a>
-      </form>
+      <SectionTabs />
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <Tabs tabs={tabs} activeId={status ?? 'all'} />
+        <ExportMenu href={exportHref} />
+      </div>
       {!page.ok ? <ListError message={t('feedback.listError')} resetHref={status ? `/a/suggestions?status=${status}` : '/a/suggestions'} resetLabel={t('feedback.listReset')} /> : items.length === 0 ? <EmptyState titleKey="feedback.admin.empty" /> : (
         <div className="grid gap-3 lg:grid-cols-2">
           {items.map((s) => <SuggestionAdminCard key={s.id} suggestion={s} timeZone={settings.timezone} />)}

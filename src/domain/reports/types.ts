@@ -11,7 +11,9 @@ export type ColumnDef = { id: string; labelKey: string; type: ColumnType; unitCo
   /** Для type 'money': 'goods' (по умолчанию) — цены товара, режутся `seesMoney`; 'finance' — деньги второго круга, колонку режет только `access` и область отчёта. */
   moneyKind?: 'goods' | 'finance';
   /** datetime с секундами (журнал, §3): `04.12.2026 11:40:27`. */
-  seconds?: boolean };
+  seconds?: boolean;
+  /** text-идентификатор на экране коротким кодом «…7F3A» (U.3.7, строка 36); выгрузка пишет полное значение. */
+  shortCode?: boolean };
 export type FilterType = 'period' | 'location' | 'product' | 'supplier' | 'person' | 'status' | 'docType' | 'flag' | 'text' | 'datetimeRange';
 /** options — значения фильтра status / docType (подписи — `${enumKey}.${value}`). */
 export type FilterDef = { id: string; labelKey: string; type: FilterType; required?: boolean; default?: unknown;

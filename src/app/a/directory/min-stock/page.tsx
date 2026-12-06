@@ -33,7 +33,7 @@ export default async function MinStockPage({ searchParams }: { searchParams: Pro
       )}
       <DataTable reportId="min_stock" initialFilters={filtersFrom(sp)} editHref={editHref('min-stock')} />
       <Fold summary={t('catalog.minStock.title')} open>
-        <p className="mb-2 text-base text-gray-600">{t('catalog.minStock.hint')}</p>
+        <p className="mb-2 text-small text-ink-muted">{t('catalog.minStock.hint')}</p>
         <EntityForm submitLabelKey="common.action.save" action={setMinStockAction} fields={fields} />
       </Fold>
     </div>

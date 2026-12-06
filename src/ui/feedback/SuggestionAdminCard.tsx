@@ -12,6 +12,7 @@ import { StatusBadge } from '@/ui/kit/StatusBadge';
 import { useSubmit } from '@/ui/kit/submit';
 import { INPUT, PRIMARY_BUTTON } from '@/ui/kit/tone';
 import { setSuggestionStatusAction } from './actions';
+import { screenTitle } from './screenTitle';
 
 /** Карточка предложения у админа: автор (сотрудник или работник и кто записал), экран, фото, статус и ответ (A01). */
 export function SuggestionAdminCard({ suggestion: s, timeZone }: { suggestion: SuggestionView; timeZone: string }) {
@@ -37,7 +38,7 @@ export function SuggestionAdminCard({ suggestion: s, timeZone }: { suggestion: S
         {author.locationName ? ` · ${author.locationName}` : ''}
       </p>
       <p className="whitespace-pre-wrap break-words text-body">{s.text}</p>
-      <p className="text-small text-ink-muted">{t('feedback.admin.screen', { screen: s.screen })}</p>
+      {screenTitle(s.screen) && <p className="text-small text-ink-muted">{t('feedback.admin.screen', { screen: screenTitle(s.screen) })}</p>}
       {s.photoFileId && <a href={`/api/files/${s.photoFileId}`} target="_blank" rel="noreferrer" className="text-body underline">{t('feedback.admin.photo')}</a>}
       {s.statusChangedBy && s.statusChangedAt && (
         <p className="text-small text-ink-muted">{t('feedback.admin.changed', { name: s.statusChangedBy, time: at(s.statusChangedAt) })}</p>

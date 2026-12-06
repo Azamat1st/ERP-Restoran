@@ -37,6 +37,12 @@ export function renderCell(col: ColumnDef, row: Row, env: CellEnv): ReactNode {
       const link = value as { text: unknown; href: unknown };
       return <Link href={String(link.href)} className="underline">{String(link.text)}</Link>;
     }
-    case 'text': return String(value);
+    case 'text': return col.shortCode ? shortCode(String(value)) : String(value);
   }
+}
+
+const SHORT_CODE_LENGTH = 4;
+/** «…7F3A»: последние четыре знака идентификатора, чтобы отличать устройства без сырого id. */
+export function shortCode(id: string): string {
+  return `…${id.slice(-SHORT_CODE_LENGTH).toUpperCase()}`;
 }

@@ -1,0 +1,27 @@
+{
+  "users": {
+    "servedTitle": "Kassa menejeri nuqtalari",
+    "servedHint": "Hech narsa tanlanmasa — barcha restoranlar va Market.",
+    "servedSave": "Nuqtalarni saqlash",
+    "legalEntities": "Buxgalterning YaTTlari",
+    "legalEntitiesNone": "YaTTlar tayinlanmagan",
+    "legalEntitiesHint": "YaTTlar «Bank va ekvayring» boʻlimida tayinlanadi.",
+    "transferTitle": "Oʻchirib, topshirish",
+    "transferHint": "Hisob oʻchiriladi, YaTT, nuqtalar va ochiq signallar shu rolning tanlangan odamiga oʻtadi.",
+    "transferTo": "Kimga topshirish",
+    "transferNobody": "Bu rolda boshqa odam yoʻq",
+    "transferAsk": "{name} hisobini oʻchirib, ishlarini topshiraylikmi?",
+    "transferConsequence": "Kirish darrov oʻchadi, {name} amallari jurnalda qoladi.",
+    "transferConfirm": "Oʻchirib, topshirish",
+    "transferBack": "Oʻchirmaslik",
+    "deactivateAsk": "{name} hisobini oʻchiramizmi?",
+    "deactivateConsequence": "Kirish darrov oʻchadi, {name} amallari jurnalda qoladi.",
+    "deactivateBack": "Oʻchirmaslik"
+  },
+  "alerts": {
+    "filtersApplied": "Qoʻllangan filtrlar: {count}"
+  },
+  "suggestions": {
+    "exportMenu": "Excelga yuklash"
+  }
+}

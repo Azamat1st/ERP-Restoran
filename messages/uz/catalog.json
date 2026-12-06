@@ -80,18 +80,18 @@
       "priceGrowthGoodsWindowDays": "Tovar narxi oʻsishi oynasi, kun",
       "priceGrowthMeatPct": "Goʻsht narxi oʻsishi, %",
       "priceGrowthMeatWindowDays": "Goʻsht narxi oʻsishi oynasi, kun",
-      "priceSanityFactor": "Narx odatdagidan «N barobar»",
+      "priceSanityFactor": "Narx odatdagidan necha marta qimmat",
       "overTaskPct": "Topshiriqdan ortiq, %",
       "duplicateWindowDays": "Dublikat qidirish oynasi, kun",
-      "duplicateNoNumberDays": "Raqamsiz dublikat: ± kun",
+      "duplicateNoNumberDays": "Nakladnoy raqamisiz xarid takrorini qidirish, ± kun",
       "receiveDeadlineHours": "Qabul qilish muddati, soat",
       "toleranceMeatSupplierPct": "Yetkazuvchidan goʻsht farqi, %",
       "toleranceMeatInternalPct": "Nuqtalar orasida goʻsht farqi, %",
       "toleranceWeightedPct": "Tortiladigan tovar farqi, %",
       "receiptTotalTolerancePerLine": "Chek «jami» farqi har qatorga, {currency}",
-      "photoTimeWindowMinutes": "Foto vaqti oynasi, daqiqa",
+      "photoTimeWindowMinutes": "Surat yangi hisoblanadi, daqiqa",
       "ownCancelWindowHours": "Oʻz yozuvini bekor qilish, soat",
-      "clockSkewFlagMinutes": "Telefon soati farqi, daqiqa",
+      "clockSkewFlagMinutes": "Telefon vaqti farq qilishi mumkin, daqiqa",
       "cashDiscrepancyCommentMax": "Sababsiz kassa kamomadi chegarasi, {currency}",
       "reportDeadlineMinutes": "Kun hisobotini topshirish muddati, yarim tundan daqiqa",
       "receiptPhotoMin": "Chek surati summadan, {currency}",
@@ -134,7 +134,14 @@
       "bank": "Bank",
       "purchasing_debts": "Xaridlar va qarzlar",
       "payroll": "Ish haqi",
-      "founders": "Ta'sischilar ekrani"
+      "founders": "Ta'sischilar ekrani",
+      "general": "Umumiy"
+    },
+    "hint": {
+      "priceSanityFactor": "Narx odatdagidan shuncha marta va undan baland boʻlsa, shubhali hisoblanadi.",
+      "duplicateNoNumberDays": "Nakladnoy raqamisiz xaridlar shu oraliqda takror sifatida tekshiriladi.",
+      "photoTimeWindowMinutes": "Bu muddatdan eski surat «Shubhali surat»ga tushadi.",
+      "clockSkewFlagMinutes": "Telefon vaqti bundan koʻp notoʻgʻri boʻlsa, yozuv belgilanadi."
     }
   }
 }

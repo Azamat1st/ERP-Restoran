@@ -57,7 +57,9 @@ export const NAV_ITEMS: readonly NavRecord[] = [
       { id: 'purchasers', labelKey: 'nav.tab.purchasers', href: '/a/reports/purchasers' }, { id: 'advances', labelKey: 'nav.tab.advances', href: '/a/money/advances' }] }),
   item({ id: 'net_control', labelKey: 'nav.control', icon: 'shield', href: '/a/alerts', match: ['/a/alerts', '/a/journal', '/a/suggestions'], ready: true, roles: NETWORK_MONEY, taskSource: 'alerts.open',
     tabs: [{ id: 'alerts', labelKey: 'nav.tab.alerts', href: '/a/alerts' }, { id: 'journal', labelKey: 'nav.tab.journal', href: '/a/journal' }, { id: 'suggestions', labelKey: 'nav.tab.suggestions', href: '/a/suggestions' }] }),
-  item({ id: 'net_locations', labelKey: 'nav.locations', icon: 'building', href: '/a/directory/locations', match: ['/a/directory/locations', '/a/directory/revenue-plan', '/a/settings'], ready: true, roles: ADMIN_ONLY, perm: 'settings.manage' }),
+  item({ id: 'net_locations', labelKey: 'nav.locations', icon: 'building', href: '/a/directory/locations', match: ['/a/directory/locations', '/a/directory/revenue-plan', '/a/settings'], ready: true, roles: ADMIN_ONLY, perm: 'settings.manage',
+    tabs: [{ id: 'locations', labelKey: 'nav.tab.locations', href: '/a/directory/locations' }, { id: 'plan', labelKey: 'nav.tab.plan', href: '/a/directory/revenue-plan' },
+      { id: 'settings', labelKey: 'nav.tab.settings', href: '/a/settings' }] }),
   item({ id: 'net_access', labelKey: 'nav.access', icon: 'lock-keyhole', href: '/a/directory/users', match: ['/a/directory/users', '/a/directory/workers'], ready: true, roles: ADMIN_ONLY, perm: 'users.manage',
     tabs: [{ id: 'users', labelKey: 'nav.tab.users', href: '/a/directory/users' }, { id: 'workers', labelKey: 'nav.tab.workers', href: '/a/directory/workers' }] }),
 

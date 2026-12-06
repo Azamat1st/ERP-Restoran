@@ -6,13 +6,14 @@ import {
   updateProduct, updateSettings, updateSupplier,
 } from '@/domain/catalog';
 import {
-  createUser, createWorker, resetUserPassword, resetWorkerPin, setUserActive, setWorkerActive, updateUser, updateWorker,
+  createUser, createWorker, disableAndTransfer, resetUserPassword, setServedLocations, resetWorkerPin, setUserActive, setWorkerActive, updateUser, updateWorker,
 } from '@/domain/identity';
 import type { BaseUnit, Ctx, Locale, LocationType, Result, Role } from '@/domain/platform/types';
 import type { FormValues } from '@/ui/identity/EntityForm';
 import { actionCtx } from '@/ui/identity/server';
 import { guardAction } from '@/ui/kit/guard-action';
-import { parseDecimal, parseMoney } from '@/ui/kit/numbers';
+import { parseDecimal } from '@/ui/kit/numbers';
+import { settingsInputFromForm } from './settingsInput';
 
 // Server actions справочников и настроек: только переводят форму во вход команды домена и возвращают её Result.
 const str = (v: FormValues[string] | undefined) => String(v ?? '').trim();
@@ -20,7 +21,6 @@ const orNull = (v: FormValues[string] | undefined) => str(v) || null;
 const PACK_SLOTS = [1, 2, 3];
 /** Пусто → null; разбор — парсерами кита; не число → NaN, его отклонит zod команды с ошибкой под полем. */
 const decimal = (v: FormValues[string] | undefined) => (str(v) === '' ? null : (parseDecimal(str(v)) ?? Number.NaN));
-const money = (v: FormValues[string] | undefined) => (str(v) === '' ? null : (parseMoney(str(v)) ?? Number.NaN));
 
 async function run(name: string, fn: (ctx: Ctx) => Promise<Result<unknown>>) {
   return guardAction(name, async () => {
@@ -93,11 +93,17 @@ export async function clearMinStockAction(productId: string, locationId: string)
   return run('directory.minStockClear', (ctx) => setMinStock(ctx, { productId, locationId, minQty: null }));
 }
 
-/** Пороги приходят полями «thresholds.<ключ>»; допуск чека вводится в рублях, хранится в копейках. */
+/** Форма одной группы настроек; разбор — `settingsInputFromForm`. */
 export async function saveSettingsAction(v: FormValues) {
-  const thresholds = Object.fromEntries(Object.entries(v).filter(([k]) => k.startsWith('thresholds.')).map(([k, value]) => {
-    const name = k.slice('thresholds.'.length);
-    return [name, (name === 'receiptTotalTolerancePerLine' ? money(value) : decimal(value)) ?? Number.NaN];
-  }));
-  return run('settings.update', (ctx) => updateSettings(ctx, { timezone: str(v.timezone), currency: str(v.currency), currencySymbol: str(v.currencySymbol), thresholds }));
+  return run('settings.update', (ctx) => updateSettings(ctx, settingsInputFromForm(v)));
+}
+
+/** Точки менеджера кассы; пусто — все. */
+export async function setServedLocationsAction(userId: string, locationIds: string[]) {
+  return run('directory.servedLocations', (ctx) => setServedLocations(ctx, { userId, locationIds }));
+}
+
+/** «Отключить и передать»: ИП, точки и тревоги уходят человеку той же роли. */
+export async function disableAndTransferAction(fromUserId: string, toUserId: string) {
+  return run('directory.disableAndTransfer', (ctx) => disableAndTransfer(ctx, { fromUserId, toUserId }));
 }

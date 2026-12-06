@@ -16,6 +16,8 @@ export type FormField = {
   options?: { value: string; label: string }[];
   /** Ключ ошибки команды, если он не совпадает с именем поля (packUnits.0.factor …). */
   errorKey?: string;
+  /** Пояснение под полем (ключ перевода): зачем порог и что он меняет. */
+  hintKey?: string;
 };
 type Props = {
   fields: FormField[]; initial?: FormValues; submitLabelKey: string;
@@ -46,7 +48,7 @@ function FormBody({ fields, initial = {}, submitLabelKey, action, onSaved }: Pro
         const label = t(f.labelKey, f.labelValues);
         if (f.kind === 'checkbox') {
           return (
-            <label key={f.name} className="flex min-h-12 items-center gap-3 text-base">
+            <label key={f.name} className="flex min-h-tap items-center gap-3 text-body text-ink">
               <input type="checkbox" className="size-6" checked={values[f.name] === true} onChange={(e) => set(f.name, e.target.checked)} />
               {label}
               <FieldError messageKey={error} />
@@ -55,7 +57,7 @@ function FormBody({ fields, initial = {}, submitLabelKey, action, onSaved }: Pro
         }
         return (
           <div key={f.name}>
-            <label htmlFor={id} className="mb-1 block text-base font-medium">{label}</label>
+            <label htmlFor={id} className="mb-1 block text-body font-semibold text-ink">{label}</label>
             {f.kind === 'select' ? (
               <select id={id} className={INPUT} aria-invalid={Boolean(error)} value={String(values[f.name])} onChange={(e) => set(f.name, e.target.value)}>
                 {f.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -65,6 +67,7 @@ function FormBody({ fields, initial = {}, submitLabelKey, action, onSaved }: Pro
                 inputMode={f.kind === 'decimal' ? 'decimal' : undefined} autoComplete={f.kind === 'password' ? 'new-password' : 'off'}
                 value={String(values[f.name])} onChange={(e) => set(f.name, e.target.value)} />
             )}
+            {f.hintKey && <p className="mt-1 text-small text-ink-muted">{t(f.hintKey)}</p>}
             <FieldError messageKey={error} />
           </div>
         );
@@ -83,7 +86,7 @@ export function ActionButton({ labelKey, action }: { labelKey: string; action: (
     <span className="inline-flex flex-col gap-1">
       <button type="button" onClick={() => void submit()} disabled={state.kind === 'sending'} className={SECONDARY_BUTTON}>{t(labelKey)}</button>
       {state.kind === 'invalid'
-        ? <p role="alert" className="text-base text-red-700">{t(state.error.messageKey, state.error.meta as Record<string, string | number> | undefined)}</p>
+        ? <p role="alert" className="text-small text-red-text">{t(state.error.messageKey, state.error.meta as Record<string, string | number> | undefined)}</p>
         : state.kind !== 'done' && <FormStatus state={state} onRetry={retry} />}
     </span>
   );

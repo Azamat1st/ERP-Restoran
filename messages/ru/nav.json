@@ -59,7 +59,10 @@
     "workers": "PIN-коды",
     "received": "Получено",
     "documents": "Документы",
-    "advances": "Подотчёт закупщиков"
+    "advances": "Подотчёт закупщиков",
+    "locations": "Точки",
+    "plan": "План выручки",
+    "settings": "Настройки"
   },
   "group": {
     "home": "Главная",

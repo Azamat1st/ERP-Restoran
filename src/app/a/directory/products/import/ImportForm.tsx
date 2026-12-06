@@ -32,10 +32,10 @@ export function ImportForm() {
   const [version, setVersion] = useState(0);
   return (
     <section className="space-y-4">
-      <h2 className="text-xl font-semibold">{t('import.page.title')}</h2>
+      <h2 className="text-h2 font-semibold">{t('import.page.title')}</h2>
       <a href={TEMPLATE_URL} download className={SECONDARY_BUTTON}>{t('import.page.template')}</a>
       <label className="block space-y-1 text-base">
-        <span className="block text-gray-700">{t('import.page.file')}</span>
+        <span className="block text-ink-muted">{t('import.page.file')}</span>
         <input type="file" accept=".xlsx,.csv" className="block min-h-12 w-full text-base"
           onChange={(e) => { setFile(e.target.files?.[0] ?? null); setVersion((v) => v + 1); }} />
       </label>
@@ -69,8 +69,8 @@ function PreviewResult({ preview }: { preview: Preview }) {
   const hasErrors = preview.errors.length > 0;
   if (commit.state.kind === 'done') {
     return (
-      <div className="space-y-3 rounded-xl border border-green-300 bg-green-50 p-3">
-        <p role="status" className="text-base font-semibold text-green-800">{t('import.page.done', commit.state.data)}</p>
+      <div className="space-y-3 rounded-card bg-mint p-4">
+        <p role="status" className="text-base font-semibold text-mint-text">{t('import.page.done', commit.state.data)}</p>
         <Link href={PRODUCTS_HREF} className={SECONDARY_BUTTON}>{t('import.page.back')}</Link>
       </div>
     );
@@ -94,26 +94,26 @@ function ErrorTable({ errors }: { errors: ImportError[] }) {
   const t = useTranslations();
   return (
     <>
-      <p className="text-base font-semibold text-red-700">{t('import.page.errors', { count: errors.length })}</p>
+      <p className="text-base font-semibold text-red-text">{t('import.page.errors', { count: errors.length })}</p>
       <table className="w-full text-base" data-testid="import-errors">
         <thead>
           <tr className="text-left">
-            <th scope="col" className="border-b border-gray-200 py-2 pr-2">{t('import.page.row')}</th>
-            <th scope="col" className="border-b border-gray-200 py-2 pr-2">{t('import.page.column')}</th>
-            <th scope="col" className="border-b border-gray-200 py-2">{t('import.page.problem')}</th>
+            <th scope="col" className="border-b border-line py-2 pr-2">{t('import.page.row')}</th>
+            <th scope="col" className="border-b border-line py-2 pr-2">{t('import.page.column')}</th>
+            <th scope="col" className="border-b border-line py-2">{t('import.page.problem')}</th>
           </tr>
         </thead>
         <tbody>
           {errors.map((e) => (
             <tr key={`${e.row}:${e.column}:${e.messageKey}`} className="align-top">
-              <td className="border-b border-gray-100 py-2 pr-2">{e.row}</td>
-              <td className="border-b border-gray-100 py-2 pr-2">{t(`import.col.${e.column}`)}</td>
-              <td className="border-b border-gray-100 py-2 text-red-700">{t(e.messageKey)}</td>
+              <td className="border-b border-line py-2 pr-2">{e.row}</td>
+              <td className="border-b border-line py-2 pr-2">{t(`import.col.${e.column}`)}</td>
+              <td className="border-b border-line py-2 text-red-text">{t(e.messageKey)}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <p className="text-base text-gray-700">{t('import.error.hasErrors')}</p>
+      <p className="text-base text-ink-muted">{t('import.error.hasErrors')}</p>
     </>
   );
 }

@@ -118,7 +118,9 @@ test('сотрудник отправляет текст → у админа «�
   const card = page.getByTestId('suggestion-card').filter({ hasText: IDEA });
   await expect(card).toContainText('Новое');
   await expect(card).toContainText('Менеджер ресторана 1');
-  await expect(card).toContainText('Экран: /profile');
+  // U.3.7, строка 36: админу — название экрана, без адреса.
+  await expect(card).toContainText(/Экран: [^/\s]/);
+  await expect(card).not.toContainText('/profile');
   await card.getByRole('radio', { name: 'Принято' }).check();
   await card.getByLabel('Ответ (до 500 символов)').fill(REPLY);
   await card.getByRole('button', { name: 'Сохранить' }).click();
