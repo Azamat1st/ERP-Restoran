@@ -1,7 +1,7 @@
 // Общие помощники модуля payroll: нормализация телефона, хэши, месяцы, назначения и ставки на дату.
 import { createHmac } from 'node:crypto';
 import { and, desc, eq, inArray, lte } from 'drizzle-orm';
-import { employeeAssignments, employeeRates, users } from '@/db/schema';
+import { employeeAssignments, employeeRates } from '@/db/schema';
 import { getSettings } from '@/domain/catalog';
 import { config, localDateIn, type Tx } from '@/domain/platform';
 import type { Ctx, Id, LocalDate, SysCtx } from '@/domain/platform/types';
@@ -87,11 +87,6 @@ export async function allRates(tx: Tx, employeeId: Id): Promise<RateInfo[]> {
   const rows = await tx.select().from(employeeRates).where(eq(employeeRates.employeeId, employeeId))
     .orderBy(desc(employeeRates.effectiveFrom), desc(employeeRates.createdAt));
   return rows.map(toRate);
-}
-
-export async function activeUserCount(tx: Tx, role: 'admin' | 'chief_accountant'): Promise<number> {
-  const rows = await tx.select({ id: users.id }).from(users).where(and(eq(users.role, role), eq(users.isActive, true)));
-  return rows.length;
 }
 
 export const actorIdOf = (ctx: Ctx | SysCtx): Id | null => ('actor' in ctx ? ctx.actor.userId : null);

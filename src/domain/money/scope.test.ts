@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { getDb } from '@/db/client';
+import { bankAccounts, moneyPlaces } from '@/db/schema';
+import { withTx } from '@/domain/platform';
+import type { Actor } from '@/domain/platform/types';
 import { makeWorld, resetDb, type World } from '@/testkit';
 import { MONEY_WORLD_LEGAL_ENTITY_IDS } from '@/testkit/moneyWorld';
-import { moneyScope, scopeCoversLegalEntity, scopeCoversLocation } from './index';
+import { ensurePlace, getWhereMoney, moneyScope, scopeCoversLegalEntity, scopeCoversLocation, type PlaceRef } from './index';
 
 let w: World;
 beforeEach(async () => {
@@ -44,5 +48,44 @@ describe('moneyScope (M.3.8)', () => {
     expect(moneyScope(w.ctx.purchaser.actor)).toEqual({ ownAdvance: w.ctx.purchaser.actor.userId });
     expect(moneyScope(w.ctx.warehouse.actor)).toBeNull();
     expect(moneyScope(w.ctx.cex.actor)).toBeNull();
+  });
+});
+
+// Таск 35 (ревью 04): две записи одного правила — TS `moneyScope` и SQL-фильтр «Где деньги» — дают одно и то же множество мест для каждой роли мира.
+describe('moneyScope и SQL-область «Где деньги» совпадают', () => {
+  const NOW = new Date('2026-12-04T07:00:00Z');
+
+  /** Эталон из `moneyScope` и его `scopeCovers*`: что видит актор среди мест (только документация области, не копия SQL). */
+  const visibleByScope = (actor: Actor, place: typeof moneyPlaces.$inferSelect): boolean => {
+    const scope = moneyScope(actor);
+    if (!scope) return false;
+    if ('all' in scope) return true;
+    if ('locationIds' in scope) {
+      const tillOrEncashment = (place.kind === 'point_till' || place.kind === 'transit_encashment') && scopeCoversLocation(scope, place.locationId);
+      return tillOrEncashment || (Boolean(scope.cashOnly) && place.kind === 'manager_cash' && place.userId === actor.userId);
+    }
+    if ('legalEntityIds' in scope) return place.kind === 'bank_account' && scopeCoversLegalEntity(scope, place.legalEntityId);
+    return place.kind === 'advance' && place.userId === scope.ownAdvance;
+  };
+
+  it('для каждой роли мира множество мест из SQL равно множеству по moneyScope', async () => {
+    const accounts = await getDb().select().from(bankAccounts);
+    const refs: PlaceRef[] = [
+      ...[w.loc.rest1, w.loc.rest2, w.loc.market].flatMap((locationId) => [{ kind: 'point_till' as const, locationId }, { kind: 'transit_encashment' as const, locationId }]),
+      { kind: 'main_cash' },
+      ...[w.ctx.cashman, w.ctx.cashman2, w.ctx.rest1].map((c) => ({ kind: 'manager_cash' as const, userId: c.actor.userId })),
+      ...[w.ctx.purchaser, w.ctx.purchaser2].map((c) => ({ kind: 'advance' as const, userId: c.actor.userId })),
+      ...accounts.map((a) => ({ kind: 'bank_account' as const, refId: a.id, legalEntityId: a.legalEntityId })),
+      { kind: 'transit_terminal', refId: accounts[0].id }, { kind: 'transit_aggregator', refId: accounts[0].id },
+    ];
+    for (const ref of refs) await withTx((tx) => ensurePlace(tx, ref, NOW));
+    const places = await getDb().select().from(moneyPlaces);
+    expect(places.length).toBe(refs.length);
+    for (const [who, ctx] of Object.entries(w.ctx)) {
+      const expected = places.filter((p) => visibleByScope(ctx.actor, p)).map((p) => p.id).sort();
+      const res = await getWhereMoney(ctx);
+      const actual = res.ok ? res.data.groups.flatMap((g) => g.places.map((p) => p.placeId)).sort() : [];
+      expect(actual, who).toEqual(expected);
+    }
   });
 });

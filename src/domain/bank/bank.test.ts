@@ -407,3 +407,46 @@ describe('чтение для экрана: счётчики статусов, �
     expect(code(await countBankLines(w.ctx.rest1))).toBe('FORBIDDEN');
   });
 });
+
+describe('автопара при загрузке: право автора на ИП парного счёта (таск 35)', () => {
+  const pairDoc = (acc: string) => doc({ n: 'P2', amount: '2000.00', out: true, acc, name: 'ИП Заготовка', inn: '7700000099', purpose: 'Перевод между ИП' });
+  const HEAD2 = { ...HEAD, totalOut: '2000.00', closing: '98000.00' };
+  it('бух. по ИП загружает файл со счётом пары чужого ИП: строка в «Разобрать», движений на чужой счёт нет, загрузка не отказывает', async () => {
+    must(await up(w.ctx.ipacc, stmt(acc1, [pairDoc(acc3)], HEAD2, 'UTF-8')));
+    const [line] = await lines();
+    expect((await statusOf(line.id)).status).toBe('to_sort');
+    expect(await getDb().select().from(moneyMovements).where(eq(moneyMovements.flow, 'transfer'))).toHaveLength(0);
+  });
+  it('пара на счёт своего другого ИП — автоперевод как раньше', async () => {
+    const acc2 = (await getDb().select().from(bankAccounts).where(eq(bankAccounts.legalEntityId, LE.ip2)))[0].accountNumber;
+    must(await up(w.ctx.ipacc, stmt(acc1, [pairDoc(acc2)], HEAD2, 'UTF-8')));
+    const [line] = await lines();
+    expect((await statusOf(line.id)).status).toBe('excluded');
+    expect(await getDb().select().from(moneyMovements).where(eq(moneyMovements.flow, 'transfer'))).toHaveLength(2);
+  });
+});
+
+describe('ручной перевод между счетами: право на ИП пары (таск 35, ревью 23)', () => {
+  const unsorted = async () => {
+    must(await up(w.ctx.ipacc, stmt(acc1, [doc()], HEAD, 'UTF-8')));
+    const [line] = await lines();
+    expect((await statusOf(line.id)).status).toBe('to_sort');
+    return line.id;
+  };
+  const accountOf = async (le: string) => (await getDb().select().from(bankAccounts).where(eq(bankAccounts.legalEntityId, le)))[0].id;
+  const transferTo = (ctx: Ctx, lineId: string, pairAccountId: string) => decideBankLine(ctx, { lineId, decision: 'post', flow: 'transfer', links: { pairAccountId } });
+
+  it('бух. по ИП: на счёт своего другого ИП — проводится; на счёт чужого ИП — FORBIDDEN, движений нет', async () => {
+    const lineId = await unsorted();
+    expect(code(await transferTo(w.ctx.ipacc, lineId, await accountOf(LE.ip3)))).toBe('FORBIDDEN');
+    expect(await getDb().select().from(moneyMovements).where(eq(moneyMovements.flow, 'transfer'))).toHaveLength(0);
+    expect((await statusOf(lineId)).status).toBe('to_sort');
+    expect(code(await transferTo(w.ctx.ipacc, lineId, await accountOf(LE.ip2)))).toBe('OK');
+    expect(await getDb().select().from(moneyMovements).where(eq(moneyMovements.flow, 'transfer'))).toHaveLength(2);
+  });
+
+  it('учредитель и гл. бухгалтер переводят на счёт любого ИП', async () => {
+    const lineId = await unsorted();
+    expect(code(await transferTo(w.ctx.chief, lineId, await accountOf(LE.ip3)))).toBe('OK');
+  });
+});

@@ -1,11 +1,11 @@
 // Решения бухгалтера по строкам (M-54, M-56, M-57) и «Применить» правила к неразобранным (M-55).
-import { sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { bankLines } from '@/db/schema';
+import { bankAccounts, bankLines } from '@/db/schema';
 import { canWorkBank } from './access';
 import { catchFailure, fail } from '@/domain/ledger/failure';
 import type { MoneyFlow } from '@/domain/money';
-import { err, ok, validationError, withTx } from '@/domain/platform';
+import { err, ok, validationError, withTx, type Tx } from '@/domain/platform';
 import type { Ctx, Id, Result } from '@/domain/platform/types';
 import { recheckAccountBalances } from './balance';
 import { applyDecision, lastDecision, loadLine, type BankLineRow, type DecisionLinks } from './lines';
@@ -23,6 +23,14 @@ const decideSchema = z.object({
 });
 export type DecideBankLineInput = z.input<typeof decideSchema>;
 const OPEN = ['suggested', 'to_sort', 'possible_duplicate'];
+
+/** Парная нога ручного перевода пишет движение на счёт другого ИП: нужно право на ИП пары (бух. по ИП — только свои; чужой — FORBIDDEN). */
+async function assertPairAccess(tx: Tx, ctx: Ctx, pairAccountId: Id | undefined): Promise<void> {
+  if (!pairAccountId) return;
+  const [pair] = await tx.select({ legalEntityId: bankAccounts.legalEntityId }).from(bankAccounts).where(eq(bankAccounts.id, pairAccountId));
+  if (!pair) fail('NOT_FOUND', 'bank.err.accountUnknown');
+  if (!canWorkBank(ctx.actor, pair.legalEntityId)) fail('FORBIDDEN');
+}
 
 function validateManual(line: BankLineRow, flow: MoneyFlow | undefined, a: z.output<typeof decideSchema>): void {
   if (!flow) fail('VALIDATION', 'errors.field.required', { fields: { flow: 'errors.field.required' } });
@@ -56,6 +64,7 @@ export async function decideBankLine(ctx: Ctx, input: DecideBankLineInput): Prom
       const flow = (a.decision === 'confirm' ? (a.flow ?? (links.requestId || links.supplierId ? 'debt_payment' : undefined)) : a.flow) as MoneyFlow | undefined;
       if (a.decision === 'confirm' && !links.requestId && !links.supplierId) return err('VALIDATION', 'bank.err.nothingToConfirm');
       if (!links.requestId && !(a.decision === 'confirm' && links.supplierId && !a.flow)) validateManual(line, flow, a);
+      await assertPairAccess(tx, ctx, links.pairAccountId);
       res = await applyDecision(tx, ctx, line, { status: 'posted', flow, articleId: a.articleId ?? null, incomeArticleId: a.incomeArticleId ?? null, locationId: a.locationId ?? null, links });
       if (a.saveRule && flow && (RULE_FLOWS as readonly string[]).includes(flow) && (line.counterpartyInn || line.counterpartyName)) {
         await insertRule(tx, ctx, { idempotencyKey: `line-${line.id}`, matchInn: line.counterpartyInn, matchPayee: line.counterpartyInn ? null : line.counterpartyName, matchWords: null,

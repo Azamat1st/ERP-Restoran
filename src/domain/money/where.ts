@@ -22,7 +22,8 @@ function scopeFilter(scope: MoneyScope, actorUserId: Id): SQL | undefined {
     return sql`((${moneyPlaces.kind} in ('point_till', 'transit_encashment') and ${tills}) ${own})`;
   }
   if ('legalEntityIds' in scope) {
-    return scope.legalEntityIds.length > 0 ? inArray(moneyPlaces.legalEntityId, [...scope.legalEntityIds]) : sql`false`;
+    // бух. по ИП (`officialOnly`): только счета своих ИП — касс и точек с отметкой ИП он не видит
+    return scope.legalEntityIds.length > 0 ? and(eq(moneyPlaces.kind, 'bank_account'), inArray(moneyPlaces.legalEntityId, [...scope.legalEntityIds])) : sql`false`;
   }
   return and(eq(moneyPlaces.kind, 'advance'), eq(moneyPlaces.userId, scope.ownAdvance));
 }

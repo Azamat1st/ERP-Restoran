@@ -7,7 +7,7 @@ import { DomainFailure } from '@/domain/ledger/failure';
 import { withTx } from '@/domain/platform';
 import type { Ctx, Id } from '@/domain/platform/types';
 import { makeWorld, resetDb, type World } from '@/testkit';
-import { approvalState, recordApproval, requireApproval, type RecordApprovalArgs } from './index';
+import { approvalState, approvalVacancy, recordApproval, requireApproval, type RecordApprovalArgs } from './index';
 
 let w: World;
 const FOUNDER_MIN = 1_000_000;
@@ -135,5 +135,31 @@ describe('выплата учредителю', () => {
     await deactivate(w.ctx.admin2);
     const { id } = await ask(w.ctx.admin, LOW, 'founder_payout');
     expect(await failure(() => step(w.ctx.admin, id, 'approve', { payeeUserId: w.ctx.admin.actor.userId }, 'founder_payout'))).toMatchObject({ code: 'FORBIDDEN' });
+  });
+});
+
+// Таск 35 (ревью 07, 12, 20): правило «учредитель за пустую роль» — одна функция `approvalVacancy`; платёжные заявки, заявки сотрудников и ведомость зовут её же.
+describe('approvalVacancy: таблица правила', () => {
+  const vacancyOf = (ctx: Ctx) => withTx((tx) => approvalVacancy(tx, ctx.actor));
+  type Who = 'admin' | 'admin2' | 'chief' | 'purchaser' | 'rest1';
+  const CASES: { name: string; off: ('chief' | 'admin2' | 'admin')[]; who: Who; expected: { chiefVacant: boolean; soleFounder: boolean } }[] = [
+    { name: 'роль занята, два учредителя: пустоты нет', off: [], who: 'admin', expected: { chiefVacant: false, soleFounder: false } },
+    { name: 'роль пуста, два учредителя: учредитель заменяет роль, но не единственный', off: ['chief'], who: 'admin', expected: { chiefVacant: true, soleFounder: false } },
+    { name: 'роль пуста, учредитель один: единственный', off: ['chief', 'admin2'], who: 'admin', expected: { chiefVacant: true, soleFounder: true } },
+    { name: 'роль занята, учредитель один: пустоты нет, единственным он не считается', off: ['admin2'], who: 'admin', expected: { chiefVacant: false, soleFounder: false } },
+    { name: 'роль пуста, но действует не учредитель (закупщик, управляющий): заменять некому', off: ['chief'], who: 'purchaser', expected: { chiefVacant: false, soleFounder: false } },
+    { name: 'гл. бухгалтер сам по себе пустоты не создаёт', off: ['admin2'], who: 'chief', expected: { chiefVacant: false, soleFounder: false } },
+  ];
+  for (const c of CASES) {
+    it(c.name, async () => {
+      for (const who of c.off) await deactivate(w.ctx[who]);
+      expect(await vacancyOf(w.ctx[c.who])).toEqual(c.expected);
+    });
+  }
+  it('автор-учредитель: шаг своего предложения проходит только единственный учредитель, при двух — второй', async () => {
+    await deactivate(w.ctx.chief);
+    expect((await vacancyOf(w.ctx.admin)).soleFounder).toBe(false);
+    await deactivate(w.ctx.admin2);
+    expect((await vacancyOf(w.ctx.admin)).soleFounder).toBe(true);
   });
 });

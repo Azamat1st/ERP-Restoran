@@ -52,7 +52,8 @@ export async function classifyLine(tx: Tx, ctx: Ctx, line: BankLineRow, env: Env
     if (dup.rows[0]) return { status: 'possible_duplicate', links: { duplicateOf: String(dup.rows[0].id) } };
   }
   const pair = line.counterpartyAccount ? env.accountByNumber.get(line.counterpartyAccount) : undefined;
-  if (pair && pair.id !== line.bankAccountId) return { status: 'excluded', flow: 'transfer', links: { pairAccountId: pair.id, noPost: await pairAlreadyPosted(tx, line, pair.id) }, note: 'pair' };
+  // пара на счёт чужого ИП автору недоступна (как в ручной ветке): без права строка пары не получает и разбирается дальше, загрузка не отказывает
+  if (pair && pair.id !== line.bankAccountId && canWorkBank(ctx.actor, pair.legalEntityId)) return { status: 'excluded', flow: 'transfer', links: { pairAccountId: pair.id, noPost: await pairAlreadyPosted(tx, line, pair.id) }, note: 'pair' };
   if (line.counterpartyInn && env.ownInns.has(line.counterpartyInn)) return { status: 'excluded', flow: 'transfer', links: { noPost: true }, note: 'ownInn' };
   const rule = matchRule(line, env.rules);
   const ruleDraft = (): DecisionDraft | null => rule && (RULE_FLOWS as readonly string[]).includes(rule.flow)

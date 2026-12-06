@@ -15,9 +15,11 @@ function base(args: QueryArgs, timezone: string): SQL {
       le.name AS entity, a.name AS article, a.system_code AS article_code, m.flow, m.source_kind, m.source_id::text AS source_id, d.number AS doc_number, m.location_id::text AS location_id,
       ${pnlValueSql('expense')}::float8 AS amount
     FROM money_movements m LEFT JOIN locations l ON l.id = m.location_id LEFT JOIN legal_entities le ON le.id = m.legal_entity_id
-    LEFT JOIN expense_articles a ON a.id = m.article_id
+    LEFT JOIN expense_articles a ON a.id = m.article_id LEFT JOIN money_places mp ON mp.id = m.place_id
     LEFT JOIN money_docs d ON m.source_kind = 'doc' AND d.id = m.source_id
-    ${where([inSectionSql('expense'), LIVE_ROW, ...rowConditions(args, timezone), str(args.filters.source) && sql`m.source_kind = ${args.filters.source}`,
+    ${where([inSectionSql('expense'), LIVE_ROW, ...rowConditions(args, timezone),
+      // бухгалтер по ИП (область `officialOnly`) видит только безналичные расходы со счетов своих ИП: кассу точки и главную кассу — нет
+      args.scope?.legalEntityIds && sql`mp.kind = 'bank_account'`, str(args.filters.source) && sql`m.source_kind = ${args.filters.source}`,
       str(args.filters.article) && sql`m.article_id = ${args.filters.article}::uuid`])}`;
 }
 
