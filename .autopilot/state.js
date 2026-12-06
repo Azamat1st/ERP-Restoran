@@ -1,7 +1,7 @@
 window.STATE =
 {
   "slug": "restaurant-erp-round-2",
-  "dir": "2026-12-05-restaurant-erp-round-2--wip",
+  "dir": "2026-12-05-restaurant-erp-round-2",
   "title": "ERP ресторанов, второй круг: зарплатный проект, знакомство с платформой, порядок в разделах, новый дизайн под телефон",
   "mode": "semi",
   "depth": "normal",
@@ -11,8 +11,8 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/azamat/.codex/skills/autopilot",
   "startedAt": "2026-12-05T21:19:45+05:00",
-  "updatedAt": "2026-12-06T14:24:27+05:00",
-  "finishedAt": null,
+  "updatedAt": "2026-12-06T16:43:56+05:00",
+  "finishedAt": "2026-12-06T16:43:56+05:00",
   "stages": [
     {
       "id": "preflight",
@@ -47,25 +47,30 @@ window.STATE =
     },
     {
       "id": "build",
-      "status": "active",
+      "status": "done",
       "startedAt": "2026-12-06T00:21:57+05:00",
-      "note": "22 из 33 тасков готовы"
+      "note": "33 из 33 тасков готовы",
+      "finishedAt": "2026-12-06T14:28:56+05:00"
     },
     {
       "id": "review",
-      "status": "active",
+      "status": "done",
       "startedAt": "2026-12-06T00:39:20+05:00",
-      "note": "проверено 23 из 33"
+      "note": "проверено 33 из 33",
+      "finishedAt": "2026-12-06T14:28:56+05:00"
     },
     {
       "id": "final",
-      "status": "pending"
+      "status": "done",
+      "startedAt": "2026-12-06T14:28:56+05:00",
+      "note": "слепая приёмка готова; память и ADR готовы; исправления — таски 34, 35, 36",
+      "finishedAt": "2026-12-06T16:43:56+05:00"
     }
   ],
   "requirements": {
     "total": 34,
-    "done": 0,
-    "inTicket": 34,
+    "done": 34,
+    "inTicket": 0,
     "inSpec": 0,
     "placeholder": 0,
     "deferred": 0,
@@ -2176,12 +2181,116 @@ window.STATE =
       },
       "commit": "f7f7802 280749b 93dbdf7 5678b15",
       "finishedAt": "2026-12-06T14:24:21+05:00"
+    },
+    {
+      "id": "34",
+      "title": "Целостность денег: неизменяемые поля и гонки",
+      "requirements": [
+        "G04",
+        "G08",
+        "G11",
+        "G07"
+      ],
+      "blockedBy": [
+        "33"
+      ],
+      "wave": 14,
+      "zone": [
+        "drizzle/0041_*",
+        "src/domain/cash/transfers/*",
+        "src/domain/cash/lines.ts",
+        "src/domain/payables/debts*"
+      ],
+      "status": "done",
+      "retries": 0,
+      "repairs": 0,
+      "handoffs": 0,
+      "agent": "t34-integrity",
+      "startedAt": "2026-12-06T14:31:24+05:00",
+      "origin": "приёмка: замечания, повторившиеся в 3+ тасках",
+      "commit": "d74f4da",
+      "finishedAt": "2026-12-06T14:58:54+05:00",
+      "review": {
+        "risk": "pass, no blocking"
+      }
+    },
+    {
+      "id": "35",
+      "title": "Права: одно правило учредителя и области бухгалтера по ИП",
+      "requirements": [
+        "G04",
+        "G05",
+        "R03",
+        "G11"
+      ],
+      "blockedBy": [
+        "33"
+      ],
+      "wave": 14,
+      "zone": [
+        "src/domain/money/approvals.ts",
+        "src/domain/payroll/*",
+        "src/domain/bank/lines.ts",
+        "src/domain/reports/*.test.ts"
+      ],
+      "status": "done",
+      "retries": 0,
+      "repairs": 0,
+      "handoffs": 0,
+      "agent": "t35-rights",
+      "startedAt": "2026-12-06T14:31:24+05:00",
+      "origin": "приёмка: замечания, повторившиеся в 3+ тасках",
+      "commit": "d17b974",
+      "finishedAt": "2026-12-06T16:12:11+05:00",
+      "review": {
+        "main": "pass",
+        "risk": "pass after fix (classifyLine)"
+      }
+    },
+    {
+      "id": "36",
+      "title": "Экраны и тексты по слепой приёмке",
+      "requirements": [
+        "R14",
+        "R03",
+        "G12",
+        "R04"
+      ],
+      "blockedBy": [
+        "33"
+      ],
+      "wave": 14,
+      "zone": [
+        "src/app/**, src/ui/** (места из приёмки)",
+        "messages/*",
+        "e2e обход — проверка сырых дат"
+      ],
+      "status": "done",
+      "retries": 0,
+      "repairs": 0,
+      "handoffs": 0,
+      "agent": "t36-blind-fixes",
+      "startedAt": "2026-12-06T14:44:31+05:00",
+      "origin": "слепая приёмка",
+      "commit": "ce43bc6",
+      "finishedAt": "2026-12-06T16:17:48+05:00",
+      "review": {
+        "main": "pass, no blocking"
+      },
+      "extraCommits": [
+        "date fix after final e2e"
+      ]
     }
   ],
   "singlePass": null,
   "tests": {
-    "passed": 805,
-    "failed": 0
+    "passed": 1774,
+    "failed": 0,
+    "e2e": {
+      "passed": 364,
+      "failed": 0,
+      "skipped": 46
+    }
   },
   "debt": {
     "placeholders": [],
@@ -2208,1421 +2317,1624 @@ window.STATE =
       "axis": "spec+craft",
       "where": "package.json, src/app/layout.tsx, globals.css, src/ui/kit/tone.ts, forbidden-classes.test.ts",
       "what": "версии новых пакетов с ^; у Manrope нет веса 300 (display/kpi); фокус-кольцо не видно на тёмном; DELTA_ICON не связан с IconName; tone.test не покрывает ON_DARK и кнопки; stripComments режет // в строках; ключи исключений от cwd — передано пакетом в таск 03 (его зона), без отдельного круга правок",
-      "at": "2026-12-06T00:41:35+05:00"
+      "at": "2026-12-06T00:41:35+05:00",
+      "triage": "report"
     },
     {
       "ticket": "01",
       "axis": "craft",
       "where": "src/ui/kit/Icon.tsx",
       "what": "карта на 80+ иконок без потребителей — принято: спецификация U.3.1 требует карту; растёт по мере экранов",
-      "at": "2026-12-06T00:41:35+05:00"
+      "at": "2026-12-06T00:41:35+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "02",
       "axis": "manifest",
       "where": "src/domain/identity/permissions.ts:120",
       "what": "NO_OWN_STEP: учредитель-автор при пустующей роли гл. бухгалтера не может пройти шаг проверки — тупик против M-2; решение передано в таск 04 (утверждения)",
-      "at": "2026-12-06T00:47:08+05:00"
+      "at": "2026-12-06T00:47:08+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "02",
       "axis": "spec",
       "where": "src/domain/identity/workers.ts:98",
       "what": "listWorkers открыт управляющему через право cash.shift.work (переиспользование права другого смысла)",
-      "at": "2026-12-06T00:47:08+05:00"
+      "at": "2026-12-06T00:47:08+05:00",
+      "triage": "report"
     },
     {
       "ticket": "02",
       "axis": "spec",
       "where": "src/domain/platform/types.ts",
       "what": "12 серий номеров выбраны исполнителем — спецификация их не называет; в ADR",
-      "at": "2026-12-06T00:47:08+05:00"
+      "at": "2026-12-06T00:47:08+05:00",
+      "triage": "report"
     },
     {
       "ticket": "02",
       "axis": "craft",
       "where": "src/domain/alerts/audience.ts:34",
       "what": "N+1: servedLocationIdsOf на каждого менеджера кассы при каждой тревоге",
-      "at": "2026-12-06T00:47:08+05:00"
+      "at": "2026-12-06T00:47:08+05:00",
+      "triage": "report"
     },
     {
       "ticket": "02",
       "axis": "craft",
       "where": "src/domain/alerts/audience.ts:78",
       "what": "правило области записано дважды (TS inOwnArea и SQL visibleAlertsCondition) без теста на соответствие",
-      "at": "2026-12-06T00:47:08+05:00"
+      "at": "2026-12-06T00:47:08+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "02",
       "axis": "craft",
       "where": "src/testkit/world.ts",
       "what": "мир тестов не нейтрален: работник ресторана в общем мире, 5 тестам первого круга добавлен deactivateRestWorker",
-      "at": "2026-12-06T00:47:08+05:00"
+      "at": "2026-12-06T00:47:08+05:00",
+      "triage": "report"
     },
     {
       "ticket": "02",
       "axis": "risk",
       "where": "src/domain/reports/engine.ts:90",
       "what": "движок не закрыт по умолчанию для scope.locationIds / legalEntityIds — правило передано владельцам денежных отчётов через interfaces.md",
-      "at": "2026-12-06T00:47:08+05:00"
+      "at": "2026-12-06T00:47:08+05:00",
+      "triage": "fix:35"
     },
     {
       "ticket": "02",
       "axis": "risk",
       "where": "src/domain/identity/staff.ts:72",
       "what": "disableAndTransfer для ip_accountant без резолвера — no-op; и смена роли с ip_accountant не снимает привязку ИП — передано таску 06",
-      "at": "2026-12-06T00:47:08+05:00"
+      "at": "2026-12-06T00:47:08+05:00",
+      "triage": "report"
     },
     {
       "ticket": "02",
       "axis": "risk",
       "where": "src/domain/reports/defs/alerts.ts:34",
       "what": "отчёт alerts без области отдаёт гл. бухгалтеру тревоги вне его audience",
-      "at": "2026-12-06T00:47:08+05:00"
+      "at": "2026-12-06T00:47:08+05:00",
+      "triage": "report"
     },
     {
       "ticket": "02",
       "axis": "risk",
       "where": "src/domain/alerts/handover.ts:14",
       "what": "reassignOpenAlerts без события в alert_events и без уведомления новому ответственному",
-      "at": "2026-12-06T00:47:08+05:00"
+      "at": "2026-12-06T00:47:08+05:00",
+      "triage": "report"
     },
     {
       "ticket": "02",
       "axis": "risk",
       "where": "src/domain/alerts/handover.ts:32",
       "what": "escalateAlerts без уникального индекса — два параллельных запуска задвоят уведомление",
-      "at": "2026-12-06T00:47:08+05:00"
+      "at": "2026-12-06T00:47:08+05:00",
+      "triage": "report"
     },
     {
       "ticket": "02",
       "axis": "risk",
       "where": "src/domain/alerts/audience.ts:47",
       "what": "canResolveAlert пропускает админа мимо трёх исключений can() — правило «действие тревоги со смыслом „не своё“ идёт через can()» передано владельцам тревог через interfaces.md",
-      "at": "2026-12-06T00:47:08+05:00"
+      "at": "2026-12-06T00:47:08+05:00",
+      "triage": "report"
     },
     {
       "ticket": "04",
       "axis": "process",
       "where": "ревью таска 04",
       "what": "дозапрос по не-блокирующим находкам оси риска — осознанное отступление от «только BLOCKING»: это инварианты денежного ядра, у которых после таска 04 нет владельца, а на них стоят все денежные таски",
-      "at": "2026-12-06T01:18:32+05:00"
+      "at": "2026-12-06T01:18:32+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "04",
       "axis": "risk",
       "where": "src/domain/money/movements.ts:97",
       "what": "обратные строки не проходят checkOverdraft — отмена пополнения может увести кассу в минус; оставлено: запрет мог бы блокировать отмену",
-      "at": "2026-12-06T01:18:32+05:00"
+      "at": "2026-12-06T01:18:32+05:00",
+      "triage": "report"
     },
     {
       "ticket": "04",
       "axis": "craft",
       "where": "src/domain/money/approvals.ts:77",
       "what": "recordApproval — пять флагов в одной формуле allowed; вынести в чистую функцию с таблицей тестов",
-      "at": "2026-12-06T01:18:32+05:00"
+      "at": "2026-12-06T01:18:32+05:00",
+      "triage": "report"
     },
     {
       "ticket": "04",
       "axis": "craft",
       "where": "src/domain/money/closedEdit.ts:40",
       "what": "учредитель пишет approvals напрямую в обход recordApproval, comment: 'founder' — магическая строка",
-      "at": "2026-12-06T01:18:32+05:00"
+      "at": "2026-12-06T01:18:32+05:00",
+      "triage": "report"
     },
     {
       "ticket": "04",
       "axis": "craft",
       "where": "src/domain/money/where.ts:31",
       "what": "SQL области дублирует moneyScope без общего теста на соответствие",
-      "at": "2026-12-06T01:18:32+05:00"
+      "at": "2026-12-06T01:18:32+05:00",
+      "triage": "fix:35"
     },
     {
       "ticket": "04",
       "axis": "spec",
       "where": "src/domain/money/opening.ts:34",
       "what": "ensurePlace до проверки openingExists; несуществующий ИП или счёт не даёт NOT_FOUND",
-      "at": "2026-12-06T01:18:32+05:00"
+      "at": "2026-12-06T01:18:32+05:00",
+      "triage": "report"
     },
     {
       "ticket": "03",
       "axis": "manifest",
       "where": "src/ui/kit/Screen.tsx:81",
       "what": "колокольчик и AdminSendButton в шапке — передано таску 05 условием",
-      "at": "2026-12-06T01:28:07+05:00"
+      "at": "2026-12-06T01:28:07+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "03",
       "axis": "spec",
       "where": "src/ui/kit/BottomNav.tsx",
       "what": "3 пункта вместо 4; kit.spec toHaveCount(3) — таск 05 переводит на 4",
-      "at": "2026-12-06T01:28:07+05:00"
+      "at": "2026-12-06T01:28:07+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "03",
       "axis": "spec",
       "where": "src/ui/kit/Tabs.tsx",
       "what": "вкладки рисуются дважды с одинаковым data-tour — экскурсия (21) берёт только видимый, с тестом",
-      "at": "2026-12-06T01:28:07+05:00"
+      "at": "2026-12-06T01:28:07+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "03",
       "axis": "spec",
       "where": "src/ui/kit/Screen.tsx",
       "what": "titleKey обязателен, а U.3.2 даёт заголовок по умолчанию из реестра (N6) — таск 05",
-      "at": "2026-12-06T01:28:07+05:00"
+      "at": "2026-12-06T01:28:07+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "03",
       "axis": "craft",
       "where": "e2e/act-as.spec.ts:109",
       "what": "локатор tbody вместо tr ослабил проверку строки — таск 05",
-      "at": "2026-12-06T01:28:07+05:00"
+      "at": "2026-12-06T01:28:07+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "03",
       "axis": "craft",
       "where": "src/ui/kit/Tabs.tsx:36",
       "what": "безымянные nav в режиме «Ещё» — таск 05",
-      "at": "2026-12-06T01:28:07+05:00"
+      "at": "2026-12-06T01:28:07+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "03",
       "axis": "craft",
       "where": "e2e/*.spec.ts",
       "what": "exportFrom/expandRows скопированы в 5 спеков — вынести в e2e/support/ui.ts (таск 05)",
-      "at": "2026-12-06T01:28:07+05:00"
+      "at": "2026-12-06T01:28:07+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "03",
       "axis": "craft",
       "where": "src/ui/kit/UndoToast.tsx",
       "what": "bottom-24 под нижнее меню; при primaryAction может перекрыть кнопку — таск 05",
-      "at": "2026-12-06T01:28:07+05:00"
+      "at": "2026-12-06T01:28:07+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "03",
       "axis": "craft",
       "where": "src/ui/table/DataTableView.tsx",
       "what": "384 строки: карточки, фильтры, «Подробнее», колонки в одном файле",
-      "at": "2026-12-06T01:28:07+05:00"
+      "at": "2026-12-06T01:28:07+05:00",
+      "triage": "report"
     },
     {
       "ticket": "03",
       "axis": "manifest",
       "where": "G09/G13",
       "what": "чек-лист пройден самим исполнителем по скриншотам, без отдельного агента; контраст не перемерян",
-      "at": "2026-12-06T01:28:07+05:00"
+      "at": "2026-12-06T01:28:07+05:00",
+      "triage": "report: план"
     },
     {
       "ticket": "04",
       "axis": "risk",
       "where": "src/domain/money/approvals.ts",
       "what": "починка 04: counterpartyUserId как получатель выключал soleFounder — второй дозапрос t04b",
-      "at": "2026-12-06T01:28:07+05:00"
+      "at": "2026-12-06T01:28:07+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "04",
       "axis": "risk",
       "where": "src/domain/money/hardening.test.ts",
       "what": "нет прямых тестов повтора shift/bank_line/payout — второй дозапрос t04b",
-      "at": "2026-12-06T01:28:07+05:00"
+      "at": "2026-12-06T01:28:07+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "07",
       "axis": "spec",
       "where": "src/domain/payroll/people.ts",
       "what": "правило пустующей роли дублирует money/approvals — в дозапросе свести в одну функцию",
-      "at": "2026-12-06T01:58:16+05:00"
+      "at": "2026-12-06T01:58:16+05:00",
+      "triage": "fix:35"
     },
     {
       "ticket": "07",
       "axis": "risk",
       "where": "src/domain/payroll/people.ts:332",
       "what": "payroll.dismiss.prepare используется для связи с учёткой и отмены перевода — отдельные права не заведены (список закрыт), в отчёт",
-      "at": "2026-12-06T01:58:16+05:00"
+      "at": "2026-12-06T01:58:16+05:00",
+      "triage": "report"
     },
     {
       "ticket": "07",
       "axis": "manifest",
       "where": "M-69",
       "what": "управляющий оформляет только «неофициально»; официальных — гл. бухгалтер заявкой условий — записать в ADR",
-      "at": "2026-12-06T01:58:16+05:00"
+      "at": "2026-12-06T01:58:16+05:00",
+      "triage": "report"
     },
     {
       "ticket": "07",
       "axis": "craft",
       "where": "src/domain/payroll/people.ts",
       "what": "473 строки; decideEmployeeRequest > 50 строк — в дозапросе развести ветки",
-      "at": "2026-12-06T01:58:16+05:00"
+      "at": "2026-12-06T01:58:16+05:00",
+      "triage": "report"
     },
     {
       "ticket": "05",
       "axis": "manifest",
       "where": "U-12",
       "what": "поиск в переключателе не сделан — передан таску 09",
-      "at": "2026-12-06T02:20:49+05:00"
+      "at": "2026-12-06T02:20:49+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "05",
       "axis": "manifest",
       "where": "/ip, /cash",
       "what": "заглушка «Ждут вас: N» — заменят таски 20 и 11",
-      "at": "2026-12-06T02:20:49+05:00"
+      "at": "2026-12-06T02:20:49+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "05",
       "axis": "spec",
       "where": "src/domain/alerts/register.ts",
       "what": "alerts.open в пространстве точки показывает учредителю все тревоги сети — решение С7 записать явно",
-      "at": "2026-12-06T02:20:49+05:00"
+      "at": "2026-12-06T02:20:49+05:00",
+      "triage": "report"
     },
     {
       "ticket": "05",
       "axis": "spec",
       "where": "src/domain/identity/types.ts",
       "what": "ctx.workspace необязателен; пропущенный buildCtx молча даёт «сеть»",
-      "at": "2026-12-06T02:20:49+05:00"
+      "at": "2026-12-06T02:20:49+05:00",
+      "triage": "report"
     },
     {
       "ticket": "05",
       "axis": "craft",
       "where": "src/domain/alerts/register.ts",
       "what": "openAlertRows режет тревоги в памяти на каждый опрос — SQL-условие передано таску 13",
-      "at": "2026-12-06T02:20:49+05:00"
+      "at": "2026-12-06T02:20:49+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "05",
       "axis": "risk",
       "where": "src/domain/alerts/register.ts",
       "what": "тревоги без права решать идут группой decide, а не info — передано таску 13",
-      "at": "2026-12-06T02:20:49+05:00"
+      "at": "2026-12-06T02:20:49+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "05",
       "axis": "craft",
       "where": "src/ui/kit/Screen.tsx",
       "what": "SIDEBAR_ROLES и CONTROL_ID зашиты в каркас, а не приходят из реестра",
-      "at": "2026-12-06T02:20:49+05:00"
+      "at": "2026-12-06T02:20:49+05:00",
+      "triage": "report"
     },
     {
       "ticket": "05",
       "axis": "craft",
       "where": "src/proxy.ts",
       "what": "предзагрузка определяется по любому заголовку со словом prefetch; нет теста на isPrefetch и /a/act-as",
-      "at": "2026-12-06T02:20:49+05:00"
+      "at": "2026-12-06T02:20:49+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "06",
       "axis": "risk",
       "where": "src/domain/money/refs/banking.ts:166",
       "what": "ставка комиссии с прошлой датой меняет закрытые дни — дозапрос",
-      "at": "2026-12-06T02:25:30+05:00"
+      "at": "2026-12-06T02:25:30+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "06",
       "axis": "risk",
       "where": "src/domain/money/refs/import.ts:117",
       "what": "повтор файла другим автором дублирует терминалы — дозапрос",
-      "at": "2026-12-06T02:25:30+05:00"
+      "at": "2026-12-06T02:25:30+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "06",
       "axis": "risk",
       "where": "src/app/a/money/import/run/route.ts:27",
       "what": "multipart читается до can() — дозапрос",
-      "at": "2026-12-06T02:25:30+05:00"
+      "at": "2026-12-06T02:25:30+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "06",
       "axis": "risk",
       "where": "src/domain/money/refs/articles.ts:129",
       "what": "план выручки переписывается без следа — дозапрос",
-      "at": "2026-12-06T02:25:30+05:00"
+      "at": "2026-12-06T02:25:30+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "06",
       "axis": "risk",
       "where": "src/domain/catalog/locations.ts",
       "what": "managerUserId не снимается при отключении/переводе управляющего — дозапрос",
-      "at": "2026-12-06T02:25:30+05:00"
+      "at": "2026-12-06T02:25:30+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "06",
       "axis": "spec",
       "where": "src/domain/money/refs/import.ts",
       "what": "предпросмотр не делает всех проверок записи; запись не атомарна — дозапрос",
-      "at": "2026-12-06T02:25:30+05:00"
+      "at": "2026-12-06T02:25:30+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "06",
       "axis": "spec",
       "where": "src/app/a/directory/suppliers/page.tsx",
       "what": "экран поставщика только adminCtx, а право у гл. бухгалтера есть",
-      "at": "2026-12-06T02:25:30+05:00"
+      "at": "2026-12-06T02:25:30+05:00",
+      "triage": "report"
     },
     {
       "ticket": "06",
       "axis": "craft",
       "where": "src/ui/identity/EntityForm.tsx",
       "what": "повторяющиеся id полей на экране с несколькими формами — нужен useId",
-      "at": "2026-12-06T02:25:30+05:00"
+      "at": "2026-12-06T02:25:30+05:00",
+      "triage": "report"
     },
     {
       "ticket": "06",
       "axis": "craft",
       "where": "src/domain/identity/actorScope.ts",
       "what": "release? необязателен — резолвер без него молча оставит привязку",
-      "at": "2026-12-06T02:25:30+05:00"
+      "at": "2026-12-06T02:25:30+05:00",
+      "triage": "report"
     },
     {
       "ticket": "09",
       "axis": "manifest",
       "where": "U-12",
       "what": "поиск разделов по слову не сделан — передан таску 33",
-      "at": "2026-12-06T02:58:33+05:00"
+      "at": "2026-12-06T02:58:33+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "09",
       "axis": "spec",
       "where": "src/domain/reports/defs/locations_compare.ts",
       "what": "денежные колонки — таск 30 в то же определение",
-      "at": "2026-12-06T02:58:33+05:00"
+      "at": "2026-12-06T02:58:33+05:00",
+      "triage": "report"
     },
     {
       "ticket": "09",
       "axis": "craft",
       "where": "src/domain/reports/network-overview.test.ts:102",
       "what": "«число = строки» проверено для 2 плиток из 4",
-      "at": "2026-12-06T02:58:33+05:00"
+      "at": "2026-12-06T02:58:33+05:00",
+      "triage": "report"
     },
     {
       "ticket": "09",
       "axis": "craft",
       "where": "src/domain/reports/defs/common.ts",
       "what": "adminOnly пускает и гл. бухгалтера — имя вводит в заблуждение",
-      "at": "2026-12-06T02:58:33+05:00"
+      "at": "2026-12-06T02:58:33+05:00",
+      "triage": "report"
     },
     {
       "ticket": "09",
       "axis": "craft",
       "where": "src/ui/dashboard/ProjectTile.tsx",
       "what": "плитка — кнопка с action, нужна подпись для диктора",
-      "at": "2026-12-06T02:58:33+05:00"
+      "at": "2026-12-06T02:58:33+05:00",
+      "triage": "report"
     },
     {
       "ticket": "09",
       "axis": "craft",
       "where": "src/ui/nav/nav.test.ts",
       "what": "find(...)! упадёт невнятно, когда все пункты сети станут готовыми",
-      "at": "2026-12-06T02:58:33+05:00"
+      "at": "2026-12-06T02:58:33+05:00",
+      "triage": "report"
     },
     {
       "ticket": "08",
       "axis": "manifest",
       "where": "M-17",
       "what": "второй при закрытии — только PIN работника; вход второго управляющего — в починке, если дёшево",
-      "at": "2026-12-06T03:07:28+05:00"
+      "at": "2026-12-06T03:07:28+05:00",
+      "triage": "report"
     },
     {
       "ticket": "08",
       "axis": "risk",
       "where": "src/domain/cash/shortage.ts:35",
       "what": "«Удержать»: сотрудник не сверяется с точкой смены (решает гл. бухгалтер)",
-      "at": "2026-12-06T03:07:28+05:00"
+      "at": "2026-12-06T03:07:28+05:00",
+      "triage": "report"
     },
     {
       "ticket": "08",
       "axis": "risk",
       "where": "drizzle/0017_cash_guards.sql",
       "what": "shifts после сдачи: status/expected_closing/diff не защищены триггером",
-      "at": "2026-12-06T03:07:28+05:00"
+      "at": "2026-12-06T03:07:28+05:00",
+      "triage": "fix:34"
     },
     {
       "ticket": "08",
       "axis": "risk",
       "where": "src/domain/cash/lines.ts",
       "what": "аванс: выданное читается без блокировки сотрудника (две точки одновременно)",
-      "at": "2026-12-06T03:07:28+05:00"
+      "at": "2026-12-06T03:07:28+05:00",
+      "triage": "fix:34"
     },
     {
       "ticket": "08",
       "axis": "risk",
       "where": "src/domain/cash/shift.ts:97",
       "what": "PIN подтверждает сотрудника, а не сумму аванса",
-      "at": "2026-12-06T03:07:28+05:00"
+      "at": "2026-12-06T03:07:28+05:00",
+      "triage": "report"
     },
     {
       "ticket": "08",
       "axis": "craft",
       "where": "src/domain/cash/register.ts:reportDueRows",
       "what": "транзакция и чтение настроек на каждый опрос значка",
-      "at": "2026-12-06T03:07:28+05:00"
+      "at": "2026-12-06T03:07:28+05:00",
+      "triage": "report"
     },
     {
       "ticket": "10",
       "axis": "manifest",
       "where": "U-14 /p",
       "what": "два разных числа «задач» на одном экране: карточка /p/tasks и «Все задачи» /tasks",
-      "at": "2026-12-06T03:07:28+05:00"
+      "at": "2026-12-06T03:07:28+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "10",
       "axis": "manifest",
       "where": "R18i",
       "what": "«Спросили» в «Сегодня» держится на срочности, не на правиле",
-      "at": "2026-12-06T03:07:28+05:00"
+      "at": "2026-12-06T03:07:28+05:00",
+      "triage": "report"
     },
     {
       "ticket": "10",
       "axis": "spec",
       "where": "src/app/p/purchase/OfflinePurchase.tsx",
       "what": "!ready рисует пустой Screen вместо скелета",
-      "at": "2026-12-06T03:07:28+05:00"
+      "at": "2026-12-06T03:07:28+05:00",
+      "triage": "report"
     },
     {
       "ticket": "10",
       "axis": "craft",
       "where": "src/app/p/page.tsx",
       "what": "TODAY_COUNT дублирует TODAY_LIMIT — сделать общей после починки RoleHome (13)",
-      "at": "2026-12-06T03:07:28+05:00"
+      "at": "2026-12-06T03:07:28+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "10",
       "axis": "craft",
       "where": "src/app/p/purchase/PurchaseFlow.tsx",
       "what": "<Screen primaryAction> повторён в 5 ветках",
-      "at": "2026-12-06T03:07:28+05:00"
+      "at": "2026-12-06T03:07:28+05:00",
+      "triage": "report"
     },
     {
       "ticket": "10",
       "axis": "craft",
       "where": "src/app/p/page.tsx",
       "what": "нет теста «число карточки = строки по ссылке /p/tasks»",
-      "at": "2026-12-06T03:07:28+05:00"
+      "at": "2026-12-06T03:07:28+05:00",
+      "triage": "report"
     },
     {
       "ticket": "06",
       "axis": "risk",
       "where": "drizzle/0018_giant_vanisher.sql",
       "what": "UNIQUE NULLS NOT DISTINCT упадёт на живой базе с дублями терминалов — перед выкаткой запрос на дубли (в отчёт)",
-      "at": "2026-12-06T03:10:16+05:00"
+      "at": "2026-12-06T03:10:16+05:00",
+      "triage": "report"
     },
     {
       "ticket": "06",
       "axis": "risk",
       "where": "src/domain/money/refs/import.ts",
       "what": "строка, совпавшая с архивным терминалом, пропускается молча — нужен пункт «в архиве» в предпросмотре",
-      "at": "2026-12-06T03:10:16+05:00"
+      "at": "2026-12-06T03:10:16+05:00",
+      "triage": "report"
     },
     {
       "ticket": "06",
       "axis": "risk",
       "where": "src/domain/money/refs/import.ts",
       "what": "импорт пишет построчно без общей транзакции: сбой посреди файла оставляет часть (повтор безопасен)",
-      "at": "2026-12-06T03:10:16+05:00"
+      "at": "2026-12-06T03:10:16+05:00",
+      "triage": "report"
     },
     {
       "ticket": "06",
       "axis": "risk",
       "where": "src/app/a/money/import/run/route.ts",
       "what": "отказ по строкам после wb.xlsx.load; защищает лимит 5 МБ",
-      "at": "2026-12-06T03:10:16+05:00"
+      "at": "2026-12-06T03:10:16+05:00",
+      "triage": "report"
     },
     {
       "ticket": "06",
       "axis": "craft",
       "where": "src/ui/kit/EntityForm",
       "what": "useId в EntityForm и доступ гл. бухгалтера к экрану поставщиков — не тронуты",
-      "at": "2026-12-06T03:10:16+05:00"
+      "at": "2026-12-06T03:10:16+05:00",
+      "triage": "report"
     },
     {
       "ticket": "round-1",
       "axis": "craft",
       "where": "src/domain/receiving/receiving.test.ts:274",
       "what": "not.toContain(\"50\") по JSON строки с UUID товара — падает случайно (~12%); проверять поля, а не строку. Упал в чистой проверке 10",
-      "at": "2026-12-06T03:12:03+05:00"
+      "at": "2026-12-06T03:12:03+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "08",
       "axis": "spec",
       "where": "src/domain/cash/close.ts:169",
       "what": "ключ payroll_advance_over_limit по строке, а не <employeeId>:<month>; «Удержать» на двух тревогах списывает превышение дважды → критерий таска 19",
-      "at": "2026-12-06T03:19:45+05:00"
+      "at": "2026-12-06T03:19:45+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "08",
       "axis": "craft",
       "where": "src/domain/cash/shift.test.ts",
       "what": "нет теста адресатов тревоги аванса и теста deduct (один раз, повтор, чужая роль) → критерий таска 19",
-      "at": "2026-12-06T03:19:45+05:00"
+      "at": "2026-12-06T03:19:45+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "08",
       "axis": "spec",
       "where": "src/domain/cash/register.ts",
       "what": "payroll_advance_over_limit в cash, а не payroll; shift_gap:<смена>:lines и linesChangedAfterCount — сверх spec (записано в interfaces)",
-      "at": "2026-12-06T03:19:45+05:00"
+      "at": "2026-12-06T03:19:45+05:00",
+      "triage": "report"
     },
     {
       "ticket": "13",
       "axis": "plan",
       "where": "tickets/13",
       "what": "две передачи: дефекты 05 + главные четырёх видов точек + миграция 8 e2e-спеков — нарезка Phase 4 слишком крупная (заметка о плане в отчёт)",
-      "at": "2026-12-06T03:47:51+05:00"
+      "at": "2026-12-06T03:47:51+05:00",
+      "triage": "report: план"
     },
     {
       "ticket": "18",
       "axis": "risk",
       "where": "src/domain/movement/cancelRecent.ts:53",
       "what": "отмена уже отгруженного выпуска уводит остаток в минус без предупреждения overdraft",
-      "at": "2026-12-06T04:08:40+05:00"
+      "at": "2026-12-06T04:08:40+05:00",
+      "triage": "report"
     },
     {
       "ticket": "18",
       "axis": "risk",
       "where": "src/domain/identity/deviceSessions.ts:43",
       "what": "отзыв чужих входов учредителем не оставляет следа в change_log; revoked считает и истёкшие",
-      "at": "2026-12-06T04:08:40+05:00"
+      "at": "2026-12-06T04:08:40+05:00",
+      "triage": "report"
     },
     {
       "ticket": "18",
       "axis": "risk",
       "where": "offline",
       "what": "после удалённого отзыва офлайн-данные закупщика остаются на телефоне до входа/whoami (прежний дизайн)",
-      "at": "2026-12-06T04:08:40+05:00"
+      "at": "2026-12-06T04:08:40+05:00",
+      "triage": "report"
     },
     {
       "ticket": "18",
       "axis": "manifest",
       "where": "src/app/profile/page.tsx:34",
       "what": "«Пройти знакомство заново» — только место (TOUR-RESTART), заполняет таск 21",
-      "at": "2026-12-06T04:08:40+05:00"
+      "at": "2026-12-06T04:08:40+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "18",
       "axis": "craft",
       "where": "e2e/doc-common.spec.ts",
       "what": "отмена учредителем и кнопка отмены инвентаризации без e2e",
-      "at": "2026-12-06T04:08:40+05:00"
+      "at": "2026-12-06T04:08:40+05:00",
+      "triage": "report"
     },
     {
       "ticket": "11",
       "axis": "spec",
       "where": "src/domain/cash/transfers",
       "what": "«Удержать» по недостаче акта требует карточку сотрудника у менеджера, иначе NOT_FOUND",
-      "at": "2026-12-06T04:20:03+05:00"
+      "at": "2026-12-06T04:20:03+05:00",
+      "triage": "report"
     },
     {
       "ticket": "11",
       "axis": "spec",
       "where": "src/domain/cash/register.ts",
       "what": "кнопки списать/удержать у cash_discrepancy работают только для недостачи акта приёма, у снятия и пересчёта — пустые",
-      "at": "2026-12-06T04:20:03+05:00"
+      "at": "2026-12-06T04:20:03+05:00",
+      "triage": "report"
     },
     {
       "ticket": "11",
       "axis": "spec",
       "where": "src/domain/cash/transfers",
       "what": "расход менеджера выше порога идёт утверждением main_cash_issue — список утверждений закрыт таском 02",
-      "at": "2026-12-06T04:20:03+05:00"
+      "at": "2026-12-06T04:20:03+05:00",
+      "triage": "report"
     },
     {
       "ticket": "11",
       "axis": "plan",
       "where": "tickets/11",
       "what": "две передачи: домен касс + печать A4 + 7 экранов + e2e в одном таске — нарезка слишком крупная (заметка о плане)",
-      "at": "2026-12-06T04:32:35+05:00"
+      "at": "2026-12-06T04:32:35+05:00",
+      "triage": "report: план"
     },
     {
       "ticket": "11",
       "axis": "craft",
       "where": "src/app/cash/_forms/ExpenseForm.tsx",
       "what": "форма расхода менеджера без e2e (фото чека камерой в Playwright не автоматизировано)",
-      "at": "2026-12-06T04:45:02+05:00"
+      "at": "2026-12-06T04:45:02+05:00",
+      "triage": "report"
     },
     {
       "ticket": "11",
       "axis": "spec",
       "where": "src/app/money/doc/[id]/page.tsx",
       "what": "ссылка «Печать» на карточке только у сети; автор и управляющий открывают /print по адресу",
-      "at": "2026-12-06T04:45:02+05:00"
+      "at": "2026-12-06T04:45:02+05:00",
+      "triage": "report"
     },
     {
       "ticket": "11",
       "axis": "spec",
       "where": "src/ui/nav/registry.ts",
       "what": "чипы pt_transfers и pt_cash_book питаются одним источником money.confirm — одно число",
-      "at": "2026-12-06T04:45:02+05:00"
+      "at": "2026-12-06T04:45:02+05:00",
+      "triage": "report"
     },
     {
       "ticket": "11",
       "axis": "risk",
       "where": "drizzle/0020",
       "what": "у cash_transfers нет триггера на неизменяемые поля (counted_by_sender, expected_book, kind, money_doc_id)",
-      "at": "2026-12-06T04:46:27+05:00"
+      "at": "2026-12-06T04:46:27+05:00",
+      "triage": "fix:34"
     },
     {
       "ticket": "11",
       "axis": "risk",
       "where": "src/domain/cash/transfers/create.ts",
       "what": "два снятия одной кассы разными ключами подтверждаются независимо и дважды выводят остаток",
-      "at": "2026-12-06T04:46:27+05:00"
+      "at": "2026-12-06T04:46:27+05:00",
+      "triage": "fix:34"
     },
     {
       "ticket": "11",
       "axis": "manifest",
       "where": "M-16",
       "what": "прочие движения кассы — таск 25; зарплата из главной кассы — таск 19 (критерии добавлены)",
-      "at": "2026-12-06T04:46:27+05:00"
+      "at": "2026-12-06T04:46:27+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "11",
       "axis": "plan",
       "where": "src/domain/reports/defs/point_cash.ts",
       "what": "импортирует locationScope.ts таска 13 — файл взят в коммит 11",
-      "at": "2026-12-06T04:46:27+05:00"
+      "at": "2026-12-06T04:46:27+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "12",
       "axis": "spec",
       "where": "src/domain/payroll/sheet/load.ts",
       "what": "«на карту» = 0, пока нет официальной части из 1С (таск 28)",
-      "at": "2026-12-06T04:54:14+05:00"
+      "at": "2026-12-06T04:54:14+05:00",
+      "triage": "report"
     },
     {
       "ticket": "12",
       "axis": "spec",
       "where": "src/domain/payroll/sheet/calc.ts",
       "what": "проценты только от выручки точки; иные базы — incomplete и блокер проверки месяца",
-      "at": "2026-12-06T04:54:14+05:00"
+      "at": "2026-12-06T04:54:14+05:00",
+      "triage": "report"
     },
     {
       "ticket": "12",
       "axis": "spec",
       "where": "src/domain/payroll/sheet/load.ts",
       "what": "выручка через revenueSql включает submitted отчёты, не только checked/closed",
-      "at": "2026-12-06T04:54:14+05:00"
+      "at": "2026-12-06T04:54:14+05:00",
+      "triage": "report"
     },
     {
       "ticket": "11",
       "axis": "risk",
       "where": "src/domain/cash/transfers",
       "what": "пробное снятие на 1 копейку открывает книгу кассиру (ловит управляющий отказом); строгий вариант — лимит снятий в сутки",
-      "at": "2026-12-06T04:54:36+05:00"
+      "at": "2026-12-06T04:54:36+05:00",
+      "triage": "report"
     },
     {
       "ticket": "11",
       "axis": "risk",
       "where": "src/domain/cash/register.ts",
       "what": "тревога по акту приёма с излишком (shortage: false) без действия — закрыть нечем",
-      "at": "2026-12-06T04:54:36+05:00"
+      "at": "2026-12-06T04:54:36+05:00",
+      "triage": "report"
     },
     {
       "ticket": "11",
       "axis": "risk",
       "where": "src/domain/reports/defs/point_cash.ts",
       "what": "created_at >= submitted_at: свежее снятие открывает closing и старым дням точки",
-      "at": "2026-12-06T04:54:36+05:00"
+      "at": "2026-12-06T04:54:36+05:00",
+      "triage": "report"
     },
     {
       "ticket": "12",
       "axis": "spec",
       "where": "src/domain/payroll/sheet/export.ts",
       "what": "выгрузка учитывает только месяц и точку; фильтры ИП, оформления и поиск в файл не идут",
-      "at": "2026-12-06T05:07:51+05:00"
+      "at": "2026-12-06T05:07:51+05:00",
+      "triage": "report"
     },
     {
       "ticket": "12",
       "axis": "spec",
       "where": "src/ui/payroll/sheet",
       "what": "кнопки «Закрыт» нет — закрытие связано с выплатами таска 19",
-      "at": "2026-12-06T05:07:51+05:00"
+      "at": "2026-12-06T05:07:51+05:00",
+      "triage": "report"
     },
     {
       "ticket": "12",
       "axis": "risk",
       "where": "src/domain/payroll/sheet/status.ts",
       "what": "approved→draft: любая действующая корректировка или гл. бухгалтер с причиной сбрасывает утверждение учредителя без уведомления",
-      "at": "2026-12-06T05:08:44+05:00"
+      "at": "2026-12-06T05:08:44+05:00",
+      "triage": "report"
     },
     {
       "ticket": "12",
       "axis": "risk",
       "where": "drizzle/0022",
       "what": "нет триггера на неизменяемые поля payroll_adjustments (amount, kind, author, employee, month)",
-      "at": "2026-12-06T05:08:44+05:00"
+      "at": "2026-12-06T05:08:44+05:00",
+      "triage": "fix:34"
     },
     {
       "ticket": "12",
       "axis": "risk",
       "where": "src/domain/payroll/sheet/adjustments.ts",
       "what": "дробление корректировки ниже порога не ограничено",
-      "at": "2026-12-06T05:08:44+05:00"
+      "at": "2026-12-06T05:08:44+05:00",
+      "triage": "report"
     },
     {
       "ticket": "12",
       "axis": "craft",
       "where": "src/domain/payroll/sheet/sheet.test.ts",
       "what": "поле за полем сверяется только строка Каримова; итоги собраны набором-наполнителем",
-      "at": "2026-12-06T05:08:44+05:00"
+      "at": "2026-12-06T05:08:44+05:00",
+      "triage": "report"
     },
     {
       "ticket": "12",
       "axis": "craft",
       "where": "src/domain/payroll/sheet/pending.ts:34",
       "what": "standIn — третья копия правила «учредитель за пустующего гл. бухгалтера» (approvals.ts, payroll/people.ts): свести в один предикат",
-      "at": "2026-12-06T05:17:10+05:00"
+      "at": "2026-12-06T05:17:10+05:00",
+      "triage": "fix:35"
     },
     {
       "ticket": "12",
       "axis": "craft",
       "where": "src/domain/payroll/sheet/export.ts",
       "what": "нет явного теста «имя с = в csv и xlsx» для neutralizeFormula",
-      "at": "2026-12-06T05:17:10+05:00"
+      "at": "2026-12-06T05:17:10+05:00",
+      "triage": "report"
     },
     {
       "ticket": "14",
       "axis": "executor",
       "where": "src/domain/ledger/{documents,types}.ts",
       "what": "правки вне зоны таска — нужны для 10 полей шапки; принято",
-      "at": "2026-12-06T05:23:19+05:00"
+      "at": "2026-12-06T05:23:19+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "14",
       "axis": "executor",
       "where": "payables.advance",
       "what": "источник не покрыт общим тестом count = list — поручено t14b",
-      "at": "2026-12-06T05:23:19+05:00"
+      "at": "2026-12-06T05:23:19+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "14",
       "axis": "executor",
       "where": "/a/money/advances",
       "what": "экрана выдачи подотчёта гл. бухгалтеру не было — поручено t14b",
-      "at": "2026-12-06T05:23:19+05:00"
+      "at": "2026-12-06T05:23:19+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "14",
       "axis": "plan",
       "where": "tickets/14",
       "what": "таск потребовал три контекста: грубая нарезка Фазы 4 (сервер подотчёта + форма закупки + два экрана + отчёт + офлайн e2e в одном таске)",
-      "at": "2026-12-06T05:29:34+05:00"
+      "at": "2026-12-06T05:29:34+05:00",
+      "triage": "report: план"
     },
     {
       "ticket": "15",
       "axis": "executor",
       "where": "cash/control/revise.ts",
       "what": "правка сданного отчёта не меняет недостачу смены (решение исполнителя; отдельная корректировка) — для отчёта",
-      "at": "2026-12-06T05:44:57+05:00"
+      "at": "2026-12-06T05:44:57+05:00",
+      "triage": "report"
     },
     {
       "ticket": "15",
       "axis": "executor",
       "where": "cash/control/revise.ts",
       "what": "тревоги cash_refund и payroll_advance_over_limit при правке отчёта заново не поднимаются",
-      "at": "2026-12-06T05:44:57+05:00"
+      "at": "2026-12-06T05:44:57+05:00",
+      "triage": "report"
     },
     {
       "ticket": "15",
       "axis": "executor",
       "where": "M-25",
       "what": "«Ждёт отправки» сервер не знает — показан статус draft",
-      "at": "2026-12-06T05:44:57+05:00"
+      "at": "2026-12-06T05:44:57+05:00",
+      "triage": "report"
     },
     {
       "ticket": "15",
       "axis": "executor",
       "where": "money-foundation.test.ts",
       "what": "список BUILT правят три таска параллельно (13, 14, 15) — собирать при коммите",
-      "at": "2026-12-06T05:44:57+05:00"
+      "at": "2026-12-06T05:44:57+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "19",
       "axis": "executor",
       "where": "src/db/schema/money.ts",
       "what": "таск 19 добавил money_docs.employee_id и payroll_month — правка таблицы денежного ядра; проверить на ревью",
-      "at": "2026-12-06T06:15:48+05:00"
+      "at": "2026-12-06T06:15:48+05:00",
+      "triage": "report"
     },
     {
       "ticket": "19",
       "axis": "executor",
       "where": "payroll_advance_over_limit",
       "what": "после решения новая тревога за тот же месяц не заводится (ключ занят)",
-      "at": "2026-12-06T06:15:48+05:00"
+      "at": "2026-12-06T06:15:48+05:00",
+      "triage": "report"
     },
     {
       "ticket": "19",
       "axis": "executor",
       "where": "decideDismissal",
       "what": "«Простить» списывает весь долг, «оставить» ничего не пишет; статус «рассчитан» и отключение учётки не сделаны",
-      "at": "2026-12-06T06:15:48+05:00"
+      "at": "2026-12-06T06:15:48+05:00",
+      "triage": "report"
     },
     {
       "ticket": "14",
       "axis": "review",
       "where": "payables/settlement.ts",
       "what": "оплата «из подотчёта» не требует открытой выдачи: без выдачи остаток уходит в минус («компания должна»), закрыть можно только через проверку выдачи",
-      "at": "2026-12-06T06:30:51+05:00"
+      "at": "2026-12-06T06:30:51+05:00",
+      "triage": "report"
     },
     {
       "ticket": "14",
       "axis": "review",
       "where": "checkAdvance",
       "what": "отклонённая компенсация перерасхода оставляет выдачу в checked навсегда — нет пути «предложить заново»",
-      "at": "2026-12-06T06:30:51+05:00"
+      "at": "2026-12-06T06:30:51+05:00",
+      "triage": "report"
     },
     {
       "ticket": "14",
       "axis": "review",
       "where": "e2e/advance.spec.ts",
       "what": "нет e2e на возврат остатка, «Отчитаться» и экран гл. бухгалтера",
-      "at": "2026-12-06T06:30:51+05:00"
+      "at": "2026-12-06T06:30:51+05:00",
+      "triage": "report"
     },
     {
       "ticket": "14",
       "axis": "review",
       "where": "M-41",
       "what": "«Долг» в закупке пока только поле шапки; долг поставщику со сроком — таск 17",
-      "at": "2026-12-06T06:30:51+05:00"
+      "at": "2026-12-06T06:30:51+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "15",
       "axis": "executor",
       "where": "pt_report_log",
       "what": "источник cash.report_fix стоит только у pt_report — чтобы значок не считался дважды",
-      "at": "2026-12-06T06:41:03+05:00"
+      "at": "2026-12-06T06:41:03+05:00",
+      "triage": "report"
     },
     {
       "ticket": "15",
       "axis": "executor",
       "where": "ReviseForm",
       "what": "правка отчёта дня меняет только суммы строк; состав строк и фото — нет",
-      "at": "2026-12-06T06:41:03+05:00"
+      "at": "2026-12-06T06:41:03+05:00",
+      "triage": "report"
     },
     {
       "ticket": "15",
       "axis": "review",
       "where": "M-25",
       "what": "у точки, не начавшей отчёт, нет строки «не начат» в журнале (сервер знает только draft)",
-      "at": "2026-12-06T06:42:43+05:00"
+      "at": "2026-12-06T06:42:43+05:00",
+      "triage": "report"
     },
     {
       "ticket": "15",
       "axis": "review",
       "where": "revise.ts",
       "what": "lineRow импортируется из close.ts, который правит и таск 19 — общий помощник лучше вынести",
-      "at": "2026-12-06T06:42:43+05:00"
+      "at": "2026-12-06T06:42:43+05:00",
+      "triage": "report"
     },
     {
       "ticket": "15",
       "axis": "review",
       "where": "runCashCheck",
       "what": "witnessUserId не проверяется на существование — неверный uuid даст 500 по FK",
-      "at": "2026-12-06T06:42:43+05:00"
+      "at": "2026-12-06T06:42:43+05:00",
+      "triage": "report"
     },
     {
       "ticket": "19",
       "axis": "executor",
       "where": "M-102",
       "what": "PIN сотрудника при зарплатном авансе не сделан — на форме подсказка про подпись на печатной форме (M-102 допускает «PIN или подпись»)",
-      "at": "2026-12-06T06:46:14+05:00"
+      "at": "2026-12-06T06:46:14+05:00",
+      "triage": "report"
     },
     {
       "ticket": "19",
       "axis": "executor",
       "where": "payroll_payouts",
       "what": "нет теста области отчёта для бухгалтера по ИП (видит только банковские выплаты своих ИП)",
-      "at": "2026-12-06T06:46:14+05:00"
+      "at": "2026-12-06T06:46:14+05:00",
+      "triage": "fix:35"
     },
     {
       "ticket": "19",
       "axis": "review",
       "where": "payroll_payouts",
       "what": "у таблицы выплат нет триггера на неизменяемые поля (amount, employee_id, channel, money_doc_id); деньги защищены документом кассы",
-      "at": "2026-12-06T06:49:12+05:00"
+      "at": "2026-12-06T06:49:12+05:00",
+      "triage": "fix:34"
     },
     {
       "ticket": "19",
       "axis": "review",
       "where": "M-82",
       "what": "переучёт банковской выплаты «авансом с карты» передан критерием в таск 28",
-      "at": "2026-12-06T06:49:12+05:00"
+      "at": "2026-12-06T06:49:12+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "16",
       "axis": "executor",
       "where": "balash-ui",
       "what": "ревью экранов точки по «Проверке за 2 минуты» сделано выборочно; вложенные рамки и text-base остались — критерий ревью экранов в таске 33",
-      "at": "2026-12-06T06:54:25+05:00"
+      "at": "2026-12-06T06:54:25+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "16",
       "axis": "executor",
       "where": "U-28, U-32",
       "what": "новых e2e нет; раскрытие «Ещё» на строке приёмки не проверяется",
-      "at": "2026-12-06T06:54:25+05:00"
+      "at": "2026-12-06T06:54:25+05:00",
+      "triage": "report"
     },
     {
       "ticket": "17",
       "axis": "executor",
       "where": "receiving/resolve.ts",
       "what": "«Вина закупщика» без карточки сотрудника теперь VALIDATION (M-47) — меняет поведение первого круга",
-      "at": "2026-12-06T07:00:42+05:00"
+      "at": "2026-12-06T07:00:42+05:00",
+      "triage": "report"
     },
     {
       "ticket": "17",
       "axis": "executor",
       "where": "paySupplierFromMainCash",
       "what": "оплата долга наличными из главной кассы — только гл. бухгалтер, без утверждения учредителя; проверить по spec на ревью",
-      "at": "2026-12-06T07:00:42+05:00"
+      "at": "2026-12-06T07:00:42+05:00",
+      "triage": "report"
     },
     {
       "ticket": "17",
       "axis": "executor",
       "where": "payables/debts",
       "what": "оплата долга из подотчёта не сделана",
-      "at": "2026-12-06T07:00:42+05:00"
+      "at": "2026-12-06T07:00:42+05:00",
+      "triage": "report"
     },
     {
       "ticket": "19",
       "axis": "executor",
       "where": "dismiss",
       "what": "«оставить» долг пишет write_off + to_collect на остаток (итог не меняется); так же у dead_soul",
-      "at": "2026-12-06T07:06:38+05:00"
+      "at": "2026-12-06T07:06:38+05:00",
+      "triage": "report"
     },
     {
       "ticket": "19",
       "axis": "executor",
       "where": "M-102",
       "what": "подтверждение аванса — подпись на печатном акте /money/doc/<id>/print, без PIN",
-      "at": "2026-12-06T07:06:38+05:00"
+      "at": "2026-12-06T07:06:38+05:00",
+      "triage": "report"
     },
     {
       "ticket": "22",
       "axis": "e2e",
       "where": "e2e/receiving.spec.ts:157",
       "what": "красный в общем дереве из-за незакоммиченной правки resolve.ts таска 17 («Вина закупщика» требует карточку сотрудника); передано t17b — проверить в его полном e2e",
-      "at": "2026-12-06T07:19:59+05:00"
+      "at": "2026-12-06T07:19:59+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "22",
       "axis": "test",
       "where": "e2e/screens.spec.ts (360 px)",
       "what": "проверяет ширину страницы и видимость строки групп порогов, но не что вкладок ровно две строки",
-      "at": "2026-12-06T07:19:59+05:00"
+      "at": "2026-12-06T07:19:59+05:00",
+      "triage": "report"
     },
     {
       "ticket": "17",
       "axis": "risk",
       "where": "payables/debts recordSupplierInvoice",
       "what": "поправка накладной пишется один раз (ключ по receiptId): исправление приёмки с новой суммой её не обновит; при уменьшении ниже распределённого лишнее не возвращается в свободный кредит",
-      "at": "2026-12-06T07:27:38+05:00"
+      "at": "2026-12-06T07:27:38+05:00",
+      "triage": "fix:34"
     },
     {
       "ticket": "17",
       "axis": "risk",
       "where": "receiving invoiceTotal",
       "what": "сумму накладной вводит приёмщик и она заменяет сумму закупки без проверки гл. бухгалтером",
-      "at": "2026-12-06T07:27:38+05:00"
+      "at": "2026-12-06T07:27:38+05:00",
+      "triage": "report"
     },
     {
       "ticket": "22",
       "axis": "e2e",
       "where": "e2e/act-as.spec.ts:55 (desktop)",
       "what": "стабильно красный после b11c41d (экран /a/act-as на ките): после выбора точки /l — «Нет доступа»; узкая починка t22c-actas-fix — закрыто: f96bc45",
-      "at": "2026-12-06T07:31:32+05:00"
+      "at": "2026-12-06T07:31:32+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "25",
       "axis": "risk",
       "where": "money/incomeExpense checkExpenseDuplicate",
       "what": "без индекса под flow/amount_delta; гонка двух транзакций с разными источниками пару не ловит; одинаковый ежедневный расход шумит тревогой каждый день (по ТЗ)",
-      "at": "2026-12-06T07:48:19+05:00"
+      "at": "2026-12-06T07:48:19+05:00",
+      "triage": "report"
     },
     {
       "ticket": "25",
       "axis": "risk",
       "where": "drizzle/0031",
       "what": "нет backfill: старые смены с «прочим доходом» без статьи при исправлении упрутся в incomeArticleRequired (до выкатки данных нет)",
-      "at": "2026-12-06T07:48:19+05:00"
+      "at": "2026-12-06T07:48:19+05:00",
+      "triage": "report"
     },
     {
       "ticket": "22",
       "axis": "spec",
       "where": "src/proxy.ts (починка act-as, t22c)",
       "what": "клиентский переход по ссылке на /a/* больше не сбрасывает act_as (proxy не отличает его от предзагрузки); spec.md:237 «ссылка из Задач» — нужен сброс в макете /a или клиентском компоненте; очередь: мини-починка t22d — закрыто: f96bc45",
-      "at": "2026-12-06T07:53:18+05:00"
+      "at": "2026-12-06T07:53:18+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "21",
       "axis": "test",
       "where": "e2e/support/db.ts",
       "what": "старые e2e проходят за счёт триггера erp_e2e, помечающего знакомство просмотренным; слой знакомства в старых сценариях не проверяется (сценарий с enableTourFor — в критериях таска 32)",
-      "at": "2026-12-06T08:06:14+05:00"
+      "at": "2026-12-06T08:06:14+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "24",
       "axis": "risk",
       "where": "payroll/hr runHrDocumentsCheck; files storePhoto",
       "what": "N+1 запросов на сотрудника в часовой проверке; файл с паспортом остаётся на диске без строки files, если транзакция упала после writeFile",
-      "at": "2026-12-06T08:18:32+05:00"
+      "at": "2026-12-06T08:18:32+05:00",
+      "triage": "report"
     },
     {
       "ticket": "25",
       "axis": "i18n",
       "where": "money/incomeExpense secondSource",
       "what": "названия видов источников дубля («Смена», «Документ», «Выписка», «Выплата») зашиты по-русски в данных тревоги",
-      "at": "2026-12-06T08:23:21+05:00"
+      "at": "2026-12-06T08:23:21+05:00",
+      "triage": "report"
     },
     {
       "ticket": "24",
       "axis": "risk",
       "where": "payroll/register.ts mvd_notice_overdue onAction",
       "what": "без employeeId в строке тревоги или без сотрудника действие молча закрывает тревогу без отметки (для нормальных строк недостижимо)",
-      "at": "2026-12-06T08:47:01+05:00"
+      "at": "2026-12-06T08:47:01+05:00",
+      "triage": "report"
     },
     {
       "ticket": "24",
       "axis": "ux",
       "where": "alerts mvd_notice_overdue",
       "what": "фактическая дата отправки вводится в комментарий тревоги (ГГГГ-ММ-ДД или ДД.ММ.ГГГГ): у действий тревоги нет ссылки в карточку, AlertCard не правится",
-      "at": "2026-12-06T08:47:01+05:00"
+      "at": "2026-12-06T08:47:01+05:00",
+      "triage": "report"
     },
     {
       "ticket": "24",
       "axis": "limits",
       "where": "/api/hr/documents, /api/photos",
       "what": "прокси Next режет тело на ~10 МБ: практический предел файла чуть меньше 10 МБ (порог по телу запроса)",
-      "at": "2026-12-06T08:47:01+05:00"
+      "at": "2026-12-06T08:47:01+05:00",
+      "triage": "report"
     },
     {
       "ticket": "20",
       "axis": "risk",
       "where": "approvals soleFounder (таск 04)",
       "what": "единственный учредитель при пустом гл. бухгалтере проходит оба шага и по своей заявке — шире M-50 «свою не утвердить даже учредителю»; общее правило таска 04",
-      "at": "2026-12-06T08:59:13+05:00"
+      "at": "2026-12-06T08:59:13+05:00",
+      "triage": "report"
     },
     {
       "ticket": "20",
       "axis": "flow",
       "where": "payables/requests returned",
       "what": "статус «возвращена» — тупик: правки и повторной отправки нет, только отмена (spec для заявки на оплату продолжения не задаёт)",
-      "at": "2026-12-06T08:59:13+05:00"
+      "at": "2026-12-06T08:59:13+05:00",
+      "triage": "report"
     },
     {
       "ticket": "20",
       "axis": "tests",
       "where": "requests.test.ts cancel",
       "what": "нет теста отмены оплаченной заявки, где платёж шёл за другое ИП или дал предоплату (код откатывает и их)",
-      "at": "2026-12-06T08:59:13+05:00"
+      "at": "2026-12-06T08:59:13+05:00",
+      "triage": "report"
     },
     {
       "ticket": "20",
       "axis": "ux",
       "where": "/p/requests, /l/debts?tab=requests, /ip",
       "what": "на 360 px глазами не проверены (ширина — только /a/money/requests и календарь)",
-      "at": "2026-12-06T08:59:13+05:00"
+      "at": "2026-12-06T08:59:13+05:00",
+      "triage": "report"
     },
     {
       "ticket": "31",
       "axis": "limits",
       "where": "/api/shifts",
       "what": "размер обычной смены (Z + 10 чеков) оценён расчётом (3–6 МБ после сжатия) при отсечке прокси ~10 МБ; замера запросом на 11 снимков нет",
-      "at": "2026-12-06T09:04:46+05:00"
+      "at": "2026-12-06T09:04:46+05:00",
+      "triage": "report"
     },
     {
       "ticket": "31",
       "axis": "flow",
       "where": "M-25 журнал отчётов",
       "what": "смена, сданная без сети, до отправки существует только на телефоне — сервер не знает «ждёт отправки»",
-      "at": "2026-12-06T09:04:46+05:00"
+      "at": "2026-12-06T09:04:46+05:00",
+      "triage": "report"
     },
     {
       "ticket": "31",
       "axis": "risk",
       "where": "cash/offline checkShiftAccepts",
       "what": "предпроверка смены до фото без блокировки; лишний файл при гонке убирает deleteOrphanPhotos",
-      "at": "2026-12-06T09:04:46+05:00"
+      "at": "2026-12-06T09:04:46+05:00",
+      "triage": "report"
     },
     {
       "ticket": "20",
       "axis": "risk",
       "where": "payables/requests createPaymentRequest planAllocation",
       "what": "явные накладные в заявке проверяются по поставщику и ИП, но не по области автора: закупщик, угадавший id чужой накладной того же поставщика, может привязать её (сумм не видит, привязка видна утверждающим)",
-      "at": "2026-12-06T09:15:42+05:00"
+      "at": "2026-12-06T09:15:42+05:00",
+      "triage": "report"
     },
     {
       "ticket": "23",
       "axis": "risk",
       "where": "bank decide transfer links.pairAccountId",
       "what": "ручной перевод проводит парную ногу на счёт другого ИП без проверки прав на ИП пары (для своих ИП допустимо; подтверждение гл. бухгалтером не требуется)",
-      "at": "2026-12-06T09:27:28+05:00"
+      "at": "2026-12-06T09:27:28+05:00",
+      "triage": "fix:35"
     },
     {
       "ticket": "23",
       "axis": "design",
       "where": "bank rules",
       "what": "правила разноса общие (M-55): любой бух. по ИП правит и отключает правила, автопроводящие строки всех ИП; журнал — change_log",
-      "at": "2026-12-06T09:27:28+05:00"
+      "at": "2026-12-06T09:27:28+05:00",
+      "triage": "report"
     },
     {
       "ticket": "23",
       "axis": "design",
       "where": "bank uploadStatement",
       "what": "файл выписки не хранится в files — только sha256 в bank_statements.file_sha",
-      "at": "2026-12-06T09:27:28+05:00"
+      "at": "2026-12-06T09:27:28+05:00",
+      "triage": "report"
     },
     {
       "ticket": "23",
       "axis": "risk",
       "where": "bank parseXlsx declaredUnpackedBytes",
       "what": "предел распаковки xlsx — по заявленным размерам оглавления zip; поддельное оглавление обходит его (вход ограничен 8 МБ)",
-      "at": "2026-12-06T09:44:15+05:00"
+      "at": "2026-12-06T09:44:15+05:00",
+      "triage": "report"
     },
     {
       "ticket": "23",
       "axis": "flow",
       "where": "bank balance",
       "what": "счёт без начального остатка в ERP всегда даёт account_balance_mismatch; строки «Разобрать» дают тревогу до разноса",
-      "at": "2026-12-06T09:44:15+05:00"
+      "at": "2026-12-06T09:44:15+05:00",
+      "triage": "report"
     },
     {
       "ticket": "23",
       "axis": "tests",
       "where": "verify-23 (оркестратор)",
       "what": "один прогон полного vitest дал 1 красный без имени (скрипт хранил только хвост вывода), повтор на том же коде — 1358/1358; вероятно флак receiving.test.ts:274",
-      "at": "2026-12-06T09:44:15+05:00"
+      "at": "2026-12-06T09:44:15+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "28",
       "axis": "design",
       "where": "payroll/official import",
       "what": "файл 1С не хранится в files — только sha256 по ИП и месяцу; образец — шаблон ERP «[демо]», адаптер под настоящий файл 1С заказчика заменит parse.ts",
-      "at": "2026-12-06T10:10:42+05:00"
+      "at": "2026-12-06T10:10:42+05:00",
+      "triage": "report"
     },
     {
       "ticket": "26/28",
       "axis": "process",
       "where": "drizzle/0039_white_shaman.sql",
       "what": "одна миграция на таблицы двух тасков (26 сгенерировал, 28 опёрся на неё); снимок 0039 опирается на 0038 таска 27 — коммит по порядку: 27, затем 26 и 28 вместе",
-      "at": "2026-12-06T10:10:42+05:00"
+      "at": "2026-12-06T10:10:42+05:00",
+      "triage": "report: план"
     },
     {
       "ticket": "28",
       "axis": "risk",
       "where": "src/domain/payroll/official/import.ts",
       "what": "Действующий файл — по created_at desc, id desc; created_at берётся из ctx.now до advisory-блокировки, при равном времени порядок по uuid случаен: действующим может стать не последний загруженный (окно — миллисекунды; тест с фиксированными часами может мигать). Лечится временем после блокировки или монотонным номером.",
-      "at": "2026-12-06T10:20:49+05:00"
+      "at": "2026-12-06T10:20:49+05:00",
+      "triage": "report"
     },
     {
       "ticket": "28",
       "axis": "risk",
       "where": "src/domain/payroll/official/import.ts (confirmReplace)",
       "what": "Подтверждённая замена, где «на карту» у уже выплаченного упало ниже cardPaid, поднимает «к выдаче» до полного toPay; видно в diff.decreased, но отдельного предупреждения «уже выплачено» нет.",
-      "at": "2026-12-06T10:20:49+05:00"
+      "at": "2026-12-06T10:20:49+05:00",
+      "triage": "report"
     },
     {
       "ticket": "27",
       "axis": "risk",
       "where": "src/domain/money/founders/payouts.ts",
       "what": "«Подписать некому» проверяется только при создании: если после создания деактивировать учредителя, выплата выше порога застревает — отказ тоже требует подписи, отмены нет. Нужна отмена админом или гл. бухгалтером с записью в журнал.",
-      "at": "2026-12-06T10:24:09+05:00"
+      "at": "2026-12-06T10:24:09+05:00",
+      "triage": "report"
     },
     {
       "ticket": "27",
       "axis": "risk",
       "where": "src/domain/money/founders/payouts.ts (createFounderPayout)",
       "what": "Проверка состава подписантов стоит до повтора ключа: повтор после смены состава учредителей получает отказ вместо прежнего результата, человек может создать вторую выплату новым ключом (подписи всё равно нужны). Лечится переносом проверки повтора ключа выше unsignableReason.",
-      "at": "2026-12-06T10:24:09+05:00"
+      "at": "2026-12-06T10:24:09+05:00",
+      "triage": "report"
     },
     {
       "ticket": "27",
       "axis": "main",
       "where": "M.3.4 / выплаты учредителям",
       "what": "Вопрос заказчику: автор-учредитель при пустой роли гл. бухгалтера не может создать выплату выше порога (автор не подписывает свою, а двух других нет) — принять или дать исключение.",
-      "at": "2026-12-06T10:24:09+05:00"
+      "at": "2026-12-06T10:24:09+05:00",
+      "triage": "report"
     },
     {
       "ticket": "27",
       "axis": "risk",
       "where": "src/domain/money/approvals.ts",
       "what": "Вопрос заказчику: выше порога получатель-учредитель ставит вторую подпись своей выплаты («оба учредителя»), открыть её не может — подтвердить такое прочтение.",
-      "at": "2026-12-06T10:24:09+05:00"
+      "at": "2026-12-06T10:24:09+05:00",
+      "triage": "report"
     },
     {
       "ticket": "26",
       "axis": "risk",
       "where": "src/domain/money/movements.ts (checkPeriods)",
       "what": "С разрешением учредителя (closedEditId) строки без locationId, но с businessDate не проверяются ни на разрешение, ни на неделю банка; у правок смены таких строк нет, но проверку стоит сделать строгой. Сохранённая сверка недели после такой правки не пересчитывается и тревоги не даёт (видно при пересверке и в журнале разрешений).",
-      "at": "2026-12-06T10:38:46+05:00"
+      "at": "2026-12-06T10:38:46+05:00",
+      "triage": "report"
     },
     {
       "ticket": "26",
       "axis": "risk",
       "where": "card_recon_mismatch",
       "what": "Тревогу видят гл. бухгалтер и учредитель; бухгалтер по ИП — нет (legalEntityId в data не пишется).",
-      "at": "2026-12-06T10:38:46+05:00"
+      "at": "2026-12-06T10:38:46+05:00",
+      "triage": "report"
     },
     {
       "ticket": "26",
       "axis": "main",
       "where": "src/domain/bank/recon/recon.test.ts",
       "what": "Запрет записи в закрытую неделю проверен через postMoneyMovements/reverseMoneyMovements с источником shift; сам submitShift за закрытую неделю не прогонялся. Повтор финального закрытия отдаёт reportsClosed: 0 — исходное число нигде не хранится.",
-      "at": "2026-12-06T10:38:46+05:00"
+      "at": "2026-12-06T10:38:46+05:00",
+      "triage": "report"
     },
     {
       "ticket": "30",
       "axis": "main",
       "where": "src/domain/reports/defs/supplier_debts.ts",
       "what": "Страница строится в памяти поверх getSupplierDebts (видимость — только его visibleTo): на больших объёмах медленно.",
-      "at": "2026-12-06T10:49:14+05:00"
+      "at": "2026-12-06T10:49:14+05:00",
+      "triage": "report"
     },
     {
       "ticket": "29",
       "axis": "main",
       "where": "src/domain/reports/founders/",
       "what": "План дня — месячный план поровну на дни месяца (нет плана — null, на экране «план не задан»). ФОТ % — начислено за месяц к выручке месяца до вчера.",
-      "at": "2026-12-06T10:50:02+05:00"
+      "at": "2026-12-06T10:50:02+05:00",
+      "triage": "report"
     },
     {
       "ticket": "29",
       "axis": "main",
       "where": "src/domain/reports/defs/daily_reports.ts",
       "what": "Таск 29 добавил в отчёт таска 15 колонку revenue и totals.revenue — иначе у плитки «Выручка» не было бы итога по ссылке.",
-      "at": "2026-12-06T10:50:02+05:00"
+      "at": "2026-12-06T10:50:02+05:00",
+      "triage": "report"
     },
     {
       "ticket": "29",
       "axis": "main",
       "where": "плитка долгов",
       "what": "«САЛОМ нам» не подключён: красной плитку долгов делает только наша просрочка.",
-      "at": "2026-12-06T10:50:02+05:00"
+      "at": "2026-12-06T10:50:02+05:00",
+      "triage": "report"
     },
     {
       "ticket": "30",
       "axis": "main",
       "where": "src/domain/reports/defs/cash_transfers.ts",
       "what": "У не-админа видны только документы перевода с точкой в области; переводы без точки скрыты — консервативное решение исполнителя.",
-      "at": "2026-12-06T10:57:12+05:00"
+      "at": "2026-12-06T10:57:12+05:00",
+      "triage": "report"
     },
     {
       "ticket": "30",
       "axis": "main",
       "where": "getProjectsMap / плитки",
       "what": "planPct у плиток «Карты проектов» всегда null — плана выручки в системе нет.",
-      "at": "2026-12-06T10:57:12+05:00"
+      "at": "2026-12-06T10:57:12+05:00",
+      "triage": "report"
     },
     {
       "ticket": "29",
       "axis": "main",
       "where": "плитки ФОТ, «Наличные», «Счета»",
       "what": "Под ФОТ, наличные и счета отчётов нет: ФОТ = итог ведомости по ссылке /a/payroll, наличные и счета сверены тестом с getWhereMoney.",
-      "at": "2026-12-06T11:08:20+05:00"
+      "at": "2026-12-06T11:08:20+05:00",
+      "triage": "report"
     },
     {
       "ticket": "29",
       "axis": "main",
       "where": "e2e/founders-screen.spec.ts",
       "what": "В e2e выручка не засеяна (смены не засеять — clock.set вне Vitest бросает): плитки проверены на нулях, выручка и план — в Vitest.",
-      "at": "2026-12-06T11:08:20+05:00"
+      "at": "2026-12-06T11:08:20+05:00",
+      "triage": "report"
     },
     {
       "ticket": "29",
       "axis": "main",
       "where": "src/domain/reports/defs/daily_reports.ts",
       "what": "Управляющий точки теперь видит выручку своей точки в отчёте daily_reports (moneyKind finance; область — его точка).",
-      "at": "2026-12-06T11:08:20+05:00"
+      "at": "2026-12-06T11:08:20+05:00",
+      "triage": "report"
     },
     {
       "ticket": "30",
       "axis": "main",
       "where": "src/domain/reports/defs/journal.ts",
       "what": "Денежные события в журнале — фильтром «Источник: документы | деньги», а не общим списком (разные колонки, один keyset не ложится); берутся только money_doc_events — события банка, заявок и долгов не попадают; «Метка» в денежном режиме даёт только «отменён».",
-      "at": "2026-12-06T11:16:34+05:00"
+      "at": "2026-12-06T11:16:34+05:00",
+      "triage": "report"
     },
     {
       "ticket": "30",
       "axis": "risk",
       "where": "payment_requests",
       "what": "«Свои» заявки у управляющего реализованы как заявки его точки, а не как автор — спецификацию можно прочесть и так, и так.",
-      "at": "2026-12-06T11:16:34+05:00"
+      "at": "2026-12-06T11:16:34+05:00",
+      "triage": "report"
     },
     {
       "ticket": "30",
       "axis": "main",
       "where": "src/domain/reports/defs/locations_compare.ts",
       "what": "ФОТ % в сравнении: числитель — начисление затронутых месяцев, знаменатель — выручка с начала первого месяца по конец периода; для произвольного периода внутри месяца ФОТ переоценивается (то же приближение, что у плитки учредителя). Итога у fotPct нет.",
-      "at": "2026-12-06T11:27:05+05:00"
+      "at": "2026-12-06T11:27:05+05:00",
+      "triage": "report"
     },
     {
       "ticket": "32",
       "axis": "main",
       "where": "src/ui/tour/autoAnchors.ts",
       "what": "Якоря ставятся в браузере по точной подписи после отрисовки: новая или динамическая подпись кнопки без записи в help.*.label валит обход — правило для будущих правок экранов (записать в CLAUDE.md при доводке памяти).",
-      "at": "2026-12-06T12:37:25+05:00"
+      "at": "2026-12-06T12:37:25+05:00",
+      "triage": "report"
     },
     {
       "ticket": "32",
       "axis": "main",
       "where": "e2e/tour-coverage.spec.ts",
       "what": "Обход засеян выпиской, заявкой, выплатой на подписи и главной кассой; неделя на сверке не засеяна — «Закрыть неделю…» и «Записать сверку» проверены только статической сверкой. Подписи, собранные на лету, видит только обход.",
-      "at": "2026-12-06T13:15:14+05:00"
+      "at": "2026-12-06T13:15:14+05:00",
+      "triage": "report"
     },
     {
       "ticket": "32",
       "axis": "main",
       "where": "e2e (полный прогон)",
       "what": "Под полной нагрузкой однажды упал payment-requests.spec.ts:77 (desktop), отдельно 7/7 — возможный флак.",
-      "at": "2026-12-06T13:15:14+05:00"
+      "at": "2026-12-06T13:15:14+05:00",
+      "triage": "report"
     },
     {
       "ticket": "33",
       "axis": "risk",
       "where": "src/proxy.ts",
       "what": "Старый Safari без Sec-Fetch-Dest: запрос без text/html в Accept считается предзагрузкой — RSC-переход клиентом не снимает act_as (права не меняет: act_as — только контекст точки; уход — кнопкой leaveActingAction). Эвристика в живом старом Safari не проверена.",
-      "at": "2026-12-06T13:32:12+05:00"
+      "at": "2026-12-06T13:32:12+05:00",
+      "triage": "report"
     },
     {
       "ticket": "33",
       "axis": "main",
       "where": "/p",
       "what": "Карточка «Закупить» (задачи закупщика) и «Все задачи (N)» (все источники) показывают разные числа с разными подписями — критерий «одно число или различающие подписи» выполнен подписями.",
-      "at": "2026-12-06T13:32:12+05:00"
+      "at": "2026-12-06T13:32:12+05:00",
+      "triage": "drop: закрыто позже или принято"
     },
     {
       "ticket": "33",
       "axis": "main",
       "where": "src/domain/money/incomeExpense.ts:117",
       "what": "Имя статьи попадает в data тревоги other_income_missing строкой без локали: для системной «Аренда (доход)» в карточке тревоги останется русским, пока тревога не получит systemCode в fields.",
-      "at": "2026-12-06T13:46:14+05:00"
+      "at": "2026-12-06T13:46:14+05:00",
+      "triage": "report"
     },
     {
       "ticket": "33",
       "axis": "main",
       "where": "messages/{ru,uz}/identity.json",
       "what": "Незакоммиченные правки пользователя не тронуты: в ru остались «Работать за точку», «название-заготовка», «работник», в uz — «Ishchi». Тест стоп-слов исключает файл (USER_FILES в src/i18n/texts.test.ts) — убрать исключение, когда пользователь закоммитит свои правки.",
-      "at": "2026-12-06T13:59:51+05:00"
+      "at": "2026-12-06T13:59:51+05:00",
+      "triage": "report"
     },
     {
       "ticket": "33",
       "axis": "main",
       "where": "src/i18n/texts.test.ts",
       "what": "Плитка ≤ 2 слов проверяется только по tour.title.tile-* и nav.home.card*; *.tile.* других словарей (3–5 слов) не проверены. В uz «Долги поставщикам» — «Yetkazib beruvchi qarzi» в меню и «Yetkazuvchilar hisoboti» в отчёте (предел 24 знака).",
-      "at": "2026-12-06T13:59:51+05:00"
+      "at": "2026-12-06T13:59:51+05:00",
+      "triage": "report"
     },
     {
       "ticket": "33",
       "axis": "main",
       "where": "U-45 ревью экранов",
       "what": "Снимки по 7 пространствам (ru 360/1280, uz 360), глазами просмотрено 6 из 70, остальные — автоматической проверкой DOM (шрифт < 12 px, цель нажатия < 40 px), находок нет. Отдельный проход balash-ui по вложенным рамкам экранов точки не делался. MEDIUM: у поля суммы знак валюты оторван вправо, поле уже соседних (формы заявок). LOW: пустые состояния отчётов — серый текст, а не EmptyState кита; 16 предупреждений линта.",
-      "at": "2026-12-06T14:20:18+05:00"
+      "at": "2026-12-06T14:20:18+05:00",
+      "triage": "report"
     },
     {
       "ticket": "33",
       "axis": "main",
       "where": "кит / шрифты",
       "what": "text-base (16 px) заменён на text-body (15 px) в тексте экранов точки; поля ввода и тело страницы — text-input (16 px).",
-      "at": "2026-12-06T14:20:18+05:00"
+      "at": "2026-12-06T14:20:18+05:00",
+      "triage": "drop: закрыто позже или принято"
     }
   ],
   "reviewers": {
@@ -3631,5 +3943,16 @@ window.STATE =
     "note": "по правилу пользователя — один ревьюер на все три оси; второй (rev-risk, Craft) — только для тасков с правами и деньгами: 02, 04",
     "risk": "rev-risk"
   },
-  "blind": null
+  "blind": {
+    "at": "2026-12-06T14:44:31+05:00",
+    "verdict": "большинство пунктов брифа работает; частично — тексты (сырые даты, коды в тревогах), «Ежедневный отчёт» склада, понятность кнопок до нажатия; не прогнаны: загрузка файла 1С, выплата ведомости, оплата долга, доходы/расходы с заполнением, uz",
+    "drift": [
+      "R14 тексты: сырые даты ISO на 7+ экранах и коды в карточках тревог — вопреки критерию таска 33 → таск 36",
+      "G12 «Ежедневный отчёт» склада показывает остатки, а не «пришло / отгружено / списано» → таск 36",
+      "R03 зарплатный проект: официального сотрудника не сохранить без ИП, ошибка не подсвечивает поле → таск 36",
+      "G04 учредитель за пустую роль: проверено только на заявке сотрудника",
+      "запуск в проде требует PAYROLL_HASH_KEY — в инструкции запуска нет (в отчёт, CLAUDE.md «Окружение»)"
+    ],
+    "extraSurfaces": "заявки и плановые платежи, календарь платежей, выплаты учредителям, неделя банка и сверки, ККТ/терминалы/агрегаторы, строки к разбору, внезапная проверка кассы, кадровые документы сотрудника — из ТЗ заказчика (ответ «Да, ТЗ — основа»), не из картинок"
+  }
 }
