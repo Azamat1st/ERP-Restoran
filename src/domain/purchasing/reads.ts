@@ -7,6 +7,7 @@ import { listMyExplanationRequests } from '@/domain/alerts';
 import { getSettings, listLocations, listProducts, listSuppliers, translator } from '@/domain/catalog';
 import { can } from '@/domain/identity/permissions';
 import { err, ok, validationError, withTx } from '@/domain/platform';
+import { advanceSnapshotIn } from '@/domain/payables';
 import type { Ctx, DocStatus, Id, LocalDate, Money, Result } from '@/domain/platform/types';
 import { priceRefs } from './refs';
 import { queryTasks } from './tasks';
@@ -63,7 +64,9 @@ export async function getPurchaseBootstrap(ctx: Ctx): Promise<Result<PurchaseBoo
     WHERE d.type = 'purchase' AND d.status <> 'cancelled' AND d.author_user_id = ${ctx.actor.userId}::uuid
     GROUP BY dl.product_id ORDER BY count(*) DESC, max(d.created_at) DESC LIMIT ${FREQUENT_PRODUCTS}`);
   const active = new Set(products.data.map((p) => p.id));
-  return ok({ generatedAt: ctx.now.toISOString(), products: products.data, suppliers: suppliers.data, locations: locations.data,
+  const advance = await withTx((tx) => advanceSnapshotIn(tx, ctx));
+  const legalEntities = (await run(sql`SELECT id::text AS id, name FROM legal_entities WHERE is_active ORDER BY name`)).map((r) => ({ id: String(r.id), name: String(r.name) }));
+  return ok({ advance, legalEntities, generatedAt: ctx.now.toISOString(), products: products.data, suppliers: suppliers.data, locations: locations.data,
     openTasks: await queryTasks(['open', 'in_progress']), priceRefs: refs, frequentProductIds: frequent.map((r) => String(r.id)).filter((id) => active.has(id)),
     lastBySupplier: await lastBySupplier(ctx.actor.userId), thresholds: settings.thresholds, currencySymbol: settings.currencySymbol });
 }

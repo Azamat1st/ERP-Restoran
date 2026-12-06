@@ -23,7 +23,8 @@ const actorId = (ctx: Ctx | SysCtx) => ('actor' in ctx ? ctx.actor.userId : null
 
 export function headerOf(doc: DocRow): HeaderSnapshot {
   return { supplierId: doc.supplierId, toLocationId: doc.toLocationId, invoiceNumber: doc.invoiceNumber, receiptTotal: doc.receiptTotal,
-    noReceipt: doc.noReceipt, totalMismatchReason: doc.totalMismatchReason, deliveryDate: doc.deliveryDate, deliveryNote: doc.deliveryNote };
+    noReceipt: doc.noReceipt, totalMismatchReason: doc.totalMismatchReason, deliveryDate: doc.deliveryDate, deliveryNote: doc.deliveryNote,
+    paymentMethod: doc.paymentMethod, paymentLegalEntityId: doc.paymentLegalEntityId };
 }
 
 function lineRows(documentId: Id, revision: number, lines: LineInput[], now: Date) {
@@ -64,7 +65,7 @@ export async function createDocument(tx: Tx, ctx: Ctx, draft: DocumentDraft): Pr
     authorUserId: ctx.actor.userId, workerId: draft.workerId ?? null, ...carrierColumns(draft.carrier),
     invoiceNumber: draft.invoiceNumber ?? null, receiptTotal: draft.receiptTotal ?? null, noReceipt: draft.noReceipt ?? false,
     totalMismatchReason: draft.totalMismatchReason ?? null, reasonCode: draft.reasonCode ?? null, reasonText: draft.reasonText ?? null,
-    deliveryDate: draft.deliveryDate ?? null, deliveryNote: draft.deliveryNote ?? null, dueAt: draft.dueAt ?? null,
+    deliveryDate: draft.deliveryDate ?? null, deliveryNote: draft.deliveryNote ?? null, paymentMethod: draft.paymentMethod ?? null, paymentLegalEntityId: draft.paymentLegalEntityId ?? null, dueAt: draft.dueAt ?? null,
     withoutTask: draft.withoutTask ?? false, performedByAdmin, isBlind: draft.type === 'receipt' ? !performedByAdmin : null,
     createdAt: ctx.now, clientCreatedAt: draft.clientCreatedAt ? new Date(draft.clientCreatedAt) : null,
     sessionId: ctx.actor.sessionId, deviceId: ctx.actor.deviceId, idempotencyKey: draft.idempotencyKey,
@@ -191,7 +192,8 @@ async function reverseMovements(tx: Tx, doc: DocRow, revision: number, at: Date)
   if (rows.length > 0) await tx.insert(stockMovements).values(rows);
 }
 
-const PATCH_COLUMNS = ['supplierId', 'toLocationId', 'invoiceNumber', 'receiptTotal', 'noReceipt', 'totalMismatchReason', 'deliveryDate', 'deliveryNote'] as const;
+const PATCH_COLUMNS = ['supplierId', 'toLocationId', 'invoiceNumber', 'receiptTotal', 'noReceipt', 'totalMismatchReason', 'deliveryDate', 'deliveryNote',
+  'paymentMethod', 'paymentLegalEntityId'] as const;
 
 /** Исправление = новая версия: строки заново с revision + 1, прежняя шапка — в document_events (revised, data.before), движения пересчитаны. */
 export async function reviseDocument(tx: Tx, ctx: Ctx, args: { documentId: Id; lines: LineInput[]; reason: string | null;

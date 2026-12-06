@@ -58,7 +58,8 @@
     "users": "Логины",
     "workers": "PIN-коды",
     "received": "Получено",
-    "documents": "Документы"
+    "documents": "Документы",
+    "advances": "Подотчёт закупщиков"
   },
   "group": {
     "home": "Главная",
@@ -120,7 +121,8 @@
       "money_approvals": "Утвердить выдачу",
       "cash_pickup_due": "Снять кассу",
       "cash_handover_due": "Сдать деньги",
-      "payroll_sheet": "Ведомость"
+      "payroll_sheet": "Ведомость",
+      "payables_advance": "Подотчёт"
     },
     "markAllRead": "Прочитать все",
     "overdue": "просрочено",

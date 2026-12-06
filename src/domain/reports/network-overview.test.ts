@@ -79,7 +79,7 @@ describe('«Руководителям»: группы', () => {
 
   it('порядок групп — REPORT_GROUPS; пустых групп нет; сотрудник без доступа не видит чужих отчётов', () => {
     const order = listReportGroups(w.ctx.admin).map((g) => g.group);
-    expect(order).toEqual(['money', 'goods', 'purchasing', 'control'].filter((g) => order.includes(g as never)));
+    expect(order).toEqual(['money', 'debts', 'payroll', 'goods', 'purchasing', 'control'].filter((g) => order.includes(g as never)));
     expect(listReportGroups(w.ctx.admin).every((g) => g.reports.length > 0)).toBe(true);
     expect(listReportGroups(w.ctx.rest1).flatMap((g) => g.reports.map((r) => r.id))).not.toContain('purchasers');
   });

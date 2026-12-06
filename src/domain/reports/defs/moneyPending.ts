@@ -34,7 +34,6 @@ const PENDING: { id: ReportId; group: ReportGroup; roles: Role[] }[] = [
   { id: 'supplier_debts', group: 'debts', roles: [CH, PU, PM] },
   { id: 'inter_entity_debts', group: 'debts', roles: [CH] },
   { id: 'payment_requests', group: 'debts', roles: [CH, IP, PM, PU] },
-  { id: 'advances', group: 'debts', roles: [CH, PU] },
   { id: 'payroll_fot', group: 'payroll', roles: [CH] },
   { id: 'payroll_payouts', group: 'payroll', roles: [CH, IP, PM] },
   { id: 'employee_debts', group: 'payroll', roles: [CH, PM] },

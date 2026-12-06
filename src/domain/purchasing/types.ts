@@ -1,6 +1,7 @@
 // Типы purchasing («Границы» → purchasing). Только типы и константы: безопасно для браузера.
 import type { AlertType, AlertView } from '@/domain/alerts/types';
 import type { Location, Product, Supplier } from '@/domain/catalog/types';
+import type { AdvanceSnapshot } from '@/domain/payables/advances/types';
 import type { Thresholds } from '@/domain/platform/defaults';
 import type { DocStatus, Id, IsoDateTime, LocalDate, Money, Qty, TaskStatus } from '@/domain/platform/types';
 
@@ -14,6 +15,9 @@ export const FREQUENT_PRODUCTS = 8;
 
 export type PurchaseLineInput = { productId: Id; taskIds?: Id[]; qty: number; unit?: string | null; pieces?: number | null;
   pricePerUnit: Money | null; priceConfirmed?: boolean; overTaskReason?: string | null };
+export const PAYMENT_METHODS = ['advance', 'debt'] as const;
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+
 export type PurchaseInput = { idempotencyKey: string; kind: PurchaseKind; supplierId: Id; toLocationId: Id;
   invoiceNumber: string | null;
   /** self: «Без чека» → акт закупки, нужно фото товара на весах. */
@@ -29,7 +33,11 @@ export type PurchaseInput = { idempotencyKey: string; kind: PurchaseKind; suppli
   photos: { fileId: Id; role: PurchasePhotoRole }[];
   clientCreatedAt: IsoDateTime;
   /** D03: часы телефона в момент отправки; нет — равно clientCreatedAt. */
-  clientSentAt?: IsoDateTime | null };
+  clientSentAt?: IsoDateTime | null;
+  /** Оплата (таск 14). Нет — по умолчанию: своя закупка — подотчёт, заказ поставщику — долг. Записи очереди первого круга приходят без них. */
+  paymentMethod?: PaymentMethod | null;
+  /** ИП оплаты; нет — ИП по умолчанию у поставщика. */
+  legalEntityId?: Id | null };
 
 /** avg — средняя по окну товара (мясо 7 дней, товар 30), взвешенная по количеству. */
 export type PriceRef = { lastPrice: Money | null; lastDate: LocalDate | null; avgPrice: Money | null };
@@ -53,7 +61,9 @@ export type PurchaseWarnings = {
 export type WarningRefs = { priceRefs: Record<Id, PriceRef>; products: Record<Id, Product>; tasks: Record<Id, TaskRow>; thresholds: Thresholds };
 export type PurchaseBootstrap = { generatedAt: IsoDateTime; products: Product[]; suppliers: Supplier[];
   locations: Location[]; openTasks: TaskRow[]; priceRefs: Record<Id, PriceRef>; frequentProductIds: Id[];
-  lastBySupplier: Record<Id, PurchaseLineInput[]>; thresholds: Thresholds; currencySymbol: string };
+  lastBySupplier: Record<Id, PurchaseLineInput[]>; thresholds: Thresholds; currencySymbol: string;
+  /** Остаток подотчёта на момент загрузки (для «В подотчёте останется» без сети); null — подотчёта на руках нет. Старый кэш поля не имеет. */
+  advance?: AdvanceSnapshot; legalEntities?: { id: Id; name: string }[] };
 export type PurchaserHome = { explanationsRequested: AlertView[]; tasks: TaskRow[]; inTransitCount: number;
   recent: { documentId: Id; number: number; status: DocStatus; supplierName: string; createdAt: IsoDateTime }[] };
 export type SubmitPurchaseResult = { documentId: Id; number: number; status: DocStatus; alerts: AlertType[] };

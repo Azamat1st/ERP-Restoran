@@ -36,6 +36,9 @@ export const documents = pgTable(
     reasonText: text('reason_text'),
     deliveryDate: date('delivery_date', { mode: 'string' }),
     deliveryNote: text('delivery_note'),
+    /** Оплата закупки (таск 14): `advance` — из подотчёта, `debt` — в долг; у прочих документов null. Шапка: 9-е и 10-е поле. */
+    paymentMethod: text('payment_method').$type<'advance' | 'debt'>(),
+    paymentLegalEntityId: uuid('payment_legal_entity_id'),
     dueAt: ts('due_at'),
     photoFlag: text('photo_flag').$type<'ok' | 'far' | 'unknown'>(),
     withoutTask: boolean('without_task').notNull().default(false),

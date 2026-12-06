@@ -167,7 +167,11 @@
     "toPick": "К снятию",
     "submittedBy": "Кто сдал",
     "checkedAt": "Проверен",
-    "revised": "Исправлен"
+    "revised": "Исправлен",
+    "issued": "Выдано",
+    "spent": "Закуплено",
+    "returned": "Возвращено",
+    "balance": "Остаток"
   },
   "filter": {
     "period": "Период",

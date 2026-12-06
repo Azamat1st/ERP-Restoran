@@ -3,13 +3,14 @@
 import { useLocale, useTranslations } from 'next-intl';
 import type { Location, Supplier } from '@/domain/catalog/types';
 import type { Id, Locale } from '@/domain/platform/types';
+import type { AdvanceSnapshot } from '@/domain/payables/advances/types';
 import type { PurchaseWarnings } from '@/domain/purchasing/types';
-import { formatMoney } from '@/i18n/format';
+import { formatDateTime, formatMoney } from '@/i18n/format';
 import { PhotoCapture, type CapturedPhoto } from '@/ui/files/PhotoCapture';
 import { MoneyInput } from '@/ui/kit/MoneyInput';
 import { SupplierPicker } from '@/ui/kit/SupplierPicker';
 import { INPUT, SECONDARY_BUTTON } from '@/ui/kit/tone';
-import { MAX_PHOTOS, PHOTO_ROLES, type Header, type PhotoRole } from './model';
+import { legalEntityFor, MAX_PHOTOS, PHOTO_ROLES, type Header, type PhotoRole } from './model';
 import { RestoredPhoto } from './RestoredPhoto';
 
 export type Slot = { id: string; role: PhotoRole; photo: CapturedPhoto | null; restored?: boolean };   // restored — фото из черновика (таск 08)
@@ -90,6 +91,40 @@ export function ReceiptSection(props: { header: Header; total: PurchaseWarnings[
           </div>
           <input className={INPUT} aria-label={t('ui.form.mismatchReason')} value={h.totalMismatchReason} onChange={(e) => onChange({ ...h, totalMismatchReason: e.target.value })} />
         </div>
+      )}
+    </section>
+  );
+}
+
+/** «Подотчёт / Долг», ИП (по умолчанию — ИП поставщика) и «В подотчёте останется» с временем снимка из bootstrap. */
+export function PaymentSection(props: { header: Header; suppliers: Supplier[]; legalEntities: { id: Id; name: string }[]; advance: AdvanceSnapshot;
+  left: number | null; currencySymbol: string; timeZone: string; onChange: (h: Header) => void }) {
+  const t = useTranslations('advances.pay');
+  const locale = useLocale() as Locale;
+  const { header: h, onChange, left, advance } = props;
+  const money = (k: number) => formatMoney(k, { locale, symbol: props.currencySymbol });
+  const entity = legalEntityFor(h, props.suppliers) ?? '';
+  return (
+    <section className="space-y-3" data-testid="payment-section">
+      <h2 className="text-h2">{t('title')}</h2>
+      <div className="flex gap-2" role="group" aria-label={t('title')}>
+        {(['advance', 'debt'] as const).map((m) => (
+          <button key={m} type="button" aria-pressed={h.paymentMethod === m} data-testid={`pay-${m}`}
+            className={`${SECONDARY_BUTTON} ${h.paymentMethod === m ? 'ring-2 ring-ink' : ''}`} onClick={() => onChange({ ...h, paymentMethod: m })}>{t(m)}</button>
+        ))}
+      </div>
+      <label className="block text-body font-medium">{t('entity')}
+        <select className={INPUT} value={entity} onChange={(e) => onChange({ ...h, legalEntityId: e.target.value || null })}>
+          <option value="">{t('entityDefault')}</option>
+          {props.legalEntities.map((le) => <option key={le.id} value={le.id}>{le.name}</option>)}
+        </select>
+      </label>
+      {h.paymentMethod === 'advance' && advance === null && <p className="text-body text-ink-muted">{t('noAdvance')}</p>}
+      {left !== null && advance && (
+        <p className={`text-body font-semibold ${left < 0 ? 'text-red-text' : ''}`} data-testid="advance-left">
+          {left < 0 ? t('short', { amount: money(-left) }) : t('left', { amount: money(left) })}
+          <span className="font-normal text-ink-muted"> · {t('asOf', { at: formatDateTime(advance.asOf, { locale, timeZone: props.timeZone }) })}</span>
+        </p>
       )}
     </section>
   );

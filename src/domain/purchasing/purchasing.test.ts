@@ -137,6 +137,13 @@ describe('проверки на сервере и тревоги', () => {
     expect((await alertsOf('receipt_total_mismatch'))[0].status).toBe('auto_closed');
   });
 
+  it('тревога «итого не сходится» видна главному бухгалтеру, но не менеджеру точки (M-43)', async () => {
+    data(await submitPurchase(w.ctx.purchaser, await self(w.ctx.purchaser, { receiptTotal: 212000, totalMismatchReason: 'цена за мешок' })));
+    const ids = async (ctx: Ctx) => { const r = await listAlerts(ctx, { type: ['receipt_total_mismatch'] }); return r.ok ? r.data.items.length : 0; };
+    expect(await ids(w.ctx.chief)).toBe(1);
+    expect(await ids(w.ctx.rest1)).toBe(0);
+  });
+
   it('дубль по номеру накладной без пробелов и регистра: предупреждение, тревога, «Дубль» отменяет закупку в пути', async () => {
     const first = data(await submitPurchase(w.ctx.purchaser, await self(w.ctx.purchaser, { invoiceNumber: 'AB 12' })));
     w.setNow(new Date(T0.getTime() + 30 * DAY));

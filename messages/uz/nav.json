@@ -58,7 +58,8 @@
     "users": "Loginlar",
     "workers": "PIN-kodlar",
     "received": "Qabul qilingan",
-    "documents": "Hujjatlar"
+    "documents": "Hujjatlar",
+    "advances": "Xaridchilar hisobdorligi"
   },
   "group": {
     "home": "Bosh sahifa",
@@ -120,7 +121,8 @@
       "money_approvals": "Berishni tasdiqlash",
       "cash_pickup_due": "Kassani olish",
       "cash_handover_due": "Pulni topshirish",
-      "payroll_sheet": "Qaydnoma"
+      "payroll_sheet": "Qaydnoma",
+      "payables_advance": "Hisobdorlik"
     },
     "markAllRead": "Hammasini o'qish",
     "overdue": "muddati o'tgan",

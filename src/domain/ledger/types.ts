@@ -21,6 +21,8 @@ export type DocumentDraft = {
   carrier?: Carrier;
   invoiceNumber?: string | null; receiptTotal?: Money | null; noReceipt?: boolean; totalMismatchReason?: string | null;
   reasonCode?: string | null; reasonText?: string | null; deliveryDate?: LocalDate | null; deliveryNote?: string | null;
+  /** Оплата закупки (таск 14). */
+  paymentMethod?: 'advance' | 'debt' | null; paymentLegalEntityId?: Id | null;
   dueAt?: Date | null; withoutTask?: boolean; photos?: { fileId: Id; role: PhotoRole }[];
   lines: LineInput[]; idempotencyKey: string; clientCreatedAt?: IsoDateTime | null;
   /** D03: часы телефона в момент отправки; нет — равно clientCreatedAt (онлайн-формы). */
@@ -30,11 +32,12 @@ export type DocumentDraft = {
 
 /** Поля шапки, которые меняет только новая версия (D01). */
 export type HeaderPatch = Partial<Pick<DocumentDraft, 'supplierId' | 'toLocationId' | 'invoiceNumber' | 'receiptTotal' | 'noReceipt'
-  | 'totalMismatchReason' | 'deliveryDate' | 'deliveryNote' | 'photos'>>;
+  | 'totalMismatchReason' | 'deliveryDate' | 'deliveryNote' | 'paymentMethod' | 'paymentLegalEntityId' | 'photos'>>;
 
 /** Шапка версии: значения, действовавшие в этой версии (из `document_events` `revised`, `data.before`). */
 export type HeaderSnapshot = { supplierId: Id | null; toLocationId: Id | null; invoiceNumber: string | null; receiptTotal: Money | null;
-  noReceipt: boolean; totalMismatchReason: string | null; deliveryDate: LocalDate | null; deliveryNote: string | null };
+  noReceipt: boolean; totalMismatchReason: string | null; deliveryDate: LocalDate | null; deliveryNote: string | null;
+  paymentMethod: 'advance' | 'debt' | null; paymentLegalEntityId: Id | null };
 
 /** Строка в виде документа; в слепом виде qty, pieces, цены и ordered — null. */
 export type DocumentLineView = Omit<LineInput, 'qty'> & { qty: Qty | null; id: Id; productName: string; unit: BaseUnit };

@@ -1,9 +1,10 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 import { getSettings } from '@/domain/catalog';
 import type { Locale } from '@/domain/platform/types';
+import { getMyAdvance } from '@/domain/payables';
 import { getPurchaserHome } from '@/domain/purchasing';
 import { countMyTasks, listMyTasks } from '@/domain/reports';
-import { formatDateTime } from '@/i18n/format';
+import { formatDateTime, formatMoney } from '@/i18n/format';
 import { PurchaserOffline } from '@/offline/PurchaserOffline';
 import { currentCtx } from '@/ui/identity/server';
 import { ActionRow } from '@/ui/kit/ActionRow';
@@ -22,7 +23,7 @@ const TODAY_COUNT = 3;
 
 /**
  * Главная закупщика «как Яндекс Go» (U.3.5): состояние сети и очереди → одна чёрная карточка «Закупить: N» → «Новая закупка»
- * → «Сегодня» (≤ 3) → плитки. Число на карточке равно строкам списка `/p/tasks`. Карточку «В подотчёте» добавит таск 14.
+ * → «Сегодня» (≤ 3) → плитки. Число на карточке равно строкам списка `/p/tasks`.
  */
 export default async function PurchaserHomePage() {
   const access = await purchaserAccess();
@@ -31,10 +32,11 @@ export default async function PurchaserHomePage() {
   if (!ctx) return null;
   const { kind, allowed } = navForCtx(ctx, null);
   const nav = navFor(kind, new Set(allowed));
-  const [home, settings, locale, t, tr, today, total] = await Promise.all([
+  const [home, settings, locale, t, tr, today, total, advance] = await Promise.all([
     getPurchaserHome(access.data), getSettings(), getLocale(), getTranslations('purchasing.ui.home'), getTranslations(),
-    listMyTasks(ctx, { limit: TODAY_COUNT }), countMyTasks(ctx),
+    listMyTasks(ctx, { limit: TODAY_COUNT }), countMyTasks(ctx), getMyAdvance(access.data),
   ]);
+  const onHand = advance.ok && advance.data && !advance.data.awaitingReceive && advance.data.status !== 'issued' ? advance.data.balance : 0;
   if (!home.ok) throw new Error(`purchaser home: ${home.error.code}`);
   const at = (iso: string | null) => (iso ? formatDateTime(iso, { locale: locale as Locale, timeZone: settings.timezone }) : undefined);
   const cards = (today.ok ? today.data.items : []).map((row) => ({
@@ -46,6 +48,7 @@ export default async function PurchaserHomePage() {
         <div className="lg:hidden"><WorkspaceSwitcher /></div>
         <PurchaserOffline userId={access.data.actor.userId} timeZone={settings.timezone} />
         <KpiCard variant="dark" label={t('cardTasks')} value={String(home.data.tasks.length)} href="/p/tasks" testId="home-card" />
+        <KpiCard variant="mint" label={tr('advances.ui.homeCard')} value={formatMoney(Math.max(onHand, 0), { locale: locale as Locale, symbol: settings.currencySymbol })} href="/p/advance" testId="advance-card" />
         {nav.actionRow && <ActionRow label={tr(nav.actionRow.labelKey)} icon={nav.actionRow.icon} href={nav.actionRow.href} tourId="action-row" />}
         <TodayList tasks={cards} total={total} allHref="/tasks" />
         {nav.tiles.length > 0 && (

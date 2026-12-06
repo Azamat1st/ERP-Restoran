@@ -167,7 +167,11 @@
     "toPick": "Olinishi kerak",
     "submittedBy": "Kim topshirdi",
     "checkedAt": "Tekshirilgan",
-    "revised": "Tuzatilgan"
+    "revised": "Tuzatilgan",
+    "issued": "Berilgan",
+    "spent": "Xarid qilingan",
+    "returned": "Qaytarilgan",
+    "balance": "Qoldiq"
   },
   "filter": {
     "period": "Davr",

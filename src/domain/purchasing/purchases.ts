@@ -1,7 +1,7 @@
 // Закупка (§8): проверка, сохранение, исправление и отмена автором; тревоги в транзакции причины (§11).
 import { eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
-import { documents, files } from '@/db/schema';
+import { documents, files, suppliers } from '@/db/schema';
 import { autoClose, notify, raise } from '@/domain/alerts';
 import type { AlertType } from '@/domain/alerts/types';
 import { getSettings, listLocations, listProducts, listSuppliers, qtyError } from '@/domain/catalog';
@@ -13,6 +13,7 @@ import { recomputeForIncoming } from '@/domain/receiving/recount';
 import { cancelDocument, catchFailure, createDocument, type DocumentView, lockDocument, reviseDocument, setPhotoFlag, type LineInput } from '@/domain/ledger';
 import { err, ok, validationError, withTx, type Tx } from '@/domain/platform';
 import type { Ctx, DocStatus, Id, Money, Result } from '@/domain/platform/types';
+import { recordPurchaseSettlement, reversePurchaseSettlement } from '@/domain/payables';
 import { findDuplicate, priceRefs } from './refs';
 import { asInput, kindRuleErrors, purchaseSchema, type ParsedPurchase } from './schema';
 import { notifyRequestPurchased } from '@/domain/movement/progress';
@@ -117,13 +118,30 @@ function lineInputs(prep: Prepared, tasks: Record<Id, TaskRow>): LineInput[] {
     pricePerUnit: l.pricePerUnit, taskIds: l.taskIds?.length ? l.taskIds : null, overTaskReason: l.overTaskReason, priceConfirmed: l.priceConfirmed ?? false }));
 }
 
+/** `method: null` — закупка до таска 14 без способа оплаты: расчётов не пишем, пока пользователь не выберет сам. */
+type Payment = { method: 'advance' | 'debt' | null; legalEntityId: Id | null };
+
+/** Оплата закупки (M-41): способ — из формы, при правке без поля — из текущей ревизии, иначе своя закупка — подотчёт, заказ — долг; ИП — из формы, иначе ИП поставщика по умолчанию. */
+async function paymentOf(tx: Tx, p: ParsedPurchase, current?: Payment): Promise<Payment> {
+  if (current && p.paymentMethod === null) return { method: current.method, legalEntityId: p.legalEntityId ?? current.legalEntityId };
+  const [sup] = p.legalEntityId ? [null] : await tx.select({ le: suppliers.defaultLegalEntityId }).from(suppliers).where(eq(suppliers.id, p.supplierId));
+  return { method: p.paymentMethod ?? (p.kind === 'self' ? 'advance' : 'debt'), legalEntityId: p.legalEntityId ?? sup?.le ?? null };
+}
+
+/** Сумма закупки для оплаты: итог по чеку, иначе сумма строк по ценам. */
+function purchaseAmount(prep: Prepared): Money {
+  const { p } = prep;
+  if (p.kind === 'self' && !p.noReceipt && p.receiptTotal !== null) return p.receiptTotal;
+  return p.lines.reduce((sum, l, i) => sum + (l.pricePerUnit === null ? 0 : Math.round(prep.baseQtys[i] * l.pricePerUnit)), 0);
+}
+
 /** Шапка закупки в полях ledger: у «купил сам» нет даты доставки, у заказа — чека. */
-function header(p: ParsedPurchase, w: PurchaseWarnings) {
+function header(p: ParsedPurchase, w: PurchaseWarnings, pay: Payment) {
   const self = p.kind === 'self';
   return { supplierId: p.supplierId, toLocationId: p.toLocationId, invoiceNumber: p.invoiceNumber,
     receiptTotal: self && !p.noReceipt ? p.receiptTotal : null, noReceipt: self && p.noReceipt,
     totalMismatchReason: w.total && !w.total.matches ? p.totalMismatchReason : null,
-    deliveryDate: self ? null : p.deliveryDate, deliveryNote: self ? null : p.deliveryNote, photos: p.photos };
+    deliveryDate: self ? null : p.deliveryDate, deliveryNote: self ? null : p.deliveryNote, paymentMethod: pay.method, paymentLegalEntityId: pay.legalEntityId, photos: p.photos };
 }
 
 async function raiseAlerts(tx: Tx, ctx: Ctx, args: { documentId: Id; p: ParsedPurchase; w: PurchaseWarnings; products: Record<Id, Product> }): Promise<AlertType[]> {
@@ -181,7 +199,8 @@ export async function submitInTx(tx: Tx, ctx: Ctx, prep: Prepared): Promise<Resu
   w.duplicate = await findDuplicate(tx, { purchase: p, baseQtys: prep.baseQtys, now: ctx.now, thresholds: settings.thresholds, timezone: settings.timezone });
   const status: DocStatus = p.kind === 'self' ? 'in_transit' : 'ordered';
   const allocation = allocate(p.lines, prep.baseQtys, tasks.data);
-  const doc = await createDocument(tx, ctx, { type: 'purchase', kind: p.kind, status, locationId: p.toLocationId, ...header(p, w),
+  const pay = await paymentOf(tx, p);
+  const doc = await createDocument(tx, ctx, { type: 'purchase', kind: p.kind, status, locationId: p.toLocationId, ...header(p, w, pay),
     dueAt: p.kind === 'self' ? new Date(ctx.now.getTime() + settings.thresholds.receiveDeadlineHours * MS_PER_HOUR) : null,
     withoutTask: !p.lines.some((l) => l.taskIds?.length), lines: lineInputs(prep, tasks.data.byId), idempotencyKey: p.idempotencyKey,
     clientCreatedAt: p.clientCreatedAt, clientSentAt: p.clientSentAt, eventData: { taskAllocation: allocation } });
@@ -190,6 +209,8 @@ export async function submitInTx(tx: Tx, ctx: Ctx, prep: Prepared): Promise<Resu
     const flag = await photoTimeFlag(tx, { fileIds: p.photos.map((ph) => ph.fileId), operationAt: new Date(p.clientCreatedAt) });
     await setPhotoFlag(tx, { documentId: doc.id, flag });
   }
+  await recordPurchaseSettlement(tx, ctx, { documentId: doc.id, revision: 1, supplierId: p.supplierId, legalEntityId: pay.legalEntityId, method: pay.method,
+    amount: purchaseAmount(prep), locationId: p.toLocationId });
   await applyAllocation(tx, ctx, { rows: tasks.data.rows, before: [], after: allocation, documentId: doc.id, reopenReason: '' });
   await notifyRequestPurchased(tx, ctx, { taskIds: grownTasks([], allocation), documentId: doc.id, documentNumber: doc.number });
   const alerts = await raiseAlerts(tx, ctx, { documentId: doc.id, p, w, products: prep.products });
@@ -255,8 +276,13 @@ async function applyCorrection(tx: Tx, ctx: Ctx, a: Locked & { prep: Prepared; r
   const w = await warningsIn(tx, ctx, { ...prep, p }, tasks.data.byId, doc.id);
   if (w.blocking.length > 0) return invalid(blockingFields(w), { warnings: w });
   const after = allocate(p.lines, prep.baseQtys, tasks.data);
-  const { revision } = await reviseDocument(tx, ctx, { documentId: doc.id, lines: lineInputs({ ...prep, p }, tasks.data.byId), reason: a.reason, patch: header(p, w),
+  const [cur] = await tx.select({ method: documents.paymentMethod, legalEntityId: documents.paymentLegalEntityId }).from(documents).where(eq(documents.id, doc.id));
+  const pay = await paymentOf(tx, p, cur ? { method: cur.method, legalEntityId: cur.legalEntityId } : undefined);
+  const { revision } = await reviseDocument(tx, ctx, { documentId: doc.id, lines: lineInputs({ ...prep, p }, tasks.data.byId), reason: a.reason, patch: header(p, w, pay),
     eventData: { ...a.eventData, taskAllocation: after } });
+  await reversePurchaseSettlement(tx, ctx, { documentId: doc.id, revision: doc.revision });
+  await recordPurchaseSettlement(tx, ctx, { documentId: doc.id, revision, supplierId: p.supplierId, legalEntityId: pay.legalEntityId, method: pay.method,
+    amount: purchaseAmount({ ...prep, p }), locationId: p.toLocationId });
   await applyAllocation(tx, ctx, { rows: tasks.data.rows, before, after, documentId: doc.id, reopenReason: `закупка № ${doc.number} исправлена` });
   await notifyRequestPurchased(tx, ctx, { taskIds: grownTasks(before, after), documentId: doc.id, documentNumber: doc.number });
   if (w.total?.matches || !w.total) await autoClose(tx, { dedupeKey: `receipt_total_mismatch:${doc.id}`, reasonKey: 'purchasing.alert.totalFixed', at: ctx.now });
@@ -339,6 +365,8 @@ export async function cancelPurchase(ctx: Ctx, input: { documentId: Id; reason: 
 export async function cancelPurchaseInTx(tx: Tx, ctx: Ctx, doc: { id: Id; number: number }, reason: string): Promise<void> {
   const before = await readAllocation(tx, doc.id);
   const rows = await lockTasks(tx, [...new Set(before.map((a) => a.taskId))]);
+  const [current] = await tx.select({ revision: documents.currentRevision }).from(documents).where(eq(documents.id, doc.id));
   await cancelDocument(tx, ctx, { documentId: doc.id, reason });
+  await reversePurchaseSettlement(tx, ctx, { documentId: doc.id, revision: current.revision });
   await applyAllocation(tx, ctx, { rows, before, after: [], documentId: doc.id, reopenReason: `закупка № ${doc.number} отменена` });
 }

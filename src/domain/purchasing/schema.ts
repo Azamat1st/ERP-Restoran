@@ -1,6 +1,6 @@
 // Проверка входа закупки (zod) и правила видов (§8): self — фото, цены, итого; «Без чека» — фото на весах; заказ — дата доставки.
 import { z } from 'zod';
-import { MAX_PURCHASE_LINES, PURCHASE_KINDS, PURCHASE_PHOTO_ROLES, type PurchaseInput } from './types';
+import { MAX_PURCHASE_LINES, PAYMENT_METHODS, PURCHASE_KINDS, PURCHASE_PHOTO_ROLES, type PurchaseInput } from './types';
 
 const uuid = z.uuid('errors.field.invalid');
 const LOCAL_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -21,6 +21,7 @@ export const purchaseSchema = z.object({
   lines: z.array(lineSchema).min(1, 'errors.field.required').max(MAX_PURCHASE_LINES),
   photos: z.array(z.object({ fileId: uuid, role: z.enum(PURCHASE_PHOTO_ROLES) })).max(10),
   clientCreatedAt: isoTime, clientSentAt: isoTime.nullish().transform((v) => v ?? null),
+  paymentMethod: z.enum(PAYMENT_METHODS).nullish().transform((v) => v ?? null), legalEntityId: uuid.nullish().transform((v) => v ?? null),
 });
 export type ParsedPurchase = z.infer<typeof purchaseSchema>;
 

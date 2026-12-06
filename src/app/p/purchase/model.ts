@@ -3,7 +3,7 @@ import type { Product } from '@/domain/catalog/types';
 import type { DocumentView } from '@/domain/ledger/types';
 import { parseQty } from '@/domain/catalog/units';
 import type { Id, Money } from '@/domain/platform/types';
-import type { PurchaseBootstrap, PurchaseInput } from '@/domain/purchasing/types';
+import type { PaymentMethod, PurchaseBootstrap, PurchaseInput } from '@/domain/purchasing/types';
 import { lineBaseQty } from '@/domain/purchasing/warnings';
 import type { QtyInputValue } from '@/ui/kit/QtyInput';
 
@@ -15,7 +15,26 @@ export const MAX_PHOTOS = 10;
 
 export type Line = { key: string; productId: Id; qty: QtyInputValue; price: Money | null; priceConfirmed: boolean; overTaskReason: string; taskIds: Id[] };
 export type Header = { supplierId: Id | null; toLocationId: Id; invoiceNumber: string; noReceipt: boolean; receiptTotal: Money | null;
-  totalMismatchReason: string; deliveryDate: string; deliveryNote: string };
+  totalMismatchReason: string; deliveryDate: string; deliveryNote: string;
+  /** Оплата (таск 14). Нет в снимке черновика и записи очереди первого круга — читать через `withPayment`. */
+  paymentMethod: PaymentMethod | null; legalEntityId: Id | null };
+
+/** Оплата по умолчанию: своя закупка — подотчёт, заказ — долг; ИП пуст — сервер подставит ИП поставщика. */
+export const defaultPaymentMethod = (kind: Kind): PaymentMethod => (kind === 'self' ? 'advance' : 'debt');
+
+/** Шапка из старого снимка (без полей оплаты) — с умолчаниями. */
+export const withPayment = (h: Omit<Header, 'paymentMethod' | 'legalEntityId'> & Partial<Pick<Header, 'paymentMethod' | 'legalEntityId'>>, kind: Kind): Header =>
+  ({ ...h, paymentMethod: h.paymentMethod ?? defaultPaymentMethod(kind), legalEntityId: h.legalEntityId ?? null });
+
+/** ИП по умолчанию: выбранный вручную, иначе ИП поставщика (из справочных данных — работает без сети). */
+export const legalEntityFor = (h: Header, suppliers: { id: Id; defaultLegalEntityId?: Id | null }[]): Id | null =>
+  h.legalEntityId ?? suppliers.find((s) => s.id === h.supplierId)?.defaultLegalEntityId ?? null;
+
+/** «В подотчёте останется»: остаток из bootstrap минус итог закупки (по чеку, иначе по строкам). Не подотчёт или нет снимка — null. */
+export function advanceLeft(args: { method: PaymentMethod | null; balance: Money | null; total: Money | null }): Money | null {
+  if (args.method !== 'advance' || args.balance === null || args.total === null) return null;
+  return args.balance - args.total;
+}
 
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
 
@@ -63,7 +82,7 @@ export function buildInput(args: { idempotencyKey: string; kind: Kind; header: H
   return { idempotencyKey: args.idempotencyKey, kind, supplierId: h.supplierId ?? '', toLocationId: h.toLocationId,
     invoiceNumber: h.invoiceNumber.trim() || null, noReceipt: self && h.noReceipt, receiptTotal: self && !h.noReceipt ? h.receiptTotal : null,
     totalMismatchReason: h.totalMismatchReason.trim() || null, deliveryDate: self ? null : h.deliveryDate || null,
-    deliveryNote: self ? null : h.deliveryNote.trim() || null,
+    deliveryNote: self ? null : h.deliveryNote.trim() || null, paymentMethod: h.paymentMethod, legalEntityId: h.legalEntityId,
     lines: args.lines.map((l) => {
       const product = args.products[l.productId];
       return { productId: l.productId, taskIds: l.taskIds, qty: enteredQty(product, l.qty) ?? 0, unit: l.qty.unit,
@@ -105,7 +124,8 @@ export function editSeed(doc: DocumentView): EditSeed {
   return { documentId: doc.id, number: doc.number, kind: doc.kind === 'supplier_order' ? 'supplier_order' : 'self',
     header: { supplierId: doc.from?.kind === 'supplier' ? doc.from.id : null, toLocationId: doc.to?.id ?? doc.location.id,
       invoiceNumber: doc.invoiceNumber ?? '', noReceipt: doc.noReceipt, receiptTotal: doc.receiptTotal,
-      totalMismatchReason: h?.totalMismatchReason ?? '', deliveryDate: h?.deliveryDate ?? '', deliveryNote: h?.deliveryNote ?? '' },
+      totalMismatchReason: h?.totalMismatchReason ?? '', deliveryDate: h?.deliveryDate ?? '', deliveryNote: h?.deliveryNote ?? '',
+      paymentMethod: h?.paymentMethod ?? null, legalEntityId: h?.paymentLegalEntityId ?? null },
     lines: doc.lines.map((l) => ({ key: l.id, productId: l.productId, qty: { text: String(l.enteredQty ?? l.qty), unit: l.enteredUnit ?? null },
       price: l.pricePerUnit ?? null, priceConfirmed: l.priceConfirmed ?? false, overTaskReason: l.overTaskReason ?? '', taskIds: l.taskIds ?? [] })),
     photos: doc.photos.flatMap((p) => (PHOTO_ROLES.includes(p.role as PhotoRole) ? [{ fileId: p.fileId, role: p.role as PhotoRole }] : [])) };

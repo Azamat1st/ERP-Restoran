@@ -11,9 +11,9 @@ import { ProductPicker } from '@/ui/kit/ProductPicker';
 import { Screen } from '@/ui/kit/Screen';
 import { SECONDARY_BUTTON } from '@/ui/kit/tone';
 import { checkPurchaseAction, correctPurchaseAction, quickAddProductAction, quickAddSupplierAction } from '../actions';
-import { PhotoSection, ReceiptSection, SupplierSection, WhereSection, type Slot } from './FormParts';
+import { PaymentSection, PhotoSection, ReceiptSection, SupplierSection, WhereSection, type Slot } from './FormParts';
 import { LineRow } from './LineRow';
-import { buildInput, type EditSeed, formErrors, fromTasks, MAX_LINES, newLine, priceFor, screenFor, type Header, type Kind, type Line } from './model';
+import { advanceLeft, buildInput, defaultPaymentMethod, type EditSeed, formErrors, fromTasks, MAX_LINES, newLine, priceFor, screenFor, sumOf, withPayment, type Header, type Kind, type Line } from './model';
 import { Queued } from './Queued';
 import { Review } from './Review';
 import { Saved } from './Saved';
@@ -27,7 +27,7 @@ type Props = { bootstrap: PurchaseBootstrap; kind: Kind; taskIds: Id[]; supplier
 const UNITS: BaseUnit[] = ['kg', 'l', 'pcs'];
 const errorKeys = (e: DomainError) => (e.fields && Object.keys(e.fields).length > 0 ? [...new Set(Object.values(e.fields))] : [e.messageKey]);
 const EMPTY_HEADER: Header = { supplierId: null, toLocationId: '', invoiceNumber: '', noReceipt: false, receiptTotal: null, totalMismatchReason: '',
-  deliveryDate: '', deliveryNote: '' };
+  deliveryDate: '', deliveryNote: '', paymentMethod: null, legalEntityId: null };
 
 /** «+ Закупка», «+ Заказ поставщику» и «Исправить» (§8): один маршрут с шагами форма → проверка → «Сохранено»; введённое не стирается. */
 export function PurchaseFlow({ bootstrap, kind, taskIds, supplierId, edit, timeZone, offline, banner }: Props) {
@@ -39,7 +39,7 @@ export function PurchaseFlow({ bootstrap, kind, taskIds, supplierId, edit, timeZ
   const [initial] = useState(() => fromTasks(bootstrap, taskIds, kind));
   const [products, setProducts] = useState<Product[]>(() => [...bootstrap.products, ...(seed?.added.products ?? [])]);
   const [suppliers, setSuppliers] = useState<Supplier[]>(() => [...bootstrap.suppliers, ...(seed?.added.suppliers ?? [])]);
-  const [header, setHeader] = useState<Header>(() => seed?.header ?? edit?.header ?? { ...EMPTY_HEADER, toLocationId: initial.toLocationId,
+  const [header, setHeader] = useState<Header>(() => (seed ? withPayment(seed.header, kind) : null) ?? edit?.header ?? { ...EMPTY_HEADER, paymentMethod: defaultPaymentMethod(kind), toLocationId: initial.toLocationId,
     supplierId: supplierId && bootstrap.suppliers.some((s) => s.id === supplierId && s.isActive) ? supplierId : null });
   const [lines, setLines] = useState<Line[]>(seed?.lines ?? edit?.lines ?? initial.lines);
   const [slots, setSlots] = useState<Slot[]>(() => seed?.slots.map((s) => ({ ...s, restored: s.photo !== null }))
@@ -59,6 +59,9 @@ export function PurchaseFlow({ bootstrap, kind, taskIds, supplierId, edit, timeZ
   const built = buildInput({ idempotencyKey, kind, header, lines, products: byId, photoRoles, clientCreatedAt: '' });
   const input = edit ? { ...built, photos: edit.photos } : built;
   const warnings = computePurchaseWarnings(input, { priceRefs: bootstrap.priceRefs, products: byId, tasks, thresholds: bootstrap.thresholds });
+  // «В подотчёте останется» — из bootstrap, то есть и без сети; итог закупки — по чеку, иначе по строкам.
+  const purchaseTotal = header.receiptTotal ?? lines.reduce<number | null>((sum, l) => { const v = sumOf(byId[l.productId], l); return sum === null || v === null ? null : sum + v; }, 0);
+  const left = advanceLeft({ method: header.paymentMethod, balance: bootstrap.advance?.balance ?? null, total: lines.length > 0 ? purchaseTotal : 0 });
   const showKeys = (keys: string[]) => setErrors(keys.map((k) => tr(k)));
   const snapshot = (): FormSnapshot => {
     const knownP = new Set(bootstrap.products.map((p) => p.id));
@@ -214,6 +217,8 @@ export function PurchaseFlow({ bootstrap, kind, taskIds, supplierId, edit, timeZ
         )}
       </section>
       {kind === 'self' && <ReceiptSection header={header} total={warnings.total} currencySymbol={bootstrap.currencySymbol} onChange={setHeader} />}
+      <PaymentSection header={header} suppliers={suppliers} legalEntities={bootstrap.legalEntities ?? []} advance={bootstrap.advance ?? null}
+        left={left} currencySymbol={bootstrap.currencySymbol} timeZone={timeZone} onChange={setHeader} />
       {kind === 'self' && !edit && <PhotoSection slots={slots} onChange={setSlots} />}
       {edit && edit.photos.length > 0 && <p className="text-body text-ink-muted">{t('edit.photosKept', { count: edit.photos.length })}</p>}
       {errors.length > 0 && <ul role="alert" className="space-y-1 text-body text-red-text">{errors.map((e) => <li key={e}>{e}</li>)}</ul>}

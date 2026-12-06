@@ -1,0 +1,106 @@
+{
+  "task": {
+    "receive": "Hisobdorlikni tasdiqlang: {amount}",
+    "report": "Hisobdorlik bo‘yicha hisobot bering, qoldiq {balance}",
+    "check": "Hisobdorlikni tekshiring: {name}",
+    "approve": "Hisobdorlikni tasdiqlang: {name}, {amount}"
+  },
+  "alert": {
+    "closed": "Hisobdorlik yopildi",
+    "field": {
+      "purchaser": "Xaridchi",
+      "receivedOn": "Olgan sana",
+      "amount": "Berilgan",
+      "balance": "Qoldiq",
+      "limit": "Limit"
+    }
+  },
+  "status": {
+    "issued": "Berilgan",
+    "received": "Olingan",
+    "reported": "Hisobot berilgan",
+    "checked": "Tekshirilgan",
+    "closed": "Yopilgan"
+  },
+  "err": {
+    "alreadyReceived": "Hisobdorlik allaqachon olingan",
+    "bankAccountRequired": "YaTT hisobini tanlang",
+    "noReturn": "Xaridchi hali qoldiqni qaytarmagan",
+    "notApproved": "Berish hali tasdiqlanmagan",
+    "notFound": "Hisobdorlik topilmadi",
+    "notPurchaser": "Hisobdorlik faqat xaridchiga beriladi",
+    "notReceived": "Avval hisobdorlikni olganingizni tasdiqlang",
+    "notReported": "Xaridchi hali hisobot bermagan",
+    "overLimit": "Summa hisobdorlik limitidan yuqori",
+    "previousNotClosed": "Oldingi hisobdorlik hali yopilmagan",
+    "reasonShort": "Rad etish sababini yozing",
+    "remainderLeft": "Qoldiq hali qo‘lingizda: uni bosh kassaga qaytaring",
+    "returnPending": "Oldingi qaytarishni bosh hisobchi hali qabul qilmagan",
+    "returnTooMuch": "Qaytarish qoldiqdan ko‘p"
+  },
+  "ui": {
+    "title": "Kundalik hisobot",
+    "empty": "Hisobdorlik yo‘q",
+    "issued": "Berilgan",
+    "spent": "Xarid qilingan",
+    "returned": "Qaytarilgan",
+    "balance": "Qoldiq",
+    "limit": "Limit {limit}",
+    "dueAt": "{at} gacha hisobot bering",
+    "awaitingReceive": "Sizga {amount} beriladi. Pulni olganingizda tasdiqlang.",
+    "receive": "Oldim",
+    "returnTitle": "Qoldiqni qaytarish",
+    "returnAmount": "Qaytarish summasi",
+    "returnDo": "Qaytarish",
+    "report": "Hisobot berish",
+    "reportHint": "Qoldiq qaytarildi — hisobot berishingiz mumkin: bosh hisobchi cheklar va summalarni tekshiradi.",
+    "returnWaiting": "Qaytarishni bosh hisobchi qabul qilishi kutilmoqda",
+    "reported": "Hisobot bosh hisobchida tekshiruvda",
+    "homeCard": "Hisobdorlikda",
+    "owed": "Kompaniya sizga {amount} qarz",
+    "report24": "Hisobdorlik hisoboti",
+    "reportLink": "Hisobdorlik tarixi"
+  },
+  "acc": {
+    "title": "Xaridchilar hisobdorligi",
+    "empty": "Yopilmagan hisobdorlik yo‘q",
+    "issueTitle": "Hisobdorlik berish",
+    "purchaser": "Xaridchi",
+    "amount": "Summa",
+    "source": "Qayerdan",
+    "sourceMain": "Bosh kassa",
+    "sourceBank": "YaTT hisobi",
+    "bankAccount": "Hisob",
+    "comment": "Izoh",
+    "issue": "Berish",
+    "issued": "Berish yaratildi",
+    "approve": "Tasdiqlash",
+    "refuse": "Rad etish",
+    "refuseReason": "Tasdiqlanmadi",
+    "acceptReturn": "Qaytarishni qabul qilish",
+    "check": "Tekshirish va yopish",
+    "limitTitle": "Hisobdorlik limiti",
+    "limitSet": "Limitni belgilash",
+    "limitSaved": "Limit saqlandi",
+    "line": "Berilgan {issued} · xarid {spent} · qaytarilgan {returned} · qoldiq {balance}",
+    "due": "Hisobot muddati {at}",
+    "overdue": "Muddati o‘tgan",
+    "step": {
+      "check": "Tekshiruv",
+      "approve": "Tasdiqlash",
+      "second_approve": "Taʼsischi tasdiqlashi"
+    },
+    "approvalNext": "Kutilayotgan qadam: {step}"
+  },
+  "pay": {
+    "title": "To‘lov",
+    "advance": "Hisobdorlik",
+    "debt": "Qarz",
+    "entity": "YaTT",
+    "entityDefault": "Yetkazib beruvchidagidek",
+    "left": "Hisobdorlikda qoladi: {amount}",
+    "asOf": "{at} holatiga",
+    "short": "Hisobdorlik {amount} ga yetmaydi: bosh hisobchi hisobotda tekshiradi",
+    "noAdvance": "Qo‘lda hisobdorlik yo‘q"
+  }
+}
