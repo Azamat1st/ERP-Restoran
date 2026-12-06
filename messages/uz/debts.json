@@ -60,13 +60,13 @@
     "done": "Qoldiq kiritildi"
   },
   "advancePay": {
-    "title": "Hisobdan to'lov: {supplier}",
-    "purchaser": "To'lagan xaridor",
+    "title": "Hisobdan toʻlov: {supplier}",
+    "purchaser": "Toʻlagan xaridor",
     "entity": "Yuridik shaxs (YaTT)",
     "invoice": "Nakladnoy",
     "oldestFirst": "Avval eski nakladnoylar",
-    "amount": "To'lov summasi",
-    "submit": "Hisobdan to'lovni belgilash",
-    "paid": "To'lov belgilandi, hisob kamaydi"
+    "amount": "Toʻlov summasi",
+    "submit": "Hisobdan toʻlovni belgilash",
+    "paid": "Toʻlov belgilandi, hisob kamaydi"
   }
 }

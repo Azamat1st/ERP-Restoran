@@ -1,10 +1,10 @@
 {
-  "title": "To'lov arizalari",
+  "title": "Toʻlov arizalari",
   "new": "Yangi ariza",
   "create": "Arizani yuborish",
-  "empty": "Hozircha arizalar yo'q",
+  "empty": "Hozircha arizalar yoʻq",
   "due": "muddat {date}",
-  "overdue": "Muddati o'tgan",
+  "overdue": "Muddati oʻtgan",
   "reason": "Sabab (rad etish, qaytarish va bekor qilish uchun)",
   "approve": "Tasdiqlash",
   "return": "Qaytarish",
@@ -12,50 +12,50 @@
   "invoice": "Hisob-faktura / yuk xati",
   "markSent": "Bankka yuborildi",
   "cancel": "Bekor qilish",
-  "roleVacant": "Lavozim bo'sh: qadamni ta'sischi bajardi",
-  "homeCard": "To'lash kerak",
-  "calendarTotal": "14 kun ichida to'lash kerak: {amount}",
-  "overdueTitle": "Muddati o'tgan: {amount}",
-  "calendarEmpty": "Yaqin 14 kunga tasdiqlangan arizalar yo'q",
+  "roleVacant": "Lavozim boʻsh: qadamni taʼsischi bajardi",
+  "homeCard": "Toʻlash kerak",
+  "calendarTotal": "14 kun ichida toʻlash kerak: {amount}",
+  "overdueTitle": "Muddati oʻtgan: {amount}",
+  "calendarEmpty": "Yaqin 14 kunga tasdiqlangan arizalar yoʻq",
   "tab": {
-    "calendar": "To'lov kalendari"
+    "calendar": "Toʻlov kalendari"
   },
   "status": {
     "submitted": "Tekshiruvni kutmoqda",
-    "checked": "Tekshirilgan, ta'sischini kutmoqda",
+    "checked": "Tekshirilgan, taʼsischini kutmoqda",
     "approved": "Tasdiqlangan",
     "sent": "Bankka yuborilgan",
-    "paid": "To'langan",
+    "paid": "Toʻlangan",
     "rejected": "Rad etilgan",
     "returned": "Qaytarilgan",
     "cancelled": "Bekor qilingan"
   },
   "f": {
     "more": "Yana",
-    "supplier": "Yetkazib beruvchi (bo'lsa)",
-    "payee": "Kimga to'laymiz (ro'yxatda bo'lmasa)",
+    "supplier": "Yetkazib beruvchi (boʻlsa)",
+    "payee": "Kimga toʻlaymiz (roʻyxatda boʻlmasa)",
     "amount": "Summa",
-    "entity": "Qaysi YaTT dan to'laymiz",
+    "entity": "Qaysi YaTT dan toʻlaymiz",
     "location": "Filial",
     "purpose": "Nima uchun",
-    "dueDate": "To'lov muddati",
-    "invoices": "To'lanmagan nakladnoylar",
+    "dueDate": "Toʻlov muddati",
+    "invoices": "Toʻlanmagan nakladnoylar",
     "article": "Xarajat moddasi",
     "invoicePhoto": "Hisob / nakladnoy (rasm)"
   },
   "task": {
     "check": "Arizani tekshirish {number} · {payee} · {amount}",
     "approve": "Arizani tasdiqlash {number} · {payee} · {amount}",
-    "pay": "Arizani to'lash {number} · {payee} · muddat {due}"
+    "pay": "Arizani toʻlash {number} · {payee} · muddat {due}"
   },
   "err": {
     "notFound": "Ariza topilmadi",
-    "closed": "Bu ariza bo'yicha qaror allaqachon qabul qilingan",
+    "closed": "Bu ariza boʻyicha qaror allaqachon qabul qilingan",
     "notApproved": "Ariza hali tasdiqlanmagan",
-    "payeeRequired": "Kimga to'lanishini ko'rsating"
+    "payeeRequired": "Kimga toʻlanishini koʻrsating"
   },
-  "invoicesEmpty": "Bu yetkazib beruvchida tanlangan YaTT bo'yicha to'lanmagan nakladnoy yo'q",
-  "invoicesHint": "Summa belgilanganlar bo'yicha qo'yiladi; uni tuzatish mumkin",
+  "invoicesEmpty": "Bu yetkazib beruvchida tanlangan YaTT boʻyicha toʻlanmagan nakladnoy yoʻq",
+  "invoicesHint": "Summa belgilanganlar boʻyicha qoʻyiladi; uni tuzatish mumkin",
   "invoiceNoNumber": "Raqamsiz nakladnoy",
   "invoiceItem": "{number}, {date} · qoldiq {amount}",
   "allocationLine": "Nakladnoy {number}, {date}: {amount}"

@@ -1,7 +1,13 @@
 {
-  "capture": { "takePhoto": "Сфотографировать", "chooseFile": "Выбрать фото", "retake": "Переснять", "remove": "Убрать фото", "processing": "Готовим фото…" },
+  "capture": {
+    "takePhoto": "Сфотографировать",
+    "chooseFile": "Выбрать фото",
+    "retake": "Переснять",
+    "remove": "Убрать фото",
+    "processing": "Готовим фото…"
+  },
   "badType": "Нужна фотография: JPEG, PNG, WebP или HEIC",
   "tooLarge": "Фото больше 10 МБ",
   "empty": "Файл пустой",
-  "idempotencyKeyTaken": "Этот ключ отправки уже использован другим человеком"
+  "idempotencyKeyTaken": "Такую запись уже отправил другой человек. Обновите экран и проверьте."
 }

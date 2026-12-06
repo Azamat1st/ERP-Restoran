@@ -7,7 +7,7 @@
   },
   "docs": {
     "title": "Hujjatlar",
-    "empty": "Hujjatlar hali yo'q"
+    "empty": "Hujjatlar hali yoʻq"
   },
   "upload": {
     "kind": "Nimani yuklaymiz",
@@ -18,13 +18,13 @@
   },
   "contract": {
     "title": "Mehnat shartnomasi",
-    "empty": "Shartnoma davrlari hali yo'q",
+    "empty": "Shartnoma davrlari hali yoʻq",
     "open": "muddatsiz",
     "from": "Qaysi sanadan",
-    "to": "Qaysi sanagacha (bo'sh — muddatsiz)",
-    "hint": "Uzaytirish — oldingisidan keyin yangi davr: davrlar kesishmaydi, oldingilari ro'yxatda qoladi.",
+    "to": "Qaysi sanagacha (boʻsh — muddatsiz)",
+    "hint": "Uzaytirish — oldingisidan keyin yangi davr: davrlar kesishmaydi, oldingilari roʻyxatda qoladi.",
     "add": "Shartnomani yozish",
-    "extend": "Uzaytirish qo'shish",
+    "extend": "Uzaytirish qoʻshish",
     "kind": {
       "start": "Boshlanishi",
       "extension": "Uzaytirish"
@@ -32,32 +32,32 @@
   },
   "patent": {
     "validTo": "Patent amal qiladi (gacha)",
-    "paidTo": "Patent to'langan (gacha)",
+    "paidTo": "Patent toʻlangan (gacha)",
     "region": "Patent hududi",
     "save": "Patentni saqlash"
   },
   "mvd": {
     "title": "IIV",
     "sent": "Xabar yuborilgan: {date}",
-    "notSent": "IIV'ga xabar yuborilmagan",
+    "notSent": "IIVʼga xabar yuborilmagan",
     "deadline": "Muddat: {date} gacha",
     "date": "Yuborilgan sana",
-    "mark": "IIV'ga xabar yuborildi",
+    "mark": "IIVʼga xabar yuborildi",
     "correct": "Sanani tuzatish"
   },
   "err": {
     "consentRequired": "Xodimning roziligi belgilanishi kerak",
     "notForeign": "Maydon faqat chet ellik xodimlar uchun",
-    "mvdDateComment": "Yuborilgan sanani izohda ko'rsating: YYYY-MM-DD yoki DD.MM.YYYY",
-    "dateInFuture": "Sana bugundan keyin bo'lishi mumkin emas",
+    "mvdDateComment": "Yuborilgan sanani izohda koʻrsating: YYYY-MM-DD yoki DD.MM.YYYY",
+    "dateInFuture": "Sana bugundan keyin boʻlishi mumkin emas",
     "periodOverlap": "Davr oldingisi bilan kesishadi — uzaytirish uning oxiridan keyin boshlanadi",
     "periodEndBeforeStart": "Oxiri boshidan oldin",
-    "contractStarted": "Shartnoma allaqachon yozilgan — uzaytirish qo'shing",
+    "contractStarted": "Shartnoma allaqachon yozilgan — uzaytirish qoʻshing",
     "noContract": "Avval shartnoma boshlanishini yozing"
   },
   "alert": {
     "closed": {
-      "dateChanged": "Sana o'zgartirildi",
+      "dateChanged": "Sana oʻzgartirildi",
       "extended": "Shartnoma uzaytirildi",
       "mvdMarked": "Xabar yuborildi"
     }

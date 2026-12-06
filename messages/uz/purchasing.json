@@ -1,15 +1,15 @@
 {
   "warn": {
-    "priceConfirmRequired": "Narxni tasdiqlang: «Narx to'g'ri» belgisi",
+    "priceConfirmRequired": "Narxni tasdiqlang: «Narx toʻgʻri» belgisi",
     "totalReasonRequired": "Chek bilan farq sababini yozing",
     "overTaskReasonRequired": "Vazifadan ortiq xarid sababini yozing",
     "priceGrowth": "Narx oldingisidan {pct}% yuqori: edi {price}",
     "priceSanity": "Narxni tekshiring: odatda {price} / {unit}",
-    "priceCorrect": "Narx to'g'ri",
+    "priceCorrect": "Narx toʻgʻri",
     "totalDiff": "Farq {diff}",
     "totalMatches": "mos ✓",
-    "overTask": "Vazifadan {pct}% ko'p olindi — sababini yozing",
-    "duplicate": "{date} dagi № {number} xaridga o'xshaydi"
+    "overTask": "Vazifadan {pct}% koʻp olindi — sababini yozing",
+    "duplicate": "{date} dagi № {number} xaridga oʻxshaydi"
   },
   "err": {
     "photoRequired": "Kamida bitta rasm kerak: chek, nakladnoy yoki tarozidagi tovar",
@@ -17,7 +17,7 @@
     "taskMismatch": "Vazifa yopilgan yoki qatorga mos emas",
     "alreadyReceived": "Xarid qabul qilingan — faqat admin tuzatadi",
     "actAsPurchaser": "Admin xaridni «Xaridor uchun ishlash» orqali qiladi",
-    "photoNotYours": "Surat mos emas: o'zingizning chek, nakladnoy yoki tovar suratingizni biriktiring"
+    "photoNotYours": "Surat mos emas: oʻzingizning chek, nakladnoy yoki tovar suratingizni biriktiring"
   },
   "task": {
     "closed": "Vazifa yopilgan",
@@ -35,16 +35,16 @@
       "product": "Tovar",
       "newPrice": "Yangi narx",
       "lastPrice": "Oldingi narx",
-      "avgPrice": "O'rtacha narx",
+      "avgPrice": "Oʻrtacha narx",
       "lastDate": "Oldingi sana",
-      "pct": "O'sish",
+      "pct": "Oʻsish",
       "diff": "Farq",
-      "lineCount": "O'sgan qatorlar",
+      "lineCount": "Oʻsgan qatorlar",
       "lines": "Qatorlar",
       "linesSum": "Qatorlar summasi",
-      "receiptTotal": "Chek bo'yicha jami",
+      "receiptTotal": "Chek boʻyicha jami",
       "reason": "Sabab",
-      "otherNumber": "O'xshash xarid №",
+      "otherNumber": "Oʻxshash xarid №",
       "otherDate": "Sana",
       "invoiceNumber": "Nakladnoy raqami"
     },
@@ -63,12 +63,12 @@
     },
     "tasks": {
       "title": "Mening vazifalarim",
-      "none": "Bugun vazifa yo'q",
+      "none": "Bugun vazifa yoʻq",
       "urgent": "Shoshilinch",
       "fromRequest": "Buyurtmanoma № {number}",
       "takenBy": "{name} ishlamoqda",
       "take": "Olish",
-      "release": "Qo'yib yuborish",
+      "release": "Qoʻyib yuborish",
       "buySelected": "Tanlanganlarni xarid qilish ({count})"
     },
     "purchase": {
@@ -82,7 +82,7 @@
     },
     "form": {
       "supplier": "Yetkazib beruvchi",
-      "change": "O'zgartirish",
+      "change": "Oʻzgartirish",
       "repeatLast": "Oldingisini takrorlash",
       "to": "Qayerga",
       "chooseTo": "Nuqtani tanlang",
@@ -100,8 +100,8 @@
       "lineSum": "Summa: {sum}",
       "invoiceNumber": "Nakladnoy raqami (ixtiyoriy)",
       "noReceipt": "Cheksiz",
-      "noReceiptHint": "«Xarid dalolatnomasi» bo'ladi: tarozidagi tovar surati kerak",
-      "receiptTotal": "Chek bo'yicha jami",
+      "noReceiptHint": "«Xarid dalolatnomasi» boʻladi: tarozidagi tovar surati kerak",
+      "receiptTotal": "Chek boʻyicha jami",
       "mismatchReason": "Farq sababi",
       "next": "Keyingi"
     },
@@ -119,7 +119,7 @@
         "goods": "Tarozidagi tovar"
       },
       "add": "+ Yana surat",
-      "timeUnknown": "surat vaqti noma'lum"
+      "timeUnknown": "surat vaqti nomaʼlum"
     },
     "review": {
       "title": "Xaridni tekshiring",
@@ -127,7 +127,7 @@
       "orderTitle": "Buyurtmani tekshiring",
       "delivery": "Yetkazish: {date}, {note}",
       "total": "Jami: {sum}",
-      "receipt": "Chek bo'yicha {sum}",
+      "receipt": "Chek boʻyicha {sum}",
       "back": "Tuzatish",
       "save": "Saqlash"
     },
@@ -147,13 +147,13 @@
     "err": {
       "supplier": "Yetkazib beruvchini tanlang",
       "to": "Qayerga olib borishni tanlang",
-      "lines": "Kamida bitta tovar qo'shing",
+      "lines": "Kamida bitta tovar qoʻshing",
       "qty": "Har bir qatorda miqdorni kiriting",
       "price": "Har bir qatorda narxni kiriting",
-      "receiptTotal": "Chek bo'yicha jamini kiriting yoki «Cheksiz»ni belgilang",
+      "receiptTotal": "Chek boʻyicha jamini kiriting yoki «Cheksiz»ni belgilang",
       "deliveryDate": "Yetkazish sanasini kiriting",
-      "network": "Aloqa yo'q — xarid yuborilmadi, qayta urinib ko'ring",
-      "failed": "Bo'lmadi, qayta urinib ko'ring"
+      "network": "Aloqa yoʻq — xarid yuborilmadi, qayta urinib koʻring",
+      "failed": "Boʻlmadi, qayta urinib koʻring"
     },
     "stock": {
       "title": "Ombor va sex qoldiqlari",
@@ -161,21 +161,21 @@
       "save": "Saqlash",
       "saved": "Saqlandi",
       "error": "Saqlanmadi",
-      "empty": "Hozircha qoldiq yo'q",
+      "empty": "Hozircha qoldiq yoʻq",
       "search": "Tovarni qidirish",
       "find": "Topish"
     },
     "prices": {
       "title": "Narxlar",
       "product": "Tovar",
-      "show": "Ko'rsatish",
+      "show": "Koʻrsatish",
       "empty": "Bu tovar xarid qilinmagan",
       "report": "Narxlar hisoboti"
     },
     "edit": {
       "title": "Xaridni tuzatish № {number}",
       "reason": "Tuzatish sababi",
-      "photosKept": "Suratlar o'zgarmaydi: {count}"
+      "photosKept": "Suratlar oʻzgarmaydi: {count}"
     }
   },
   "doc": {

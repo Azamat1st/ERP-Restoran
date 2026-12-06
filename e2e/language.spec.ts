@@ -62,7 +62,7 @@ test('админ переключает язык на узбекский: мен
   expect(row).toMatchObject({ [col.docType]: UZ.common.docType.purchase, [col.product]: 'Рис', [col.location]: 'Склад', [col.author]: 'Закупщик 1' });
 });
 
-test('приёмщик склада на узбекском: главная, кнопка «Adminga jo\'natish», слепой лист; «Рис» прежний', async ({ page }) => {
+test('приёмщик склада на узбекском: главная, кнопка «Adminga yozish», слепой лист; «Рис» прежний', async ({ page }) => {
   await signIn(page, 'warehouse', password);
   await page.goto('/profile');
   const uzButton = page.getByRole('button', { name: RU_ID.localeName.uz });

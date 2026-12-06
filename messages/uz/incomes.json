@@ -5,24 +5,24 @@
     "expense": "Xarajat",
     "commission": "Komissiya",
     "shortage_write_off": "Kassa kamomadi",
-    "tax_other": "YaTT solig‘i",
+    "tax_other": "YaTT soligʻi",
     "bank_fee": "Bank komissiyasi"
   },
   "source": {
     "shift": "Smena",
     "doc": "Hujjat",
-    "bank_line": "Ko‘chirma",
-    "payout": "To‘lov"
+    "bank_line": "Koʻchirma",
+    "payout": "Toʻlov"
   },
   "kind": {
     "revenue": "Tushum",
     "other_income": "Boshqa daromad",
-    "cash_surplus": "Kassa ortig‘i"
+    "cash_surplus": "Kassa ortigʻi"
   },
   "rentStatus": {
-    "paid": "To‘langan",
-    "partial": "Qisman to‘langan",
-    "unpaid": "To‘lanmagan"
+    "paid": "Toʻlangan",
+    "partial": "Qisman toʻlangan",
+    "unpaid": "Toʻlanmagan"
   },
   "alert": {
     "arrived": "Daromad keldi",
@@ -41,19 +41,19 @@
     }
   },
   "err": {
-    "cancelByOwner": "Bu yozuv hujjatda emas: uni yaratilgan joyda to‘g‘rilang (masalan, smenani tuzatib)"
+    "cancelByOwner": "Bu yozuv hujjatda emas: uni yaratilgan joyda toʻgʻrilang (masalan, smenani tuzatib)"
   },
   "screen": {
     "report": "Hisobot",
     "refs": "Moddalar va shablonlar",
-    "shares": "Nuqtalar bo‘yicha umumiy",
+    "shares": "Nuqtalar boʻyicha umumiy",
     "rent": "Ijara",
     "month": "Oy",
     "sharesTotal": "Oy uchun umumiy xarajatlar",
-    "sharesNone": "Bu oyda umumiy xarajatlarni taqsimlash uchun tushum yo‘q",
+    "sharesNone": "Bu oyda umumiy xarajatlarni taqsimlash uchun tushum yoʻq",
     "sharesNote": "Ulush = nuqtaning oylik tushumidagi ulushi; qoldiq tiyinlar eng katta tushumli nuqtaga",
     "share": "Ulush",
     "revenue": "Tushum",
-    "show": "Ko‘rsatish"
+    "show": "Koʻrsatish"
   }
 }

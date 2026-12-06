@@ -72,7 +72,7 @@ test('документ: метки D03, «исправлено», фото че�
   await signIn(page, 'admin');
   await page.goto(`/doc/${seed.purchaseId}`);
   await expect(page.getByRole('heading', { name: 'Закупка № 1' })).toBeVisible();
-  await expect(page.getByText('часы телефона: +10 мин')).toBeVisible();
+  await expect(page.getByText('время телефона сбито на +10 мин')).toBeVisible();
   await expect(page.getByText(/^записано без сети в \d\d\.\d\d \d\d:\d\d, получено в \d\d\.\d\d \d\d:\d\d$/)).toBeVisible();
   await expect(page.getByText('исправлено', { exact: true })).toBeVisible();
   await expect(page.getByText('40 кг')).toBeVisible();

@@ -49,7 +49,7 @@ test('чужой сотрудник кнопки «Отменить запись
   await expect(page.getByRole('button', { name: DV.cancel.record, exact: true })).toHaveCount(0);
 });
 
-test('Профиль: «Входы и устройства» с этим устройством; «Выйти со всех устройств» отзывает чужие входы, этот остаётся', async ({ page, browser }) => {
+test('Профиль: «Входы и устройства» с этим устройством; «Выйти везде» отзывает чужие входы, этот остаётся', async ({ page, browser }) => {
   await signIn(page, 'cex', password);
   const other = await browser.newContext();
   const otherPage = await other.newPage();

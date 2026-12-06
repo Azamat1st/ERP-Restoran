@@ -2,7 +2,7 @@ import { openHelp } from './support/ui';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { resetE2eDb } from './support/db';
 
-// Таск 06 (§18 № 8): «Отправить админу» → у админа «новое» → «принято» с ответом → автор видит ответ;
+// Таск 06 (§18 № 8): «Написать админу» → у админа «новое» → «принято» с ответом → автор видит ответ;
 // на телефоне цеха — предложение «от работника» под его PIN. Экранов /l и /p ещё нет (таски 05, 07),
 // поэтому кнопку проверяем на тех, что есть: «Профиль» и «Уведомления» (кнопку рисует Screen).
 process.env.DATABASE_URL = process.env.DATABASE_URL_E2E;
@@ -10,7 +10,7 @@ process.env.UPLOAD_DIR = '.data/e2e-uploads';
 
 test.describe.configure({ mode: 'serial' });
 
-const BUTTON = 'Отправить админу';
+const BUTTON = 'Написать админу';
 const SHEET = 'Предложение админу';
 const SENT = 'Отправлено. Ответ появится в „Мои предложения“';
 const IDEA = 'Добавьте кнопку «Повторить вчерашнюю заявку»';
@@ -74,7 +74,7 @@ async function loseNextResponse(page: Page, marker: string): Promise<{ landed: P
   return { landed: done };   // в обёртке: async-функция иначе дождалась бы самого промиса
 }
 
-test('«Отправить админу» — в листе «?» у каждого сотрудника на разных экранах, у админа — нет', async ({ page }) => {
+test('«Написать админу» — в листе «?» у каждого сотрудника на разных экранах, у админа — нет', async ({ page }) => {
   for (const login of STAFF_LOGINS) {
     await signIn(page, login);
     for (const path of ['/profile', '/tasks']) {
@@ -139,16 +139,16 @@ test('сотрудник отправляет текст → у админа «�
   await expect(page.getByTestId('my-suggestion').filter({ hasText: IDEA })).toBeVisible();
 });
 
-test('цех: «От кого: работник» → работник → его PIN; у админа автор — работник и «записал: …»', async ({ page }) => {
+test('цех: «От кого: сотрудник» → сотрудник → его PIN; у админа автор — работник и «записал: …»', async ({ page }) => {
   await signIn(page, 'cex');
   await page.goto('/notifications');
   const sheet = await openSheet(page);
-  await sheet.getByRole('radio', { name: 'Работник' }).check();
-  await sheet.getByLabel('Выберите работника').selectOption({ label: WORKER });
+  await sheet.getByRole('radio', { name: 'Сотрудник' }).check();
+  await sheet.getByLabel('Выберите сотрудника').selectOption({ label: WORKER });
   await sheet.getByLabel('Текст предложения').fill(WORKER_IDEA);
-  await sheet.getByRole('button', { name: 'Дальше — к работнику' }).click();
+  await sheet.getByRole('button', { name: 'Дальше — к сотруднику' }).click();
   await expect(sheet.getByText('Отправить от вашего имени?')).toBeVisible();
-  await expect(sheet.getByText(`Работник: ${WORKER}`)).toBeVisible();
+  await expect(sheet.getByText(`Сотрудник: ${WORKER}`)).toBeVisible();
   await expect(sheet.getByText(/Вы получаете/)).toHaveCount(0);
   await pressPin(sheet, '0000');
   await expect(sheet.getByText('Неверный PIN. Осталось попыток: 4')).toBeVisible();
@@ -161,7 +161,7 @@ test('цех: «От кого: работник» → работник → ег�
   await signIn(page, 'admin');
   await page.goto('/a/suggestions');
   const card = page.getByTestId('suggestion-card').filter({ hasText: WORKER_IDEA });
-  await expect(card).toContainText(`${WORKER} (работник) · записал: ${CEX_RECEIVER}`);
+  await expect(card).toContainText(`${WORKER} (сотрудник) · записал: ${CEX_RECEIVER}`);
   await expect(card).toContainText('Новое');
 
   await page.goto('/a/suggestions?cursor=broken');
@@ -202,7 +202,7 @@ test('общий телефон и без сети: чужой черновик 
   await expect(page.getByTestId('my-suggestion').filter({ hasText: OFFLINE_IDEA })).toHaveCount(1);
 });
 
-test('цех: смена отправителя «я» → «работник» даёт новый ключ — доходят оба предложения', async ({ page }) => {
+test('цех: смена отправителя «я» → «сотрудник» даёт новый ключ — доходят оба предложения', async ({ page }) => {
   const IDEA2 = 'Сделайте весы по умолчанию в килограммах';
   const SECOND_WORKER = 'Работник цеха 2';
   await signIn(page, 'cex');
@@ -214,9 +214,9 @@ test('цех: смена отправителя «я» → «работник» 
   await landed;
   await expect(sheet.getByText(NOT_SENT).first()).toBeVisible();
   await page.unrouteAll();
-  await sheet.getByRole('radio', { name: 'Работник' }).check();
-  await sheet.getByLabel('Выберите работника').selectOption({ label: SECOND_WORKER });
-  await sheet.getByRole('button', { name: 'Дальше — к работнику' }).click();
+  await sheet.getByRole('radio', { name: 'Сотрудник' }).check();
+  await sheet.getByLabel('Выберите сотрудника').selectOption({ label: SECOND_WORKER });
+  await sheet.getByRole('button', { name: 'Дальше — к сотруднику' }).click();
   await pressPin(sheet, secondWorkerPin);
   await expect(sheet.getByText(SENT)).toBeVisible();
   await page.goto('/profile/suggestions');

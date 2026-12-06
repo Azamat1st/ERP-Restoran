@@ -1,23 +1,23 @@
 {
   "net_map": {
     "hint": "Tarmoqdagi barcha joylar: shu nuqtada ishlash uchun kartani bosing",
-    "what": "Tarmoqdagi barcha joylar kartochkalar ko'rinishida. Nuqtada ishlar qanday ketayotganini ko'rish va uning nomidan ishlash uchun kartochkani bosing."
+    "what": "Tarmoqdagi barcha joylar kartochkalar koʻrinishida. Nuqtada ishlar qanday ketayotganini koʻrish va uning nomidan ishlash uchun kartochkani bosing."
   },
   "net_overview": {
-    "hint": "Tarmoqning asosiy ko'rsatkichlari va hal qilinishi kutilayotgan ishlar",
+    "hint": "Tarmoqning asosiy koʻrsatkichlari va hal qilinishi kutilayotgan ishlar",
     "what": "Tarmoqning asosiy raqamlari: kechagi tushum, pul va qarzlar. Pastda sizning qaroringizni kutayotgan ishlar."
   },
   "net_daily": {
     "hint": "Nuqtalarning kunlik hisobotlari va tekshiruv",
-    "what": "Nuqtalarning kunlik hisobotlari. Bu yerda hisobotni tekshirasiz va qaysi nuqtalar hali topshirmaganini ko'rasiz."
+    "what": "Nuqtalarning kunlik hisobotlari. Bu yerda hisobotni tekshirasiz va qaysi nuqtalar hali topshirmaganini koʻrasiz."
   },
   "net_reports": {
     "hint": "Rahbarlar uchun guruhlangan hisobotlar",
-    "what": "Rahbarlar uchun guruhlarga bo'lingan hisobotlar. Guruhni, keyin hisobotni tanlang va davrni belgilang."
+    "what": "Rahbarlar uchun guruhlarga boʻlingan hisobotlar. Guruhni, keyin hisobotni tanlang va davrni belgilang."
   },
   "net_report_log": {
     "hint": "Filtrli kun hisobotlari arxivi",
-    "what": "Kunlik hisobotlar arxivi. Kerakligini nuqta, sana va holat bo'yicha toping."
+    "what": "Kunlik hisobotlar arxivi. Kerakligini nuqta, sana va holat boʻyicha toping."
   },
   "net_compare": {
     "hint": "Restoranlar yonma-yon: tushum va tovar",
@@ -28,60 +28,60 @@
     "what": "Tushum, boshqa daromadlar va ijara. Daromad moddalari ham shu yerda yaratiladi."
   },
   "net_expenses": {
-    "hint": "Tarmoq va nuqtalar xarajatlari moddalar bo'yicha",
-    "what": "Tarmoq va nuqtalarning moddalar bo'yicha xarajatlari. Umumiy xarajatlar va shablonlar ham shu yerda."
+    "hint": "Tarmoq va nuqtalar xarajatlari moddalar boʻyicha",
+    "what": "Tarmoq va nuqtalarning moddalar boʻyicha xarajatlari. Umumiy xarajatlar va shablonlar ham shu yerda."
   },
   "net_money_flow": {
-    "hint": "Pul qayerda, to'lov kalendari va ta'sischilarga to'lovlar",
-    "what": "Pul qayerda turibdi, to'lov kalendari va ta'sischilarga to'lovlar."
+    "hint": "Pul qayerda, toʻlov kalendari va taʼsischilarga toʻlovlar",
+    "what": "Pul qayerda turibdi, toʻlov kalendari va taʼsischilarga toʻlovlar."
   },
   "net_accounts": {
-    "hint": "Hisoblar, ko'chirmalar, bosh kassa va topshirishlar",
-    "what": "Hisoblar, bank ko'chirmalari, bosh kassa va ular o'rtasidagi pul o'tkazmalari."
+    "hint": "Hisoblar, koʻchirmalar, bosh kassa va topshirishlar",
+    "what": "Hisoblar, bank koʻchirmalari, bosh kassa va ular oʻrtasidagi pul oʻtkazmalari."
   },
   "net_acquiring": {
     "hint": "Bank bilan solishtirish, YaTT, terminallar va agregatorlar",
     "what": "Kartalarni bank bilan solishtirish, YaTT, terminallar va agregatorlar. Bank haftasi shu yerda yopiladi."
   },
   "net_payroll": {
-    "hint": "Qaydnoma, tabel, to'lovlar va xodimlar so'rovlari",
-    "what": "Qaydnoma, tabel, to'lovlar va xodimlar arizalari. Oylik shu yerda hisoblanadi va beriladi."
+    "hint": "Qaydnoma, tabel, toʻlovlar va xodimlar soʻrovlari",
+    "what": "Qaydnoma, tabel, toʻlovlar va xodimlar arizalari. Oylik shu yerda hisoblanadi va beriladi."
   },
   "net_stock": {
     "hint": "Qoldiqlar, tovarlar, minimumlar va ombor hisobotlari",
-    "what": "Omborlardagi qoldiqlar, tovarlar va minimumlar. Ko'rinadigan narsani yorliqlar almashtiradi."
+    "what": "Omborlardagi qoldiqlar, tovarlar va minimumlar. Koʻrinadigan narsani yorliqlar almashtiradi."
   },
   "net_purchasing": {
     "hint": "Xaridlar, buyurtmalar, yetkazib beruvchilar va narxlar",
-    "what": "Xaridlar, buyurtmalar, yetkazib beruvchilar va ularning narxlari, hisobdor mablag' va qarzlar. Kerakli qismni yorliqlar ochadi.",
+    "what": "Xaridlar, buyurtmalar, yetkazib beruvchilar va ularning narxlari, hisobdor mablagʻ va qarzlar. Kerakli qismni yorliqlar ochadi.",
     "btn": {
-      "requests": "Buyurtmalar: nuqtalar nimani so'ragan.",
-      "payment_requests": "To'lov arizalari: yetkazuvchiga yoki xarajat uchun to'lash so'rovlari. Qaysilari qaror kutayotgani shu yerda ko'rinadi."
+      "requests": "Buyurtmalar: nuqtalar nimani soʻragan.",
+      "payment_requests": "Toʻlov arizalari: yetkazuvchiga yoki xarajat uchun toʻlash soʻrovlari. Qaysilari qaror kutayotgani shu yerda koʻrinadi."
     }
   },
   "net_control": {
     "hint": "Ogohlantirishlar, jurnal va xodimlar takliflari",
-    "what": "Ogohlantirishlar, harakatlar jurnali va xodimlar takliflari. Nima noto'g'ri ketganini shu yerdan ko'rasiz."
+    "what": "Ogohlantirishlar, harakatlar jurnali va xodimlar takliflari. Nima notoʻgʻri ketganini shu yerdan koʻrasiz."
   },
   "net_locations": {
     "hint": "Nuqtalar, tushum rejasi va sozlamalar",
-    "what": "Tarmoq nuqtalari, tushum rejasi va sozlamalar. Yangi joylar shu yerda qo'shiladi."
+    "what": "Tarmoq nuqtalari, tushum rejasi va sozlamalar. Yangi joylar shu yerda qoʻshiladi."
   },
   "net_access": {
     "hint": "Xodimlar loginlari va PIN-kodlar",
     "what": "Xodimlarning loginlari va PIN-kodlari. Kirish huquqi shu yerda beriladi va yopiladi."
   },
   "ip_overview": {
-    "hint": "To'lovga, ko'chirmalar va saralash",
-    "what": "Sizning YaTTlaringiz bo'yicha nimani to'lash kerak, qaysi ko'chirmalar kelgan va nima ko'rib chiqilishini kutmoqda."
+    "hint": "Toʻlovga, koʻchirmalar va saralash",
+    "what": "Sizning YaTTlaringiz boʻyicha nimani toʻlash kerak, qaysi koʻchirmalar kelgan va nima koʻrib chiqilishini kutmoqda."
   },
   "ip_accounts": {
-    "hint": "Hisoblar, ko'chirmalar va saralanadigan qatorlar",
-    "what": "YaTTlaringiz hisoblari, ko'chirmalar va taqsimlanishi kerak bo'lgan qatorlar."
+    "hint": "Hisoblar, koʻchirmalar va saralanadigan qatorlar",
+    "what": "YaTTlaringiz hisoblari, koʻchirmalar va taqsimlanishi kerak boʻlgan qatorlar."
   },
   "ip_requests": {
-    "hint": "YaTTlaringizning tasdiqlangan to'lov so'rovlari",
-    "what": "YaTTlaringizning tasdiqlangan to'lov arizalari. To'lagach, arizani yuborilgan deb belgilang."
+    "hint": "YaTTlaringizning tasdiqlangan toʻlov soʻrovlari",
+    "what": "YaTTlaringizning tasdiqlangan toʻlov arizalari. Toʻlagach, arizani yuborilgan deb belgilang."
   },
   "ip_income": {
     "hint": "YaTTlaringiz hisoblariga tushumlar",
@@ -89,7 +89,7 @@
   },
   "ip_expenses": {
     "hint": "YaTTlaringiz xarajatlari",
-    "what": "Davr uchun YaTTlaringiz xarajatlari, moddalar bo'yicha."
+    "what": "Davr uchun YaTTlaringiz xarajatlari, moddalar boʻyicha."
   },
   "ip_acquiring": {
     "hint": "Ekvayring solishtirishlari va bank haftasi",
@@ -97,11 +97,11 @@
   },
   "ip_payroll": {
     "hint": "Ish haqining rasmiy qismi",
-    "what": "Oylikning rasmiy qismi: 1C fayli, xodimlar va to'lovlar."
+    "what": "Oylikning rasmiy qismi: 1C fayli, xodimlar va toʻlovlar."
   },
   "cash_overview": {
-    "hint": "Qo'lingizda qancha va nimani olish kerak",
-    "what": "Qo'lingizda qancha pul bor va nuqtalardan nimani olish kerak."
+    "hint": "Qoʻlingizda qancha va nimani olish kerak",
+    "what": "Qoʻlingizda qancha pul bor va nuqtalardan nimani olish kerak."
   },
   "cash_transfers": {
     "hint": "Nuqtalardan olish va bosh kassaga topshirish",
@@ -121,11 +121,11 @@
   },
   "pt_report": {
     "hint": "Kun hisoboti: tushum, naqd pul, Z-chek",
-    "what": "Kun hisoboti: tushum, naqd pul va Z-chek. Smena tugaguncha to'ldiring va topshiring."
+    "what": "Kun hisoboti: tushum, naqd pul va Z-chek. Smena tugaguncha toʻldiring va topshiring."
   },
   "pt_expenses": {
     "hint": "Nuqtaning kunlik xarajatlari",
-    "what": "Nuqtaning kunlik xarajatlari: nima sotib olingan va qancha to'langan."
+    "what": "Nuqtaning kunlik xarajatlari: nima sotib olingan va qancha toʻlangan."
   },
   "pt_cash_book": {
     "hint": "Nuqta kassasi: kirim va chiqim",
@@ -145,40 +145,40 @@
   },
   "pt_stock": {
     "hint": "Qabul qilinganlar, qoldiqlar va hujjatlar",
-    "what": "Nuqtada nima qabul qilingan va qoldiqda nima bor. «Hujjatlar» yorlig'ida barcha amallar.",
+    "what": "Nuqtada nima qabul qilingan va qoldiqda nima bor. «Hujjatlar» yorligʻida barcha amallar.",
     "btn": {
       "stock": "Qabul qilingan: sizga nima va qancha kelgan."
     }
   },
   "pt_debts": {
-    "hint": "Yetkazib beruvchilarga qarzlar va to'lov so'rovlari",
-    "what": "Nuqtaning yetkazib beruvchilarga qarzlari va to'lov arizalari."
+    "hint": "Yetkazib beruvchi qarzi va toʻlov soʻrovlari",
+    "what": "Nuqtaning yetkazib beruvchilarga qarzlari va toʻlov arizalari."
   },
   "pt_requests_wh": {
-    "hint": "Asosiy omborga buyurtmalar",
-    "what": "Nuqtaning asosiy omborga buyurtmalari: nima so'ralgan va qachon keladi."
+    "hint": "Omborga buyurtmalar",
+    "what": "Nuqtaning asosiy omborga buyurtmalari: nima soʻralgan va qachon keladi."
   },
   "pt_requests_cex": {
     "hint": "Sexga buyurtmalar",
-    "what": "Nuqtaning sexga buyurtmalari: nima so'ralgan va qachon keladi."
+    "what": "Nuqtaning sexga buyurtmalari: nima soʻralgan va qachon keladi."
   },
   "pur_home": {
-    "hint": "Xaridlar: yangi xarid va sotib olinishi kerak bo'lganlar",
-    "what": "Yangi xarid va sotib olish kerak bo'lgan narsalar ro'yxati."
+    "hint": "Xaridlar: yangi xarid va sotib olinishi kerak boʻlganlar",
+    "what": "Yangi xarid va sotib olish kerak boʻlgan narsalar roʻyxati."
   },
   "pur_advance": {
-    "hint": "Hisobdagi pul: qo'lda bor va hisobot",
-    "what": "Hisobdor mablag': qo'lingizda qancha pul bor va u nimaga sarflangani haqida hisobot."
+    "hint": "Hisobdagi pul: qoʻlda bor va hisobot",
+    "what": "Hisobdor mablagʻ: qoʻlingizda qancha pul bor va u nimaga sarflangani haqida hisobot."
   },
   "pur_min_stock": {
     "hint": "Tugayotgan tovarlar",
     "what": "Tugab borayotgan tovarlar. Avval shularni sotib oling."
   },
   "pur_suppliers": {
-    "hint": "Narxlar, yetkazib beruvchilarga qarzlar va to'lov so'rovlari",
-    "what": "Yetkazib beruvchilar narxlari, ularga qarzlar va to'lov arizalari.",
+    "hint": "Narxlar, yetkazib beruvchilarga qarzlar va toʻlov soʻrovlari",
+    "what": "Yetkazib beruvchilar narxlari, ularga qarzlar va toʻlov arizalari.",
     "btn": {
-      "requests": "To'lov arizalari: yetkazib beruvchilarga nimani to'lashni so'ragansiz va ariza qaysi bosqichda."
+      "requests": "Toʻlov arizalari: yetkazib beruvchilarga nimani toʻlashni soʻragansiz va ariza qaysi bosqichda."
     }
   },
   "pur_stock": {
@@ -186,12 +186,12 @@
     "what": "Ombor qoldiqlari: nimadan qancha turibdi."
   },
   "pur_requests": {
-    "hint": "Sotib olinishi kerak bo'lgan ombor buyurtmalari",
-    "what": "Ombor buyurtmalari, ular bo'yicha tovar sotib olish kerak."
+    "hint": "Sotib olinishi kerak boʻlgan ombor buyurtmalari",
+    "what": "Ombor buyurtmalari, ular boʻyicha tovar sotib olish kerak."
   },
   "wh_home": {
-    "hint": "Yig'ilishi va jo'natilishi kerak bo'lgan buyurtmalar",
-    "what": "Yig'ilishi va jo'natilishi kerak bo'lgan buyurtmalar. Buyurtmani oching va yig'ing."
+    "hint": "Yigʻilishi va joʻnatilishi kerak boʻlgan buyurtmalar",
+    "what": "Yigʻilishi va joʻnatilishi kerak boʻlgan buyurtmalar. Buyurtmani oching va yigʻing."
   },
   "wh_output": {
     "hint": "Tayyor mahsulot ishlab chiqarish",
@@ -202,12 +202,12 @@
     "what": "Kun uchun tovar: nima kelgan, nima ketgan va nima qolgan."
   },
   "wh_suppliers": {
-    "hint": "Yetkazib beruvchilar bo'yicha qabullar",
-    "what": "Yetkazib beruvchilar bo'yicha qabullar: kim nima olib kelgan."
+    "hint": "Yetkazib beruvchilar boʻyicha qabullar",
+    "what": "Yetkazib beruvchilar boʻyicha qabullar: kim nima olib kelgan."
   },
   "wh_stock": {
     "hint": "Nuqta qoldiqlari va hujjatlari",
-    "what": "Nuqta qoldiqlari va barcha hujjatlar. Nimani ko'rishni yorliqlar almashtiradi.",
+    "what": "Nuqta qoldiqlari va barcha hujjatlar. Nimani koʻrishni yorliqlar almashtiradi.",
     "btn": {
       "stock": "Qoldiqlar: nuqtada nimadan qancha turibdi."
     }
@@ -222,171 +222,171 @@
   },
   "common": {
     "btn": {
-      "primary": "Ekranning asosiy tugmasi: bu yerdagi eng ko'p qilinadigan amal.",
-      "filters": "Filtrlar: ro'yxatda faqat keraklisini qoldiring, masalan bitta nuqta yoki davr.",
-      "search": "Qidiruv: nomning bir qismini yozing, ro'yxat qisqaradi.",
+      "primary": "Ekranning asosiy tugmasi: bu yerdagi eng koʻp qilinadigan amal.",
+      "filters": "Filtrlar: roʻyxatda faqat keraklisini qoldiring, masalan bitta nuqta yoki davr.",
+      "search": "Qidiruv: nomning bir qismini yozing, roʻyxat qisqaradi.",
       "overflow": "Boshqa amallar: bu ekranning kam ishlatiladigan tugmalari, masalan Excelga yuklash.",
-      "first-row": "Ro'yxat qatori: hujjatni ochish uchun bosing.",
-      "help": "Savol belgisi: bu yerda ushbu ekran tugmalarining izohlari to'plangan.",
-      "tabs-more": "Boshqa yorliqlar: bo'limning qolgan qismlari.",
+      "first-row": "Roʻyxat qatori: hujjatni ochish uchun bosing.",
+      "help": "Savol belgisi: bu yerda ushbu ekran tugmalarining izohlari toʻplangan.",
+      "tabs-more": "Boshqa yorliqlar: boʻlimning qolgan qismlari.",
       "balances": "Qoldiqlar: omborlarda nimadan qancha turibdi.",
-      "products": "Tovarlar: tovarlar qo'shiladigan va tahrirlanadigan ma'lumotnoma.",
+      "products": "Tovarlar: tovarlar qoʻshiladigan va tahrirlanadigan maʼlumotnoma.",
       "min_stock": "Minimumlar: qoldiq qanchaga yetganda tovar tugayapti deb hisoblanadi.",
-      "reports": "Davr uchun tovarlar bo'yicha hisobotlar.",
+      "reports": "Davr uchun tovarlar boʻyicha hisobotlar.",
       "purchases": "Xaridlar: nima, kimdan va qanday narxda sotib olingan.",
-      "requests": "Buyurtmalar: nuqtalar nimani so'ragan va nima sotib olingan.",
-      "suppliers": "Yetkazib beruvchilar: aloqa ma'lumotlari va to'lov shartlari bilan ma'lumotnoma.",
-      "prices": "Narxlar: yetkazib beruvchilarda tovar narxi qanday o'zgargan.",
+      "requests": "Buyurtmalar: nuqtalar nimani soʻragan va nima sotib olingan.",
+      "suppliers": "Yetkazib beruvchilar: aloqa maʼlumotlari va toʻlov shartlari bilan maʼlumotnoma.",
+      "prices": "Narxlar: yetkazib beruvchilarda tovar narxi qanday oʻzgargan.",
       "purchasers": "Xaridorlar: kim qancha va qaysi summaga sotib olgan.",
-      "advances": "Xaridorlarning hisobdor mablag'i: qancha pul berilgan va qanchasi hisobot qilingan.",
-      "debts": "Yetkazib beruvchilarga qarzlar: kimga va qancha qarzdormiz.",
-      "alerts": "Ogohlantirishlar: nimaga e'tibor kerak. Ogohlantirishni oching va javob bering.",
+      "advances": "Xaridorlarning hisobdor mablagʻi: qancha pul berilgan va qanchasi hisobot qilingan.",
+      "debts": "Yetkazib beruvchi qarzi: kimga va qancha qarzdormiz.",
+      "alerts": "Ogohlantirishlar: nimaga eʼtibor kerak. Ogohlantirishni oching va javob bering.",
       "journal": "Jurnal: kim nima qilgan, sana va vaqti bilan.",
       "suggestions": "Xodimlar takliflari: ular nimani yaxshilashni maslahat berishmoqda.",
       "locations": "Nuqtalar: restoranlar, market, ombor va sex.",
-      "plan": "Nuqtalar bo'yicha oy uchun tushum rejasi.",
+      "plan": "Nuqtalar boʻyicha oy uchun tushum rejasi.",
       "settings": "Sozlamalar: tizim ishlaydigan ruxsatlar, chegaralar va muddatlar.",
       "users": "Loginlar: parol bilan kiradigan xodimlar.",
       "workers": "PIN-kodlar: amallarni kod bilan tasdiqlaydigan xodimlar.",
-      "stock": "Qoldiqlar yoki qabul qilingani: yorliq nimadan qancha borligini ko'rsatadi.",
-      "docs": "Hujjatlar: qabullar, jo'natmalar va boshqa amallar ro'yxati.",
+      "stock": "Qoldiqlar yoki qabul qilingani: yorliq nimadan qancha borligini koʻrsatadi.",
+      "docs": "Hujjatlar: qabullar, joʻnatmalar va boshqa amallar roʻyxati.",
       "receive": "Qabul qilish: sizga olib kelingan tovarni qabul qilish.",
-      "ship": "Joʻnatish: tovar jo‘natilganini yozish. Ombor qoldig‘i kamayadi.",
-      "writeOff": "Hisobdan chiqarish: buzilgan yoki yo'qolgan tovarni qoldiqdan olib tashlash.",
+      "ship": "Joʻnatish: tovar joʻnatilganini yozish. Ombor qoldigʻi kamayadi.",
+      "writeOff": "Hisobdan chiqarish: buzilgan yoki yoʻqolgan tovarni qoldiqdan olib tashlash.",
       "return": "Qaytarish: tovarni orqaga yuborish.",
       "inventory": "Inventarizatsiya: qoldiqlarni qayta sanash va farqni yozish.",
       "issue": "Berish: tovarni xodimga yoki sexga berish.",
       "save": "Saqlash: kiritganingizni eslab qoladi.",
       "cancel": "Bekor qilish: saqlamasdan yopadi.",
-      "add": "Qo'shish: ro'yxatga yangi yozuv kiritadi.",
+      "add": "Qoʻshish: roʻyxatga yangi yozuv kiritadi.",
       "back": "Orqaga: oldingi ekranga qaytaradi.",
-      "show": "Ko'rsatish: tanlangan shartlar bo'yicha ro'yxatni yangilaydi.",
-      "show-more": "Yana ko'rsatish: keyingi qatorlarni yuklaydi.",
+      "show": "Koʻrsatish: tanlangan shartlar boʻyicha roʻyxatni yangilaydi.",
+      "show-more": "Yana koʻrsatish: keyingi qatorlarni yuklaydi.",
       "close": "Yopish: oynani yopib, ekranga qaytaradi.",
       "send": "Yuborish: yozilganni keyingisiga uzatadi.",
       "upload": "Yuklash: fayl tanlab, tizimga yuboradi.",
-      "download": "Yuklab olish: ro'yxatni Excel fayl qilib yuklaydi.",
-      "apply": "Qo'llash: tanlangan shartlarni qoldiradi.",
-      "reset": "Tozalash: shartlarni olib tashlab, hammasini ko'rsatadi.",
-      "confirm": "Tasdiqlash: «ha, hammasi to'g'ri» deyish.",
-      "delete": "O'chirish: yozuvni olib tashlaydi. Qaytarib bo'lmaydi.",
-      "edit": "O'zgartirish: yozuvni tuzatadi.",
+      "download": "Yuklab olish: roʻyxatni Excel fayl qilib yuklaydi.",
+      "apply": "Qoʻllash: tanlangan shartlarni qoldiradi.",
+      "reset": "Tozalash: shartlarni olib tashlab, hammasini koʻrsatadi.",
+      "confirm": "Tasdiqlash: «ha, hammasi toʻgʻri» deyish.",
+      "delete": "Oʻchirish: yozuvni olib tashlaydi. Qaytarib boʻlmaydi.",
+      "edit": "Oʻzgartirish: yozuvni tuzatadi.",
       "done": "Tayyor: tugatib yopadi.",
-      "next": "Keyingi: keyingi qadamga o'tadi.",
+      "next": "Keyingi: keyingi qadamga oʻtadi.",
       "create": "Yaratish: yangi yozuv kiritadi.",
-      "find": "Topish: so'rovga mosini ko'rsatadi.",
-      "login": "Kirish: tizimni o'z loginingiz bilan ochadi.",
+      "find": "Topish: soʻrovga mosini koʻrsatadi.",
+      "login": "Kirish: tizimni oʻz loginingiz bilan ochadi.",
       "logout": "Chiqish: shu telefonda tizimni yopadi.",
       "retry": "Qayta urinish: yana bir bor urinadi.",
       "finish": "Yakunlash: ishni tugatib, natijani yozadi.",
       "start": "Boshlash: ishni boshlaydi.",
-      "refresh": "Yangilash: yangi ma'lumotni yuklaydi.",
+      "refresh": "Yangilash: yangi maʼlumotni yuklaydi.",
       "recount": "Qayta sanash: raqamlar mos kelmasa, tovarni qayta sanash.",
       "issue-main": "Bosh kassadan berish: bosh kassadan berilgan pulni yozadi.",
       "log-expense": "Xarajatni yozish: kassadan sarflangan pulni summa va sabab bilan kiritadi.",
       "idle-shift": "Ishlanmagan smena: bugun nuqta ishlamaganini belgilaydi.",
-      "pay-debt": "Qarz: tovar qarzga olingan, yetkazuvchiga keyin to'laymiz.",
-      "pay-advance": "Hisobdorlik: xaridorga berilgan pul bilan to'langan.",
+      "pay-debt": "Qarz: tovar qarzga olingan, yetkazuvchiga keyin toʻlaymiz.",
+      "pay-advance": "Hisobdorlik: xaridorga berilgan pul bilan toʻlangan.",
       "add-product": "Mahsulot: roʻyxatni ochib, shu qator uchun tovar tanlaydi.",
       "reason": "Sabab: tovar nima uchun olib tashlanayotganini tanlang. Tanlangani yorqin boʻladi.",
       "worker": "Xodim: roʻyxatdan oʻzingizni tanlang. Keyin oʻz PIN-kodi bilan olganini tasdiqlaydi.",
-      "check-file": "Faylni tekshirish: dastur faylni ko‘rib, xatolarni ko‘rsatadi. Hozircha hech narsa yozilmaydi.",
-      "import-commit": "Yozish: tekshirilgan ma’lumotlarni fayldan tizimga saqlash.",
+      "check-file": "Faylni tekshirish: dastur faylni koʻrib, xatolarni koʻrsatadi. Hozircha hech narsa yozilmaydi.",
+      "import-commit": "Yozish: tekshirilgan maʼlumotlarni fayldan tizimga saqlash.",
       "save-points": "Nuqtalarni saqlash: bu odamga qaysi nuqtalar ochiq ekanini eslab qolish.",
-      "transfer-deactivate": "Oʻchirib, topshirish: akkaunt o‘chadi, uning ishlari tanlangan odamga o‘tadi.",
-      "stay": "Qilmaslik: savolni yopib, ishga qaytish. Hech narsa o‘zgarmaydi.",
-      "deactivate": "O‘chirish: odam endi kira olmaydi. U haqidagi yozuvlar saqlanadi.",
-      "approve": "Tasdiqlash: «ha» deyish. Yozuv ishda keyingi bosqichga o‘tadi.",
-      "approve-dismiss": "Bo‘shatishni tasdiqlash: odam ishdan ketishini tasdiqlash va hisobni yopish.",
-      "reject": "Rad etish: «yo‘q» deyish. Muallif rad javobini ko‘radi, yozuv davom etmaydi.",
+      "transfer-deactivate": "Oʻchirib, topshirish: akkaunt oʻchadi, uning ishlari tanlangan odamga oʻtadi.",
+      "stay": "Qilmaslik: savolni yopib, ishga qaytish. Hech narsa oʻzgarmaydi.",
+      "deactivate": "Oʻchirish: odam endi kira olmaydi. U haqidagi yozuvlar saqlanadi.",
+      "approve": "Tasdiqlash: «ha» deyish. Yozuv ishda keyingi bosqichga oʻtadi.",
+      "approve-dismiss": "Boʻshatishni tasdiqlash: odam ishdan ketishini tasdiqlash va hisobni yopish.",
+      "reject": "Rad etish: «yoʻq» deyish. Muallif rad javobini koʻradi, yozuv davom etmaydi.",
       "write-off-shortage": "Hisobdan chiqarish: kamomadni tarmoq zarari deb tan olish. Odamdan hech narsa ushlanmaydi.",
-      "deduct": "Ushlab qolish: kamomad mas’ul odamning oyligidan ushlab qolinadi.",
+      "deduct": "Ushlab qolish: kamomad masʼul odamning oyligidan ushlab qolinadi.",
       "issue-advance": "Berish: hisobdagi pul xaridorga berilganini yozish.",
-      "accept-return": "Qaytarishni qabul qilish: xaridor pul qoldig‘ini qaytarganini yozish.",
+      "accept-return": "Qaytarishni qabul qilish: xaridor pul qoldigʻini qaytarganini yozish.",
       "check-close": "Tekshirish va yopish: xaridor hisobotini solishtirib, pul berishni yopish.",
-      "set-limit": "Limitni belgilash: hisobda qo‘lda qancha pul bo‘lishi mumkinligini belgilash.",
-      "pay-main": "Asosiy kassadan to‘lash: yetkazib beruvchiga asosiy kassadagi pul bilan to‘lovni yozish.",
-      "opening-balance": "Qoldiqni kiritish: hisob boshlanishigacha bo‘lgan qarzni yozish.",
-      "pay-from-advance": "Hisobdan to‘lovni belgilash: qarz xaridor puli bilan yopilganini yozish.",
-      "create-payout": "To‘lov yaratish: ta’sischiga to‘lov ochish. U imzo kutadi.",
-      "settle-diff": "Farq bilan yopish: rejadagi to‘lovni ko‘chirma qatori bilan yopish, summalar mos kelmasa ham.",
-      "settle": "Ko‘chirma qatori bilan yopish: rejadagi to‘lovni bankning haqiqiy qatori bilan yopish.",
+      "set-limit": "Limitni belgilash: hisobda qoʻlda qancha pul boʻlishi mumkinligini belgilash.",
+      "pay-main": "Asosiy kassadan toʻlash: yetkazib beruvchiga asosiy kassadagi pul bilan toʻlovni yozish.",
+      "opening-balance": "Qoldiqni kiritish: hisob boshlanishigacha boʻlgan qarzni yozish.",
+      "pay-from-advance": "Hisobdan toʻlovni belgilash: qarz xaridor puli bilan yopilganini yozish.",
+      "create-payout": "Toʻlov yaratish: taʼsischiga toʻlov ochish. U imzo kutadi.",
+      "settle-diff": "Farq bilan yopish: rejadagi toʻlovni koʻchirma qatori bilan yopish, summalar mos kelmasa ham.",
+      "settle": "Qator bilan yopish: rejadagi toʻlovni bankning haqiqiy qatori bilan yopish.",
       "save-fix": "Tuzatishni saqlash: tuzatishni yozish. Oldingi variant jurnalda qoladi.",
-      "no-loader": "Yuk tashuvchi yo‘q: tovarni yuk tashuvchi emas, xodimning o‘zi olib ketishini belgilash.",
-      "cancel-inventory": "Inventarizatsiyani bekor qilish: sanashni to‘xtatish. Sanalgani yozilmaydi.",
-      "keep-book": "Hisobni o‘zgarishsiz qoldirish: sanalmagan tovarlar oldingi qoldig‘ini saqlaydi.",
-      "remove": "Olib tashlash: yuborishdan oldin shu qator yoki rasmni o‘chirish.",
-      "recount-submit": "Qayta sanashni tasdiqlash: yangi raqamlarni eskilari o‘rniga yozish.",
+      "no-loader": "Yuk tashuvchi yoʻq: tovarni yuk tashuvchi emas, xodimning oʻzi olib ketishini belgilash.",
+      "cancel-inventory": "Inventarizatsiyani bekor qilish: sanashni toʻxtatish. Sanalgani yozilmaydi.",
+      "keep-book": "Hisobni oʻzgarishsiz qoldirish: sanalmagan tovarlar oldingi qoldigʻini saqlaydi.",
+      "remove": "Olib tashlash: yuborishdan oldin shu qator yoki rasmni oʻchirish.",
+      "recount-submit": "Qayta sanashni tasdiqlash: yangi raqamlarni eskilari oʻrniga yozish.",
       "not-received": "Kelmadi: bu tovar olib kelinmaganini belgilash.",
-      "more": "Yana: qolgan bandlarni ko‘rsatish.",
+      "more": "Yana: qolgan bandlarni koʻrsatish.",
       "change": "Almashtirish: boshqa qiymat yoki boshqa rasmni tanlash.",
-      "confirm-pin": "Xodim PIN kodini tasdiqlash: xodim o‘z kodini kiritib, yozuvga rozilik beradi.",
+      "confirm-pin": "PIN-kodni tasdiqlash: xodim oʻz kodini kiritib, yozuvga rozilik beradi.",
       "fix-resubmit": "Tuzatib, qayta topshirish: smena hisobotini tuzatib, yana yuborish.",
-      "cancel-request": "Soʻrovni bekor qilish: so‘rov yopiladi, u bo‘yicha tovar endi tayyorlanmaydi.",
-      "close-rest": "Qoldiqni yopish: bu so‘rov bo‘yicha yetmaganini endi kutmaslik.",
-      "checked": "Tekshirildi: hisobot ko‘rilgani va to‘g‘riligini belgilash.",
-      "allow": "Ruxsat berish: og‘ishga rozilik berib, savolni yopish.",
-      "ask-fix": "Tuzatishni so‘rash: hisobotni muallifga tuzatish uchun qaytarish.",
-      "take": "Olish: vazifani o‘ziga olish.",
-      "release": "Qo‘yib yuborish: vazifani umumiy ro‘yxatga qaytarish, boshqa kishi olsin.",
+      "cancel-request": "Soʻrovni bekor qilish: soʻrov yopiladi, u boʻyicha tovar endi tayyorlanmaydi.",
+      "close-rest": "Qoldiqni yopish: bu soʻrov boʻyicha yetmaganini endi kutmaslik.",
+      "checked": "Tekshirildi: hisobot koʻrilgani va toʻgʻriligini belgilash.",
+      "allow": "Ruxsat berish: ogʻishga rozilik berib, savolni yopish.",
+      "ask-fix": "Tuzatishni soʻrash: hisobotni muallifga tuzatish uchun qaytarish.",
+      "take": "Olish: vazifani oʻziga olish.",
+      "release": "Qoʻyib yuborish: vazifani umumiy roʻyxatga qaytarish, boshqa kishi olsin.",
       "cancel-record": "Bekor qilish: yozuv bekor qilingan deb belgilanadi. Pul va qoldiqlar avvalgi holiga qaytadi.",
-      "received": "Oldim: pul qo‘lga olinganini tasdiqlash.",
+      "received": "Oldim: pul qoʻlga olinganini tasdiqlash.",
       "give-back": "Qaytarish: pulni qaytarib berish yoki yozuvni qayta ishlashga qaytarish.",
-      "report-spend": "Hisobot berish: hisobdagi pul nimaga sarflanganini ko‘rsatish.",
+      "report-spend": "Hisobot berish: hisobdagi pul nimaga sarflanganini koʻrsatish.",
       "repeat-last": "Oldingisini takrorlash: oldingi xarid qatorlarini olib, tuzatish.",
-      "add-photo": "Yana surat: yozuvga yana bitta rasm qo‘shish.",
-      "discard-draft": "Qaytadan boshlash: qoralamani o‘chirib, noldan to‘ldirish.",
+      "add-photo": "Yana surat: yozuvga yana bitta rasm qoʻshish.",
+      "discard-draft": "Qaytadan boshlash: qoralamani oʻchirib, noldan toʻldirish.",
       "share": "Ulashish: yozuvni messenjer orqali yuborish.",
-      "copy-text": "Matnni nusxalash: matnni buferga olish, kerakli joyga qo‘yish uchun.",
+      "copy-text": "Matnni nusxalash: matnni buferga olish, kerakli joyga qoʻyish uchun.",
       "save-password": "Parolni saqlash: kirish uchun yangi parolni eslab qolish.",
       "logout-all": "Hammasidan chiqish: barcha telefon va kompyuterlarda kirishni yopish.",
-      "restart-tour": "Tanishuvni qaytadan o‘tish: maslahatlarni boshidan ko‘rsatish.",
+      "restart-tour": "Tanishuvni qaytadan oʻtish: maslahatlarni boshidan koʻrsatish.",
       "setup-submit": "Yaratish va kirish: birinchi administratorni yaratib, tizimga kirish.",
       "send-explanation": "Izohni yuborish: ogohlantirish savoliga yozma javob berish.",
-      "line-same": "Bir xil: ko‘chirmaning bu qatori yozilganining takrori. Ikkinchi marta hisoblanmaydi.",
-      "line-different": "Boshqa-boshqa: bu ikki xil to‘lov, ikkala qator ham qoladi.",
-      "line-post": "Taqsimlash: ko‘chirma qatorini tanlangan modda bo‘yicha daromad yoki xarajatga yozish.",
-      "line-exclude": "Chiqarish: qatorni hisobdan chiqarish, masalan o‘z hisoblari orasidagi o‘tkazma.",
-      "apply-rules": "Saralanmaganlarga qo‘llash: hali saralanmagan mos qatorlarni qoida bilan taqsimlash.",
-      "save-rule": "Qoidani yozish: bunday ko‘chirma qatorlari kelgusida qanday taqsimlanishini eslab qolish.",
+      "line-same": "Bir xil: koʻchirmaning bu qatori yozilganining takrori. Ikkinchi marta hisoblanmaydi.",
+      "line-different": "Boshqa-boshqa: bu ikki xil toʻlov, ikkala qator ham qoladi.",
+      "line-post": "Taqsimlash: koʻchirma qatorini tanlangan modda boʻyicha daromad yoki xarajatga yozish.",
+      "line-exclude": "Chiqarish: qatorni hisobdan chiqarish, masalan oʻz hisoblari orasidagi oʻtkazma.",
+      "apply-rules": "Saralanmaganlarga qoʻllash: hali saralanmagan mos qatorlarni qoida bilan taqsimlash.",
+      "save-rule": "Qoidani yozish: bunday koʻchirma qatorlari kelgusida qanday taqsimlanishini eslab qolish.",
       "recon-submit": "Solishtirishni yozish: pulni bank bilan solishtirish natijasini saqlash.",
-      "close-week-mine": "Haftani mening YaTTlarim bo‘yicha yopish: sizning YaTTlaringiz bo‘yicha bank haftasi saralanganini tasdiqlash.",
-      "close-week-final": "Haftani to‘liq yopish: haftani barcha YaTTlar bo‘yicha oxirgi marta yopish. Undagi pul endi o‘zgartirilmaydi.",
+      "close-week-mine": "Haftani yopish: sizning YaTTlaringiz boʻyicha bank haftasi saralanganini tasdiqlash.",
+      "close-week-final": "Haftani toʻliq yopish: haftani barcha YaTTlar boʻyicha oxirgi marta yopish. Undagi pul endi oʻzgartirilmaydi.",
       "clear-product": "Mahsulotni tozalash: tanlangan mahsulotni shartlardan olib tashlash.",
-      "send-admin": "Adminga jo‘natish: taklifingizni administratorga yuborish.",
-      "next-worker": "Keyingisi — ishchiga: tasdiqlashi uchun telefonni ishchiga berish.",
-      "show-count": "Ko‘rsatish: topilgan yozuvlarni ochish.",
-      "section-tour": "Bo‘lim ekskursiyasini o‘tish: shu ekrandagi tugmalarni navbat bilan ko‘rsatish.",
-      "pin-erase": "O‘chirish: PIN-kodning oxirgi raqamini olib tashlash.",
+      "send-admin": "Adminga yozish: taklifingizni administratorga yuborish.",
+      "next-worker": "Keyingisi — xodimga: tasdiqlashi uchun telefonni xodimga berish.",
+      "show-count": "Koʻrsatish: topilgan yozuvlarni ochish.",
+      "section-tour": "Boʻlim ekskursiyasini oʻtish: shu ekrandagi tugmalarni navbat bilan koʻrsatish.",
+      "pin-erase": "Oʻchirish: PIN-kodning oxirgi raqamini olib tashlash.",
       "pin-reject": "Rozi emasman: tasdiqlashdan bosh tortish. Yozuv sizning imzoingizsiz qoladi.",
       "qty-by-one": "Bittalab: donalarni bir bosishda bittadan sanash.",
-      "qty-add-piece": "Yana bitta: miqdorga bitta dona qo‘shish.",
+      "qty-add-piece": "Yana bitta: miqdorga bitta dona qoʻshish.",
       "create-new": "Yaratish: shu nom bilan yangi yozuv ochish.",
-      "create-request": "Arizani yuborish: to‘lov arizasini tasdiqlash uchun yuborish.",
-      "mark-sent": "Bankka yuborildi: to‘lov bankka topshirilganini belgilash.",
+      "create-request": "Arizani yuborish: toʻlov arizasini tasdiqlash uchun yuborish.",
+      "mark-sent": "Bankka yuborildi: toʻlov bankka topshirilganini belgilash.",
       "set-rate": "Stavkani belgilash: xodimning yangi stavkasini yozish.",
-      "transfer-from-first": "1-sanadan ko‘chirish: xodimni oy boshidan boshqa nuqtaga o‘tkazish.",
-      "link-employee": "Bog‘lash: fayl qatorini tanlangan xodimga bog‘lash.",
+      "transfer-from-first": "1-sanadan koʻchirish: xodimni oy boshidan boshqa nuqtaga oʻtkazish.",
+      "link-employee": "Bogʻlash: fayl qatorini tanlangan xodimga bogʻlash.",
       "give-advance": "Avans berish: xodimga avans yozish. U oylikdan ushlab qolinadi.",
       "add-debt": "Qarzni kiritish: xodimning oylikdan ushlanadigan qarzini yozish.",
-      "add-line": "Qator qo‘shish: hisobga yana bitta qator qo‘shish.",
-      "offer-dismiss": "Bo‘shatishni taklif qilish: bo‘shatish hisobini tasdiqlashga yuborish.",
-      "add-contract": "Shartnomani yozish: mehnat shartnomasi ma’lumotlarini saqlash.",
-      "add-extension": "Uzaytirish qo‘shish: shartnomaning yangi muddatini yozish.",
-      "save-patent": "Patentni saqlash: xodim patenti ma’lumotlarini yozish.",
+      "add-line": "Qator qoʻshish: hisobga yana bitta qator qoʻshish.",
+      "offer-dismiss": "Boʻshatishni taklif qilish: boʻshatish hisobini tasdiqlashga yuborish.",
+      "add-contract": "Shartnomani yozish: mehnat shartnomasi maʼlumotlarini saqlash.",
+      "add-extension": "Uzaytirish qoʻshish: shartnomaning yangi muddatini yozish.",
+      "save-patent": "Patentni saqlash: xodim patenti maʼlumotlarini yozish.",
       "fix-date": "Sanani tuzatish: xabarnoma sanasini tuzatish.",
-      "mvd-sent": "IIV’ga xabar yuborildi: xabarnoma topshirilganini belgilash.",
-      "import-check": "Tekshirish: faylni ko‘rib, nima yuklanishini ko‘rsatish. Hozircha hech narsa yozilmaydi.",
+      "mvd-sent": "IIVʼga xabar yuborildi: xabarnoma topshirilganini belgilash.",
+      "import-check": "Tekshirish: faylni koʻrib, nima yuklanishini koʻrsatish. Hozircha hech narsa yozilmaydi.",
       "import-load": "Yuklash: tekshirilgan fayl qatorlarini tizimga yozish.",
-      "pay-salary": "Oylik berish: to‘lovni yozish. Xodim olganini tasdiqlaydi.",
-      "sign-received": "Imzo olindi: xodim olganiga imzo qo‘ygani belgilash.",
+      "pay-salary": "Oylik berish: toʻlovni yozish. Xodim olganini tasdiqlaydi.",
+      "sign-received": "Imzo olindi: xodim olganiga imzo qoʻygani belgilash.",
       "resubmit": "Qayta yuborish: tuzatilgan arizani yana yuborish.",
       "save-day": "Kunni saqlash: shu kundagi soat va belgilarni yozish.",
-      "close-timesheet": "Oy tabelini yopish: shundan keyin oy soatlari o‘zgartirilmaydi.",
+      "close-timesheet": "Oy tabelini yopish: shundan keyin oy soatlari oʻzgartirilmaydi.",
       "confirm-replace": "Faylni almashtirishni tasdiqlash: yangi fayl eskisini almashtiradi, farq yoziladi.",
       "suggest": "Taklif qilish: hisob-kitobga tuzatishni tasdiqlash uchun yuborish.",
-      "close-month": "Oyni yopish: hisobni tugatish. Shundan keyin summalar o‘zgarmaydi.",
-      "back-draft": "Qoralamaga qaytarish: qaydnomani yana tuzatish mumkin bo‘ladi.",
+      "close-month": "Oyni yopish: hisobni tugatish. Shundan keyin summalar oʻzgarmaydi.",
+      "back-draft": "Qoralamaga qaytarish: qaydnomani yana tuzatish mumkin boʻladi.",
       "print": "Chop etish: bosib chiqarish sahifasini ochish.",
       "alert-fixed": "Tuzatildi: ogohlantirish sababi bartaraf etilganini belgilash.",
       "alert-explained": "Izoh qabul qilindi: odamning javobi qabul qilindi, ogohlantirish yopiladi."
@@ -394,18 +394,18 @@
     "label": {
       "save": "Saqlash",
       "cancel": "Bekor qilish",
-      "add": "Qo'shish|Qoʻshish",
+      "add": "Qoʻshish|Qoʻshish",
       "back": "Orqaga",
-      "show": "Ko'rsatish|Koʻrsatish",
-      "show-more": "Yana ko'rsatish|Yana koʻrsatish",
+      "show": "Koʻrsatish|Koʻrsatish",
+      "show-more": "Yana koʻrsatish|Yana koʻrsatish",
       "close": "Yopish",
       "send": "Yuborish",
       "upload": "Yuklash|Fayl yuklash",
       "download": "Excelga yuklash|Excelga yuklab olish|Yuklab olish",
-      "apply": "Qo'llash|Qoʻllash",
+      "apply": "Qoʻllash|Qoʻllash",
       "reset": "Tozalash|Filtrni olib tashlash",
       "confirm": "Tasdiqlash",
-      "delete": "O'chirish|Oʻchirish",
+      "delete": "Oʻchirish|Oʻchirish",
       "edit": "Oʻzgartirish|Tuzatish",
       "done": "Tayyor",
       "next": "Keyingi|Davom etish|Davom ettirish",
@@ -413,7 +413,7 @@
       "find": "Topish",
       "login": "Kirish",
       "logout": "Chiqish",
-      "retry": "Qayta urinish|Qayta yuborish|Yana urinib ko'rish",
+      "retry": "Qayta urinish|Qayta yuborish|Yana urinib koʻrish",
       "finish": "Yakunlash",
       "start": "Boshlash",
       "refresh": "Yangilash",
@@ -424,15 +424,15 @@
       "pay-debt": "Qarz",
       "pay-advance": "Hisobdorlik",
       "add-product": "+ Mahsulot|+ Tovar",
-      "reason": "Boshqa|Buzilgan|Nuqsonli|Ortiqcha|Brak|Chiqindi|Muddati o'tgan|Singan|Boshqa tovar",
+      "reason": "Boshqa|Buzilgan|Nuqsonli|Ortiqcha|Brak|Chiqindi|Muddati oʻtgan|Singan|Boshqa tovar",
       "check-file": "Faylni tekshirish",
       "import-commit": "Yozish",
       "save-points": "Nuqtalarni saqlash",
       "transfer-deactivate": "Oʻchirib, topshirish",
-      "stay": "Oʻchirmaslik|Bekor qilmaslik|Chiqmaslik|Ro'yxatga qaytish|Roʻyxatga qaytish|Yakunlamaslik — bo'shlarini sanash",
+      "stay": "Oʻchirmaslik|Bekor qilmaslik|Chiqmaslik|Roʻyxatga qaytish|Roʻyxatga qaytish|Yakunlamaslik — boʻshlarini sanash",
       "deactivate": "Oʻchirish",
       "approve": "Tasdiqlash|Tasdiqlandi",
-      "approve-dismiss": "Bo‘shatishni tasdiqlash",
+      "approve-dismiss": "Boʻshatishni tasdiqlash",
       "reject": "Rad etish",
       "write-off-shortage": "Kamomadni hisobdan chiqarish|Hisobdan chiqarish",
       "deduct": "Menejerdan ushlab qolish|Ushlab qolish",
@@ -442,30 +442,30 @@
       "set-limit": "Limitni belgilash",
       "pay-main": "Asosiy kassadan toʻlash",
       "opening-balance": "Qoldiqni kiritish",
-      "pay-from-advance": "Hisobdan to'lovni belgilash",
-      "create-payout": "To'lov yaratish",
+      "pay-from-advance": "Hisobdan toʻlovni belgilash",
+      "create-payout": "Toʻlov yaratish",
       "settle-diff": "Farq bilan yopish",
-      "settle": "Ko'chirma qatori bilan yopish",
+      "settle": "Qator bilan yopish",
       "save-fix": "Tuzatishni saqlash",
       "ship": "Joʻnatish",
       "no-loader": "Yuk tashuvchi yoʻq",
       "cancel-inventory": "Inventarizatsiyani bekor qilish",
-      "keep-book": "Bo'shlari sanalmadi — hisobni o'zgarishsiz qoldirish",
+      "keep-book": "Hisobni qoldirish",
       "remove": "Olib tashlash|Rasmni olib tashlash",
       "recount-submit": "Qayta sanashni tasdiqlash",
       "not-received": "Kelmadi",
       "more": "Yana",
       "change": "Almashtirish",
-      "confirm-pin": "Xodim PIN kodini tasdiqlash",
+      "confirm-pin": "PIN-kodni tasdiqlash",
       "fix-resubmit": "Tuzatib, qayta topshirish",
       "cancel-request": "Soʻrovni bekor qilish",
       "close-rest": "Qoldiqni yopish",
       "checked": "Tekshirildi",
       "allow": "Ruxsat berish",
-      "ask-fix": "Tuzatishni so'rash",
+      "ask-fix": "Tuzatishni soʻrash",
       "take": "Olish",
-      "release": "Qo'yib yuborish",
-      "cancel-record": "Xaridni bekor qilish|To‘lovni bekor qilish|Ko‘chirishni bekor qilish",
+      "release": "Qoʻyib yuborish",
+      "cancel-record": "Xaridni bekor qilish|Toʻlovni bekor qilish|Koʻchirishni bekor qilish",
       "received": "Oldim",
       "give-back": "Qaytarish",
       "report-spend": "Hisobot berish",
@@ -476,24 +476,24 @@
       "copy-text": "Matnni nusxalash",
       "save-password": "Parolni saqlash",
       "logout-all": "Barcha qurilmalardan chiqish|Hammasidan chiqish",
-      "restart-tour": "Tanishuvni qaytadan o‘tish",
+      "restart-tour": "Tanishuvni qaytadan oʻtish",
       "setup-submit": "Yaratish va kirish",
       "send-explanation": "Izohni yuborish",
       "line-same": "Bir xil",
       "line-different": "Boshqa-boshqa",
       "line-post": "Taqsimlash",
       "line-exclude": "Chiqarish",
-      "apply-rules": "Saralanmaganlarga qo‘llash",
+      "apply-rules": "Saralanmaganlarga qoʻllash",
       "save-rule": "Qoidani yozish",
       "recon-submit": "Solishtirishni yozish",
-      "close-week-mine": "Haftani mening YaTTlarim bo‘yicha yopish",
-      "close-week-final": "Haftani to‘liq yopish",
+      "close-week-mine": "Haftani yopish",
+      "close-week-final": "Haftani toʻliq yopish",
       "clear-product": "Mahsulotni tozalash",
-      "send-admin": "Adminga jo'natish",
-      "next-worker": "Keyingisi — ishchiga",
+      "send-admin": "Adminga yozish",
+      "next-worker": "Keyingisi — xodimga",
       "show-count": "* tani koʻrsatish",
       "section-tour": "Boʻlim ekskursiyasini oʻtish",
-      "pin-erase": "O'chirish",
+      "pin-erase": "Oʻchirish",
       "pin-reject": "Rozi emasman",
       "qty-by-one": "Bittalab",
       "qty-add-piece": "Yana bitta",
@@ -501,17 +501,17 @@
       "create-request": "Arizani yuborish",
       "mark-sent": "Bankka yuborildi",
       "set-rate": "Stavkani belgilash",
-      "transfer-from-first": "1-sanadan ko‘chirish",
-      "link-employee": "Bog‘lash|Bog'lash",
+      "transfer-from-first": "1-sanadan koʻchirish",
+      "link-employee": "Bogʻlash|Bogʻlash",
       "give-advance": "Avans berish",
       "add-debt": "Qarzni kiritish",
-      "add-line": "Qator qo‘shish",
-      "offer-dismiss": "Bo‘shatishni taklif qilish",
+      "add-line": "Qator qoʻshish",
+      "offer-dismiss": "Boʻshatishni taklif qilish",
       "add-contract": "Shartnomani yozish",
-      "add-extension": "Uzaytirish qo'shish",
+      "add-extension": "Uzaytirish qoʻshish",
       "save-patent": "Patentni saqlash",
       "fix-date": "Sanani tuzatish",
-      "mvd-sent": "IIV'ga xabar yuborildi",
+      "mvd-sent": "IIVʼga xabar yuborildi",
       "import-check": "Tekshirish",
       "import-load": "Yuklash: *",
       "pay-salary": "Oylik berish",
@@ -530,7 +530,7 @@
   },
   "pur_order": {
     "hint": "Yetkazib beruvchidan kerakli tovarlarni buyurtma qilish",
-    "what": "Yetkazib beruvchiga buyurtma: kerakli tovarlarga buyurtma bering, u kutilayotganlar ro'yxatiga tushadi."
+    "what": "Yetkazib beruvchiga buyurtma: kerakli tovarlarga buyurtma bering, u kutilayotganlar roʻyxatiga tushadi."
   },
   "op_receive": {
     "what": "Qabul qilish: nima va qancha olib kelinganini belgilaysiz. Avval tovarni sanang, keyin «Qabul qilish»ni bosing.",

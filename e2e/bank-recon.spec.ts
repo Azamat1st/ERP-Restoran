@@ -93,9 +93,9 @@ test('неделя банка: бухгалтеры по ИП закрывают
   for (const login of ['ipacc', 'ipacc2']) {
     const ip = await asRole(browser, baseURL, login);
     await ip.goto(`/ip/acquiring?tab=week&week=${WEEK}`);
-    await ip.getByRole('button', { name: 'Закрыть неделю по моим ИП' }).click();
+    await ip.getByRole('button', { name: 'Закрыть неделю', exact: true }).click();
     await expect(ip.getByRole('dialog')).toContainText('отчёты дня этой недели закроются');
-    await ip.getByRole('dialog').getByRole('button', { name: 'Закрыть неделю по моим ИП' }).click();
+    await ip.getByRole('dialog').getByRole('button', { name: 'Закрыть неделю', exact: true }).click();
     await expect(ip.getByText('Закрыто', { exact: true }).first()).toBeVisible();
     expect(await noOverflow(ip)).toBe(true);
   }

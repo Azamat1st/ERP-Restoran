@@ -4,7 +4,7 @@
     "from": "Откуда",
     "to": "Куда",
     "author": "Автор",
-    "worker": "Работник",
+    "worker": "Сотрудник",
     "carrier": "Грузчик",
     "carrierUnsigned": "Грузчика нет: {reason}",
     "invoiceNumber": "Накладная",
@@ -23,11 +23,11 @@
     "tabHistory": "История"
   },
   "mark": {
-    "clockSkew": "часы телефона: {minutes} мин",
+    "clockSkew": "время телефона сбито на {minutes} мин",
     "offline": "записано без сети в {client}, получено в {server}",
-    "photoNotFromCamera": "фото не с камеры?",
+    "photoNotFromCamera": "фото под вопросом",
     "performedByAdmin": "выполнил админ",
-    "notBlind": "не вслепую",
+    "notBlind": "видел цифры отправителя",
     "cancelled": "отменено",
     "revised": "исправлено"
   },
@@ -64,6 +64,6 @@
     "negative": "минус",
     "belowMin": "ниже минимума"
   },
-  "idempotencyKeyTaken": "Этот ключ отправки уже использован другим человеком",
+  "idempotencyKeyTaken": "Такую запись уже отправил другой человек. Обновите экран и проверьте.",
   "statusChanged": "Документ уже изменили"
 }

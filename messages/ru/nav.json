@@ -139,7 +139,9 @@
   "sectionsPage": {
     "title": "Разделы",
     "history": "История документов",
-    "profile": "Профиль"
+    "profile": "Профиль",
+    "noMatches": "Ничего не найдено",
+    "tabs": "Вкладки разделов"
   },
   "badge": {
     "tasks": "Задач: {count}"

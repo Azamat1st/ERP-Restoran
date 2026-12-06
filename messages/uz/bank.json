@@ -1,22 +1,22 @@
 {
   "tab": {
-    "statements": "Hisoblar va ko‘chirmalar",
+    "statements": "Hisoblar va koʻchirmalar",
     "lines": "Saralanadigan qatorlar",
     "rules": "Taqsimlash qoidalari",
     "recon": "Solishtirish",
     "week": "Bank haftasi"
   },
   "upload": {
-    "title": "Ko‘chirmani yuklash",
-    "hint": "1C fayli (.txt) yoki shablon bo‘yicha Excel (.xlsx). YaTT va hisob o‘zi aniqlanadi.",
+    "title": "Koʻchirmani yuklash",
+    "hint": "1C fayli (.txt) yoki shablon boʻyicha Excel (.xlsx). YaTT va hisob oʻzi aniqlanadi.",
     "pickAccount": "Hisobni tanlang",
     "submit": "Yuklash",
-    "done": "Qo‘shilgan qatorlar: {added}, avval bor edi: {skipped}.",
-    "replayed": "Bu fayl avval yuklangan — hech narsa qo‘shilmadi.",
-    "gap": "{from} — {to} uchun ko‘chirma yo‘q."
+    "done": "Qoʻshilgan qatorlar: {added}, avval bor edi: {skipped}.",
+    "replayed": "Bu fayl avval yuklangan — hech narsa qoʻshilmadi.",
+    "gap": "{from} — {to} uchun koʻchirma yoʻq."
   },
   "statements": {
-    "empty": "Hozircha ko‘chirmalar yo‘q"
+    "empty": "Hozircha koʻchirmalar yoʻq"
   },
   "lines": {
     "empty": "Hamma qatorlar saralangan"
@@ -36,37 +36,37 @@
     "saveRule": "Qoidani eslab qolish",
     "expense": "Xarajat",
     "exclude": "Chiqarish",
-    "failed": "Bo‘lmadi: ariza summasi, oluvchi va INN ni tekshiring",
+    "failed": "Boʻlmadi: ariza summasi, oluvchi va INN ni tekshiring",
     "incomeArticle": "Daromad moddasi",
     "income": "Boshqa daromad",
     "kind": "Qator turi",
     "post": "Taqsimlash",
     "employee": "Xodim (rasmiy)",
-    "noOfficial": "Bu IPning rasmiy xodimlari yo‘q",
-    "pickRequest": "Qaysi so‘rov",
-    "suggestedRequest": "So‘rov № {number} taklif qilindi: {payee}, {amount}",
+    "noOfficial": "Bu IPning rasmiy xodimlari yoʻq",
+    "pickRequest": "Qaysi soʻrov",
+    "suggestedRequest": "Soʻrov № {number} taklif qilindi: {payee}, {amount}",
     "suggestedSupplier": "Yetkazib beruvchi taklif qilindi: {name}"
   },
   "rules": {
     "add": "Yangi qoida",
     "inn": "INN",
     "payee": "Oluvchi",
-    "words": "To‘lov maqsadidagi so‘zlar, vergul bilan",
+    "words": "Toʻlov maqsadidagi soʻzlar, vergul bilan",
     "save": "Saqlash",
-    "apply": "Saralanmaganlarga qo‘llash",
+    "apply": "Saralanmaganlarga qoʻllash",
     "applied": "Taqsimlangan qatorlar: {count}",
     "flowExpense": "Xarajat",
     "flowIncome": "Tushum",
     "flow": "Turi"
   },
   "alert": {
-    "linked": "Qator ariza bilan bog‘landi",
+    "linked": "Qator ariza bilan bogʻlandi",
     "field": {
       "date": "Sana",
       "amount": "Summa",
       "payee": "Oluvchi",
       "inn": "INN",
-      "purpose": "To‘lov maqsadi",
+      "purpose": "Toʻlov maqsadi",
       "entity": "YaTT",
       "reason": "Sabab",
       "account": "Hisob",
@@ -82,76 +82,76 @@
       "received": "Tushgan"
     },
     "converged": "Qoldiq mos tushdi",
-    "statementLoaded": "Ko‘chirma yuklandi",
-    "reconWithin": "Solishtirish to‘g‘ri keldi"
+    "statementLoaded": "Koʻchirma yuklandi",
+    "reconWithin": "Solishtirish toʻgʻri keldi"
   },
   "err": {
-    "notStatement": "Bu 1C ko‘chirmasi emas",
-    "noAccountSection": "Faylda hisob bo‘limi yo‘q",
-    "badHeader": "Ko‘chirma sarlavhasini o‘qib bo‘lmadi",
-    "badDocument": "To‘lovni o‘qib bo‘lmadi",
+    "notStatement": "Bu 1C koʻchirmasi emas",
+    "noAccountSection": "Faylda hisob boʻlimi yoʻq",
+    "badHeader": "Koʻchirma sarlavhasini oʻqib boʻlmadi",
+    "badDocument": "Toʻlovni oʻqib boʻlmadi",
     "severalAccounts": "Faylda bir nechta hisob bor",
     "notXlsx": "Excel ochilmadi",
     "tooManyRows": "Fayl juda katta: 20 000 qatordan oshmasin",
-    "badRow": "Qatorni o‘qib bo‘lmadi",
-    "empty": "Faylda qatorlar yo‘q",
+    "badRow": "Qatorni oʻqib boʻlmadi",
+    "empty": "Faylda qatorlar yoʻq",
     "accountRequired": "Hisobni tanlang",
     "accountUnknown": "Hisob topilmadi yoki boshqaniki",
     "requestCancelled": "Ariza bekor qilingan",
-    "requestNotPayable": "Ariza to‘lovga tayyor emas",
+    "requestNotPayable": "Ariza toʻlovga tayyor emas",
     "requestMismatch": "Summa, oluvchi yoki INN ariza bilan mos emas",
     "supplierRequired": "Yetkazib beruvchini tanlang",
-    "flowDirection": "Bu tur to‘lov yo‘nalishiga mos emas",
+    "flowDirection": "Bu tur toʻlov yoʻnalishiga mos emas",
     "employeeRequired": "Xodimni tanlang",
     "alreadyDecided": "Qator allaqachon taqsimlangan",
-    "nothingToConfirm": "Tasdiqlaydigan narsa yo‘q",
-    "ruleEmpty": "INN, oluvchi yoki so‘zlarni kiriting",
+    "nothingToConfirm": "Tasdiqlaydigan narsa yoʻq",
+    "ruleEmpty": "INN, oluvchi yoki soʻzlarni kiriting",
     "advanceOfficialOnly": "Kartadan avans — faqat shu YaTT ning rasmiy xodimiga",
     "incomeArticleRequired": "Daromad moddasini tanlang",
     "recon": {
       "weekStart": "Hafta dushanbadan boshlanadi",
-      "line": "Bu ko‘chirma qatori solishtirishga mos emas",
-      "noAccount": "YaTTda tushum uchun faol hisob yo‘q"
+      "line": "Bu koʻchirma qatori solishtirishga mos emas",
+      "noAccount": "YaTTda tushum uchun faol hisob yoʻq"
     },
     "week": {
       "notEnded": "Hafta hali tugamagan",
-      "noEntities": "Yopish uchun YaTT yo‘q",
+      "noEntities": "Yopish uchun YaTT yoʻq",
       "entitiesOpen": "Hamma YaTT yopilmagan"
     }
   },
   "task": {
-    "statementDue": "Ko‘chirmani yuklang · {entity} · {bank} ··{last4} · {period}",
+    "statementDue": "Koʻchirmani yuklang · {entity} · {bank} ··{last4} · {period}",
     "weekClose": "{period} haftasini yoping"
   },
   "reason": {
-    "autoPostFailed": "Avtomatik taqsimlab bo‘lmadi",
-    "requestCancelled": "So‘rov bekor qilindi — qator yana saralashga qaytdi",
-    "pair": "O‘z IPlari orasidagi o‘tkazma",
-    "ownInn": "O‘z INN",
-    "sameAsPrevious": "«O‘sha» — qator takrori",
-    "manual": "Qo‘lda chiqarildi"
+    "autoPostFailed": "Avtomatik taqsimlab boʻlmadi",
+    "requestCancelled": "Soʻrov bekor qilindi — qator yana saralashga qaytdi",
+    "pair": "Oʻz IPlari orasidagi oʻtkazma",
+    "ownInn": "Oʻz INN",
+    "sameAsPrevious": "«Oʻsha» — qator takrori",
+    "manual": "Qoʻlda chiqarildi"
   },
   "filter": {
     "label": "Qator holati",
-    "open": "Ko‘rib chiqish uchun"
+    "open": "Koʻrib chiqish uchun"
   },
   "gaps": {
-    "title": "Quyidagi davr uchun ko‘chirma yo‘q",
+    "title": "Quyidagi davr uchun koʻchirma yoʻq",
     "item": "{account}: {from} — {to}"
   },
   "flowKind": {
-    "expense": "Maqola bo‘yicha xarajat",
-    "debt_payment": "Qarzni to‘lash",
+    "expense": "Maqola boʻyicha xarajat",
+    "debt_payment": "Qarzni toʻlash",
     "salary_advance": "Kartadan avans",
-    "salary_payout": "Qaydnoma bo‘yicha oylik",
-    "founder_payout": "Ta’sischiga to‘lov",
-    "tax_payroll": "IP solig‘i (ish haqi fondidan)",
-    "tax_other": "IP solig‘i (boshqa)",
+    "salary_payout": "Qaydnoma boʻyicha oylik",
+    "founder_payout": "Taʼsischiga toʻlov",
+    "tax_payroll": "IP soligʻi (ish haqi fondidan)",
+    "tax_other": "IP soligʻi (boshqa)",
     "bank_fee": "Bank komissiyasi",
     "transfer": "Naqd pul yechish",
     "other_income": "Boshqa daromad",
-    "founder_deposit": "Ta’sischi hissasi",
-    "salom_payment": "SALOMdan to‘lov"
+    "founder_deposit": "Taʼsischi hissasi",
+    "salom_payment": "SALOMdan toʻlov"
   },
   "reconKind": {
     "terminal": "Terminal",
@@ -159,7 +159,7 @@
     "encashment": "Inkassatsiya"
   },
   "reconStatus": {
-    "within": "To‘g‘ri keldi",
+    "within": "Toʻgʻri keldi",
     "mismatch": "Farq bor"
   },
   "recon": {
@@ -167,23 +167,23 @@
     "week": "Hafta",
     "prev": "Oldingi",
     "next": "Keyingi",
-    "empty": "Bu hafta solishtiradigan narsa yo‘q",
+    "empty": "Bu hafta solishtiradigan narsa yoʻq",
     "expected": "Hisobga kutiladi",
     "gross": "Karta va yetkazib berish",
     "commission": "Komissiya",
     "received": "Tushgan",
     "diff": "Farq",
     "notDone": "Solishtirilmagan",
-    "within": "To‘g‘ri keldi",
+    "within": "Toʻgʻri keldi",
     "mismatch": "Farq bor",
     "revision": "solishtirish № {n}",
     "open": "Solishtirish",
-    "candidates": "Shu haftadagi ko‘chirma qatorlari",
-    "noCandidates": "Mos qator yo‘q",
-    "suggested": "shu obyektga o‘xshaydi",
+    "candidates": "Shu haftadagi koʻchirma qatorlari",
+    "noCandidates": "Mos qator yoʻq",
+    "suggested": "shu obyektga oʻxshaydi",
     "submit": "Solishtirishni yozish",
-    "viewOnly": "Solishtirishni bosh buxgalter qiladi, siz ko‘rasiz",
-    "help": "Karta minus komissiya hisobga tushgan summaga teng bo‘lishi kerak. Ko‘chirma qatorlarini belgilang — ular yopiladi, «yo‘ldagi» pul hisobga o‘tadi.",
+    "viewOnly": "Solishtirishni bosh buxgalter qiladi, siz koʻrasiz",
+    "help": "Karta minus komissiya hisobga tushgan summaga teng boʻlishi kerak. Koʻchirma qatorlarini belgilang — ular yopiladi, «yoʻldagi» pul hisobga oʻtadi.",
     "saved": "Solishtirish yozildi",
     "savedMismatch": "Yozildi, lekin farq bor: {diff}"
   },
@@ -192,16 +192,16 @@
     "status": "Hafta holati",
     "closed": "Yopilgan",
     "open": "Yopilmagan",
-    "closeMine": "Haftani mening YaTTlarim bo‘yicha yopish",
-    "closeFinal": "Haftani to‘liq yopish",
+    "closeMine": "Haftani yopish",
+    "closeFinal": "Haftani toʻliq yopish",
     "closeQuestion": "{period} haftasi yopilsinmi?",
-    "closeConsequence": "Bekor qilib bo‘lmaydi: shu haftaning kun hisobotlari yopiladi, o‘tgan sanaga yozuv taqiqlanadi.",
+    "closeConsequence": "Bekor qilib boʻlmaydi: shu haftaning kun hisobotlari yopiladi, oʻtgan sanaga yozuv taqiqlanadi.",
     "notEnded": "Hafta hali tugamagan",
     "waiting": "YaTT buxgalterlarini kutamiz",
     "finalClosed": "Hafta yopilgan: kun hisobotlari qulflangan",
     "noAccountant": "buxgalter tayinlanmagan",
     "done": "Hafta yopildi",
-    "doneEntities": "YaTT bo‘yicha yopildi: {n}",
+    "doneEntities": "YaTT boʻyicha yopildi: {n}",
     "doneFinal": "Hafta yopildi, yopilgan kun hisobotlari: {n}"
   }
 }

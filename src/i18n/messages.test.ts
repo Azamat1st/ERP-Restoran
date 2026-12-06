@@ -59,7 +59,7 @@ describe('словари ru и uz (§13 «Языки»)', () => {
     const [ru, uz] = [await loadMessages('ru'), await loadMessages('uz')];
     expect(BASE_UNITS.map((u) => lookup(ru, `common.unit.${u}`))).toEqual(['кг', 'л', 'шт']);
     expect(BASE_UNITS.map((u) => lookup(uz, `common.unit.${u}`))).toEqual(['kg', 'l', 'dona']);
-    expect(lookup(ru, 'common.feedback.send')).toBe('Отправить админу');
-    expect(lookup(uz, 'common.feedback.send')).toBe("Adminga jo'natish");
+    expect(lookup(ru, 'common.feedback.send')).toBe('Написать админу');
+    expect(lookup(uz, 'common.feedback.send')).toBe('Adminga yozish');
   });
 });

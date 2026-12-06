@@ -53,9 +53,9 @@ test('закупка «в долг» → долг виден → частичн�
   await expect(page.getByTestId('debt-total')).toContainText(hasAmount('1000'));
   await expect(page.getByTestId('debt-supplier')).toHaveCount(1);
   await page.locator('input[name="total"]').fill('400');
-  await expect(page.getByRole('button', { name: 'Оплатить из главной кассы' })).toBeDisabled(); // без фото накладной оплата недоступна
+  await expect(page.getByRole('button', { name: 'Оплатить из кассы' })).toBeDisabled(); // без фото накладной оплата недоступна
   await attachInvoice(page);
-  await page.getByRole('button', { name: 'Оплатить из главной кассы' }).click();
+  await page.getByRole('button', { name: 'Оплатить из кассы' }).click();
   await expect(page.getByTestId('debt-paid')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId('debt-total')).toContainText(hasAmount('600'));
 });
@@ -87,7 +87,7 @@ test('оплата из подотчёта закупщика гасит дол�
   const form = page.getByTestId('debt-advance-form');
   await form.locator('select[name="advancePurchaser"]').selectOption({ index: 1 });
   await form.locator('input[name="advanceAmount"]').fill('100');
-  await form.getByRole('button', { name: 'Отметить оплату из подотчёта' }).click();
+  await form.getByRole('button', { name: 'Отметить оплату' }).click();
   await expect(page.getByTestId('debt-advance-paid')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId('debt-total')).toContainText(hasAmount('300'));
 });
@@ -104,7 +104,7 @@ test('выше порога оплата ждёт учредителя: долг
   await page.goto('/a/money/debts');
   await page.locator('[data-testid="debt-pay-form"] input[name="total"]').fill('100');
   await attachInvoice(page);
-  await page.getByRole('button', { name: 'Оплатить из главной кассы' }).click();
+  await page.getByRole('button', { name: 'Оплатить из кассы' }).click();
   await expect(page.getByTestId('debt-awaiting')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId('debt-total')).toContainText(hasAmount('300'));
   const [doc] = await getDb().select({ id: moneyDocs.id }).from(moneyDocs).where(eq(moneyDocs.flow, 'debt_payment')).orderBy(desc(moneyDocs.createdAt)).limit(1);

@@ -11,27 +11,27 @@
       "register": "KKT",
       "zNumber": "Z raqami",
       "previousZ": "Oldingi Z raqami",
-      "gap": "Nima noto‘g‘ri"
+      "gap": "Nima notoʻgʻri"
     }
   },
   "zGap": {
     "number": "Z raqami tashlab ketilgan",
-    "cumulative": "Jamlanma yig‘indi smenadagi naqd pulchalik o‘smagan"
+    "cumulative": "Jamlanma yigʻindi smenadagi naqd pulchalik oʻsmagan"
   },
   "err": {
-    "reasonShort": "Sabab kamida uch belgidan iborat bo‘lsin",
+    "reasonShort": "Sabab kamida uch belgidan iborat boʻlsin",
     "notSubmitted": "Hisobot hali topshirilmagan",
-    "closedUseRequest": "Hisobot yopilgan: tuzatishga ta’sischi ruxsat beradi, «Tuzatish so‘rash» tugmasini bosing",
-    "notClosed": "Hisobot yopilmagan — ruxsat so‘rash shart emas",
-    "notRevisable": "Smenani tuzatib bo‘lmaydi: u topshirilmagan yoki ishlanmagan",
-    "closedNeedsPermit": "Yopilgan hisobotni faqat ta’sischi ruxsati bilan tuzatish mumkin",
-    "changesShortage": "Tuzatish smena kamomadini o‘zgartiradi — uni alohida hal qiling yoki naqd pulni o‘zgartirmasdan qatorlarni to‘g‘rilang",
+    "closedUseRequest": "Hisobot yopilgan: tuzatishga taʼsischi ruxsat beradi, «Tuzatish soʻrash» tugmasini bosing",
+    "notClosed": "Hisobot yopilmagan — ruxsat soʻrash shart emas",
+    "notRevisable": "Smenani tuzatib boʻlmaydi: u topshirilmagan yoki ishlanmagan",
+    "closedNeedsPermit": "Yopilgan hisobotni faqat taʼsischi ruxsati bilan tuzatish mumkin",
+    "changesShortage": "Tuzatish smena kamomadini oʻzgartiradi — uni alohida hal qiling yoki naqd pulni oʻzgartirmasdan qatorlarni toʻgʻrilang",
     "managerNotFound": "Kassa menejeri topilmadi",
-    "auditNoDecision": "«Tekshiruv» bo‘yicha hisobdan chiqarish yoki ushlab qolish yo‘q"
+    "auditNoDecision": "«Tekshiruv» boʻyicha hisobdan chiqarish yoki ushlab qolish yoʻq"
   },
   "card": {
     "check": "Tekshirildi",
-    "askFix": "Tuzatishni so'rash",
+    "askFix": "Tuzatishni soʻrash",
     "askFixComment": "Nimani tuzatish kerak",
     "askEditReason": "Yopilgan hisobotni nega tuzatish kerak",
     "send": "Yuborish",
@@ -39,9 +39,9 @@
     "allow": "Ruxsat berish",
     "deny": "Rad etish",
     "closedEdit": {
-      "pending": "Yopilgan hisobotni tuzatish so'rovi ta'sischini kutmoqda: {by} — {reason}",
-      "approved": "Ta'sischi tuzatishga ruxsat berdi: {by} — {reason}",
-      "rejected": "Ta'sischi tuzatishni rad etdi: {by} — {reason}"
+      "pending": "Yopilgan hisobotni tuzatish soʻrovi taʼsischini kutmoqda: {by} — {reason}",
+      "approved": "Taʼsischi tuzatishga ruxsat berdi: {by} — {reason}",
+      "rejected": "Taʼsischi tuzatishni rad etdi: {by} — {reason}"
     },
     "revise": "Tuzatish: {shift}",
     "reviseTitle": "Tuzatish: {shift}",
@@ -53,7 +53,7 @@
     "before": "Avval: kutilgan {expected}, farq {diff}",
     "event": {
       "checked": "Tekshirildi",
-      "fix_requested": "Tuzatish so'raldi",
+      "fix_requested": "Tuzatish soʻraldi",
       "revised": "Tuzatildi, tahrir {revision}"
     }
   },
@@ -65,20 +65,20 @@
     "status": "Holat",
     "submittedAt": "Topshirilgan",
     "note": "Izoh",
-    "colItem": "Ko'rsatkich",
+    "colItem": "Koʻrsatkich",
     "colAmount": "Summa",
     "handedOver": "Topshirdi",
     "accepted": "Qabul qildi"
   },
   "daily": {
-    "spotTitle": "To'satdan tekshiruv",
-    "spotHint": "Naqd pulni ko'r-ko'rona sanang: hisob va farq yozilgandan keyin ko'rinadi.",
+    "spotTitle": "Toʻsatdan tekshiruv",
+    "spotHint": "Naqd pulni sanang: hisob va farq yozilgandan keyin koʻrinadi.",
     "spotKind": "Nimani tekshiramiz",
     "spotPoint": "Nuqta kassasi",
     "spotManager": "Menejer puli",
     "spotTarget": "Nuqta yoki menejer",
     "spotCounted": "Sanalgan",
     "spotRun": "Sanoqni yozish",
-    "spotResult": "Tekshiruv № {number}: hisob bo'yicha {book}, farq {diff}"
+    "spotResult": "Tekshiruv № {number}: hisob boʻyicha {book}, farq {diff}"
   }
 }

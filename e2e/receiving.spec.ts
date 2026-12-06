@@ -6,7 +6,7 @@ import { resetE2eDb } from './support/db';
 
 // Таск 07: §18 № 5 (заказ → слепая приёмка → накладная → цена выше заказа → тревога) и начало № 2 (закупка → слепая приёмка
 // на складе с расхождением → тревога → решение админа); «Ждут приёмки» с таймером, черновик листа, «Нет доступа» закупщику,
-// кнопки receipt_discrepancy / not_received / unplanned_delivery на /a/alerts, «Объяснение» на /l, «Отправить админу» на /l.
+// кнопки receipt_discrepancy / not_received / unplanned_delivery на /a/alerts, «Объяснение» на /l, «Написать админу» на /l.
 process.env.DATABASE_URL = process.env.DATABASE_URL_E2E;
 process.env.UPLOAD_DIR = '.data/e2e-uploads';
 
@@ -108,7 +108,7 @@ test('закупщик открывает /l и /l/receive/… → «Нет до
   await expect(page.getByRole('heading', { name: NO_ACCESS })).toBeVisible();
 });
 
-test('менеджер ресторана: «Ждут приёмки» с просрочкой и «Отправить админу» на главной', async ({ page }) => {
+test('менеджер ресторана: «Ждут приёмки» с просрочкой и «Написать админу» на главной', async ({ page }) => {
   await signIn(page, 'rest1');
   await page.goto('/l');
   await expect(page.getByTestId('home-card')).toContainText(UI.home.awaiting);

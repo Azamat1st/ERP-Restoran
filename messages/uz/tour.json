@@ -3,93 +3,93 @@
   "progress": "{n}-qadam, jami {total} ta",
   "next": "Keyingisi",
   "done": "Tayyor",
-  "skip": "Tanishuvni o‘tkazib yuborish",
-  "noMoreSections": "Boshqa bo‘limlarda ko‘rsatilmasin",
+  "skip": "Tanishuvni oʻtkazib yuborish",
+  "noMoreSections": "Boshqa boʻlimlarda koʻrsatilmasin",
   "dialogLabel": "Platforma bilan tanishuv",
   "targetLabel": "Ajratilgan: {name}",
   "restart": {
     "title": "Platforma bilan tanishuv",
     "hint": "Har bir tugma haqida maslahat: ichida nima bor va nima uchun kerak.",
-    "button": "Tanishuvni qaytadan o‘tish",
-    "failed": "Bo‘lmadi. Yana urinib ko‘ring."
+    "button": "Tanishuvni qaytadan oʻtish",
+    "failed": "Boʻlmadi. Yana urinib koʻring."
   },
   "title": {
     "switcher": "Ish joyi",
     "kpi": "Asosiy raqam",
     "action": "Asosiy amal",
     "today": "Bugun",
-    "indicators": "Barcha ko‘rsatkichlar",
+    "indicators": "Barcha koʻrsatkichlar",
     "primary": "Asosiy tugma",
     "search": "Qidiruv",
     "filters": "Filtrlar",
     "overflow": "Boshqa amallar",
     "help": "Maslahat",
-    "tabs-more": "Boshqa bo‘limchalar",
-    "first-row": "Ro‘yxatning birinchi qatori",
-    "tile-fot": "Ish haqi fondi",
+    "tabs-more": "Boshqa boʻlimchalar",
+    "first-row": "Roʻyxatning birinchi qatori",
+    "tile-fot": "Ish haqi",
     "tile-cash": "Naqd pul",
     "tile-accounts": "Hisoblardagi pul",
     "tile-debts": "Qarzlar",
-    "in-transit": "Yo'lda"
+    "in-transit": "Yoʻlda"
   },
   "common": {
     "switcher": "Bu sizning ish joyingiz. Ekrandagi hamma narsa faqat shu joy haqida.",
-    "switcherFounder": "Bu yerda ish joyini tanlaysiz: butun tarmoq, restoran, Market, ombor, sex yoki xaridlar. Menyu shu joyga qarab o‘zgaradi.",
-    "kpi": "Bu joyning asosiy raqami. Batafsil ko‘rish uchun kartani bosing.",
+    "switcherFounder": "Bu yerda ish joyini tanlaysiz: butun tarmoq, restoran, Market, ombor, sex yoki xaridlar. Menyu shu joyga qarab oʻzgaradi.",
+    "kpi": "Bu joyning asosiy raqami. Batafsil koʻrish uchun kartani bosing.",
     "action": "Bu joyning asosiy amali: bosing, kerakli ekran ochiladi.",
     "today": "Bugun — hozir sizni kutayotgan ishlar. Ishni oching va bajaring.",
-    "home": "Bosh sahifa — istalgan bo‘limdan shu yerga qaytish mumkin.",
+    "home": "Bosh sahifa — istalgan boʻlimdan shu yerga qaytish mumkin.",
     "tasks": "Vazifalar — hozir sizni kutayotgan hamma narsa. Belgidagi raqam — nechta ish qolgani.",
-    "history": "Tarix — barcha xaridlaringiz va buyurtmalaringiz. Yo‘ldagilari tepada.",
-    "sections": "Bo‘limlar — bu joyning butun menyusi. Kompyuterda u chap tomonda.",
-    "profile": "Profil — til, parol va chiqish. Tanishuvni qaytadan o‘tish ham shu yerda.",
-    "help": "«?» belgisi har bir bo‘limda bor: u yerda barcha tugmalar ro‘yxat bilan tushuntirilgan."
+    "history": "Tarix — barcha xaridlaringiz va buyurtmalaringiz. Yoʻldagilari tepada.",
+    "sections": "Boʻlimlar — bu joyning butun menyusi. Kompyuterda u chap tomonda.",
+    "profile": "Profil — til, parol va chiqish. Tanishuvni qaytadan oʻtish ham shu yerda.",
+    "help": "«?» belgisi har bir boʻlimda bor: u yerda barcha tugmalar roʻyxat bilan tushuntirilgan."
   },
   "network": {
     "kpi": "Kechagi tushum — tarmoq qancha topdi va bu rejaga nisbatan qanday. Ichida nuqtalar hisobotlari.",
-    "today": "Qaror kutmoqda — faqat siz hal qila oladigan ishlar. Kartaning o‘zida hal qiling.",
-    "action": "Qidiruv: nuqta yoki bo‘lim nomini yozing.",
-    "indicators": "Barcha ko‘rsatkichlar — tarmoq raqamlarining to‘liq ro‘yxati: tovar, pul, reja va fakt.",
-    "tile-fot": "Ish haqi: xodimlarga qancha hisoblangan va bu tushumning qancha ulushi. Qizil — me'yordan yuqori.",
+    "today": "Qaror kutmoqda — faqat siz hal qila oladigan ishlar. Kartaning oʻzida hal qiling.",
+    "action": "Qidiruv: nuqta yoki boʻlim nomini yozing.",
+    "indicators": "Barcha koʻrsatkichlar — tarmoq raqamlarining toʻliq roʻyxati: tovar, pul, reja va fakt.",
+    "tile-fot": "Ish haqi: xodimlarga qancha hisoblangan va bu tushumning qancha ulushi. Qizil — meʼyordan yuqori.",
     "tile-cash": "Tarmoqda hozir qancha naqd pul bor va uning qanchasi kassa menejerida.",
-    "tile-accounts": "Oxirgi ko'chirmalar bo'yicha barcha YaTTlar hisobidagi pul.",
-    "tile-debts": "Yetkazib beruvchilarga qancha qarzmiz va uning qanchasi muddati o'tgan."
+    "tile-accounts": "Oxirgi koʻchirmalar boʻyicha barcha YaTTlar hisobidagi pul.",
+    "tile-debts": "Yetkazib beruvchilarga qancha qarzmiz va uning qanchasi muddati oʻtgan."
   },
   "accounting": {
-    "kpi": "Tekshiruv kutmoqda — tekshirilishi kerak bo‘lgan kun hisobotlari, to‘lov so‘rovlari va hisobdor pullar.",
+    "kpi": "Tekshiruv kutmoqda — tekshirilishi kerak boʻlgan kun hisobotlari, toʻlov soʻrovlari va hisobdor pullar.",
     "action": "Kun hisobotlarini tekshirish — hali tekshirilmagan nuqtalar hisobotlari."
   },
   "ip_bank": {
     "switcher": "Sizning YaTTlaringiz. Ekrandagi hamma narsa faqat ular haqida.",
-    "kpi": "To‘lash kerak — to‘lanishi lozim bo‘lgan tasdiqlangan so‘rovlar.",
-    "action": "Ko‘chirma yuklash — bankdan olingan ko‘chirma faylini qo‘shish."
+    "kpi": "Toʻlash kerak — toʻlanishi lozim boʻlgan tasdiqlangan soʻrovlar.",
+    "action": "Koʻchirma yuklash — bankdan olingan koʻchirma faylini qoʻshish."
   },
   "cash": {
-    "kpi": "Qo‘lda — hozir sizda qancha naqd pul bor. Pastda — limit.",
+    "kpi": "Qoʻlda — hozir sizda qancha naqd pul bor. Pastda — limit.",
     "action": "Kassani olish — nuqtadan naqd pulni olish. Olishni boshqaruvchi tasdiqlaydi.",
     "in-transit": "Nuqtadan olingan, lekin hali bosh kassaga topshirilmagan pul."
   },
   "restaurant": {
     "kpi": "Qabul kutmoqda — sizga kelayotgan tovar. Olib kelishganda uni sanab chiqing.",
-    "action": "Yangi so‘rov — ombor yoki sexdan tovar so‘rash. Har bir qator o‘zi kerakli joyga ketadi."
+    "action": "Yangi soʻrov — ombor yoki sexdan tovar soʻrash. Har bir qator oʻzi kerakli joyga ketadi."
   },
   "market": {
     "kpi": "Qabul kutmoqda — sizga kelayotgan tovar. Olib kelishganda uni sanab chiqing.",
-    "action": "Yangi so‘rov — ombor yoki sexdan tovar so‘rash. Har bir qator o‘zi kerakli joyga ketadi."
+    "action": "Yangi soʻrov — ombor yoki sexdan tovar soʻrash. Har bir qator oʻzi kerakli joyga ketadi."
   },
   "warehouse": {
-    "kpi": "Yig‘ish kerak — shuncha so‘rov yig‘ishni kutmoqda.",
-    "action": "So‘rovni yig‘ish — birinchi so‘rovni ochadi: tovarni yig‘ib, olib ketuvchiga bering."
+    "kpi": "Yigʻish kerak — shuncha soʻrov yigʻishni kutmoqda.",
+    "action": "Soʻrovni yigʻish — birinchi soʻrovni ochadi: tovarni yigʻib, olib ketuvchiga bering."
   },
   "cex": {
-    "kpi": "Yig‘ish kerak — shuncha so‘rov yig‘ishni kutmoqda.",
+    "kpi": "Yigʻish kerak — shuncha soʻrov yigʻishni kutmoqda.",
     "action": "Ishlab chiqarish — sex nima ishlab chiqarganini yozish."
   },
   "purchasing": {
-    "kpi": "Sotib olish kerak — shuncha tovar so‘rovlar va minimumlar bo‘yicha xaridni kutmoqda.",
+    "kpi": "Sotib olish kerak — shuncha tovar soʻrovlar va minimumlar boʻyicha xaridni kutmoqda.",
     "action": "Yangi xarid — yetkazib beruvchi, tovarlar, narxlar va chek surati. Internetsiz ham ishlaydi."
   },
   "items": {
-    "pur_order": "Yetkazib beruvchiga buyurtma — kerakli tovarlar uchun buyurtma berish. U kutilayotganlar ro‘yxatiga tushadi."
+    "pur_order": "Yetkazib beruvchiga buyurtma — kerakli tovarlar uchun buyurtma berish. U kutilayotganlar roʻyxatiga tushadi."
   }
 }

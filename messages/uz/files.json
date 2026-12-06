@@ -1,7 +1,13 @@
 {
-  "capture": { "takePhoto": "Rasmga olish", "chooseFile": "Rasm tanlash", "retake": "Qayta olish", "remove": "Rasmni olib tashlash", "processing": "Rasm tayyorlanmoqda…" },
+  "capture": {
+    "takePhoto": "Rasmga olish",
+    "chooseFile": "Rasm tanlash",
+    "retake": "Qayta olish",
+    "remove": "Rasmni olib tashlash",
+    "processing": "Rasm tayyorlanmoqda…"
+  },
   "badType": "Rasm kerak: JPEG, PNG, WebP yoki HEIC",
   "tooLarge": "Rasm 10 MB dan katta",
-  "empty": "Fayl bo'sh",
-  "idempotencyKeyTaken": "Bu yuborish kaliti boshqa odam tomonidan ishlatilgan"
+  "empty": "Fayl boʻsh",
+  "idempotencyKeyTaken": "Bu yozuvni boshqa odam allaqachon yuborgan. Ekranni yangilab, tekshiring."
 }

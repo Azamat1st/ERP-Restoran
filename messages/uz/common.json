@@ -5,9 +5,9 @@
   "docType": {
     "purchase": "Xarid",
     "receipt": "Qabul",
-    "transfer": "Jo'natma",
+    "transfer": "Joʻnatma",
     "supplier_return": "Yetkazib beruvchiga qaytarish",
-    "issue": "Ishchiga berish",
+    "issue": "Xodimga berish",
     "output": "Ishlab chiqarish",
     "write_off": "Hisobdan chiqarish",
     "inventory": "Inventarizatsiya",
@@ -17,25 +17,25 @@
     "main_cash_recount": "Bosh kassani qayta sanash",
     "advance_issue": "Hisobdor berish",
     "advance_return": "Hisobdorni qaytarish",
-    "founder_payout": "Ta'sischiga to'lov",
+    "founder_payout": "Taʼsischiga toʻlov",
     "cash_audit": "Kassa tekshiruvi",
     "manager_expense": "Menejer xarajati",
-    "opening_balance": "Boshlang'ich qoldiq",
+    "opening_balance": "Boshlangʻich qoldiq",
     "money_correction": "Pul tuzatishi"
   },
   "docKind": {
-    "self": "O'zi sotib oldi",
+    "self": "Oʻzi sotib oldi",
     "supplier_order": "Yetkazib beruvchiga buyurtma",
     "unplanned": "Buyurtmasiz kirim",
-    "by_request": "Ariza bo'yicha jo'natma",
-    "without_request": "Arizasiz jo'natma",
+    "by_request": "Ariza boʻyicha joʻnatma",
+    "without_request": "Arizasiz joʻnatma",
     "return": "Omborga qaytarish",
-    "opening": "Boshlangʻich qoldiqlar",
+    "opening": "Tovar boshlangʻich qoldiqlari",
     "regular": "Inventarizatsiya"
   },
   "docStatus": {
     "ordered": "Buyurtma qilingan",
-    "in_transit": "Yo'lda",
+    "in_transit": "Yoʻlda",
     "received": "Qabul qilindi",
     "received_with_discrepancy": "Farq bilan qabul qilindi",
     "awaiting_invoice": "Nakladnoy kutilmoqda",
@@ -81,7 +81,7 @@
     "cex_receiver": "Sex qabulchisi",
     "warehouse_receiver": "Ombor qabulchisi",
     "chief_accountant": "Bosh buxgalter",
-    "ip_accountant": "YaTT bo'yicha buxgalter",
+    "ip_accountant": "YaTT boʻyicha buxgalter",
     "cash_manager": "Kassa menejeri"
   },
   "locationType": {
@@ -105,9 +105,9 @@
     "more": "Yana",
     "reports": "Hisobotlar",
     "suggestions": "Takliflar",
-    "directory": "Ma'lumotnomalar",
+    "directory": "Maʼlumotnomalar",
     "settings": "Sozlamalar",
-    "actAs": "Nuqta nomidan ishlash",
+    "actAs": "Qayerda ishlayman",
     "back": "Orqaga",
     "menu": "Menyu"
   },
@@ -117,19 +117,19 @@
     "cancel": "Bekor qilish",
     "confirm": "Tasdiqlash",
     "toHome": "Bosh sahifaga",
-    "add": "Qo'shish",
+    "add": "Qoʻshish",
     "remove": "Olib tashlash",
     "createNew": "«{name}» yaratish"
   },
   "network": {
-    "offline": "Aloqa yo'q",
-    "notSent": "Aloqa yo'q — yuborilmadi",
+    "offline": "Aloqa yoʻq",
+    "notSent": "Aloqa yoʻq — yuborilmadi",
     "pending": "Yuborilishini kutmoqda: {count}",
-    "dataFrom": "Ma'lumotlar {date} holatiga"
+    "dataFrom": "Maʼlumotlar {date} holatiga"
   },
   "form": {
     "checkFields": "Belgilangan maydonlarni tekshiring",
-    "crash": "Nimadir noto'g'ri ketdi (kod {code}). Yana urinib ko'ring",
+    "crash": "Nimadir notoʻgʻri ketdi (kod {code}). Yana urinib koʻring",
     "sending": "Yuborilmoqda…"
   },
   "draft": {
@@ -138,19 +138,19 @@
     "discard": "Qaytadan boshlash"
   },
   "empty": {
-    "noTasks": "Bugun vazifalar yo'q",
+    "noTasks": "Bugun vazifalar yoʻq",
     "nothingFound": "Hech narsa topilmadi"
   },
   "picker": {
     "searchProduct": "Mahsulotni qidirish",
     "searchSupplier": "Yetkazib beruvchini qidirish",
-    "frequent": "Ko'p ishlatiladi",
+    "frequent": "Koʻp ishlatiladi",
     "recent": "Oxirgilar"
   },
   "qty": {
-    "unit": "O'lchov birligi",
+    "unit": "Oʻlchov birligi",
     "pieces": "Dona",
-    "weight": "Og'irligi, kg",
+    "weight": "Ogʻirligi, kg",
     "byOne": "Bittalab",
     "pieceN": "{n}-dona",
     "addPiece": "Yana bitta",
@@ -158,24 +158,24 @@
   },
   "pin": {
     "youReceive": "Siz olyapsiz: {summary}",
-    "worker": "Ishchi: {name}",
+    "worker": "Xodim: {name}",
     "enter": "PIN kiriting",
-    "erase": "O'chirish",
+    "erase": "Oʻchirish",
     "submit": "Tasdiqlash",
     "reject": "Rozi emasman",
-    "attemptsLeft": "PIN noto'g'ri. Qolgan urinishlar: {count}",
+    "attemptsLeft": "PIN notoʻgʻri. Qolgan urinishlar: {count}",
     "lockedUntil": "PIN {time} gacha yopiq"
   },
   "noAccess": {
-    "title": "Ruxsat yo'q",
-    "text": "Hisobingizda bu sahifaga ruxsat yo'q."
+    "title": "Ruxsat yoʻq",
+    "text": "Hisobingizda bu sahifaga ruxsat yoʻq."
   },
   "errorPage": {
-    "title": "Nimadir noto'g'ri ketdi",
+    "title": "Nimadir notoʻgʻri ketdi",
     "code": "Kod: {code}",
-    "retry": "Yana urinib ko'rish"
+    "retry": "Yana urinib koʻrish"
   },
   "feedback": {
-    "send": "Adminga jo'natish"
+    "send": "Adminga yozish"
   }
 }

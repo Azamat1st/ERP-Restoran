@@ -1,35 +1,35 @@
 {
-  "button": "Adminga jo'natish",
+  "button": "Adminga yozish",
   "title": "Adminga taklif",
-  "hint": "Ilovaga nima qo'shish yoki o'zgartirish kerak? Masalan, tugma yoki funksiya.",
+  "hint": "Ilovaga nima qoʻshish yoki oʻzgartirish kerak? Masalan, tugma yoki funksiya.",
   "from": {
     "label": "Kimdan",
     "self": "Men",
-    "worker": "Ishchi",
-    "pickWorker": "Ishchini tanlang"
+    "worker": "Xodim",
+    "pickWorker": "Xodimni tanlang"
   },
   "text": "Taklif matni",
   "textLength": "Matn — 1 dan 2000 belgigacha",
-  "auto": "Ekran, vaqt, rol va nuqta o'zi qo'shiladi. Ekran: {screen}",
+  "auto": "Ekran, vaqt, rol va nuqta oʻzi qoʻshiladi. Ekran: {screen}",
   "send": "Yuborish",
-  "next": "Keyingisi — ishchiga",
+  "next": "Keyingisi — xodimga",
   "close": "Yopish",
   "pinTitle": "Sizning nomingizdan yuborilsinmi?",
-  "sent": "Yuborildi. Javob „Mening takliflarim“ bo'limida chiqadi",
+  "sent": "Yuborildi. Javob „Mening takliflarim“ boʻlimida chiqadi",
   "openMine": "Mening takliflarim",
   "mine": {
     "title": "Mening takliflarim",
-    "empty": "Hozircha takliflar yo'q",
+    "empty": "Hozircha takliflar yoʻq",
     "fromWorker": "{name} nomidan",
     "reply": "Admin javobi: {text}"
   },
   "admin": {
     "title": "Takliflar",
-    "empty": "Takliflar yo'q",
+    "empty": "Takliflar yoʻq",
     "filter": "Holat",
     "all": "Hammasi",
-    "apply": "Ko'rsatish",
-    "worker": "ishchi",
+    "apply": "Koʻrsatish",
+    "worker": "xodim",
     "recordedBy": "yozdi: {name}",
     "screen": "Ekran: {screen}",
     "photo": "Rasm",
@@ -38,8 +38,8 @@
     "save": "Saqlash",
     "saved": "Saqlandi",
     "export": "Excelga yuklash",
-    "more": "Yana ko'rsatish",
-    "changed": "O'zgartirdi: {name}, {time}"
+    "more": "Yana koʻrsatish",
+    "changed": "Oʻzgartirdi: {name}, {time}"
   },
   "listError": "Roʻyxat ochilmadi — sahifani yangilang",
   "listReset": "Roʻyxatni qaytadan ochish"

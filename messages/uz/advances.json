@@ -1,7 +1,7 @@
 {
   "task": {
     "receive": "Hisobdorlikni tasdiqlang: {amount}",
-    "report": "Hisobdorlik bo‘yicha hisobot bering, qoldiq {balance}",
+    "report": "Hisobdorlik boʻyicha hisobot bering, qoldiq {balance}",
     "check": "Hisobdorlikni tekshiring: {name}",
     "approve": "Hisobdorlikni tasdiqlang: {name}, {amount}"
   },
@@ -34,13 +34,13 @@
     "overLimit": "Summa hisobdorlik limitidan yuqori",
     "previousNotClosed": "Oldingi hisobdorlik hali yopilmagan",
     "reasonShort": "Rad etish sababini yozing",
-    "remainderLeft": "Qoldiq hali qo‘lingizda: uni bosh kassaga qaytaring",
+    "remainderLeft": "Qoldiq hali qoʻlingizda: uni bosh kassaga qaytaring",
     "returnPending": "Oldingi qaytarishni bosh hisobchi hali qabul qilmagan",
-    "returnTooMuch": "Qaytarish qoldiqdan ko‘p"
+    "returnTooMuch": "Qaytarish qoldiqdan koʻp"
   },
   "ui": {
     "title": "Kundalik hisobot",
-    "empty": "Hisobdorlik yo‘q",
+    "empty": "Hisobdorlik yoʻq",
     "issued": "Berilgan",
     "spent": "Xarid qilingan",
     "returned": "Qaytarilgan",
@@ -63,7 +63,7 @@
   },
   "acc": {
     "title": "Xaridchilar hisobdorligi",
-    "empty": "Yopilmagan hisobdorlik yo‘q",
+    "empty": "Yopilmagan hisobdorlik yoʻq",
     "issueTitle": "Hisobdorlik berish",
     "purchaser": "Xaridchi",
     "amount": "Summa",
@@ -84,7 +84,7 @@
     "limitSaved": "Limit saqlandi",
     "line": "Berilgan {issued} · xarid {spent} · qaytarilgan {returned} · qoldiq {balance}",
     "due": "Hisobot muddati {at}",
-    "overdue": "Muddati o‘tgan",
+    "overdue": "Muddati oʻtgan",
     "step": {
       "check": "Tekshiruv",
       "approve": "Tasdiqlash",
@@ -93,7 +93,7 @@
     "approvalNext": "Kutilayotgan qadam: {step}"
   },
   "pay": {
-    "title": "To‘lov",
+    "title": "Toʻlov",
     "advance": "Hisobdorlik",
     "debt": "Qarz",
     "entity": "YaTT",
@@ -101,6 +101,6 @@
     "left": "Hisobdorlikda qoladi: {amount}",
     "asOf": "{at} holatiga",
     "short": "Hisobdorlik {amount} ga yetmaydi: bosh hisobchi hisobotda tekshiradi",
-    "noAdvance": "Qo‘lda hisobdorlik yo‘q"
+    "noAdvance": "Qoʻlda hisobdorlik yoʻq"
   }
 }

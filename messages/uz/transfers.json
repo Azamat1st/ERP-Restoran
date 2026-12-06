@@ -2,19 +2,19 @@
   "err": {
     "advanceEmployeeRequired": "Xodimni va hisob oyini tanlang",
     "reasonShort": "Sababni kiriting (kamida uch belgi)",
-    "shortageDecided": "Bu kamomad bo'yicha qaror allaqachon qabul qilingan",
+    "shortageDecided": "Bu kamomad boʻyicha qaror allaqachon qabul qilingan",
     "notTransfer": "Bu naqd pul topshirish emas",
     "bankAccountRequired": "Inkassatsiya uchun hisobni tanlang",
     "articleReceiptRequired": "Xarajat uchun modda va chek surati kerak",
     "payeeRequired": "Oluvchini tanlang",
     "countRequired": "Necha pul sanaganingizni kiriting",
-    "overHand": "Qo'lingizda bu summadan kam pul bor",
+    "overHand": "Qoʻlingizda bu summadan kam pul bor",
     "expenseDisabled": "Bu kassadan xarajat hozir mavjud emas"
   },
   "task": {
     "confirm": {
       "cash_pickup": "{number}-sonli kassa olishni {amount} summaga tasdiqlang",
-      "cash_handover": "{number}-sonli dalolatnoma bo'yicha {amount} pulni qabul qiling",
+      "cash_handover": "{number}-sonli dalolatnoma boʻyicha {amount} pulni qabul qiling",
       "main_cash_recount": "Bosh kassani qayta sanash {number} ni tasdiqlang"
     },
     "approve": {
@@ -23,7 +23,7 @@
       "shortage": "{number}-sonli dalolatnoma kamomadini hal qiling: {amount}"
     },
     "pickupDue": "Kassani oling: {location}",
-    "handoverDue": "Pulni bosh kassaga topshiring: qo'lingizda {amount}"
+    "handoverDue": "Pulni bosh kassaga topshiring: qoʻlingizda {amount}"
   },
   "alert": {
     "handedOver": "Pul bosh kassaga topshirildi",
@@ -35,11 +35,11 @@
       "comment": "Izoh",
       "manager": "Kassa menejeri",
       "userId": "Menejer kodi",
-      "days": "Qo'lda necha kun"
+      "days": "Qoʻlda necha kun"
     }
   },
   "status": {
-    "awaiting_counterparty": "Yo'lda",
+    "awaiting_counterparty": "Yoʻlda",
     "done": "Tasdiqlangan",
     "rejected": "Rad etilgan",
     "awaiting_approval": "Tasdiqlashda",
@@ -60,44 +60,44 @@
     "manager_expense": "Kassa menejeri xarajati"
   },
   "home": {
-    "onHand": "Qo'limdagi naqd pul",
-    "inTransit": "Bosh kassaga yo'lda",
-    "limit": "Qo'ldagi limit: {amount}",
+    "onHand": "Qoʻlimdagi naqd pul",
+    "inTransit": "Bosh kassaga yoʻlda",
+    "limit": "Qoʻldagi limit: {amount}",
     "heldDays": "Topshirmasdan: {days} kun",
     "overLimit": "Limitdan oshdi — topshirish vaqti",
     "handover": "Bosh kassaga topshirish"
   },
   "ui": {
     "pickupTitle": "Kassani olish",
-    "pickupHint": "Nuqta kassasidagi naqd pulni sanang. Kitobni ko'rmaysiz: solishtirish yozilgandan keyin chiqadi.",
+    "pickupHint": "Nuqta kassasidagi naqd pulni sanang. Kitobni koʻrmaysiz: solishtirish yozilgandan keyin chiqadi.",
     "location": "Nuqta",
     "counted": "Sanalgan",
     "leftForChange": "Maydalash uchun qoldirildi",
     "record": "Sanoqni yozish",
     "recorded": "Yozildi. Nuqta boshqaruvchisi tasdiqlashini kutmoqda",
-    "book": "Kitob bo'yicha",
+    "book": "Kitob boʻyicha",
     "diff": "Farq",
     "handoverTitle": "Bosh kassaga topshirish",
-    "handoverHint": "Qo'lingizda: {amount}",
+    "handoverHint": "Qoʻlingizda: {amount}",
     "amount": "Summa",
     "send": "Yuborish",
-    "sent": "Yuborildi. Pul yo'lda, tasdiqlashni kutmoqda",
-    "inTransit": "Yo'lda",
+    "sent": "Yuborildi. Pul yoʻlda, tasdiqlashni kutmoqda",
+    "inTransit": "Yoʻlda",
     "history": "Tarix",
-    "empty": "Hozircha topshirishlar yo'q",
+    "empty": "Hozircha topshirishlar yoʻq",
     "confirm": "Tasdiqlash",
     "reject": "Rad etish",
     "rejectTitle": "Tasdiqlashni rad etasizmi?",
     "rejectConsequence": "Pul siljimaydi, hujjat yopiladi.",
     "reason": "Rad etish sababi",
     "receiverCount": "Siz sanadingiz",
-    "receiverCountHint": "Pulni o'zingiz sanang: yuboruvchining summasini ko'rmaysiz.",
+    "receiverCountHint": "Pulni oʻzingiz sanang: yuboruvchining summasini koʻrmaysiz.",
     "act": "Dalolatnoma",
     "by": "{name}",
     "confirmed": "Tasdiqlangan",
-    "shortage": "Dalolatnoma bo'yicha kamomad: {amount}",
+    "shortage": "Dalolatnoma boʻyicha kamomad: {amount}",
     "pickupsTitle": "Nuqtangizdagi kassa olishlar",
-    "noPickups": "Hozircha kassa olishlar yo'q",
+    "noPickups": "Hozircha kassa olishlar yoʻq",
     "expenseTitle": "Menejer xarajati",
     "expenseHint": "Yigʻilgan naqd puldan xarajat: modda va chek surati majburiy.",
     "article": "Modda",
@@ -109,7 +109,7 @@
   },
   "daily": {
     "title": "Kun hisobotlari",
-    "empty": "Hozircha hisobotlar yo'q",
+    "empty": "Hozircha hisobotlar yoʻq",
     "status": {
       "draft": "Topshirilmagan",
       "submitted": "Topshirilgan",
@@ -120,7 +120,7 @@
   "book": {
     "title": "Pul harakati",
     "balance": "Qoldiq",
-    "empty": "Hozircha harakatlar yo'q",
+    "empty": "Hozircha harakatlar yoʻq",
     "doc": "№ {number}",
     "flow": {
       "revenue_cash": "Naqd tushum",
@@ -128,8 +128,8 @@
       "transfer": "Topshirish",
       "shortage_pending": "Kamomad, qaror kutilmoqda",
       "shortage_write_off": "Kamomad hisobdan chiqarildi",
-      "founder_payout": "Ta'sischiga to'lov",
-      "opening": "Boshlang'ich qoldiq",
+      "founder_payout": "Taʼsischiga toʻlov",
+      "opening": "Boshlangʻich qoldiq",
       "correction": "Tuzatish",
       "cash_surplus": "Kassa ortiqchasi",
       "refund": "Qaytarish"
@@ -142,21 +142,21 @@
     "lastAudit": "Oxirgi qayta sanash: {at}, farq {diff}",
     "noAudit": "Hali qayta sanalmagan",
     "managers": "Kassa menejerlaridagi pul",
-    "managerLine": "Qo'lda {amount} · topshirmasdan {days} kun",
+    "managerLine": "Qoʻlda {amount} · topshirmasdan {days} kun",
     "audit": "Bosh kassani qayta sanash",
-    "auditHint": "Ko'r-ko'rona sanang: kitobni yozgandan keyin ko'rasiz.",
+    "auditHint": "Avval sanang: kitobni yozgandan keyin koʻrasiz.",
     "issue": "Bosh kassadan berish",
     "purpose": "Nima uchun",
     "purposes": {
       "encashment": "Hisobga inkassatsiya",
-      "founder": "Ta'sischiga"
+      "founder": "Taʼsischiga"
     },
     "bankAccount": "Hisob",
     "payee": "Oluvchi",
     "comment": "Izoh",
     "issued": "Berish rasmiylashtirildi",
     "pending": "Tasdiqlashni kutmoqda",
-    "noPending": "Tasdiqlashda berishlar yo'q",
+    "noPending": "Tasdiqlashda berishlar yoʻq",
     "next": "Keyingi qadam: {step}",
     "step": {
       "check": "tekshirish",
@@ -168,7 +168,7 @@
     "writeOff": "Kamomadni hisobdan chiqarish",
     "deduct": "Menejerdan ushlab qolish",
     "decided": "Qaror qabul qilindi",
-    "shortagesTitle": "Dalolatnomalar bo'yicha kamomadlar"
+    "shortagesTitle": "Dalolatnomalar boʻyicha kamomadlar"
   },
   "act": {
     "number": "№ {number}",
@@ -179,12 +179,12 @@
     "purpose": "Asos",
     "countedBySender": "Yuboruvchi sanadi",
     "countedByReceiver": "Oluvchi sanadi",
-    "book": "Kitob bo'yicha",
+    "book": "Kitob boʻyicha",
     "diff": "Farq",
     "shortage": "Kamomad",
     "period": "Davr: {from} dan {to} gacha",
     "periodStart": "hisob boshidan",
-    "locations": "Nuqtalar bo'yicha olingan",
+    "locations": "Nuqtalar boʻyicha olingan",
     "colPoint": "Nuqta",
     "colAmount": "Summa",
     "total": "Jami",

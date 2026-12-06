@@ -1,6 +1,6 @@
 {
   "queued": "Telefonda saqlandi, yuborilishini kutmoqda ({count})",
-  "queuedHint": "Ilova ochiq va aloqa bor bo'lsa, xarid o'zi yuboriladi. Ilovani yopsangiz, aloqa paydo bo'lganda bosh sahifani oching — xarid yuboriladi.",
+  "queuedHint": "Ilova ochiq va aloqa bor boʻlsa, xarid oʻzi yuboriladi. Ilovani yopsangiz, aloqa paydo boʻlganda bosh sahifani oching — xarid yuboriladi.",
   "sentNow": "Yuborildi: xarid № {number}",
   "login": "{count} ta xaridni yuborish uchun qayta kiring",
   "loginAction": "Kirish",
@@ -10,8 +10,8 @@
   "restoredPhoto": "Qoralamadagi rasm",
   "removePhoto": "Rasmni olib tashlash",
   "page": {
-    "title": "Aloqa yo'q",
-    "text": "Aloqasiz xarid kiritish mumkin — u telefonda saqlanadi va aloqa paydo bo'lganda o'zi yuboriladi. Qolganlari aloqa bilan ochiladi.",
+    "title": "Aloqa yoʻq",
+    "text": "Aloqasiz xarid kiritish mumkin — u telefonda saqlanadi va aloqa paydo boʻlganda oʻzi yuboriladi. Qolganlari aloqa bilan ochiladi.",
     "purchase": "Xarid kiritish",
     "retry": "Yangilash"
   },
@@ -21,7 +21,7 @@
   "home": "Bosh sahifa",
   "shift": {
     "queued": "Smena telefonda saqlandi va yuborilishini kutmoqda",
-    "queuedHint": "Aloqa paydo bo'lganda va ilova ochiq turganda u o'zi yuboriladi. Topshirish vaqti — telefon soati bo'yicha.",
+    "queuedHint": "Aloqa paydo boʻlganda va ilova ochiq turganda u oʻzi yuboriladi. Topshirish vaqti — telefon soati boʻyicha.",
     "sent": "Smena yuborildi",
     "login": "Smenani yuborish uchun qayta kiring",
     "failedTitle": "Smena yuborilmadi",
@@ -29,6 +29,6 @@
     "photoSaved": "Surat telefonda saqlandi — smena bilan birga yuboriladi",
     "otherUser": "Bu sahifa boshqa kirish uchun saqlangan. Aloqa bor paytda bosh sahifani oching.",
     "retry": "Qayta urinish",
-    "photoLost": "Surat yo'qolgan — chek yoki Z-hisobotni qayta suratga oling"
+    "photoLost": "Surat yoʻqolgan — chek yoki Z-hisobotni qayta suratga oling"
   }
 }

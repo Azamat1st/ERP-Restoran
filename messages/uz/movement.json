@@ -110,7 +110,7 @@
     "confirm": "Tasdiqlash",
     "cancelled": "Soʻrov bekor qilindi",
     "closed": "Qoldiq yopildi",
-    "asked": "So‘ralgan: {qty} {unit}"
+    "asked": "Soʻralgan: {qty} {unit}"
   },
   "pick": {
     "title": "Soʻrov № {number} ni yigʻish",
@@ -147,7 +147,7 @@
     "min": "min. {qty}",
     "negative": "minus",
     "belowMin": "minimumdan past",
-    "counting": "Inventarizatsiya ketmoqda: miqdorlar u tugagach ko'rinadi"
+    "counting": "Inventarizatsiya ketmoqda: miqdorlar u tugagach koʻrinadi"
   },
   "history": {
     "title": "Tarix"
@@ -162,11 +162,11 @@
     "correctTitle": "Joʻnatmani tuzatish № {number}"
   },
   "issue": {
-    "title": "Ishchiga berish",
-    "worker": "Ishchi",
+    "title": "Xodimga berish",
+    "worker": "Xodim",
     "hand": "Topshirish",
     "done": "Berildi",
-    "noWorkers": "Nuqtada faol ishchilar yo'q",
+    "noWorkers": "Nuqtada PINʼli faol xodimlar yoʻq",
     "doneNumber": "Hujjat № {number}",
     "home": "Bosh sahifaga"
   },
@@ -175,7 +175,7 @@
     "whoMade": "Kim qildi (ixtiyoriy)",
     "done": "Yozildi",
     "err": {
-      "worker": "Ishchi bu sexdan emas"
+      "worker": "Xodim bu sexdan emas"
     },
     "submit": "Chiqarishni yozish"
   },
@@ -185,7 +185,7 @@
     "reasonCodes": {
       "spoiled": "Buzilgan",
       "broken": "Singan",
-      "expired": "Muddati o'tgan",
+      "expired": "Muddati oʻtgan",
       "waste": "Chiqindi",
       "other": "Boshqa"
     },
@@ -233,7 +233,7 @@
       "alreadyOpen": "Nuqtada inventarizatsiya allaqachon ketmoqda — uni davom ettiring",
       "notCounting": "Inventarizatsiya allaqachon yakunlangan yoki bekor qilingan",
       "cancelled": "Inventarizatsiya allaqachon bekor qilingan",
-      "blanks": "Bo'sh qatorlar bor — ularni sanang yoki hisobni o'zgarishsiz qoldiring",
+      "blanks": "Boʻsh qatorlar bor — ularni sanang yoki hisobni oʻzgarishsiz qoldiring",
       "adminCancels": "Yakunlangan inventarizatsiyani faqat admin sabab bilan bekor qiladi"
     },
     "alert": {
@@ -243,7 +243,7 @@
         "shortageValue": "Kamomad summasi",
         "surplusValue": "Ortiqcha summasi",
         "movementsDuringCount": "Sanash paytidagi hujjatlar",
-        "notBlind": "Admin o'tkazgan"
+        "notBlind": "Admin oʻtkazgan"
       },
       "cancelled": "Inventarizatsiya bekor qilindi"
     },
@@ -251,12 +251,12 @@
       "title": "Inventarizatsiya",
       "start": "Boshlash",
       "continue": "Davom ettirish",
-      "startHint": "Ro'yxatda nuqtadagi tovarlar hisob raqamlarisiz. Har bir son darhol saqlanadi: yopib, boshqa qurilmada davom ettirish mumkin.",
+      "startHint": "Roʻyxatda nuqtadagi tovarlar hisob raqamlarisiz. Har bir son darhol saqlanadi: yopib, boshqa qurilmada davom ettirish mumkin.",
       "sheetTitle": "Inventarizatsiya № {number}",
       "resultTitle": "Inventarizatsiya № {number} yakunlandi",
-      "openingHint": "Nuqtaning birinchi inventarizatsiyasi — «Boshlang'ich qoldiqlar»: sanalgani qoldiq bo'ladi va plyus-minuslarga kirmaydi.",
-      "hint": "Hisob raqamlari yo'q — bor narsani sanang. Har bir son darhol saqlanadi.",
-      "emptySheet": "Ro'yxatda hali tovar yo'q — «+ Tovar» tugmasi bilan qo'shing.",
+      "openingHint": "Nuqtaning birinchi inventarizatsiyasi — «Tovar boshlangʻich qoldiqlari»: sanalgani qoldiq boʻladi va plyus-minuslarga kirmaydi.",
+      "hint": "Hisob raqamlari yoʻq — bor narsani sanang. Har bir son darhol saqlanadi.",
+      "emptySheet": "Roʻyxatda hali tovar yoʻq — «+ Tovar» tugmasi bilan qoʻshing.",
       "counted": "Sanaldi",
       "addProduct": "+ Tovar",
       "finish": "Yakunlash",
@@ -270,19 +270,19 @@
       "confirm": {
         "title": "Inventarizatsiyani yakunlaysizmi?",
         "movements": "Sanash paytida nuqtada {count} ta hujjat yozildi. Farq yakunlash paytidagi qoldiqdan hisoblanadi.",
-        "blanks": "Bo'sh qatorlar: {count}",
-        "block": "Yakunlamaslik — bo'shlarini sanash",
-        "keepBook": "Bo'shlari sanalmadi — hisobni o'zgarishsiz qoldirish",
-        "allCounted": "Barcha qatorlar sanaldi. Farq hisobga o'tkaziladi.",
-        "back": "Ro'yxatga qaytish",
+        "blanks": "Boʻsh qatorlar: {count}",
+        "block": "Yakunlamaslik — boʻshlarini sanash",
+        "keepBook": "Hisobni qoldirish",
+        "allCounted": "Barcha qatorlar sanaldi. Farq hisobga oʻtkaziladi.",
+        "back": "Roʻyxatga qaytish",
         "finish": "Yakunlash"
       },
       "result": {
-        "opening": "Boshlang'ich qoldiqlar yozildi",
+        "opening": "Tovar boshlangʻich qoldiqlari yozildi",
         "match": "Sanalgani hisob bilan mos keldi",
         "diff": "Farq bor, qatorlar: {count}",
         "alertRaised": "Kamomad bor — adminlarga ogohlantirish yuborildi",
-        "blanksKept": "Bo'sh qatorlar sanalmadi ({count}) — ular bo'yicha hisob o'zgarishsiz",
+        "blanksKept": "Boʻsh qatorlar sanalmadi ({count}) — ular boʻyicha hisob oʻzgarishsiz",
         "movements": "Sanash paytida nuqtada {count} ta hujjat yozildi",
         "counted": "Sanaldi: {qty}",
         "difference": "Farq: {qty}",

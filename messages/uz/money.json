@@ -27,7 +27,7 @@
     "approvalClosed": "Tasdiqlash allaqachon tugagan yoki rad etilgan",
     "approvalStepOrder": "Hozir tasdiqlashning boshqa bosqichi",
     "approvalIncomplete": "Avval tasdiqlashni yakunlash kerak",
-    "businessDateRequired": "Nuqtali qatorda hisob sanasi bo'lishi kerak",
+    "businessDateRequired": "Nuqtali qatorda hisob sanasi boʻlishi kerak",
     "approvalKeyTaken": "Bu tasdiqlash kaliti boshqa muallifga tegishli",
     "noOwnStep": "Oʻz tasdiqlash bosqichini boshqa odam bajaradi"
   },
@@ -40,7 +40,7 @@
       "revenuePlan": "Tushum rejasi",
       "doc": "Pul hujjati",
       "ipAcquiring": "Ekvayring va YaTT",
-      "import": "Excel’dan yuklash"
+      "import": "Excelʼdan yuklash"
     },
     "tab": {
       "entities": "YaTT va hisoblar",
@@ -48,7 +48,7 @@
       "articles": "Moddalar",
       "templates": "Shablonlar",
       "where": "Pul qayerda",
-      "opening": "Boshlang'ich qoldiqlar"
+      "opening": "Boshlangʻich qoldiqlar"
     },
     "block": {
       "entities": "YaTT",
@@ -61,19 +61,19 @@
       "incomeArticles": "Daromad moddalari va ijarachilar",
       "templates": "Nuqta xarajat shablonlari",
       "plan": "Oylik tushum rejasi",
-      "openingNew": "Boshlang'ich qoldiq kiritish",
+      "openingNew": "Boshlangʻich qoldiq kiritish",
       "openingDone": "Kiritilgan qoldiqlar",
       "locationMoney": "Nuqta pullari",
       "supplierMoney": "Yetkazib beruvchi pullari"
     },
-    "new": "Qo'shish",
+    "new": "Qoʻshish",
     "edit": "Tahrirlash",
     "archive": "Ishlamaydi",
     "restore": "Ishlaydi",
     "inactive": "Ishlamaydi",
     "system": "Tizimli",
-    "empty": "Hozircha hech narsa yo'q",
-    "viewOnly": "Faqat ko'rish",
+    "empty": "Hozircha hech narsa yoʻq",
+    "viewOnly": "Faqat koʻrish",
     "f": {
       "name": "Nomi",
       "inn": "STIR",
@@ -83,15 +83,15 @@
       "bank": "Bank",
       "accountNumber": "Hisob raqami",
       "locationId": "Nuqta",
-      "hasCumulativeTotal": "KKT jamlanma yig'indini yuritadi",
+      "hasCumulativeTotal": "KKT jamlanma yigʻindini yuritadi",
       "bankAccountId": "Tushum hisobi",
       "reconCode": "Solishtirish kodi",
-      "payeeMatch": "Ko'chirmada nomlanishi",
+      "payeeMatch": "Koʻchirmada nomlanishi",
       "target": "Terminal yoki agregator",
       "pct": "Komissiya, %",
       "effectiveFrom": "Amal qiladi (YYYY-MM-DD)",
       "parentId": "Modda tarkibida",
-      "isGeneral": "Umumiy: tushumga qarab bo'linadi",
+      "isGeneral": "Umumiy: tushumga qarab boʻlinadi",
       "receiptPhotoMin": "Chek surati summadan",
       "recurrence": "Takror",
       "expectedAmount": "Kutilgan summa",
@@ -112,7 +112,7 @@
       "paymentDelayDays": "Kechiktirish, kun",
       "defaultLegalEntityId": "Odatiy YaTT",
       "place": "Pul joyi",
-      "locationEntity": "Nuqta YaTT’si (asosiy)"
+      "locationEntity": "Nuqta YaTTʼsi (asosiy)"
     },
     "opt": {
       "none": "—",
@@ -136,13 +136,13 @@
       "bank_fees": "Bank komissiyalari",
       "tax_payroll": "YaTT soliqlari: ish haqidan",
       "tax_other": "YaTT soliqlari: boshqa",
-      "cash_surplus": "Kassa ortig'i",
+      "cash_surplus": "Kassa ortigʻi",
       "rent_income": "Ijara (daromad)"
     },
     "meta": {
       "account": "{bank} · {number}",
       "rate": "Komissiya {pct} %",
-      "noRate": "Stavka yo'q",
+      "noRate": "Stavka yoʻq",
       "register": "{location} · {entity}",
       "terminal": "{location} · {entity}",
       "general": "umumiy",
@@ -151,7 +151,7 @@
     },
     "where": {
       "total": "Jami pul",
-      "empty": "Qoldiqlar hozircha yo'q — boshlang'ich qoldiqlarni kiriting"
+      "empty": "Qoldiqlar hozircha yoʻq — boshlangʻich qoldiqlarni kiriting"
     },
     "doc": {
       "notFound": "Hujjat topilmadi",
@@ -169,13 +169,13 @@
       "accountOtherEntity": "Hisob boshqa YaTTga tegishli",
       "rateTarget": "Terminal yoki agregatorni tanlang",
       "rateDateTaken": "Bu sanaga stavka allaqachon belgilangan",
-      "primaryNotInSet": "Asosiy YaTT tanlanganlar orasida bo'lishi kerak",
-      "parentSelf": "Modda o'z ichiga kira olmaydi",
-      "parentDepth": "Toifaosti faqat yuqori darajadagi modda ostida bo'ladi",
-      "systemArticle": "Tizimli modda o'zgarmaydi va o'chirilmaydi",
+      "primaryNotInSet": "Asosiy YaTT tanlanganlar orasida boʻlishi kerak",
+      "parentSelf": "Modda oʻz ichiga kira olmaydi",
+      "parentDepth": "Toifaosti faqat yuqori darajadagi modda ostida boʻladi",
+      "systemArticle": "Tizimli modda oʻzgarmaydi va oʻchirilmaydi",
       "contractDates": "Shartnoma boshidan oldin tugay olmaydi",
       "notPointManager": "Aynan shu nuqtaning boshqaruvchisi kerak",
-      "rateDatePast": "Stavka bugundan boshlab amal qiladi: o‘tgan kunlar komissiyasi o‘zgarmaydi",
+      "rateDatePast": "Stavka bugundan boshlab amal qiladi: oʻtgan kunlar komissiyasi oʻzgarmaydi",
       "reconCodeTaken": "Bu nuqta va YaTT uchun bunday kodli terminal allaqachon bor"
     },
     "placeKind": {
@@ -184,13 +184,13 @@
       "main_cash": "Bosh kassa",
       "advance": "Hisobdor",
       "bank_account": "Hisoblar",
-      "transit_terminal": "Yo'lda: terminallar",
-      "transit_aggregator": "Yo'lda: agregatorlar",
-      "transit_encashment": "Yo'lda: inkassatsiya"
+      "transit_terminal": "Yoʻlda: terminallar",
+      "transit_aggregator": "Yoʻlda: agregatorlar",
+      "transit_encashment": "Yoʻlda: inkassatsiya"
     },
     "plan": {
       "month": "Oy (YYYY-MM)",
-      "show": "Ko'rsatish"
+      "show": "Koʻrsatish"
     },
     "import": {
       "kind": {
@@ -210,33 +210,33 @@
         "location": "Nuqta",
         "reconCode": "Solishtirish kodi",
         "parent": "Ota modda",
-        "isGeneral": "Umumiy (ha/yo‘q)",
+        "isGeneral": "Umumiy (ha/yoʻq)",
         "receiptPhotoMin": "Chek surati chegarasi, ₽",
-        "isRent": "Ijara (ha/yo‘q)",
+        "isRent": "Ijara (ha/yoʻq)",
         "tenant": "Ijarachi",
         "premises": "Xona",
         "expectedAmount": "Kutilgan summa, ₽"
       },
       "err": {
-        "unknownRef": "Bunday yozuv ro‘yxatda yo‘q: nomini tekshiring"
+        "unknownRef": "Bunday yozuv roʻyxatda yoʻq: nomini tekshiring"
       },
       "page": {
         "template": "Shablonni yuklab olish",
         "file": ".xlsx yoki .csv fayl",
         "check": "Faylni tekshirish",
-        "summary": "Yaratiladi: {toCreate}, avvaldan bor va o‘tkazib yuboriladi: {toSkip}",
+        "summary": "Yaratiladi: {toCreate}, avvaldan bor va oʻtkazib yuboriladi: {toSkip}",
         "errors": "Fayldagi xatolar: {count}",
         "row": "Qator",
         "column": "Ustun",
-        "problem": "Nima noto‘g‘ri",
+        "problem": "Nima notoʻgʻri",
         "fixHint": "Faylni tuzating va qayta tekshiring: xatolar bor ekan, hech narsa yozilmaydi.",
         "commit": "Yozish",
         "done": "Yozildi: {created}",
-        "partial": "Yozish xatoda to‘xtadi — yozilganlari qoldi. Faylni tuzating va qayta yuklang: takror shu joydan davom etadi.",
+        "partial": "Yozish xatoda toʻxtadi — yozilganlari qoldi. Faylni tuzating va qayta yuklang: takror shu joydan davom etadi.",
         "kindLabel": "Nimani yuklaymiz",
-        "open": "Excel’dan yuklash",
-        "back": "Ro‘yxatlarga",
-        "nothing": "Sizga yuklash mumkin bo‘lgan ro‘yxatlar yo‘q"
+        "open": "Excelʼdan yuklash",
+        "back": "Roʻyxatlarga",
+        "nothing": "Sizga yuklash mumkin boʻlgan roʻyxatlar yoʻq"
       }
     }
   }

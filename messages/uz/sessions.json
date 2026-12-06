@@ -1,7 +1,7 @@
 {
   "handover": {
-    "sameRole": "Faqat o'sha rolga ega odamga topshirish mumkin",
-    "inactive": "Tanlangan hisob o'chirilgan"
+    "sameRole": "Faqat oʻsha rolga ega odamga topshirish mumkin",
+    "inactive": "Tanlangan hisob oʻchirilgan"
   },
   "served": {
     "roleMismatch": "Nuqtalar faqat kassa menejeriga beriladi",
@@ -9,18 +9,18 @@
   },
   "devices": {
     "title": "Kirishlar va qurilmalar",
-    "empty": "Boshqa kirishlar yo'q",
+    "empty": "Boshqa kirishlar yoʻq",
     "current": "Shu qurilma",
     "lastSeen": "Oxirgi faollik: {time}",
     "signedIn": "Kirish: {time}",
-    "unknownDevice": "Noma'lum qurilma",
+    "unknownDevice": "Nomaʼlum qurilma",
     "logoutAll": "Barcha qurilmalardan chiqish",
     "logoutAllTitle": "Barcha qurilmalardan chiqasizmi?",
-    "logoutAllConsequence": "Boshqa telefon va kompyuterlarda qayta kirish kerak bo'ladi. Shu qurilma tizimda qoladi.",
+    "logoutAllConsequence": "Boshqa telefon va kompyuterlarda qayta kirish kerak boʻladi. Shu qurilma tizimda qoladi.",
     "logoutAllConfirm": "Hammasidan chiqish",
     "back": "Chiqmaslik",
     "done": "Qurilmalardan chiqildi: {count}",
-    "hintOther": "Siz boshqa hisobning kirishlarini ko'ryapsiz",
+    "hintOther": "Siz boshqa hisobning kirishlarini koʻryapsiz",
     "ownerOf": "Hisob: {name}"
   },
   "profile": {

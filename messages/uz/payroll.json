@@ -13,81 +13,81 @@
       "phone": "Bir xil telefon",
       "card": "Bir xil karta",
       "passport": "Bir xil pasport",
-      "no_shifts": "Tabelda smenasiz to‘lov"
+      "no_shifts": "Tabelda smenasiz toʻlov"
     },
     "hrKind": {
-      "patent_pay": "Patent to'lovi",
+      "patent_pay": "Patent toʻlovi",
       "patent_end": "Patent tugashi",
       "contract_end": "Shartnoma tugashi"
     }
   },
   "dismiss": {
     "reason": {
-      "own_wish": "O'z xohishi bilan",
+      "own_wish": "Oʻz xohishi bilan",
       "agreement": "Tomonlar kelishuvi bilan",
       "discipline": "Intizomni buzish",
-      "dead_soul": "O'lik jon (smenalar yo'q, takroriy ma'lumot)",
+      "dead_soul": "Oʻlik jon (smenalar yoʻq, takroriy maʼlumot)",
       "other": "Boshqa"
     }
   },
   "err": {
-    "alreadyCancelled": "O'tkazma allaqachon bekor qilingan",
-    "alreadyLinked": "Bu odam boshqa kartochkaga bog'langan",
-    "amount": "Summa noldan katta bo'lishi kerak",
-    "debtKind": "Qarz turi noma'lum",
-    "dismissalDecided": "Bu bo'shatish bo'yicha qaror allaqachon qabul qilingan",
-    "dismissalNotFound": "Bo'shatish topilmadi",
-    "dismissalOpen": "Bu xodimni bo'shatish allaqachon ta'sischi qarorini kutmoqda",
-    "duplicateEmployee": "Xodim ikki marta ko'rsatilgan",
+    "alreadyCancelled": "Oʻtkazma allaqachon bekor qilingan",
+    "alreadyLinked": "Bu odam boshqa kartochkaga bogʻlangan",
+    "amount": "Summa noldan katta boʻlishi kerak",
+    "debtKind": "Qarz turi nomaʼlum",
+    "dismissalDecided": "Bu boʻshatish boʻyicha qaror allaqachon qabul qilingan",
+    "dismissalNotFound": "Boʻshatish topilmadi",
+    "dismissalOpen": "Bu xodimni boʻshatish allaqachon taʼsischi qarorini kutmoqda",
+    "duplicateEmployee": "Xodim ikki marta koʻrsatilgan",
     "employeeNotAssigned": "Xodim bu oyda bu nuqtada ishlamaydi",
     "employeeNotFound": "Xodim topilmadi",
-    "employeeRequired": "Xodimni ko'rsating",
+    "employeeRequired": "Xodimni koʻrsating",
     "employerNotFound": "Ish beruvchi YaTT topilmadi",
-    "employerRequired": "Rasmiy xodim uchun ish beruvchi YaTTni ko'rsating",
+    "employerRequired": "Rasmiy xodim uchun ish beruvchi YaTTni koʻrsating",
     "exceedsDebt": "Yopish joriy qarzdan katta",
     "finalLinesOfficialOnly": "Yakuniy hisob-kitob qatorlari — faqat rasmiy xodimda",
     "foreignOfficialOnly": "Xorijiy fuqaro faqat rasmiy ishlaydi",
-    "futureDate": "Kelajak kun uchun tabel to'ldirib bo'lmaydi",
+    "futureDate": "Kelajak kun uchun tabel toʻldirib boʻlmaydi",
     "keyRequired": "Idempotentlik kaliti kerak",
-    "linkNotFound": "Hisob yoki ishchi topilmadi",
+    "linkNotFound": "Hisob yoki xodim topilmadi",
     "locationNotFound": "Nuqta topilmadi",
     "monthNotEnded": "Oy hali tugamagan",
-    "noEmployeeForUser": "Bu hisobda xodim kartochkasi yo'q",
+    "noEmployeeForUser": "Bu hisobda xodim kartochkasi yoʻq",
     "noOwnStep": "Bosh buxgalter bor ekan, bir kishi arizaning ikki qadamini bajarmaydi",
-    "nothingToPay": "Berish uchun hech narsa yo'q: hammasi to'langan yoki hisobga olingan",
+    "nothingToPay": "Berish uchun hech narsa yoʻq: hammasi toʻlangan yoki hisobga olingan",
     "officialByBookkeeping": "Rasmiy xodimlarni buxgalteriya rasmiylashtiradi",
-    "payoutCancelled": "To'lov allaqachon bekor qilingan",
-    "payoutNotFound": "To'lov topilmadi",
+    "payoutCancelled": "Toʻlov allaqachon bekor qilingan",
+    "payoutNotFound": "Toʻlov topilmadi",
     "ratePast": "Stavka joriy oyning 1-sanasidan oldin amal qilmaydi",
-    "reasonRequired": "Sababni ko'rsating",
+    "reasonRequired": "Sababni koʻrsating",
     "reasonShort": "Sababni yozing (kamida 3 belgi)",
     "requestState": "Ariza allaqachon boshqa holatda",
-    "sheetNotApproved": "Faqat tasdiqlangan qaydnoma bo'yicha berish mumkin",
-    "transferPast": "O'tkazma faqat joriy yoki kelgusi oydan mumkin",
-    "transferStarted": "O'tkazma allaqachon kuchga kirgan",
-    "staleSheet": "Qaydnoma allaqachon o'zgartirilgan: ekranni yangilang",
-    "sheetTransition": "Bu holatdan bunday o'tib bo'lmaydi",
-    "sheetChanged": "Tekshiruvdan keyin ma'lumotlar o'zgardi: qaydnomani qoralamaga qaytarib, qayta tekshiring",
-    "sheetLocked": "Qaydnoma to'langan yoki yopilgan: tuzatish faqat yangi yozuv orqali",
+    "sheetNotApproved": "Faqat tasdiqlangan qaydnoma boʻyicha berish mumkin",
+    "transferPast": "Oʻtkazma faqat joriy yoki kelgusi oydan mumkin",
+    "transferStarted": "Oʻtkazma allaqachon kuchga kirgan",
+    "staleSheet": "Qaydnoma allaqachon oʻzgartirilgan: ekranni yangilang",
+    "sheetTransition": "Bu holatdan bunday oʻtib boʻlmaydi",
+    "sheetChanged": "Tekshiruvdan keyin maʼlumotlar oʻzgardi: qaydnomani qoralamaga qaytarib, qayta tekshiring",
+    "sheetLocked": "Qaydnoma toʻlangan yoki yopilgan: tuzatish faqat yangi yozuv orqali",
     "checkByChief": "Qaydnomani bosh buxgalter tekshiradi",
-    "approveByFounder": "Qaydnomani ta'sischi tasdiqlaydi",
-    "unpaidRemaining": "Hamma uchun berilmagan: «To'langan» — hammasi berilganda"
+    "approveByFounder": "Qaydnomani taʼsischi tasdiqlaydi",
+    "unpaidRemaining": "Hamma uchun berilmagan: «Toʻlangan» — hammasi berilganda"
   },
   "import": {
     "badFormat": ".xlsx yoki .csv fayl kerak",
-    "employment": "«rasmiy» yoki «norasmiy» ko'rsating",
-    "location": "Bunday nuqta yo'q",
-    "rateKind": "Stavka turi noma'lum",
+    "employment": "«rasmiy» yoki «norasmiy» koʻrsating",
+    "location": "Bunday nuqta yoʻq",
+    "rateKind": "Stavka turi nomaʼlum",
     "tooBig": "Fayl 5 MB dan katta",
-    "tooManyRows": "Qatorlar juda ko'p",
-    "unreadable": "Fayl o'qilmadi"
+    "tooManyRows": "Qatorlar juda koʻp",
+    "unreadable": "Fayl oʻqilmadi"
   },
   "screen": {
     "title": "Ish haqi loyihasi",
     "staffTitle": "Nuqta xodimlari",
     "timesheetTitle": "Jamoa tabeli",
     "hireTitle": "Yangi xodim",
-    "importTitle": "Excel’dan yuklash",
+    "importTitle": "Excelʼdan yuklash",
     "employeeTitle": "Xodim",
     "tab": {
       "sheet": "Ish haqi qaydnomasi",
@@ -95,7 +95,7 @@
       "employees": "Xodimlar",
       "timesheet": "Tabel",
       "toPay": "Berish kerak",
-      "payouts": "To‘lovlar"
+      "payouts": "Toʻlovlar"
     },
     "employment": {
       "official": "Rasmiy",
@@ -104,7 +104,7 @@
     "status": {
       "pending": "Qaror kutmoqda",
       "active": "Ishlayapti",
-      "dismissed": "Bo‘shatilgan",
+      "dismissed": "Boʻshatilgan",
       "settled": "Hisob-kitob qilingan",
       "archived": "Arxivda",
       "returned": "Qaytarilgan",
@@ -120,16 +120,16 @@
     },
     "percentBase": {
       "location_revenue": "Nuqta tushumidan",
-      "own_shifts": "O‘z smenalaridan",
+      "own_shifts": "Oʻz smenalaridan",
       "legal_entity": "YaTT tushumidan"
     },
     "requests": {
       "title": "Arizalar",
-      "empty": "Arizalar yo‘q",
+      "empty": "Arizalar yoʻq",
       "kind": {
         "hire": "Qabul",
         "rate": "Yangi stavka",
-        "transfer": "Ko‘chirish",
+        "transfer": "Koʻchirish",
         "conditions": "Shartlar"
       },
       "status": {
@@ -146,15 +146,15 @@
         "reject": "Rad etish"
       },
       "comment": "Izoh («Qaytarish» va «Rad etish» uchun majburiy)",
-      "roleVacant": "Bosh buxgalter yo‘q, ikkala qadam ham ta’sischida",
+      "roleVacant": "Bosh buxgalter yoʻq, ikkala qadam ham taʼsischida",
       "resubmit": "Qayta yuborish",
       "done": "Qaror yozildi"
     },
     "list": {
-      "empty": "Hozircha xodimlar yo‘q",
-      "search": "Ism bo‘yicha qidirish",
-      "add": "Xodim qo‘shish",
-      "import": "Excel’dan yuklash",
+      "empty": "Hozircha xodimlar yoʻq",
+      "search": "Ism boʻyicha qidirish",
+      "add": "Xodim qoʻshish",
+      "import": "Excelʼdan yuklash",
       "noPhone": "Telefonsiz",
       "office": "Ofis",
       "allLocations": "Barcha nuqtalar",
@@ -170,7 +170,7 @@
       "citizenship": "Fuqarolik",
       "hireDate": "Qabul sanasi",
       "rateKind": "Stavka turi",
-      "amount": "Qo‘lga tegadigan summa",
+      "amount": "Qoʻlga tegadigan summa",
       "percent": "Foiz",
       "percentBase": "Nimadan hisoblanadi",
       "normDays": "Oydagi kunlar normasi",
@@ -178,7 +178,7 @@
       "sent": "Ariza yuborildi",
       "choose": "Tanlang",
       "officeOption": "Ofis",
-      "managerNote": "Arizani bosh buxgalter tekshiradi, ta’sischi tasdiqlaydi. Stavkani buxgalteriya belgilaydi."
+      "managerNote": "Arizani bosh buxgalter tekshiradi, taʼsischi tasdiqlaydi. Stavkani buxgalteriya belgilaydi."
     },
     "card": {
       "contacts": "Aloqa",
@@ -189,35 +189,35 @@
       "citizenship": "Fuqarolik",
       "workBasis": "Asos",
       "conditions": "Shartlar",
-      "rate": "Qo‘lga tegadigan stavka",
+      "rate": "Qoʻlga tegadigan stavka",
       "rateHidden": "Stavka sizning rolingiz uchun yashirilgan",
       "noRate": "Stavka belgilanmagan",
       "since": "{date} dan",
       "archive": "Stavkalar arxivi",
       "current": "amalda",
-      "linked": "Akkaunt bilan bog‘lanish",
+      "linked": "Akkaunt bilan bogʻlanish",
       "linkedUser": "Akkaunt",
-      "linkedWorker": "PIN’li xodim",
-      "notLinked": "Bog‘lanmagan",
-      "link": "Bog‘lash",
+      "linkedWorker": "PINʼli xodim",
+      "notLinked": "Bogʻlanmagan",
+      "link": "Bogʻlash",
       "linkUser": "Akkaunt",
-      "linkWorker": "PIN’li xodim",
+      "linkWorker": "PINʼli xodim",
       "linkNone": "Tanlanmagan",
-      "linkSaved": "Bog‘lanish yozildi",
+      "linkSaved": "Bogʻlanish yozildi",
       "mixed": "Turli xil stavkalar",
-      "transfers": "Ko‘chirish va nuqtalar",
+      "transfers": "Koʻchirish va nuqtalar",
       "fromMonth": "Oydan boshlab",
       "newRate": "Yangi stavka",
       "rateFrom": "Amal qiladi",
       "rateSend": "Stavkani belgilash",
       "rateApplied": "Stavka belgilandi",
       "rateRequested": "Stavka arizasi yuborildi",
-      "transfer": "Ko‘chirish",
+      "transfer": "Koʻchirish",
       "transferTo": "Qayerga",
-      "transferSend": "1-sanadan ko‘chirish",
-      "transferApplied": "Ko‘chirish yozildi",
-      "transferRequested": "Ko‘chirish arizasi yuborildi",
-      "cancelTransfer": "Ko‘chirishni bekor qilish",
+      "transferSend": "1-sanadan koʻchirish",
+      "transferApplied": "Koʻchirish yozildi",
+      "transferRequested": "Koʻchirish arizasi yuborildi",
+      "cancelTransfer": "Koʻchirishni bekor qilish",
       "cancelled": "bekor qilingan",
       "from": "{month} dan"
     },
@@ -239,18 +239,18 @@
       "closeDone": "Tabel yopildi",
       "status": {
         "not_required": "Kerak emas",
-        "empty": "To‘ldirilmagan",
-        "partial": "Qisman to‘ldirilgan",
-        "filled": "To‘ldirilgan"
+        "empty": "Toʻldirilmagan",
+        "partial": "Qisman toʻldirilgan",
+        "filled": "Toʻldirilgan"
       },
       "marked": "{total} dan {marked} belgilangan",
       "place": "Joy",
       "office": "Ofis",
       "edits": "Yopilgan oylar tuzatishlari",
-      "noPlace": "Bu joyga ruxsat yo‘q"
+      "noPlace": "Bu joyga ruxsat yoʻq"
     },
     "import": {
-      "intro": ".xlsx yoki .csv fayl shablon bo‘yicha: har qator — bitta xodim. Avval tekshiruv, keyin yuklash.",
+      "intro": ".xlsx yoki .csv fayl shablon boʻyicha: har qator — bitta xodim. Avval tekshiruv, keyin yuklash.",
       "template": "Shablonni yuklab olish",
       "file": "Fayl",
       "check": "Tekshirish",
@@ -262,16 +262,16 @@
       "resultCreated": "Yuklandi: {created}",
       "resultFailed": "Yuklanmadi: {failed}",
       "fixFirst": "Fayldagi xatolarni tuzating va qayta tekshiring",
-      "noRows": "Faylda yuklash uchun qatorlar yo‘q"
+      "noRows": "Faylda yuklash uchun qatorlar yoʻq"
     }
   },
   "sheet": {
     "title": "Ish haqi qaydnomasi",
     "heading": "Qaydnoma · {month}",
-    "hint": "Qoldiqda to'lovlar va qarzni hisobga olish e'tiborga olingan. Saqlangan hisoblangandan ortiqcha to'langan summa keyingi oyga o'tkaziladi.",
+    "hint": "Qoldiqda toʻlovlar va qarzni hisobga olish eʼtiborga olingan. Saqlangan hisoblangandan ortiqcha toʻlangan summa keyingi oyga oʻtkaziladi.",
     "office": "Ofis",
     "total": "Jami",
-    "empty": "Tanlangan shartlar bo'yicha bu oyda xodimlar yo'q.",
+    "empty": "Tanlangan shartlar boʻyicha bu oyda xodimlar yoʻq.",
     "filters": {
       "month": "Hisob oyi",
       "place": "Nuqta",
@@ -283,27 +283,27 @@
       "official": "Rasmiy",
       "unofficial": "Norasmiy",
       "search": "Xodim yoki lavozim",
-      "show": "Ko'rsatish",
+      "show": "Koʻrsatish",
       "which": "Kimga",
       "all": "Hammasi"
     },
     "filter": {
-      "to_pay": "Kimga to'lash kerak",
+      "to_pay": "Kimga toʻlash kerak",
       "has_debt": "Kimning qarzi bor",
       "no_accrual": "Hisoblanmagan",
-      "awaiting_official": "Rasmiy to'lovni kutmoqda"
+      "awaiting_official": "Rasmiy toʻlovni kutmoqda"
     },
     "tile": {
       "accrued": "Oy uchun hisoblangan",
       "accruedNote": "{counted} / {total} xodim · ushlab qolishdan oldin",
       "advances": "Avans berilgan",
       "advancesNote": "Tanlangan hisob oyi uchun",
-      "paid": "To'langan ish haqi",
+      "paid": "Toʻlangan ish haqi",
       "paidNote": "Avanslarsiz",
       "remaining": "Berish qoldi",
-      "carryNote": "O'tkaziladigan qarz · {amount}",
+      "carryNote": "Oʻtkaziladigan qarz · {amount}",
       "cardPlanned": "Kartaga",
-      "cardPaid": "Kartaga to'langan",
+      "cardPaid": "Kartaga toʻlangan",
       "advancesCard": "Kartadan avanslar",
       "toPayNote": "{count} xodim"
     },
@@ -317,13 +317,13 @@
       "advances": "Avanslar",
       "card": "Kartaga",
       "cash": "Naqd",
-      "paid": "To'langan",
+      "paid": "Toʻlangan",
       "debtStart": "Boshidagi qarz",
       "offset": "Hisobga olingan",
-      "carry": "O'tkaziladi",
+      "carry": "Oʻtkaziladi",
       "debts": "Qarzlar",
       "toPay": "Berish kerak",
-      "cardPaid": "Kartaga to'langan",
+      "cardPaid": "Kartaga toʻlangan",
       "advancesCard": "Kartadan avanslar",
       "sign": "Imzo"
     },
@@ -331,23 +331,23 @@
       "worked": "{norm} kundan {worked}",
       "toPayLabel": "Berish kerak {amount}",
       "line": "hisoblangan {accrued} · avanslar {advances} · qarz {debt}",
-      "cardWaiting": "to'lovni kutmoqda",
-      "cardDone": "to'langan {amount}",
-      "cashDone": "to'langan {amount}",
+      "cardWaiting": "toʻlovni kutmoqda",
+      "cardDone": "toʻlangan {amount}",
+      "cashDone": "toʻlangan {amount}",
       "incomplete": "Foizli stavka: tushum yuklanmagan",
       "details": "Batafsil",
-      "debtLine": "Boshidagi qarz {start} · hisobga olingan {offset} · o'tkaziladi {carry}",
+      "debtLine": "Boshidagi qarz {start} · hisobga olingan {offset} · oʻtkaziladi {carry}",
       "rate": "{kind} {amount}",
       "ratePercent": "Foiz {percent}",
       "mixed": "Bir nechta stavka"
     },
     "adjKind": {
       "bonus": "Mukofot",
-      "extra": "Qo'shimcha to'lov",
+      "extra": "Qoʻshimcha toʻlov",
       "fine": "Jarima",
       "deduction": "Ushlab qolish",
-      "vacation_comp": "Ta'til kompensatsiyasi",
-      "vacation_pay": "Ta'til puli",
+      "vacation_comp": "Taʼtil kompensatsiyasi",
+      "vacation_pay": "Taʼtil puli",
       "sick_pay": "Kasallik puli",
       "correction": "Tuzatish"
     },
@@ -355,7 +355,7 @@
       "draft": "Qoralama",
       "checked": "Tekshirildi",
       "approved": "Tasdiqlandi",
-      "paid": "To'landi",
+      "paid": "Toʻlandi",
       "closed": "Yopildi"
     },
     "action": {
@@ -372,7 +372,7 @@
     },
     "adjust": {
       "title": "Asosli tuzatish",
-      "hint": "Mukofot, qo'shimcha to'lov, jarima, ushlab qolish. Chegaradan yuqorisini bosh buxgalter tekshiradi, taʼsischi hal qiladi.",
+      "hint": "Mukofot, qoʻshimcha toʻlov, jarima, ushlab qolish. Chegaradan yuqorisini bosh buxgalter tekshiradi, taʼsischi hal qiladi.",
       "employee": "Xodim",
       "kind": "Turi",
       "amount": "Summa",
@@ -390,27 +390,27 @@
     },
     "check": {
       "title": "Oyni tekshirish",
-      "empty": "Bu oyda xodimli nuqtalar yo'q.",
+      "empty": "Bu oyda xodimli nuqtalar yoʻq.",
       "ready": "Hech narsa xalaqit bermaydi",
       "employees": "{count} xodim",
       "open": "Qaydnomani ochish",
       "blocker": {
         "timesheet_open": "Tabel yopilmagan",
         "pending_adjustments": "Tuzatishlar qarorni kutmoqda: {count}",
-        "incomplete_rates": "Foizli stavka uchun tushum yo'q: {count}",
-        "unsigned_payouts": "3 kundan oshgan imzosiz to'lovlar: {count}",
-        "changed_since_check": "Tekshiruvdan keyin ma'lumotlar o'zgardi"
+        "incomplete_rates": "Foizli stavka uchun tushum yoʻq: {count}",
+        "unsigned_payouts": "3 kundan oshgan imzosiz toʻlovlar: {count}",
+        "changed_since_check": "Tekshiruvdan keyin maʼlumotlar oʻzgardi"
       }
     },
     "toPayTab": {
       "title": "Berish kerak",
-      "hint": "Nuqtangiz xodimlariga oy uchun nima berish kerak: avanslar, to'lovlar va qarzni hisobga olishdan keyin.",
+      "hint": "Nuqtangiz xodimlariga oy uchun nima berish kerak: avanslar, toʻlovlar va qarzni hisobga olishdan keyin.",
       "tab": "Berish kerak"
     },
     "home": {
       "title": "Ish haqi loyihasi",
       "remaining": "{month} uchun berish qoldi",
-      "carry": "O'tkaziladigan qarz · {amount}"
+      "carry": "Oʻtkaziladigan qarz · {amount}"
     },
     "print": {
       "sheetTitle": "Ish haqi qaydnomasi",
@@ -429,10 +429,10 @@
       "advances": "Avanslar",
       "card": "Kartaga",
       "cash": "Naqd",
-      "paid": "To'langan",
+      "paid": "Toʻlangan",
       "debtStart": "Boshidagi qarz",
       "offset": "Hisobga olingan",
-      "carry": "O'tkaziladi",
+      "carry": "Oʻtkaziladi",
       "toPay": "Berish kerak",
       "worked": "Ishlangan",
       "position": "Lavozim",
@@ -455,22 +455,22 @@
       "stepCheck": "Tekshiruvni kutmoqda",
       "stepApprove": "Tasdiqlashni kutmoqda",
       "comment": "Izoh (ixtiyoriy)",
-      "none": "Qarorni kutayotgan tuzatishlar yo'q"
+      "none": "Qarorni kutayotgan tuzatishlar yoʻq"
     }
   },
   "payouts": {
-    "heading": "{month} uchun to‘lovlar",
-    "hint": "Naqd oylik faqat tasdiqlangan qaydnoma bo‘yicha bosh kassadan beriladi; imzo — bosma qaydnomada.",
+    "heading": "{month} uchun toʻlovlar",
+    "hint": "Naqd oylik faqat tasdiqlangan qaydnoma boʻyicha bosh kassadan beriladi; imzo — bosma qaydnomada.",
     "month": "Oy",
-    "show": "Ko‘rsatish",
-    "noApproved": "Oy uchun tasdiqlangan qaydnoma yo‘q",
+    "show": "Koʻrsatish",
+    "noApproved": "Oy uchun tasdiqlangan qaydnoma yoʻq",
     "remaining": "Berish qoldi",
     "print": "Bosma qaydnoma",
     "pay": "Oylik berish",
     "payTitle": "Oylikni naqd berish",
-    "payConsequence": "Qaydnomadagi har bir xodimga «berilishi kerak» summasi bo‘yicha bosh kassadan chiqim rasmiylashtiriladi. Teskari yozuv bilan bekor qilish mumkin.",
-    "history": "To‘lovlar tarixi",
-    "historyEmpty": "Oy uchun hozircha to‘lov yo‘q",
+    "payConsequence": "Qaydnomadagi har bir xodimga «berilishi kerak» summasi boʻyicha bosh kassadan chiqim rasmiylashtiriladi. Teskari yozuv bilan bekor qilish mumkin.",
+    "history": "Toʻlovlar tarixi",
+    "historyEmpty": "Oy uchun hozircha toʻlov yoʻq",
     "kind": {
       "cash": "Naqd",
       "card": "Kartaga"
@@ -487,7 +487,7 @@
     "cancel": "Bekor qilish",
     "cancelReason": "Bekor qilish sababi",
     "cancelReasonHint": "Bekor qilish sababi (kamida 3 belgi)",
-    "cancelConfirm": "To‘lovni bekor qilish",
+    "cancelConfirm": "Toʻlovni bekor qilish",
     "cancelledBecause": "Bekor qilindi: {reason}",
     "signedAt": "Imzo olindi {at}"
   },
@@ -497,7 +497,7 @@
       "month": "Hisob oyi",
       "amount": "Avans summasi",
       "acknowledged": "Kelishilgan: avans oy chegarasidan yuqori",
-      "hint": "Pul bosh kassadan xodimning oyligiga o‘tadi. Tasdiq — xodimning bosma chiqim shaklidagi imzosi.",
+      "hint": "Pul bosh kassadan xodimning oyligiga oʻtadi. Tasdiq — xodimning bosma chiqim shaklidagi imzosi.",
       "submit": "Avans berish",
       "done": "Avans berildi",
       "print": "Berish shaklini chop etish"
@@ -508,40 +508,40 @@
       "kind": "Qarz turi",
       "amount": "Qarz summasi",
       "comment": "Izoh",
-      "defaultComment": "Boshlang‘ich qoldiq",
+      "defaultComment": "Boshlangʻich qoldiq",
       "submit": "Qarzni kiritish",
       "done": "Qarz kiritildi",
       "kinds": {
         "shortage": "Kamomad",
         "broken_dishes": "Idish sinishi",
         "loan": "Qarz (zaym)",
-        "overpayment": "Ortiqcha to‘lov",
+        "overpayment": "Ortiqcha toʻlov",
         "meal_uniform": "Ovqat va forma",
         "goods_fault": "Qabuldagi aybi",
         "to_collect": "Undirilishi kerak"
       }
     },
     "dismiss": {
-      "title": "Ishdan bo‘shatish",
-      "date": "Bo‘shatish sanasi",
+      "title": "Ishdan boʻshatish",
+      "date": "Boʻshatish sanasi",
       "reason": "Sabab",
-      "debtDecision": "Bo‘shatishdagi qarz",
+      "debtDecision": "Boʻshatishdagi qarz",
       "comment": "Izoh",
-      "submit": "Bo‘shatishni taklif qilish",
-      "proposed": "Bo‘shatish ta’sischi qaroricha kutmoqda",
+      "submit": "Boʻshatishni taklif qilish",
+      "proposed": "Boʻshatish taʼsischi qaroricha kutmoqda",
       "decision": {
         "deduct": "Hisob-kitobdan ushlab qolish",
         "forgive": "Kechirish",
         "leave": "Undirishga qoldirish"
       },
-      "pendingTitle": "Bo‘shatish qaror kutmoqda",
+      "pendingTitle": "Boʻshatish qaror kutmoqda",
       "pendingText": "{date} dan · {reason} · qarz: {decision}",
-      "approve": "Bo‘shatishni tasdiqlash",
+      "approve": "Boʻshatishni tasdiqlash",
       "reject": "Rad etish",
       "rejectReason": "Rad etish sababi",
-      "waiting": "Ta’sischi hal qiladi.",
+      "waiting": "Taʼsischi hal qiladi.",
       "finalLines": "Yakuniy hisob-kitob (rasmiy xodimga)",
-      "addLine": "Qator qo‘shish",
+      "addLine": "Qator qoʻshish",
       "lineKind": "Qator turi",
       "lineAmount": "Summa",
       "lineReason": "Asos",
@@ -550,62 +550,62 @@
   },
   "official": {
     "title": "Rasmiy ish haqi",
-    "noAccess": "Bu bo'limga ruxsat yo'q.",
+    "noAccess": "Bu boʻlimga ruxsat yoʻq.",
     "tabs": {
       "sheet": "Qaydnoma",
       "upload": "1C dan yuklash",
-      "register": "To'lovlar reestri"
+      "register": "Toʻlovlar reestri"
     },
     "sheet": {
-      "empty": "Bu oyda YaTTingizda rasmiy xodimlar yo'q.",
+      "empty": "Bu oyda YaTTingizda rasmiy xodimlar yoʻq.",
       "worked": "Ishlangan: {norm} kundan {days}",
       "card": "Kartaga",
       "advancesCard": "Kartadan avans"
     },
     "upload": {
-      "intro": "Oyda bir marta 1C dan faylni yuklang: har bir xodim uchun kartaga, JShDS va badallar. Xodimlar avval STIR, keyin F.I.Sh. bo'yicha topiladi.",
+      "intro": "Oyda bir marta 1C dan faylni yuklang: har bir xodim uchun kartaga, JShDS va badallar. Xodimlar avval STIR, keyin F.I.Sh. boʻyicha topiladi.",
       "template": "Shablonni yuklab olish",
       "ip": "YaTT",
       "month": "Oy",
       "file": "Excel fayli (.xlsx)",
       "send": "Yuklash",
       "errorRow": "{row}-qator, «{column}»",
-      "done": "Yuklangan qatorlar: {rows}. Moslangan: {matched}. Ko'rib chiqish kerak: {unmatched}.",
-      "duplicate": "«{name}» xodimining bir nechta qatori bor ({rows}): summalar qo‘shildi."
+      "done": "Yuklangan qatorlar: {rows}. Moslangan: {matched}. Koʻrib chiqish kerak: {unmatched}.",
+      "duplicate": "«{name}» xodimining bir nechta qatori bor ({rows}): summalar qoʻshildi."
     },
     "unmatched": {
-      "title": "Ko'rib chiqish kerak: {count}",
-      "hint": "Bu odamlar xodimlar ro'yxatida topilmadi. Har bir qator uchun xodimni tanlang; qator ko'rib chiqilmaguncha reestrga kirmaydi.",
+      "title": "Koʻrib chiqish kerak: {count}",
+      "hint": "Bu odamlar xodimlar roʻyxatida topilmadi. Har bir qator uchun xodimni tanlang; qator koʻrib chiqilmaguncha reestrga kirmaydi.",
       "row": "{row}-qator: {name}",
       "pick": "Xodimni tanlang",
-      "apply": "Bog'lash"
+      "apply": "Bogʻlash"
     },
     "register": {
       "unmatched": "Xodimsiz qatorlar: {count}. Ular reestrga kirmadi."
     },
     "err": {
-      "format": "Bu fayl formati hozircha qo'llab-quvvatlanmaydi.",
-      "file": "Faylni o'qib bo'lmadi. Excel (.xlsx) yuklang.",
+      "format": "Bu fayl formati hozircha qoʻllab-quvvatlanmaydi.",
+      "file": "Faylni oʻqib boʻlmadi. Excel (.xlsx) yuklang.",
       "headers": "Sarlavhalar shablonga mos emas: F.I.Sh., Xodim STIRi, Kartaga, JShDS, Badallar.",
-      "empty": "Faylda qatorlar yo'q.",
+      "empty": "Faylda qatorlar yoʻq.",
       "rows": "Faylda xatolar bor, u yuklanmadi. Qatorlarni tuzatib, qayta yuklang.",
-      "nameRequired": "F.I.Sh. ko'rsatilmagan.",
+      "nameRequired": "F.I.Sh. koʻrsatilmagan.",
       "innInvalid": "STIR — 10 yoki 12 raqam.",
-      "amountRequired": "Summa ko'rsatilmagan.",
-      "amountInvalid": "Summa noto'g'ri yozilgan.",
-      "notSalaryPayout": "Bu ko'chirma qatorini qayta hisoblab bo'lmaydi: u «Qaydnoma bo'yicha ish haqi» sifatida joylanmagan.",
-      "rowResolved": "Qator allaqachon boshqa xodimga bog'langan.",
+      "amountRequired": "Summa koʻrsatilmagan.",
+      "amountInvalid": "Summa notoʻgʻri yozilgan.",
+      "notSalaryPayout": "Bu koʻchirma qatorini qayta hisoblab boʻlmaydi: u «Qaydnoma boʻyicha ish haqi» sifatida joylanmagan.",
+      "rowResolved": "Qator allaqachon boshqa xodimga bogʻlangan.",
       "employeeNotOfficial": "Shu YaTTning rasmiy xodimi kerak.",
-      "locked": "Bu oy qaydnomasi bo‘yicha to‘lovlar bor yoki u tasdiqlangan. Faylni faqat bosh buxgalter almashtira oladi.",
-      "olderFile": "Bu fayl avval yuklangan, hozir yangisi amal qiladi. Kerakli faylni o‘zgartirib qayta yuklang.",
+      "locked": "Bu oy qaydnomasi boʻyicha toʻlovlar bor yoki u tasdiqlangan. Faylni faqat bosh buxgalter almashtira oladi.",
+      "olderFile": "Bu fayl avval yuklangan, hozir yangisi amal qiladi. Kerakli faylni oʻzgartirib qayta yuklang.",
       "rowStale": "Qator avvalgi fayldan: hozir yangisi amal qiladi. Sahifani yangilang."
     },
     "replace": {
-      "title": "Bu oy bo‘yicha to‘lovlar bor yoki qaydnoma tasdiqlangan",
-      "hint": "Yangi fayl «kartaga» summasini o‘zgartiradi, naqd berishga qoldiq oshishi mumkin. Farqni tekshiring va almashtirishni tasdiqlang.",
-      "rows": "Qatorlar: edi {was}, bo‘ldi {now}.",
-      "card": "Kartaga: edi {was}, bo‘ldi {now}.",
-      "decreased": "{name}: kartaga edi {was}, bo‘ldi {now}.",
+      "title": "Bu oy boʻyicha toʻlovlar bor yoki qaydnoma tasdiqlangan",
+      "hint": "Yangi fayl «kartaga» summasini oʻzgartiradi, naqd berishga qoldiq oshishi mumkin. Farqni tekshiring va almashtirishni tasdiqlang.",
+      "rows": "Qatorlar: edi {was}, boʻldi {now}.",
+      "card": "Kartaga: edi {was}, boʻldi {now}.",
+      "decreased": "{name}: kartaga edi {was}, boʻldi {now}.",
       "confirm": "Faylni almashtirishni tasdiqlash"
     }
   }
