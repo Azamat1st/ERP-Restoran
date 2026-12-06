@@ -792,3 +792,12 @@ id». E2E: смена на `phone`, зарплата на `desktop` и `phone`, 
 - `screenTitle(stored)` (src/ui/feedback/screenTitle.ts) — админу в карточке предложения название экрана без адреса; без названия строка «Экран» скрыта.
 - «Отключить» пользователя — через `ConfirmSheet` (`DeactivateUser` в users/AccessExtras.tsx), ключи network.users.deactivate{Ask,Consequence,Back}.
 - Вкладки `net_locations` в меню: tab.locations / plan / settings (messages/*/nav.json).
+
+### Таск 17 закоммичен (7b4cfe3) — долги поставщикам
+
+- Книга долгов — `src/domain/payables/debts/` (миграции 0028, 0029 «только вставка»): долг по накладной = запись + поправки − распределения; переплата → отдельная предоплата (тревога `prepayment_open`); претензия и возврат — свободный кредит; просрочка — `supplier_debt_overdue` (аудитория CH и PU — сузить до ответственного должен таск 20).
+- Оплата: `paySupplierFromMainCash(ctx, { idempotencyKey, supplierId, legalEntityId, amount, allocations?, invoiceFileId })` — через утверждение выдачи из главной кассы (`requireApproval` / `decideMainCashIssue`; выше `mainCashIssueApprovalMin` гл. бухгалтер → учредитель, до утверждения ни движения, ни распределения; без фото накладной — VALIDATION); применение после утверждения — `applyDebtPaymentOfDoc(tx, ctx, docId)`, `settleMainCashIssue` экспортирован из cash/transfers/mainCash.ts. `paySupplierFromAdvance(ctx, { idempotencyKey, purchaserUserId, supplierId, legalEntityId, amount, invoiceIds?, allocations? })` — документ `manager_expense`, движение `debt_payment`. `applyBankPayment` — для тасков 23 и 26. `postOpeningSupplierDebt` — начальный долг.
+- Хуки: закупка «Долг» (`recordPurchaseDebt`), накладная приёмки (`recordSupplierInvoice` — поправкой, один раз), «Вина закупщика» требует карточку сотрудника (VALIDATION `debts.err.createEmployeeCard`), расход смены «в долг» — `syncShiftExpensesOnCredit` в `submitShift` и `reviseReport`.
+- Права `debts.view` (CH, PU — свои накладные, PM — своя точка после приёмки по С24), `debts.pay`, `debts.opening` (CH).
+- Экраны: `/a/money/debts` (вкладка «Долги поставщикам» у net_purchasing), `/l/debts` (pt_debts), `/p/debts` (вкладка у pur_suppliers). Общий `DebtList({ view, showCredit })` из `@/ui/debts/DebtList`.
+- Взаимный импорт: cash/transfers/mainCash.ts ↔ payables/debts/payDoc.ts.

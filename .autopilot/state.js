@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/azamat/.codex/skills/autopilot",
   "startedAt": "2026-12-05T21:19:45+05:00",
-  "updatedAt": "2026-12-06T07:19:59+05:00",
+  "updatedAt": "2026-12-06T08:02:31+05:00",
   "finishedAt": null,
   "stages": [
     {
@@ -49,13 +49,13 @@ window.STATE =
       "id": "build",
       "status": "active",
       "startedAt": "2026-12-06T00:21:57+05:00",
-      "note": "19 из 33 тасков готовы"
+      "note": "20 из 33 тасков готовы"
     },
     {
       "id": "review",
       "status": "active",
       "startedAt": "2026-12-06T00:39:20+05:00",
-      "note": "проверено 20 из 33"
+      "note": "проверено 22 из 33"
     },
     {
       "id": "final",
@@ -1377,12 +1377,55 @@ window.STATE =
         "src/app/l/debts/",
         "src/app/p/debts/"
       ],
-      "status": "in-progress",
+      "status": "done",
       "retries": 0,
-      "repairs": 0,
-      "handoffs": 1,
+      "repairs": 1,
+      "handoffs": 2,
       "startedAt": "2026-12-06T06:46:38+05:00",
-      "agent": "t17b-supplier-debts"
+      "agent": "t17c-debts-repair",
+      "review": {
+        "main": "BLOCKING: M-32 approval and invoice photo in paySupplierFromMainCash; M-46 payment from advance has no owner → repair (t17c)",
+        "risk": "BLOCKING: reviseReport does not resync debt; non-blocking: overdue alert audience → repair (t17c) → re-review: all 3 closed; overdue-alert audience reverted (moved to ticket 20)"
+      },
+      "finishedAt": "2026-12-06T08:02:31+05:00",
+      "commit": "7b4cfe3",
+      "tests": {
+        "passed": 1229,
+        "failed": 0
+      },
+      "files": [
+        "drizzle/0028_bent_tenebrous.sql",
+        "drizzle/0029_supplier_debts_append_only.sql",
+        "drizzle/meta/0028_snapshot.json",
+        "drizzle/meta/0029_snapshot.json",
+        "e2e/supplier-debts.spec.ts",
+        "e2e/receiving.spec.ts",
+        "messages/ru/debts.json",
+        "messages/uz/debts.json",
+        "src/app/a/money/debts",
+        "src/app/l/debts",
+        "src/app/p/debts",
+        "src/ui/debts",
+        "src/db/schema/supplierDebts.ts",
+        "src/domain/payables/debts",
+        "src/domain/payables/index.ts",
+        "src/domain/payables/register.ts",
+        "src/domain/payables/settlement.ts",
+        "src/domain/receiving/invoice.ts",
+        "src/domain/receiving/resolve.ts",
+        "src/domain/receiving/receiving.test.ts",
+        "src/domain/movement/supplierReturn.ts",
+        "src/domain/cash/transfers/mainCash.ts",
+        "drizzle/meta/_journal.json",
+        "src/db/schema/index.ts",
+        "src/domain/cash/close.ts",
+        "src/ui/nav/registry.ts",
+        "messages/ru/nav.json",
+        "messages/uz/nav.json",
+        "src/domain/identity/permissions.ts",
+        "src/domain/identity/types.ts",
+        "src/domain/cash/control/revise.ts"
+      ]
     },
     {
       "id": "18",
@@ -1582,12 +1625,15 @@ window.STATE =
         "drizzle/ (жетон)",
         "src/app/profile/ («Пройти заново»)"
       ],
-      "status": "in-progress",
+      "status": "review",
       "retries": 0,
       "repairs": 0,
       "handoffs": 0,
       "startedAt": "2026-12-06T07:06:38+05:00",
-      "agent": "t21-tour-engine"
+      "agent": "t21-tour-engine",
+      "review": {
+        "main": "no blocking → 4 criteria to ticket 32, 1 to ticket 33"
+      }
     },
     {
       "id": "22",
@@ -1733,10 +1779,14 @@ window.STATE =
       ],
       "status": "in-progress",
       "retries": 0,
-      "repairs": 0,
-      "handoffs": 0,
+      "repairs": 1,
+      "handoffs": 1,
       "startedAt": "2026-12-06T07:17:29+05:00",
-      "agent": "t25-income-expenses"
+      "agent": "t25b-income-repair",
+      "review": {
+        "main": "no blocking; tolerance constant vs setting, audience test type, daily link params → repair (t25b, queued)",
+        "risk": "BLOCKING: income article not checked on server (system / other point) → repair (t25b, queued)"
+      }
     },
     {
       "id": "26",
@@ -2996,6 +3046,48 @@ window.STATE =
       "where": "e2e/screens.spec.ts (360 px)",
       "what": "проверяет ширину страницы и видимость строки групп порогов, но не что вкладок ровно две строки",
       "at": "2026-12-06T07:19:59+05:00"
+    },
+    {
+      "ticket": "17",
+      "axis": "risk",
+      "where": "payables/debts recordSupplierInvoice",
+      "what": "поправка накладной пишется один раз (ключ по receiptId): исправление приёмки с новой суммой её не обновит; при уменьшении ниже распределённого лишнее не возвращается в свободный кредит",
+      "at": "2026-12-06T07:27:38+05:00"
+    },
+    {
+      "ticket": "17",
+      "axis": "risk",
+      "where": "receiving invoiceTotal",
+      "what": "сумму накладной вводит приёмщик и она заменяет сумму закупки без проверки гл. бухгалтером",
+      "at": "2026-12-06T07:27:38+05:00"
+    },
+    {
+      "ticket": "22",
+      "axis": "e2e",
+      "where": "e2e/act-as.spec.ts:55 (desktop)",
+      "what": "стабильно красный после b11c41d (экран /a/act-as на ките): после выбора точки /l — «Нет доступа»; узкая починка t22c-actas-fix",
+      "at": "2026-12-06T07:31:32+05:00"
+    },
+    {
+      "ticket": "25",
+      "axis": "risk",
+      "where": "money/incomeExpense checkExpenseDuplicate",
+      "what": "без индекса под flow/amount_delta; гонка двух транзакций с разными источниками пару не ловит; одинаковый ежедневный расход шумит тревогой каждый день (по ТЗ)",
+      "at": "2026-12-06T07:48:19+05:00"
+    },
+    {
+      "ticket": "25",
+      "axis": "risk",
+      "where": "drizzle/0031",
+      "what": "нет backfill: старые смены с «прочим доходом» без статьи при исправлении упрутся в incomeArticleRequired (до выкатки данных нет)",
+      "at": "2026-12-06T07:48:19+05:00"
+    },
+    {
+      "ticket": "22",
+      "axis": "spec",
+      "where": "src/proxy.ts (починка act-as, t22c)",
+      "what": "клиентский переход по ссылке на /a/* больше не сбрасывает act_as (proxy не отличает его от предзагрузки); spec.md:237 «ссылка из Задач» — нужен сброс в макете /a или клиентском компоненте; очередь: мини-починка t22d",
+      "at": "2026-12-06T07:53:18+05:00"
     }
   ],
   "reviewers": {
