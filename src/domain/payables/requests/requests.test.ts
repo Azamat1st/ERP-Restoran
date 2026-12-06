@@ -16,7 +16,7 @@ import { decideMainCashIssue } from '@/domain/cash/transfers';
 import { fakePhoto } from '@/testkit';
 import { cancelPaymentRequest, createPaymentRequest, decidePaymentRequest, markRequestSent, settleRequestByBankLine } from './commands';
 import { readPhoto } from '@/domain/files';
-import { getPaymentCalendar, listPaymentRequests, listRequestEntities } from './read';
+import { getPaymentCalendar, listPaymentRequests, listRequestArticles, listRequestEntities } from './read';
 
 let w: World;
 const k = () => crypto.randomUUID();
@@ -209,6 +209,25 @@ describe('ИП для формы заявки', () => {
     expect(must(await listRequestEntities(w.ctx.purchaser)).length).toBeGreaterThanOrEqual(3);
     expect(must(await listRequestEntities(w.ctx.rest1)).map((e) => e.id)).toContain(LE.ip1);
     expect(code(await listRequestEntities(w.ctx.ipacc))).toBe('FORBIDDEN');
+  });
+});
+
+describe('статьи расходов для формы заявки', () => {
+  it('закупщик и управляющий получают активные статьи (справочник денег им закрыт); бухгалтер по ИП — нет', async () => {
+    expect(must(await listRequestArticles(w.ctx.purchaser)).length).toBeGreaterThan(0);
+    expect(must(await listRequestArticles(w.ctx.rest1)).length).toBeGreaterThan(0);
+    expect(code(await listRequestArticles(w.ctx.ipacc))).toBe('FORBIDDEN');
+  });
+});
+
+describe('накладные в строке заявки', () => {
+  it('заявка с распределением показывает номер накладной читателю своей области; чужой закупщик заявки не видит', async () => {
+    must(await postOpeningSupplierDebt(w.ctx.chief, { idempotencyKey: k(), supplierId: w.suppliers.meatYard, legalEntityId: LE.ip1, amount: 3_000_000, invoiceNumber: 'Н-77', dueDate: '2026-12-20' }));
+    const entry = must(await getSupplierDebts(w.ctx.chief)).suppliers.flatMap((s) => s.invoices)[0];
+    const r = must(await create(w.ctx.chief, { supplierId: w.suppliers.meatYard, amount: 2_000_000, allocations: [{ invoiceEntryId: entry.entryId, amount: 2_000_000 }] }));
+    const mine = must(await listPaymentRequests(w.ctx.chief)).find((x) => x.id === r.id);
+    expect(mine?.allocations).toEqual([{ invoiceEntryId: entry.entryId, amount: 2_000_000, invoiceNumber: 'Н-77', businessDate: entry.businessDate }]);
+    expect(must(await listPaymentRequests(w.ctx.purchaser2)).find((x) => x.id === r.id)).toBeUndefined();
   });
 });
 

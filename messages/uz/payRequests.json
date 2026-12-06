@@ -37,7 +37,10 @@
     "entity": "Qaysi YaTT dan to'laymiz",
     "location": "Filial",
     "purpose": "Nima uchun",
-    "dueDate": "To'lov muddati"
+    "dueDate": "To'lov muddati",
+    "invoices": "To'lanmagan nakladnoylar",
+    "article": "Xarajat moddasi",
+    "invoicePhoto": "Hisob / nakladnoy (rasm)"
   },
   "task": {
     "check": "Arizani tekshirish {number} · {payee} · {amount}",
@@ -49,5 +52,10 @@
     "closed": "Bu ariza bo'yicha qaror allaqachon qabul qilingan",
     "notApproved": "Ariza hali tasdiqlanmagan",
     "payeeRequired": "Kimga to'lanishini ko'rsating"
-  }
+  },
+  "invoicesEmpty": "Bu yetkazib beruvchida tanlangan YaTT bo'yicha to'lanmagan nakladnoy yo'q",
+  "invoicesHint": "Summa belgilanganlar bo'yicha qo'yiladi; uni tuzatish mumkin",
+  "invoiceNoNumber": "Raqamsiz nakladnoy",
+  "invoiceItem": "{number}, {date} · qoldiq {amount}",
+  "allocationLine": "Nakladnoy {number}, {date}: {amount}"
 }

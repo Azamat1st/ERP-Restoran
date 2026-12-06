@@ -37,7 +37,10 @@
     "entity": "ИП, с которого платим",
     "location": "Точка",
     "purpose": "За что",
-    "dueDate": "Срок оплаты"
+    "dueDate": "Срок оплаты",
+    "invoices": "Неоплаченные накладные",
+    "article": "Статья расхода",
+    "invoicePhoto": "Счёт / накладная (фото)"
   },
   "task": {
     "check": "Проверить заявку {number} · {payee} · {amount}",
@@ -49,5 +52,10 @@
     "closed": "По этой заявке решение уже принято",
     "notApproved": "Заявка ещё не утверждена",
     "payeeRequired": "Укажите, кому платим"
-  }
+  },
+  "invoicesEmpty": "У этого поставщика нет неоплаченных накладных на выбранный ИП",
+  "invoicesHint": "Сумма подставится по отмеченным; её можно поправить",
+  "invoiceNoNumber": "Накладная без номера",
+  "invoiceItem": "{number} от {date} · остаток {amount}",
+  "allocationLine": "Накладная {number} от {date}: {amount}"
 }

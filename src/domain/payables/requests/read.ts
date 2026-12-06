@@ -2,12 +2,12 @@
 import { and, asc, desc, eq, inArray, or, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { getDb } from '@/db/client';
-import { legalEntities, locations, paymentRequests, users } from '@/db/schema';
+import { expenseArticles, legalEntities, locations, paymentRequests, supplierDebtEntries, users } from '@/db/schema';
 import { can } from '@/domain/identity/permissions';
 import { approvalState, businessDateOf } from '@/domain/money';
 import { err, ok, withTx, type Tx } from '@/domain/platform';
 import type { Ctx, Result } from '@/domain/platform/types';
-import { CALENDAR_DAYS, type CalendarDay, type PaymentCalendar, type PaymentRequestRow, type PaymentRequestStatus } from './types';
+import { CALENDAR_DAYS, type CalendarDay, type PaymentAllocation, type PaymentCalendar, type PaymentRequestAllocationRow, type PaymentRequestRow, type PaymentRequestStatus } from './types';
 
 const MS_DAY = 86_400_000;
 const addDays = (date: string, days: number): string => new Date(new Date(`${date}T00:00:00Z`).getTime() + days * MS_DAY).toISOString().slice(0, 10);
@@ -30,6 +30,7 @@ async function load(tx: Tx, ctx: Ctx, where: SQL | undefined, today: string, ord
     .innerJoin(users, eq(users.id, paymentRequests.authorUserId)).where(and(where, scope ?? undefined))
     .orderBy(order === 'due' ? asc(paymentRequests.dueDate) : desc(paymentRequests.createdAt), asc(paymentRequests.number)).limit(500);
   const states = await approvalState(tx, 'payment_request', rows.map((x) => x.r.id));
+  const invoices = await allocationInvoices(tx, rows.flatMap((x) => allocationsOf(x.r.allocations)));
   return rows.map(({ r, entity, location, author }) => {
     const st = states.get(r.id);
     const open = r.status === 'submitted' || r.status === 'checked';
@@ -37,8 +38,19 @@ async function load(tx: Tx, ctx: Ctx, where: SQL | undefined, today: string, ord
       legalEntityName: entity, locationId: r.locationId, locationName: location, purpose: r.purpose, dueDate: r.dueDate, invoiceFileId: r.invoiceFileId, authorUserId: r.authorUserId,
       authorName: author, createdAt: r.createdAt.toISOString(), sentAt: r.sentAt?.toISOString() ?? null,
       overdue: (r.status === 'approved' || r.status === 'sent') && r.dueDate < today, nextStep: open ? ((st?.next as 'check' | 'approve' | null) ?? null) : null, steps: st?.plan.length ?? 0,
-      roleVacant: st?.roleVacant ?? false };
+      roleVacant: st?.roleVacant ?? false,
+      allocations: allocationsOf(r.allocations).map((a) => ({ ...a, invoiceNumber: invoices.get(a.invoiceEntryId)?.invoiceNumber ?? null, businessDate: invoices.get(a.invoiceEntryId)?.businessDate ?? '' })) };
   });
+}
+
+const allocationsOf = (raw: unknown): PaymentAllocation[] => (Array.isArray(raw) ? (raw as PaymentAllocation[]) : []);
+
+/** Номер и дата накладных, на которые заявка распределена (запись-накладная долга; показывается тому, кто видит саму заявку). */
+async function allocationInvoices(tx: Tx, allocations: PaymentAllocation[]): Promise<Map<string, Pick<PaymentRequestAllocationRow, 'invoiceNumber' | 'businessDate'>>> {
+  if (allocations.length === 0) return new Map();
+  const rows = await tx.select({ id: supplierDebtEntries.id, invoiceNumber: supplierDebtEntries.invoiceNumber, businessDate: supplierDebtEntries.businessDate })
+    .from(supplierDebtEntries).where(inArray(supplierDebtEntries.id, allocations.map((a) => a.invoiceEntryId)));
+  return new Map(rows.map((r) => [r.id, { invoiceNumber: r.invoiceNumber, businessDate: r.businessDate }]));
 }
 
 const listSchema = z.object({ statuses: z.array(z.enum(['submitted', 'checked', 'approved', 'sent', 'paid', 'rejected', 'returned', 'cancelled'])).optional() });
@@ -84,6 +96,12 @@ export async function getPaymentCalendar(ctx: Ctx): Promise<Result<PaymentCalend
 export async function listRequestEntities(ctx: Ctx): Promise<Result<{ id: string; name: string }[]>> {
   if (!can(ctx.actor, 'payment_request.create', { authorUserId: ctx.actor.userId, locationId: ctx.actor.locationId ?? undefined })) return err('FORBIDDEN');
   return ok(await getDb().select({ id: legalEntities.id, name: legalEntities.name }).from(legalEntities).where(eq(legalEntities.isActive, true)).orderBy(asc(legalEntities.name)));
+}
+
+/** Статьи расходов для формы заявки: активные; закупщику справочник денег закрыт, поэтому список открыт тому же кругу, что создаёт заявку (как `listRequestEntities`). */
+export async function listRequestArticles(ctx: Ctx): Promise<Result<{ id: string; name: string }[]>> {
+  if (!can(ctx.actor, 'payment_request.create', { authorUserId: ctx.actor.userId, locationId: ctx.actor.locationId ?? undefined })) return err('FORBIDDEN');
+  return ok(await getDb().select({ id: expenseArticles.id, name: expenseArticles.name }).from(expenseArticles).where(eq(expenseArticles.isActive, true)).orderBy(asc(expenseArticles.name)));
 }
 
 /** Файл-счёт заявки читает тот, кто видит саму заявку (та же область, что `requestScope`): утверждающий должен видеть, что утверждает. */
