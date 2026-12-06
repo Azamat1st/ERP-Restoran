@@ -62,7 +62,7 @@
       "request": "Заявка",
       "myRequests": "Мои заявки",
       "shipWithout": "Отгрузка без заявки",
-      "shipToPoint": "Отгрузка в другую точку",
+      "shipToPoint": "Отгрузка без заявки",
       "returnToWarehouse": "Возврат на склад",
       "stock": "Остатки",
       "received": "Получено за период"
@@ -177,7 +177,7 @@
     "err": {
       "worker": "Работник не из этого цеха"
     },
-    "submit": "Записать"
+    "submit": "Записать выпуск"
   },
   "writeOff": {
     "title": "Списание",
@@ -195,7 +195,7 @@
     "err": {
       "photoRequired": "Нужно фото"
     },
-    "submit": "Записать"
+    "submit": "Записать списание"
   },
   "supplierReturn": {
     "title": "Возврат поставщику",
@@ -215,7 +215,7 @@
       "photoRequired": "Нужно фото",
       "purchaseMismatch": "Закупка другого поставщика или другой точки"
     },
-    "submit": "Записать",
+    "submit": "Записать возврат",
     "noPurchase": "Без ссылки",
     "purchaseOption": "№ {number} от {date}"
   },

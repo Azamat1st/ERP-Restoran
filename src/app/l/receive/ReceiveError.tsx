@@ -14,7 +14,7 @@ export async function ReceiveError({ error, timeZone }: { error: DomainError; ti
   return (
     <Screen titleKey="receiving.ui.home.awaiting" backHref="/l">
       <div className="space-y-4">
-        <p role="alert" className={`rounded-xl border p-4 text-lg ${TONE_CLASSES.bad}`}>{t(error.messageKey, { by, at })}</p>
+        <p role="alert" className={`rounded-card border p-4 text-h2 ${TONE_CLASSES.bad}`}>{t(error.messageKey, { by, at })}</p>
         <Link href="/l" className={SECONDARY_BUTTON}>{t('receiving.ui.error.home')}</Link>
       </div>
     </Screen>

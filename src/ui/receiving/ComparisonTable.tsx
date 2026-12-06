@@ -27,8 +27,8 @@ export function ComparisonTable({ comparison, currencySymbol }: { comparison: Co
       {comparison.lines.map((line) => {
         const tone = lineTone(line);
         return (
-          <li key={line.productId} data-tone={tone} className={`rounded-xl border p-3 ${TONE_CLASSES[tone]}`}>
-            <p className="text-lg font-semibold">{line.productName}</p>
+          <li key={line.productId} data-tone={tone} className={`rounded-card border p-3 ${TONE_CLASSES[tone]}`}>
+            <p className="text-h2 font-semibold">{line.productName}</p>
             {line.expected === null || line.diff === null ? (
               // D06: до пересчёта принимающая сторона не видит, сколько ожидалось, — только что пришло и что строка расходится.
               <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-base">
@@ -56,7 +56,7 @@ export function ComparisonTable({ comparison, currencySymbol }: { comparison: Co
 function Cell({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
   return (
     <div>
-      <dt className="text-sm opacity-80">{label}</dt>
+      <dt className="text-small opacity-80">{label}</dt>
       <dd className={strong ? 'font-semibold' : undefined}>{value}</dd>
     </div>
   );

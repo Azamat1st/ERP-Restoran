@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { InventoryCountInput, InventoryResult, InventorySheet, InventorySheetLine } from '@/domain/movement/types';
 import type { Id } from '@/domain/platform/types';
+import { ConfirmSheet } from '@/ui/kit/ConfirmSheet';
 import { FieldError } from '@/ui/kit/FieldError';
 import { FormStatus } from '@/ui/kit/FormStatus';
 import { ProductPicker } from '@/ui/kit/ProductPicker';
@@ -71,15 +72,15 @@ export function Sheet({ sheet, products, canCancel, onFinished, onCancelled }: P
     <Screen titleKey="movement.inventory.ui.sheetTitle" titleValues={{ number: sheet.number }} backHref="/l"
       primaryAction={confirm ? undefined : { labelKey: 'movement.inventory.ui.finish', onClick: () => void openConfirm() }}>
       <div className="space-y-4">
-        {sheet.kind === 'opening' && <p className={`rounded-xl border p-3 text-base font-medium ${TONE_CLASSES.transit}`}>{t('openingHint')}</p>}
-        <p className="text-base text-gray-600">{t('hint')}</p>
-        {failure && <p role="alert" className={`rounded-xl border p-3 text-base ${TONE_CLASSES.bad}`}>{tr(failure)}</p>}
-        {lines.length === 0 && <p className="text-base text-gray-600">{t('emptySheet')}</p>}
+        {sheet.kind === 'opening' && <p className={`rounded-card border p-3 text-base font-medium ${TONE_CLASSES.transit}`}>{t('openingHint')}</p>}
+        <p className="text-base text-ink-muted">{t('hint')}</p>
+        {failure && <p role="alert" className={`rounded-card border p-3 text-base ${TONE_CLASSES.bad}`}>{tr(failure)}</p>}
+        {lines.length === 0 && <p className="text-base text-ink-muted">{t('emptySheet')}</p>}
         <ul className="space-y-3">
           {lines.map((l, i) => (
-            <li key={l.line.productId} className="space-y-2 rounded-xl border border-gray-200 bg-white p-3"
+            <li key={l.line.productId} className="space-y-2 rounded-card border border-line bg-white p-3"
               onBlur={() => void flush()}>
-              <p className="text-lg font-semibold">{l.line.productName}</p>
+              <p className="text-h2 font-semibold">{l.line.productName}</p>
               <QtyInput product={{ baseUnit: l.line.unit, packUnits: l.line.packUnits, hasPieces: l.line.hasPieces }} value={l.value}
                 name={`count-${i}`} label={t('counted')} onChange={(v) => setValue(l.line.productId, v)} />
               <SaveNote state={l.save} hasValue={l.value.text.trim() !== ''} onRetry={() => void flush()} />
@@ -100,45 +101,42 @@ function SaveNote({ state, hasValue, onRetry }: { state: SaveState; hasValue: bo
   if (state === 'invalid') return <FieldError messageKey="errors.field.invalid" />;
   if (state === 'failed') {
     return (
-      <p className={`flex items-center justify-between gap-2 rounded-lg border p-2 text-base ${TONE_CLASSES.bad}`}>
+      <p className={`flex items-center justify-between gap-2 rounded-control border p-2 text-base ${TONE_CLASSES.bad}`}>
         {t('failed')}
         <button type="button" onClick={onRetry} className={SECONDARY_BUTTON}>{t('retry')}</button>
       </p>
     );
   }
-  if (state === 'pending' || state === 'saving') return <p className="text-sm text-gray-600">{t('saving')}</p>;
-  return hasValue ? <p className="text-sm text-green-700">{t('saved')}</p> : null;
+  if (state === 'pending' || state === 'saving') return <p className="text-small text-ink-muted">{t('saving')}</p>;
+  return hasValue ? <p className="text-small text-green-text">{t('saved')}</p> : null;
 }
 
-/** Подтверждение: число пустых строк с выбором и предупреждение о движениях за время подсчёта (§10). */
+/**
+ * Подтверждение: число пустых строк с выбором и предупреждение о движениях за время подсчёта (§10, U-28).
+ * Лист `ConfirmSheet`: безопасная главная кнопка — «Вернуться к листу» (при пустых строках — «досчитать»).
+ * Отказ сервера или сети уводит лист и показывает статус на экране — под листом он был бы не виден.
+ */
 function FinishConfirm({ sheet, onBack, onFinished }: { sheet: InventorySheet; onBack: () => void; onFinished: (r: InventoryResult) => void }) {
   const t = useTranslations('movement.inventory.ui.confirm');
   const blanks = blankCount(sheet.lines);
   const send = useCallback(() => finishInventoryAction({ inventoryId: sheet.inventoryId, blanks: blanks > 0 ? 'keep_book' : 'block' }),
     [sheet.inventoryId, blanks]);
   const { state, submit, retry } = useSubmit(send, { onDone: onFinished });
-  const sending = state.kind === 'sending';
+  const failed = state.kind === 'offline' || state.kind === 'crash' || state.kind === 'invalid';
+  const consequence = [sheet.movementsDuringCount > 0 ? t('movements', { count: sheet.movementsDuringCount }) : null,
+    blanks > 0 ? t('blanks', { count: blanks }) : t('allCounted')].filter(Boolean).join(' ');
   return (
-    <section role="dialog" aria-labelledby="inventory-confirm" className="space-y-3 rounded-xl border-2 border-gray-300 bg-white p-4">
-      <h2 id="inventory-confirm" className="text-lg font-semibold">{t('title')}</h2>
-      <FormStatus state={state} onRetry={retry} />
-      {sheet.movementsDuringCount > 0 && (
-        <p className={`rounded-lg border p-3 text-base ${TONE_CLASSES.warn}`}>{t('movements', { count: sheet.movementsDuringCount })}</p>
+    <>
+      <ConfirmSheet open={!failed} onClose={onBack} onConfirm={() => void submit()} busy={state.kind === 'sending'}
+        title={t('title')} consequence={consequence} confirmLabel={blanks > 0 ? t('keepBook') : t('finish')}
+        cancelLabel={blanks > 0 ? t('block') : t('back')} />
+      {failed && (
+        <div className="space-y-3">
+          <FormStatus state={state} onRetry={retry} />
+          <button type="button" onClick={onBack} className={`${SECONDARY_BUTTON} w-full`}>{t('back')}</button>
+        </div>
       )}
-      {blanks > 0 ? (
-        <>
-          <p className={`rounded-lg border p-3 text-base font-medium ${TONE_CLASSES.warn}`}>{t('blanks', { count: blanks })}</p>
-          <button type="button" onClick={onBack} disabled={sending} className={`${SECONDARY_BUTTON} w-full`}>{t('block')}</button>
-          <button type="button" onClick={submit} disabled={sending} className={`${SECONDARY_BUTTON} w-full`}>{t('keepBook')}</button>
-        </>
-      ) : (
-        <>
-          <p className="text-base">{t('allCounted')}</p>
-          <button type="button" onClick={onBack} disabled={sending} className={`${SECONDARY_BUTTON} w-full`}>{t('back')}</button>
-          <button type="button" onClick={submit} disabled={sending} className={`${SECONDARY_BUTTON} w-full`}>{t('finish')}</button>
-        </>
-      )}
-    </section>
+    </>
   );
 }
 

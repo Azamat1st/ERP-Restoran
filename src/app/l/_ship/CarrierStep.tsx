@@ -62,21 +62,21 @@ export function CarrierStep({ workers, summary, timeZone, send, onDone, onRefuse
         <input name="carrierText" value={text} maxLength={120} className={INPUT} aria-invalid={Boolean(fieldKey)} onChange={(e) => setText(e.target.value)} />
       </label>
       <FieldError messageKey={fieldKey} />
-      {message && <p role="alert" className={`rounded-xl border p-3 text-base ${TONE_CLASSES.bad}`}>{message}</p>}
+      {message && <p role="alert" className={`rounded-card border p-3 text-base ${TONE_CLASSES.bad}`}>{message}</p>}
       <button type="submit" disabled={busy} className={PRIMARY_BUTTON}>{t('ship')}</button>
     </form>
   );
 
   return (
     <div className="space-y-4">
-      <h2 className="text-xl font-semibold">{t('title')}</h2>
-      <p className="text-base text-gray-700">{summary}</p>
+      <h2 className="text-h2 font-semibold">{t('title')}</h2>
+      <p className="text-base text-ink-muted">{summary}</p>
       {workers.length === 0 && textForm(t('text'), (value) => ({ text: value }))}
       {workers.length > 0 && !unsigned && (
         <div className="space-y-3">
           <p className="text-base font-medium">{t('pickWorker')}</p>
           {workers.map((w) => (
-            <button key={w.id} type="button" className={`${SECONDARY_BUTTON} w-full text-lg`} onClick={() => setWorker(w)}>{w.fullName}</button>
+            <button key={w.id} type="button" className={`${SECONDARY_BUTTON} w-full text-h2`} onClick={() => setWorker(w)}>{w.fullName}</button>
           ))}
           <button type="button" className={`${SECONDARY_BUTTON} w-full`} onClick={() => setUnsigned(true)}>{t('noLoader')}</button>
         </div>

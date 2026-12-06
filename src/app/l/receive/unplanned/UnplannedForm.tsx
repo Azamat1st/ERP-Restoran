@@ -46,17 +46,17 @@ export function UnplannedForm({ suppliers, products }: { suppliers: SupplierRef[
       <DraftPrompt<unknown> draftKey={KEY} onRestore={onRestore} onDiscard={() => undefined} />
       {!supplier ? (
         <div className="space-y-3">
-          <p className="text-lg font-medium">{t('pickSupplier')}</p>
+          <p className="text-h2 font-medium">{t('pickSupplier')}</p>
           <SupplierPicker suppliers={suppliers} onPick={(s) => { touch(); setSupplier({ id: s.id, name: s.name }); }} />
         </div>
       ) : (
         <form id={FORM_ID} noValidate className="space-y-4" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
           <div className="flex items-center justify-between gap-2">
-            <p className="text-lg font-semibold">{t('supplier', { name: supplier.name })}</p>
+            <p className="text-h2 font-semibold">{t('supplier', { name: supplier.name })}</p>
             <button type="button" className={SECONDARY_BUTTON} onClick={() => { touch(); setSupplier(null); }}>{t('change')}</button>
           </div>
           <FieldError messageKey={fieldError('supplierId')} />
-          {lines.length === 0 && <p className="text-base text-gray-600">{t('noLines')}</p>}
+          {lines.length === 0 && <p className="text-base text-ink-muted">{t('noLines')}</p>}
           <ul className="space-y-3">
             {lines.map((line, i) => <LineEditor key={line.key} line={line} index={i} onUpdate={update(i)} onRemove={remove(i)} fieldError={fieldError} />)}
           </ul>

@@ -80,7 +80,7 @@ export function ShipForm({ kind, targets, products, workers, timeZone }: Props) 
       {step === 'form' && (
         <form id={FORM_ID} noValidate className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (ready) { setRefused(null); setStep('carrier'); } }}>
           <DraftPrompt<unknown> draftKey={key} onRestore={(v) => { if (isDraft(v)) setForm(v); }} onDiscard={() => undefined} />
-          {targets.length === 0 && <p className="text-base text-gray-600">{t('ship.noDestination')}</p>}
+          {targets.length === 0 && <p className="text-base text-ink-muted">{t('ship.noDestination')}</p>}
           <label className="block space-y-1">
             <span className="text-base font-medium">{t('ship.to')}</span>
             <select name="to" value={form.to ?? ''} className={INPUT} aria-invalid={Boolean(fieldError('toLocationId'))} onChange={(e) => change({ to: e.target.value || null })}>
@@ -91,9 +91,9 @@ export function ShipForm({ kind, targets, products, workers, timeZone }: Props) 
           <FieldError messageKey={fieldError('toLocationId')} />
           <ul className="space-y-3">
             {form.lines.map((l, i) => (
-              <li key={l.key} className="space-y-2 rounded-xl border border-gray-200 bg-white p-3">
+              <li key={l.key} className="space-y-2 rounded-card border border-line bg-white p-3">
                 <div className="flex items-start justify-between gap-2">
-                  <p className="text-lg font-semibold">{l.product.name}</p>
+                  <p className="text-h2 font-semibold">{l.product.name}</p>
                   <button type="button" className={SECONDARY_BUTTON} onClick={() => change({ lines: form.lines.filter((x) => x.key !== l.key) })}>{t('request.remove')}</button>
                 </div>
                 <QtyInput name={`qty-${i}`} product={l.product} value={l.qty} errorKey={fieldError(`lines.${i}.qty`)}
@@ -108,7 +108,7 @@ export function ShipForm({ kind, targets, products, workers, timeZone }: Props) 
               <div className="grid grid-cols-2 gap-2">
                 {RETURN_REASONS.map((code) => (
                   <button key={code} type="button" aria-pressed={form.reasonCode === code} onClick={() => change({ reasonCode: code })}
-                    className={`${SECONDARY_BUTTON} ${form.reasonCode === code ? 'border-gray-900 bg-gray-900 text-white' : ''}`}>{t(`ship.reasonCodes.${code}`)}</button>
+                    className={`${SECONDARY_BUTTON} ${form.reasonCode === code ? 'border-black bg-black text-white' : ''}`}>{t(`ship.reasonCodes.${code}`)}</button>
                 ))}
               </div>
               <FieldError messageKey={fieldError('reasonCode')} />

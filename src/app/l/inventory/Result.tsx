@@ -33,19 +33,19 @@ export function Result({ result, currencySymbol, adminCancel, onCancelled }: { r
     <Screen titleKey="movement.inventory.ui.resultTitle" titleValues={{ number: result.number }}
       primaryAction={{ labelKey: 'common.action.toHome', href: '/l' }}>
       <div className="space-y-4">
-        <p role="status" className={`rounded-xl border p-4 text-lg font-semibold ${TONE_CLASSES[opening || changed.length === 0 ? 'ok' : 'bad']}`}>
+        <p role="status" className={`rounded-card border p-4 text-h2 font-semibold ${TONE_CLASSES[opening || changed.length === 0 ? 'ok' : 'bad']}`}>
           {headline}
         </p>
         {!opening && shortage > 0 && <p className="text-base">{t('alertRaised')}</p>}
-        {result.blanksKept > 0 && <p className="text-base text-gray-600">{t('blanksKept', { count: result.blanksKept })}</p>}
+        {result.blanksKept > 0 && <p className="text-base text-ink-muted">{t('blanksKept', { count: result.blanksKept })}</p>}
         {result.movementsDuringCount > 0 && (
-          <p className={`rounded-lg border p-3 text-base ${TONE_CLASSES.warn}`}>{t('movements', { count: result.movementsDuringCount })}</p>
+          <p className={`rounded-control border p-3 text-base ${TONE_CLASSES.warn}`}>{t('movements', { count: result.movementsDuringCount })}</p>
         )}
         <ul className="space-y-2">
           {shown.map((l) => (
             <li key={l.productId} data-tone={opening ? undefined : l.diff < 0 ? 'bad' : 'warn'}
-              className={`space-y-1 rounded-xl border p-3 ${opening ? 'border-gray-200 bg-white' : TONE_CLASSES[l.diff < 0 ? 'bad' : 'warn']}`}>
-              <p className="text-lg font-semibold">{l.productName}</p>
+              className={`space-y-1 rounded-card border p-3 ${opening ? 'border-line bg-white' : TONE_CLASSES[l.diff < 0 ? 'bad' : 'warn']}`}>
+              <p className="text-h2 font-semibold">{l.productName}</p>
               <p className="text-base">{t('counted', { qty: fmt(l.counted, l.unit) })}</p>
               {!opening && <p className="text-base font-medium">{t('difference', { qty: signed(l.diff, l.unit) })}</p>}
               {!opening && l.diffPieces !== null && l.diffPieces !== 0 && <p className="text-base">{t('pieces', { count: l.diffPieces })}</p>}
@@ -70,13 +70,13 @@ export function Closed({ sheet, authorName, adminCancel, onCancelled }: { sheet:
   return (
     <Screen titleKey="movement.inventory.ui.sheetTitle" titleValues={{ number: sheet.number }} backHref="/l">
       <div className="space-y-4">
-        <p role="status" className={`rounded-xl border p-4 text-lg font-semibold ${TONE_CLASSES.neutral}`}>
+        <p role="status" className={`rounded-card border p-4 text-h2 font-semibold ${TONE_CLASSES.neutral}`}>
           {tc(`docKind.${sheet.kind}`)} · {tc(`docStatus.${sheet.status}`)}
         </p>
-        <p className="text-base text-gray-600">{t('author', { name: authorName })}</p>
+        <p className="text-base text-ink-muted">{t('author', { name: authorName })}</p>
         <ul className="space-y-2">
           {sheet.lines.filter((l) => l.qty !== null).map((l) => (
-            <li key={l.productId} className="rounded-xl border border-gray-200 bg-white p-3 text-base">
+            <li key={l.productId} className="rounded-card border border-line bg-white p-3 text-base">
               <span className="font-semibold">{l.productName}</span> — {fmt(l.qty!, l.unit)}
             </li>
           ))}

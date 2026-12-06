@@ -13,7 +13,7 @@ export function OverdraftConfirm({ lines, confirmed, onChange }: { lines: Overdr
   const locale = resolveLocale(useLocale());
   if (lines.length === 0) return null;
   return (
-    <div role="alert" className={`space-y-2 rounded-xl border p-3 ${TONE_CLASSES.warn}`}>
+    <div role="alert" className={`space-y-2 rounded-card border p-3 ${TONE_CLASSES.warn}`}>
       {lines.map((l) => (
         <p key={l.productId} className="text-base">
           <span className="font-medium">{l.productName}: </span>

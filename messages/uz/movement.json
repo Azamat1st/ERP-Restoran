@@ -62,7 +62,7 @@
       "request": "Soʻrov",
       "myRequests": "Mening soʻrovlarim",
       "shipWithout": "Soʻrovsiz joʻnatish",
-      "shipToPoint": "Boshqa nuqtaga joʻnatish",
+      "shipToPoint": "Soʻrovsiz joʻnatish",
       "returnToWarehouse": "Omborga qaytarish",
       "stock": "Qoldiqlar",
       "received": "Davr uchun qabul qilingan"
@@ -177,7 +177,7 @@
     "err": {
       "worker": "Ishchi bu sexdan emas"
     },
-    "submit": "Yozish"
+    "submit": "Chiqarishni yozish"
   },
   "writeOff": {
     "title": "Hisobdan chiqarish",
@@ -195,7 +195,7 @@
     "err": {
       "photoRequired": "Rasm kerak"
     },
-    "submit": "Yozish"
+    "submit": "Hisobdan chiqarishni yozish"
   },
   "supplierReturn": {
     "title": "Yetkazib beruvchiga qaytarish",
@@ -215,7 +215,7 @@
       "photoRequired": "Rasm kerak",
       "purchaseMismatch": "Xarid boshqa yetkazib beruvchi yoki boshqa nuqtaga tegishli"
     },
-    "submit": "Yozish",
+    "submit": "Qaytarishni yozish",
     "noPurchase": "Havolasiz",
     "purchaseOption": "№ {number}, {date}"
   },

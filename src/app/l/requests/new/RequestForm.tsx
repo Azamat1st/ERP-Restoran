@@ -45,8 +45,8 @@ export function RequestForm({ products }: { products: SheetProduct[] }) {
     return (
       <Screen titleKey="movement.request.sent">
         <div className="space-y-4">
-          <div role="status" className={`space-y-2 rounded-xl border p-4 ${TONE_CLASSES.ok}`}>
-            <h2 className="text-2xl font-semibold">{t('sentNumber', { number: done.number })}</h2>
+          <div role="status" className={`space-y-2 rounded-card border p-4 ${TONE_CLASSES.ok}`}>
+            <h2 className="text-h1 font-semibold">{t('sentNumber', { number: done.number })}</h2>
             <ul className="space-y-1 text-base">
               {done.routes.map((r) => (
                 <li key={r.source.kind === 'location' ? r.source.id : 'purchaser'}>
@@ -67,12 +67,12 @@ export function RequestForm({ products }: { products: SheetProduct[] }) {
       primaryAction={{ labelKey: 'movement.request.submit', form: FORM_ID, disabled: form.lines.length === 0 || state.kind === 'sending' }}>
       <DraftPrompt<unknown> draftKey={KEY} onRestore={(v) => { if (isDraft(v)) setForm(v); }} onDiscard={() => undefined} />
       <form id={FORM_ID} noValidate className="space-y-4" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-        {form.lines.length === 0 && <p className="text-base text-gray-600">{t('noLines')}</p>}
+        {form.lines.length === 0 && <p className="text-base text-ink-muted">{t('noLines')}</p>}
         <ul className="space-y-3">
           {form.lines.map((l, i) => (
-            <li key={l.key} className="space-y-2 rounded-xl border border-gray-200 bg-white p-3">
+            <li key={l.key} className="space-y-2 rounded-card border border-line bg-white p-3">
               <div className="flex items-start justify-between gap-2">
-                <p className="text-lg font-semibold">{l.product.name}</p>
+                <p className="text-h2 font-semibold">{l.product.name}</p>
                 <button type="button" className={SECONDARY_BUTTON} onClick={() => change({ lines: form.lines.filter((x) => x.key !== l.key) })}>{t('remove')}</button>
               </div>
               <QtyInput name={`qty-${i}`} product={qtyProduct(l.product)} value={l.qty} errorKey={fieldError(`lines.${i}.qty`)}

@@ -31,7 +31,7 @@ const FORM_ID = 'stock-op';
 const EMPTY: Draft = { lines: [], reasonCode: null, reasonText: '', supplierId: null, purchaseId: null, photoId: null };
 const ROUTE: Record<StockOpKind, string> = { output: '/l/output', writeOff: '/l/write-off', supplierReturn: '/l/supplier-return' };
 const REASONS: Record<StockOpKind, readonly string[]> = { output: [], writeOff: WRITE_OFF_REASONS, supplierReturn: SUPPLIER_RETURN_REASONS };
-const SELECTED = 'border-gray-900 bg-gray-900 text-white';
+const SELECTED = 'border-black bg-black text-white';
 const isDraft = (v: unknown): v is Draft => Boolean(v) && isOpLines((v as Draft).lines);
 
 type Props = { kind: StockOpKind; products: SheetProduct[]; timeZone: string; workers?: Ref[]; suppliers?: Ref[] };
@@ -153,7 +153,7 @@ export function StockOpForm({ kind, products, timeZone, workers = [], suppliers 
           {needsReason && restoredPhoto && form.photoId && (
             <div className="space-y-2" data-testid="restored-photo">
               {/* eslint-disable-next-line @next/next/no-img-element -- снимок с правами на каждый запрос (/api/files), оптимизатору Next нечего делать */}
-              <img src={`/api/files/${form.photoId}`} alt={t('draftPhoto.restored')} className="h-32 w-auto rounded-lg border border-gray-200" />
+              <img src={`/api/files/${form.photoId}`} alt={t('draftPhoto.restored')} className="h-32 w-auto rounded-control border border-line" />
               <button type="button" className={SECONDARY_BUTTON} onClick={() => setPhoto(null)}>{t('draftPhoto.remove')}</button>
             </div>
           )}

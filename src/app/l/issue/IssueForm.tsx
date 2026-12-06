@@ -82,12 +82,12 @@ export function IssueForm({ workers, products, timeZone }: { workers: Worker[]; 
       {step === 'lines' && (
         <form id={FORM_ID} noValidate className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (ready) { setRefused(null); setStep('pin'); } }}>
           <DraftPrompt<unknown> draftKey={KEY} onRestore={(v) => { if (isDraft(v)) setForm(v); }} onDiscard={() => undefined} />
-          {workers.length === 0 && <p className="text-base text-gray-600">{t('issue.noWorkers')}</p>}
+          {workers.length === 0 && <p className="text-base text-ink-muted">{t('issue.noWorkers')}</p>}
           <fieldset className="space-y-2">
             <legend className="text-base font-medium">{t('issue.worker')}</legend>
             {workers.map((w) => (
               <button key={w.id} type="button" aria-pressed={form.workerId === w.id} onClick={() => change({ workerId: w.id })}
-                className={`${SECONDARY_BUTTON} w-full text-lg ${form.workerId === w.id ? 'border-gray-900 bg-gray-900 text-white' : ''}`}>{w.fullName}</button>
+                className={`${SECONDARY_BUTTON} w-full text-h2 ${form.workerId === w.id ? 'border-black bg-black text-white' : ''}`}>{w.fullName}</button>
             ))}
           </fieldset>
           <FieldError messageKey={fieldError('workerId')} />

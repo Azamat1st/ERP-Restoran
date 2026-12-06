@@ -53,12 +53,17 @@ export function useDraftSave(key: string, value: unknown, dirty: boolean): void 
 export function LineEditor({ line, index, onUpdate, onRemove, fieldError }: { line: LineState; index: number; onUpdate: LineUpdate;
   onRemove?: () => void; fieldError: (field: string) => string | null }) {
   const t = useTranslations('receiving.ui.sheet');
+  const hasExtras = line.note.trim() !== '' || line.photoId !== null;
+  // Заметка и фото — под «Ещё» (U-32): на строке длинной накладной видны только количество и «Не пришло».
+  const [moreOpen, setMoreOpen] = useState(false);
+  const showMore = moreOpen || hasExtras;
+  if (hasExtras && !moreOpen) setMoreOpen(true); // раскрытое не схлопывается, когда фото убрали
   return (
-    <li className="space-y-3 rounded-xl border border-gray-200 bg-white p-3">
+    <li className="space-y-3 rounded-card border border-line bg-white p-4">
       <div className="flex items-start justify-between gap-2">
-        <p className="text-lg font-semibold">
+        <p className="text-h2 font-semibold">
           {line.product.name}
-          {line.lineId === null && <span className="ml-2 text-base font-normal text-gray-600">{t('extra')}</span>}
+          {line.lineId === null && <span className="ml-2 text-body font-normal text-ink-muted">{t('extra')}</span>}
         </p>
         {onRemove && <button type="button" onClick={onRemove} className={SECONDARY_BUTTON}>{t('remove')}</button>}
       </div>
@@ -67,14 +72,24 @@ export function LineEditor({ line, index, onUpdate, onRemove, fieldError }: { li
           onChange={(qty) => onUpdate((l) => ({ ...l, qty }))} />
       )}
       <FieldError messageKey={fieldError(`lines.${index}.pieces`) ? 'receiving.ui.sheet.piecesError' : null} />
-      <button type="button" aria-pressed={line.notReceived} onClick={() => onUpdate((l) => ({ ...l, notReceived: !l.notReceived }))}
-        className={`${SECONDARY_BUTTON} w-full ${line.notReceived ? 'border-gray-900 bg-gray-900 text-white' : ''}`}>
-        {t('notReceived')}
-      </button>
-      <input name={`note-${index}`} aria-label={t('note')} placeholder={t('note')} value={line.note} maxLength={500} className={INPUT}
-        onChange={(e) => { const note = e.target.value; onUpdate((l) => ({ ...l, note })); }} />
-      <PhotoField purpose={line.product.hasPieces ? 'scale' : 'damage'} label={line.product.hasPieces ? t('scalePhoto') : t('photo')}
-        onUploaded={(photoId) => onUpdate((l) => ({ ...l, photoId }))} onRemoved={() => onUpdate((l) => ({ ...l, photoId: null }))} />
+      <div className="flex gap-2">
+        <button type="button" aria-pressed={line.notReceived} onClick={() => onUpdate((l) => ({ ...l, notReceived: !l.notReceived }))}
+          className={`${SECONDARY_BUTTON} flex-1 ${line.notReceived ? 'border-black bg-black text-white' : ''}`}>
+          {t('notReceived')}
+        </button>
+        <button type="button" aria-expanded={showMore} disabled={hasExtras} onClick={() => setMoreOpen((v) => !v)}
+          className={`${SECONDARY_BUTTON} flex-1`}>
+          {t('more')}
+        </button>
+      </div>
+      {showMore && (
+        <div className="space-y-3">
+          <input name={`note-${index}`} aria-label={t('note')} placeholder={t('note')} value={line.note} maxLength={500} className={INPUT}
+            onChange={(e) => { const note = e.target.value; onUpdate((l) => ({ ...l, note })); }} />
+          <PhotoField purpose={line.product.hasPieces ? 'scale' : 'damage'} label={line.product.hasPieces ? t('scalePhoto') : t('photo')}
+            onUploaded={(photoId) => onUpdate((l) => ({ ...l, photoId }))} onRemoved={() => onUpdate((l) => ({ ...l, photoId: null }))} />
+        </div>
+      )}
     </li>
   );
 }

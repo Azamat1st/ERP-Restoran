@@ -37,7 +37,7 @@ export function BlindSheetForm({ sheet, products }: { sheet: BlindSheet; product
       <DraftPrompt<unknown> draftKey={key} onRestore={(value) => { if (isLineArray(value)) restore(value); }} onDiscard={() => undefined} />
       <form id={FORM_ID} noValidate className="space-y-4" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
         {sheet.from && <p className="text-base">{t('from', { name: sheet.from.name })}</p>}
-        <p className="text-base text-gray-600">{t('hint')}</p>
+        <p className="text-base text-ink-muted">{t('hint')}</p>
         <ul className="space-y-3">
           {lines.map((line, i) => (
             <LineEditor key={line.key} line={line} index={i} onUpdate={update(i)} onRemove={line.lineId === null ? remove(i) : undefined}

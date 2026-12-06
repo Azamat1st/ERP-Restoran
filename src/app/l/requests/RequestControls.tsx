@@ -32,7 +32,7 @@ export function RequestControls({ requestId, canCancel, canClose }: { requestId:
     );
   }
   return (
-    <form noValidate className="space-y-3 rounded-xl border border-gray-200 bg-white p-3" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+    <form noValidate className="space-y-3 rounded-card border border-line bg-white p-3" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
       <label className="block space-y-1">
         <span className="text-base font-medium">{mode === 'cancel' ? t('cancelReason') : t('closeReason')}</span>
         <input name="reason" value={reason} maxLength={500} className={INPUT} aria-invalid={Boolean(fieldError('reason'))} onChange={(e) => setReason(e.target.value)} />

@@ -28,7 +28,7 @@ export function ResultView({ comparison: initial, currencySymbol }: { comparison
     <Screen titleKey="receiving.ui.result.title" titleValues={{ number: comparison.incomingNumber }} backHref="/l"
       primaryAction={{ labelKey: 'receiving.ui.result.home', href: '/l' }}>
       <div className="space-y-4">
-        <p role="status" className={`rounded-xl border p-4 text-lg font-semibold ${TONE_CLASSES[STATUS_TONE[comparison.status]]}`}>
+        <p role="status" className={`rounded-card border p-4 text-h2 font-semibold ${TONE_CLASSES[STATUS_TONE[comparison.status]]}`}>
           {t(comparison.status)}
         </p>
         {(!comparison.isBlind || comparison.recounted) && (
@@ -61,11 +61,11 @@ function RecountForm({ comparison, onDone }: { comparison: Comparison; onDone: (
   [comparison, values]);
   const { state, submit, retry, fieldError } = useSubmit(send, { onDone: (data) => onDone(data.comparison) });
   return (
-    <form noValidate className="space-y-3 rounded-xl border border-gray-200 bg-white p-3" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+    <form noValidate className="space-y-3 rounded-card border border-line bg-white p-3" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
       <p className="text-base">{t('recountHint')}</p>
       {out.map((line, i) => (
         <div key={line.productId} className="space-y-1">
-          <p className="text-lg font-semibold">{line.productName}</p>
+          <p className="text-h2 font-semibold">{line.productName}</p>
           <QtyInput name={`recount-${i}`} product={product(i)} value={values[i]} errorKey={fieldError(`lines.${i}.qty`)}
             onChange={(v) => setValues((all) => all.map((x, j) => (j === i ? v : x)))} />
         </div>

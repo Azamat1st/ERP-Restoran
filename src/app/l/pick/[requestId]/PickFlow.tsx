@@ -88,20 +88,20 @@ export function PickFlow({ list, timeZone }: { list: PickList; timeZone: string 
         <form id={FORM_ID} noValidate className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (canNext) { setRefused(null); setStep('carrier'); } }}>
           <DraftPrompt<Record<string, QtyInputValue>> draftKey={key} onRestore={(value) => { if (value && typeof value === 'object') setQty({ ...initial(), ...value }); }}
             onDiscard={() => undefined} />
-          <p className="text-lg font-semibold">{t('pick.to', { name: list.toLocation.name })}</p>
-          {list.urgent && <p className={`rounded-xl border p-3 text-base ${TONE_CLASSES.warn}`}>{t('request.urgentMark', { reason: list.urgentReason ?? '' })}</p>}
-          {list.lines.length > 0 && list.lines.every((l) => l.remaining <= EPS) && <p className="text-base text-gray-600">{t('pick.nothing')}</p>}
+          <p className="text-h2 font-semibold">{t('pick.to', { name: list.toLocation.name })}</p>
+          {list.urgent && <p className={`rounded-card border p-3 text-base ${TONE_CLASSES.warn}`}>{t('request.urgentMark', { reason: list.urgentReason ?? '' })}</p>}
+          {list.lines.length > 0 && list.lines.every((l) => l.remaining <= EPS) && <p className="text-base text-ink-muted">{t('pick.nothing')}</p>}
           <ul className="space-y-3">
             {list.lines.map((l, i) => (
-              <li key={l.requestLineId} className="space-y-2 rounded-xl border border-gray-200 bg-white p-3">
-                <p className="text-lg font-semibold">{l.productName}</p>
-                <p className="text-base text-gray-700">
+              <li key={l.requestLineId} className="space-y-2 rounded-card border border-line bg-white p-3">
+                <p className="text-h2 font-semibold">{l.productName}</p>
+                <p className="text-base text-ink-muted">
                   {t('pick.requested', { qty: `${fmt(l.requested)} ${unit(l.unit)}` })} · {t('pick.shippedQty', { qty: `${fmt(l.shipped)} ${unit(l.unit)}` })}
                 </p>
                 <p className="text-base">
                   <span className="font-medium">{t('pick.remaining', { qty: `${fmt(l.remaining)} ${unit(l.unit)}` })}</span>
                   {l.bookBalance !== null && (
-                    <span className={l.bookBalance < 0 ? 'ml-2 font-semibold text-red-700' : 'ml-2 text-gray-600'}>
+                    <span className={l.bookBalance < 0 ? 'ml-2 font-semibold text-red-text' : 'ml-2 text-ink-muted'}>
                       {t('pick.book', { qty: `${fmt(l.bookBalance)} ${unit(l.unit)}` })}
                     </span>
                   )}
@@ -111,7 +111,7 @@ export function PickFlow({ list, timeZone }: { list: PickList; timeZone: string 
               </li>
             ))}
           </ul>
-          {shortage && !nothing && <p className={`rounded-xl border p-3 text-base ${TONE_CLASSES.warn}`}>{t('pick.shortage')}</p>}
+          {shortage && !nothing && <p className={`rounded-card border p-3 text-base ${TONE_CLASSES.warn}`}>{t('pick.shortage')}</p>}
           <OverdraftConfirm lines={over} confirmed={confirmed} onChange={setConfirmed} />
           {refused && <FieldError messageKey={refused.fields?.lines ?? refused.messageKey} />}
         </form>
