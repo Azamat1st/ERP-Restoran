@@ -751,3 +751,13 @@ id». E2E: смена на `phone`, зарплата на `desktop` и `phone`, 
 - Способ оплаты при правке закупки: поле не прислано → способ и ИП текущей ревизии; у старых закупок (до 0023) способ `NULL` = «не списывать подотчёт» и остаётся `NULL`. Умолчание по виду (своя — подотчёт, заказ — долг) — только у новой закупки. **Таск 17**: долг поставщику по закупке со способом `NULL` — решить явно.
 - `issueAdvance` с ключом, занятым компенсацией перерасхода (`advance-owed:<id>`), → CONFLICT `ledger.idempotencyKeyTaken`.
 - Тревога `advance_overdue` — только срок 24 часа (тревоги «выше лимита» нет; лимит — предупреждение в форме).
+
+### Таск 15 закоммичен (0f838a7) — контроль кассы
+
+- Экраны: `/money/report/[id]` (кнопки «Проверен», «Попросить правку», «Исправить», «Разрешить» / «Отказать» у закрытого, фото Z, история, «Печать»), `/money/report/[id]/print` (A4 на `<PrintSheet>`), `/money/report?edit=<id>` (редирект на карточку), `/a/money/daily` (по умолчанию вчера, «Внезапная проверка»), `/a/money/report-log`, `/l/report-log` (`<DataTable reportId="daily_reports">`).
+- Actions: `src/app/money/report/[id]/actions.ts` — `checkReportAction`, `requestFixAction`, `requestEditAction`, `decideEditAction`, `reviseAction`; `src/app/a/money/daily/actions.ts` — `spotCheckAction`.
+- `@/domain/cash`: `linesAsInput(lines, zs)`, `getClosedEditRequest(ctx, { reportId })`; `assertClosedEditPermit` экспортирован из `@/domain/money`.
+- Тревога `manager_cash_held` закрывается актом приёма в той же транзакции: `closeHeldIfCleared(tx, userId, now)` (`cash/transfers/held.ts`); её же зовёт часовая `managerCashCheck`.
+- Повтор `reviseReport` по ключу: сначала права по точке и автор, потом ответ повтора.
+- Меню: `net_daily` (ready, `taskSource: 'cash.report_check'`), `net_report_log`, `pt_report_log` (ready), `pt_report` (`taskSource: 'cash.report_fix'`). В сети не осталось неготовых пунктов — `nav.test.ts` это допускает.
+- Миграции 0025, 0026 закоммичены; следующая свободная после таска 19 (0027) — 0028.

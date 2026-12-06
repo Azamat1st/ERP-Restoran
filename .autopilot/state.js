@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/azamat/.codex/skills/autopilot",
   "startedAt": "2026-12-05T21:19:45+05:00",
-  "updatedAt": "2026-12-06T06:46:14+05:00",
+  "updatedAt": "2026-12-06T06:54:51+05:00",
   "finishedAt": null,
   "stages": [
     {
@@ -49,13 +49,13 @@ window.STATE =
       "id": "build",
       "status": "active",
       "startedAt": "2026-12-06T00:21:57+05:00",
-      "note": "15 из 33 тасков готовы"
+      "note": "16 из 33 тасков готовы"
     },
     {
       "id": "review",
       "status": "active",
       "startedAt": "2026-12-06T00:39:20+05:00",
-      "note": "проверено 17 из 33"
+      "note": "проверено 20 из 33"
     },
     {
       "id": "final",
@@ -1246,16 +1246,52 @@ window.STATE =
         "src/app/l/report-log/",
         "печать отчёта дня (на каркасе таска 11)"
       ],
-      "status": "review",
+      "status": "done",
       "retries": 0,
       "repairs": 1,
       "handoffs": 1,
       "startedAt": "2026-12-06T05:35:14+05:00",
       "agent": "t15b-cash-control",
       "review": {
-        "main": "findings: M-29 criterion not delivered → repair sent",
+        "main": "findings: M-29 criterion not delivered → repair sent → repaired (no re-review: non-blocking)",
         "risk": "findings: replay-before-rights, closedEditId check → repair sent"
-      }
+      },
+      "finishedAt": "2026-12-06T06:54:51+05:00",
+      "commit": "0f838a7",
+      "tests": {
+        "passed": 1174,
+        "failed": 0
+      },
+      "files": [
+        "drizzle/0025_yielding_juggernaut.sql",
+        "drizzle/0026_daily_report_events_guard.sql",
+        "drizzle/meta/0025_snapshot.json",
+        "drizzle/meta/0026_snapshot.json",
+        "src/db/schema/cashControl.ts",
+        "src/domain/cash/control",
+        "src/domain/cash/index.ts",
+        "src/domain/cash/transfers/held.ts",
+        "src/domain/cash/transfers/confirm.ts",
+        "src/domain/cash/transfers/register.ts",
+        "src/domain/money/index.ts",
+        "src/domain/reports/defs/daily_reports.ts",
+        "messages/ru/cashctl.json",
+        "messages/uz/cashctl.json",
+        "src/app/money/report",
+        "src/app/a/money/daily",
+        "src/app/a/money/report-log",
+        "src/app/l/report-log",
+        "e2e/cash-control.spec.ts",
+        "src/ui/nav/nav.test.ts",
+        "drizzle/meta/_journal.json",
+        "src/ui/nav/registry.ts",
+        "src/db/schema/index.ts",
+        "src/domain/cash/register.ts",
+        "src/domain/cash/close.ts",
+        "src/domain/reports/money-foundation.test.ts",
+        "src/domain/reports/registry.ts",
+        "src/domain/reports/defs/moneyPending.ts"
+      ]
     },
     {
       "id": "16",
@@ -1274,7 +1310,7 @@ window.STATE =
         "экраны операций точки в src/app/l/ (приёмка, сборка, отгрузки, выдача, выпуск, списание, возврат, инвентаризация, заявки)",
         "src/ui/receiving/"
       ],
-      "status": "in-progress",
+      "status": "review",
       "retries": 0,
       "repairs": 0,
       "handoffs": 0,
@@ -1299,10 +1335,12 @@ window.STATE =
         "src/app/l/debts/",
         "src/app/p/debts/"
       ],
-      "status": "pending",
+      "status": "in-progress",
       "retries": 0,
       "repairs": 0,
-      "handoffs": 0
+      "handoffs": 0,
+      "startedAt": "2026-12-06T06:46:38+05:00",
+      "agent": "t17-supplier-debts"
     },
     {
       "id": "18",
@@ -1399,12 +1437,16 @@ window.STATE =
         "src/app/a/payroll/ (вкладка «Выплаты»)",
         "src/app/employee/[id]/ («Выдать аванс»)"
       ],
-      "status": "review",
+      "status": "in-progress",
       "retries": 0,
-      "repairs": 0,
-      "handoffs": 1,
+      "repairs": 1,
+      "handoffs": 2,
       "startedAt": "2026-12-06T05:56:01+05:00",
-      "agent": "t19b-payroll-payouts"
+      "agent": "t19c-payroll-payouts",
+      "review": {
+        "main": "findings: M-102, M-84, tests → repair (t19c)",
+        "risk": "findings: 50% check ignores open proposals, cancel vs offset → repair (t19c)"
+      }
     },
     {
       "id": "20",
@@ -1485,12 +1527,15 @@ window.STATE =
         "src/ui/alerts/ (обёртка, не AlertCard)",
         "src/ui/dashboard/"
       ],
-      "status": "review",
+      "status": "in-progress",
       "retries": 0,
       "repairs": 0,
-      "handoffs": 0,
-      "agent": "t22-network-screens",
-      "startedAt": "2026-12-06T03:16:13+05:00"
+      "handoffs": 1,
+      "agent": "t22b-network-screens",
+      "startedAt": "2026-12-06T03:16:13+05:00",
+      "review": {
+        "main": "findings: U.3.7 rows 27, 36, M-9 tests, full e2e not run → t22b queued"
+      }
     },
     {
       "id": "23",
@@ -2746,6 +2791,34 @@ window.STATE =
       "where": "payroll_payouts",
       "what": "нет теста области отчёта для бухгалтера по ИП (видит только банковские выплаты своих ИП)",
       "at": "2026-12-06T06:46:14+05:00"
+    },
+    {
+      "ticket": "19",
+      "axis": "review",
+      "where": "payroll_payouts",
+      "what": "у таблицы выплат нет триггера на неизменяемые поля (amount, employee_id, channel, money_doc_id); деньги защищены документом кассы",
+      "at": "2026-12-06T06:49:12+05:00"
+    },
+    {
+      "ticket": "19",
+      "axis": "review",
+      "where": "M-82",
+      "what": "переучёт банковской выплаты «авансом с карты» передан критерием в таск 28",
+      "at": "2026-12-06T06:49:12+05:00"
+    },
+    {
+      "ticket": "16",
+      "axis": "executor",
+      "where": "balash-ui",
+      "what": "ревью экранов точки по «Проверке за 2 минуты» сделано выборочно; вложенные рамки и text-base остались — критерий ревью экранов в таске 33",
+      "at": "2026-12-06T06:54:25+05:00"
+    },
+    {
+      "ticket": "16",
+      "axis": "executor",
+      "where": "U-28, U-32",
+      "what": "новых e2e нет; раскрытие «Ещё» на строке приёмки не проверяется",
+      "at": "2026-12-06T06:54:25+05:00"
     }
   ],
   "reviewers": {
