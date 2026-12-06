@@ -38,7 +38,7 @@ export default async function CashHome() {
   return (
     <Screen titleKey="common.role.cash_manager">
       <div className="flex flex-col gap-4">
-        <div className="lg:hidden"><WorkspaceSwitcher /></div>
+        <div className="on-dark rounded-control bg-night p-1 lg:hidden"><WorkspaceSwitcher /></div>
         <KpiCard variant="dark" label={t('onHand')} value={money(s?.onHand ?? 0)} href="/cash/book" testId="home-card" />
         {s && <p className="text-small text-ink-muted" data-testid="home-limit">{[t('limit', { amount: money(s.limit) }), s.heldDays > 0 ? t('heldDays', { days: s.heldDays }) : null, s.due ? t('overLimit') : null].filter(Boolean).join(' · ')}</p>}
         <KpiCard variant="light" label={t('inTransit')} value={money(s?.inTransit ?? 0)} href="/cash/transfers" testId="home-in-transit" tourId="in-transit" />

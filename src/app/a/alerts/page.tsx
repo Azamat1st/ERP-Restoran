@@ -5,7 +5,7 @@ import { listUsers } from '@/domain/identity';
 import { ALERT_STATUSES } from '@/domain/platform/types';
 import { AlertFilters } from '@/ui/alerts/AlertFilters';
 import { AlertList } from '@/ui/alerts/AlertList';
-import { adminCtx } from '@/ui/identity/server';
+import { networkCtx } from '@/ui/identity/server';
 import { Screen } from '@/ui/kit/Screen';
 import { TONE_CLASSES } from '@/ui/kit/tone';
 import { SectionTabs } from '@/ui/nav/SectionTabs';
@@ -29,7 +29,7 @@ const stripEmpty = (sp: Search): Record<string, string> =>
 
 /** Тревоги админа (U-25): старые сверху, кнопки в карточке, фильтры статус · вид · точка · период в листе «Фильтры», по 50. */
 export default async function AlertsPage({ searchParams }: { searchParams: Promise<Search> }) {
-  const ctx = await adminCtx();
+  const ctx = await networkCtx();
   if (!ctx) return null;
   const sp = await searchParams;
   const t = await getTranslations();

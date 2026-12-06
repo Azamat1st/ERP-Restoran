@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { listReportGroups, REPORT_GROUPS, type ReportGroup } from '@/domain/reports';
-import { adminCtx } from '@/ui/identity/server';
+import { networkCtx } from '@/ui/identity/server';
 import { EmptyState } from '@/ui/kit/EmptyState';
 import { Screen } from '@/ui/kit/Screen';
 import { SectionTabs } from '@/ui/nav/SectionTabs';
@@ -13,7 +13,7 @@ const isGroup = (v: string | undefined): v is ReportGroup => (REPORT_GROUPS as r
  * («Склады и товары → Отчёты»). Журнал, тревоги, предложения, справочники и «Мои …» сюда не входят — у них свои разделы.
  */
 export default async function ReportsPage({ searchParams }: { searchParams: Promise<{ group?: string }> }) {
-  const ctx = await adminCtx();
+  const ctx = await networkCtx();
   if (!ctx) return null;
   const { group } = await searchParams;
   const [t, locale] = await Promise.all([getTranslations(), getLocale()]);

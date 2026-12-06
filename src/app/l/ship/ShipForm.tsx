@@ -80,9 +80,9 @@ export function ShipForm({ kind, targets, products, workers, timeZone }: Props) 
       {step === 'form' && (
         <form id={FORM_ID} noValidate className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (ready) { setRefused(null); setStep('carrier'); } }}>
           <DraftPrompt<unknown> draftKey={key} onRestore={(v) => { if (isDraft(v)) setForm(v); }} onDiscard={() => undefined} />
-          {targets.length === 0 && <p className="text-base text-ink-muted">{t('ship.noDestination')}</p>}
+          {targets.length === 0 && <p className="text-body text-ink-muted">{t('ship.noDestination')}</p>}
           <label className="block space-y-1">
-            <span className="text-base font-medium">{t('ship.to')}</span>
+            <span className="text-body font-medium">{t('ship.to')}</span>
             <select name="to" value={form.to ?? ''} className={INPUT} aria-invalid={Boolean(fieldError('toLocationId'))} onChange={(e) => change({ to: e.target.value || null })}>
               <option value="" />
               {targets.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
@@ -104,7 +104,7 @@ export function ShipForm({ kind, targets, products, workers, timeZone }: Props) 
           <AddProduct products={products} onPick={(product) => change({ lines: [...form.lines, { key: crypto.randomUUID(), product, qty: { text: '', unit: null } }] })} />
           {isReturn && (
             <fieldset className="space-y-2">
-              <legend className="text-base font-medium">{t('ship.reasonCode')}</legend>
+              <legend className="text-body font-medium">{t('ship.reasonCode')}</legend>
               <div className="grid grid-cols-2 gap-2">
                 {RETURN_REASONS.map((code) => (
                   <button key={code} type="button" aria-pressed={form.reasonCode === code} onClick={() => change({ reasonCode: code })}
@@ -116,7 +116,7 @@ export function ShipForm({ kind, targets, products, workers, timeZone }: Props) 
           )}
           {(!isReturn || form.reasonCode === 'other') && (
             <label className="block space-y-1">
-              <span className="text-base font-medium">{isReturn ? t('ship.reasonText') : t('ship.reason')}</span>
+              <span className="text-body font-medium">{isReturn ? t('ship.reasonText') : t('ship.reason')}</span>
               <input name="reasonText" value={form.reasonText} maxLength={500} className={INPUT} aria-invalid={Boolean(fieldError('reasonText'))}
                 onChange={(e) => change({ reasonText: e.target.value })} />
             </label>

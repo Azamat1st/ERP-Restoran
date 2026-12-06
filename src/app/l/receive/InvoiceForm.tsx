@@ -48,7 +48,7 @@ export function InvoiceForm({ sheet, currencySymbol }: { sheet: InvoiceSheet; cu
       primaryAction={{ labelKey: 'receiving.ui.invoice.submit', form: FORM_ID, disabled: state.kind === 'sending' }}>
       <form id={FORM_ID} noValidate className="space-y-4" onSubmit={onSubmit}>
         <label className="block space-y-1">
-          <span className="text-base font-medium">{t('number')}</span>
+          <span className="text-body font-medium">{t('number')}</span>
           <input name="invoiceNumber" value={invoiceNumber} maxLength={100} onChange={(e) => setInvoiceNumber(e.target.value)} className={INPUT}
             aria-invalid={fieldError('invoiceNumber') ? true : undefined} />
         </label>
@@ -59,18 +59,18 @@ export function InvoiceForm({ sheet, currencySymbol }: { sheet: InvoiceSheet; cu
           {sheet.lines.map((line, i) => (
             <li key={`${line.productId}:${line.incomingLineId ?? 'extra'}`} className="space-y-2 rounded-card border border-line bg-white p-3">
               <p className="text-h2 font-semibold">{line.productName}</p>
-              <p className="text-base text-ink-muted">
+              <p className="text-body text-ink-muted">
                 {t('received', { qty: qty(line.receivedQty, line.unit) })}
                 {line.orderedQty !== null && <> · {t('ordered', { qty: qty(line.orderedQty, line.unit) })}</>}
                 {line.agreedPrice !== null && <> · {t('agreed', { price: formatMoney(line.agreedPrice, { locale, symbol: currencySymbol }) })}</>}
               </p>
               <label className="block space-y-1">
-                <span className="text-base">{t('qty')}</span>
+                <span className="text-body">{t('qty')}</span>
                 <span className="flex items-center gap-2">
                   <input name={`invoice-qty-${i}`} inputMode="decimal" autoComplete="off" value={rows[i].qty} className={`${INPUT} text-right text-h2`}
                     aria-invalid={emptyRows.includes(i) || fieldError(`lines.${i}.invoiceQty`) ? true : undefined}
                     onChange={(e) => setRow(i, { qty: e.target.value })} />
-                  <span className="min-w-12 text-base text-ink-muted">{tc(`unit.${line.unit}`)}</span>
+                  <span className="min-w-12 text-body text-ink-muted">{tc(`unit.${line.unit}`)}</span>
                 </span>
               </label>
               <FieldError messageKey={emptyRows.includes(i) ? 'receiving.err.lineEmpty' : fieldError(`lines.${i}.invoiceQty`)} />

@@ -44,7 +44,7 @@ export async function ReconTab({ ctx, base, week: weekParam, open }: { ctx: Ctx;
                 <Tag tone={r.withinTolerance ? 'ok' : 'bad'}>{r.withinTolerance ? t('recon.within') : t('recon.mismatch')}</Tag>
                 {r.revision ? <span className="text-small text-ink-muted"> · {t('recon.revision', { n: r.revision })}</span> : null}</p>
             )}
-            {canRun && <a className="inline-flex min-h-tap items-center text-body font-semibold text-brand" href={href(week, `&open=${encodeURIComponent(r.key)}`)}>{t('recon.open')}</a>}
+            {canRun && <a className="inline-flex min-h-tap items-center text-body font-semibold text-green-text" href={href(week, `&open=${encodeURIComponent(r.key)}`)}>{t('recon.open')}</a>}
           </li>
         ))}
       </ul>

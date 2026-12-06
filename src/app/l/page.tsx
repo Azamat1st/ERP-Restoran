@@ -53,7 +53,7 @@ export default async function PointHomePage() {
   return (
     <Screen titleKey="receiving.ui.home.title">
       <div className="flex flex-col gap-4">
-        <div className="lg:hidden"><WorkspaceSwitcher /></div>
+        <div className="on-dark rounded-control bg-night p-1 lg:hidden"><WorkspaceSwitcher /></div>
         <KpiCard variant="dark" label={card.label} value={String(card.value)} href={card.href} testId="home-card" />
         {action && <ActionRow label={tr(action.labelKey)} icon={action.icon} href={action.href} tourId="action-row" />}
         <TodayList tasks={today} total={total} allHref="/tasks" />

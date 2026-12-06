@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { getReportMeta, REPORT_IDS, type ReportId } from '@/domain/reports';
-import { adminCtx } from '@/ui/identity/server';
+import { networkCtx } from '@/ui/identity/server';
 import { NoAccess } from '@/ui/kit/NoAccess';
 import { Screen } from '@/ui/kit/Screen';
 import { SectionTabs } from '@/ui/nav/SectionTabs';
@@ -13,7 +13,7 @@ const isReportId = (id: string): id is ReportId => (REPORT_IDS as readonly strin
 type SearchParams = Record<string, string | string[] | undefined>;
 
 export default async function ReportPage({ params, searchParams }: { params: Promise<{ reportId: string }>; searchParams: Promise<SearchParams> }) {
-  const ctx = await adminCtx();
+  const ctx = await networkCtx();
   if (!ctx) return null;
   const [{ reportId }, sp] = await Promise.all([params, searchParams]);
   const initialFilters = queryToFilters(new URLSearchParams(Object.entries(sp).flatMap(([k, v]) => (typeof v === 'string' ? [[k, v]] : []))));

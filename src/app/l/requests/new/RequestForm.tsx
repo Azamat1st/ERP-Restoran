@@ -47,7 +47,7 @@ export function RequestForm({ products }: { products: SheetProduct[] }) {
         <div className="space-y-4">
           <div role="status" className={`space-y-2 rounded-card border p-4 ${TONE_CLASSES.ok}`}>
             <h2 className="text-h1 font-semibold">{t('sentNumber', { number: done.number })}</h2>
-            <ul className="space-y-1 text-base">
+            <ul className="space-y-1 text-body">
               {done.routes.map((r) => (
                 <li key={r.source.kind === 'location' ? r.source.id : 'purchaser'}>
                   {r.source.kind === 'location' ? t('routeLocation', { name: r.source.name, count: r.lineCount }) : t('routePurchaser', { count: r.lineCount })}
@@ -67,7 +67,7 @@ export function RequestForm({ products }: { products: SheetProduct[] }) {
       primaryAction={{ labelKey: 'movement.request.submit', form: FORM_ID, disabled: form.lines.length === 0 || state.kind === 'sending' }}>
       <DraftPrompt<unknown> draftKey={KEY} onRestore={(v) => { if (isDraft(v)) setForm(v); }} onDiscard={() => undefined} />
       <form id={FORM_ID} noValidate className="space-y-4" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-        {form.lines.length === 0 && <p className="text-base text-ink-muted">{t('noLines')}</p>}
+        {form.lines.length === 0 && <p className="text-body text-ink-muted">{t('noLines')}</p>}
         <ul className="space-y-3">
           {form.lines.map((l, i) => (
             <li key={l.key} className="space-y-2 rounded-card border border-line bg-white p-3">
@@ -83,20 +83,20 @@ export function RequestForm({ products }: { products: SheetProduct[] }) {
         </ul>
         <FieldError messageKey={fieldError('lines')} />
         <AddProduct products={products} onPick={(product) => change({ lines: [...form.lines, { key: crypto.randomUUID(), product, qty: { text: '', unit: null } }] })} />
-        <label className="flex min-h-12 items-center gap-3 text-base font-medium">
+        <label className="flex min-h-12 items-center gap-3 text-body font-medium">
           <input type="checkbox" name="urgent" className="h-6 w-6" checked={form.urgent} onChange={(e) => change({ urgent: e.target.checked })} />
           {t('urgent')}
         </label>
         {form.urgent && (
           <label className="block space-y-1">
-            <span className="text-base font-medium">{t('urgentReason')}</span>
+            <span className="text-body font-medium">{t('urgentReason')}</span>
             <input name="urgentReason" value={form.urgentReason} maxLength={500} className={INPUT} aria-invalid={Boolean(fieldError('urgentReason'))}
               onChange={(e) => change({ urgentReason: e.target.value })} />
             <FieldError messageKey={fieldError('urgentReason')} />
           </label>
         )}
         <label className="block space-y-1">
-          <span className="text-base font-medium">{t('note')}</span>
+          <span className="text-body font-medium">{t('note')}</span>
           <input name="note" value={form.note} maxLength={500} className={INPUT} onChange={(e) => change({ note: e.target.value })} />
         </label>
         <FormStatus state={state} onRetry={retry} />

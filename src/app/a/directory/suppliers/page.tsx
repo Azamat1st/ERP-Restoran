@@ -40,7 +40,7 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
             initial={{ name: editing.name, phone: editing.phone ?? '', note: editing.note ?? '' }} />
           {canMoney && (
             <section aria-label={t('money.refs.block.supplierMoney')} className="space-y-2">
-              <h3 className="text-base font-semibold">{t('money.refs.block.supplierMoney')}</h3>
+              <h3 className="text-body font-semibold">{t('money.refs.block.supplierMoney')}</h3>
               <EntityForm submitLabelKey="common.action.save" action={saveSupplierFieldsAction.bind(null, editing.id)} fields={moneyFields}
                 initial={{ inn: editing.inn ?? '', kind: editing.kind ?? 'regular', debtLimit: editing.debtLimit == null ? '' : String(editing.debtLimit / 100),
                   paymentDelayDays: editing.paymentDelayDays == null ? '' : String(editing.paymentDelayDays), defaultLegalEntityId: editing.defaultLegalEntityId ?? '' }} />

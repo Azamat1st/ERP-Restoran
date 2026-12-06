@@ -19,7 +19,7 @@ export async function PaymentCalendar({ calendar }: { calendar: Calendar }) {
       <p className="text-small text-ink-muted">{t('calendarTotal', { amount: money(calendar.total) })}</p>
       {calendar.overdue.length > 0 && (
         <section className="flex flex-col gap-2" data-testid="calendar-overdue">
-          <h2 className="text-h2 text-bad">{t('overdueTitle', { amount: money(calendar.overdueTotal) })}</h2>
+          <h2 className="text-h2 text-red-text">{t('overdueTitle', { amount: money(calendar.overdueTotal) })}</h2>
           {calendar.overdue.map(row)}
         </section>
       )}

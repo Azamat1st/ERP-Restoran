@@ -22,7 +22,7 @@ export function LocaleSwitch({ signedIn }: { signedIn: boolean }) {
     <div role="group" aria-label={t('login.language')} className="flex gap-2">
       {LOCALES.map((locale) => (
         <button key={locale} type="button" disabled={pending} aria-pressed={current === locale} onClick={() => choose(locale)}
-          className={`min-h-12 flex-1 rounded-xl border px-4 text-base ${current === locale ? 'border-gray-900 font-semibold' : 'border-gray-300'}`}>
+          className={`min-h-12 flex-1 rounded-control border px-4 text-body ${current === locale ? 'border-ink font-semibold' : 'border-line-input'}`}>
           {t(`localeName.${locale}`)}
         </button>
       ))}

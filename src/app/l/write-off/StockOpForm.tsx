@@ -101,7 +101,7 @@ export function StockOpForm({ kind, products, timeZone, workers = [], suppliers 
           {kind === 'supplierReturn' && (
             <div className="space-y-3">
               <label className="block space-y-1">
-                <span className="text-base font-medium">{t('supplierReturn.supplier')}</span>
+                <span className="text-body font-medium">{t('supplierReturn.supplier')}</span>
                 <select name="supplierId" value={form.supplierId ?? ''} className={INPUT} onChange={(e) => change({ supplierId: e.target.value || null, purchaseId: null })}>
                   <option value="" />
                   {suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
@@ -109,7 +109,7 @@ export function StockOpForm({ kind, products, timeZone, workers = [], suppliers 
               </label>
               <FieldError messageKey={fieldError('supplierId')} />
               <label className="block space-y-1">
-                <span className="text-base font-medium">{t('supplierReturn.purchase')}</span>
+                <span className="text-body font-medium">{t('supplierReturn.purchase')}</span>
                 <select name="purchaseId" value={form.purchaseId ?? ''} disabled={!form.supplierId} className={INPUT}
                   onChange={(e) => change({ purchaseId: e.target.value || null })}>
                   <option value="">{t('supplierReturn.noPurchase')}</option>
@@ -122,7 +122,7 @@ export function StockOpForm({ kind, products, timeZone, workers = [], suppliers 
           <LinesField lines={form.lines} products={products} fieldError={fieldError} onChange={(lines) => change({ lines })}
             extra={kind === 'output' && workers.length > 0 ? (l, i) => (
               <label className="block space-y-1">
-                <span className="text-base">{t('output.whoMade')}</span>
+                <span className="text-body">{t('output.whoMade')}</span>
                 <select name={`worker-${i}`} value={l.workerId ?? ''} className={INPUT} onChange={(e) => setLineWorker(l.key, e.target.value || null)}>
                   <option value="" />
                   {workers.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
@@ -132,7 +132,7 @@ export function StockOpForm({ kind, products, timeZone, workers = [], suppliers 
             ) : undefined} />
           {needsReason && (
             <fieldset className="space-y-2">
-              <legend className="text-base font-medium">{t(`${kind}.reasonCode`)}</legend>
+              <legend className="text-body font-medium">{t(`${kind}.reasonCode`)}</legend>
               <div className="grid grid-cols-2 gap-2">
                 {REASONS[kind].map((code) => (
                   <button key={code} type="button" aria-pressed={form.reasonCode === code} onClick={() => change({ reasonCode: code })}
@@ -144,7 +144,7 @@ export function StockOpForm({ kind, products, timeZone, workers = [], suppliers 
           )}
           {needsReason && form.reasonCode === 'other' && (
             <label className="block space-y-1">
-              <span className="text-base font-medium">{t(`${kind}.reasonText`)}</span>
+              <span className="text-body font-medium">{t(`${kind}.reasonText`)}</span>
               <input name="reasonText" value={form.reasonText} maxLength={500} className={INPUT} onChange={(e) => change({ reasonText: e.target.value })} />
             </label>
           )}

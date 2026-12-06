@@ -20,7 +20,7 @@ export function DueTimer({ dueAt, now }: { dueAt: string; now: string }) {
   const time = span >= HOUR ? t('hours', { n: Math.floor(span / HOUR) }) : t('minutes', { n: Math.max(1, Math.floor(span / MINUTE)) });
   const overdue = left < 0;
   return (
-    <span className={`inline-block rounded-full border px-3 py-1 text-base font-medium ${overdue ? TONE_CLASSES.bad : TONE_CLASSES.transit}`}>
+    <span className={`inline-block rounded-full border px-3 py-1 text-body font-medium ${overdue ? TONE_CLASSES.bad : TONE_CLASSES.transit}`}>
       {overdue ? t('overdue', { time }) : t('left', { time })}
     </span>
   );

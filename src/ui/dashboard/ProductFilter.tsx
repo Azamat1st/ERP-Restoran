@@ -12,7 +12,7 @@ export function ProductFilter({ products, selected, pickHref, clearHref }: { pro
   const t = useTranslations();
   const router = useRouter();
   return (
-    <div className="space-y-2 text-base">
+    <div className="space-y-2 text-body">
       <span>{t('dashboard.filter.product')}: <strong>{selected ?? t('dashboard.filter.allProducts')}</strong></span>
       {selected ? <button type="button" className={SECONDARY_BUTTON} onClick={() => router.push(clearHref)}>{t('dashboard.filter.clearProduct')}</button>
         : <ProductPicker products={products} onPick={(p) => router.push(`${pickHref}${pickHref.includes('?') ? '&' : '?'}product=${p.id}`)} />}

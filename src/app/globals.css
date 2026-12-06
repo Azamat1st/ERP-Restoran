@@ -5,11 +5,17 @@
  * `rounded-card`, `h-control`, `text-kpi`. Имена — из tailwind.config.js образца.
  *
  * Порядок миграции (спецификация U.3.1): токены лежат РЯДОМ со старой палитрой Tailwind — экраны первого круга
- * не теряют стиль. Сырая палитра (`--color-*: initial`, `--radius-*: initial`, `--text-*: initial`) отключается
- * последним шагом, когда список исключений в src/ui/kit/forbidden-classes.exceptions.ts пуст. Tailwind молча не
- * генерирует неизвестный класс, поэтому раньше включать нельзя.
+ * не теряют стиль. Сырая палитра отключена (`--color-*: initial` и т. д.): список исключений в
+ * src/ui/kit/forbidden-classes.exceptions.ts пуст. Tailwind молча не генерирует неизвестный класс — за этим
+ * следит forbidden-classes.test.ts.
  */
 @theme {
+  /* Сырая палитра, радиусы и размеры Tailwind выключены (U-1): остались только токены D·Nur ниже. */
+  --color-*: initial;
+  --radius-*: initial;
+  --text-*: initial;
+
+  --color-white: #ffffff;
   /* Тёмная часть (боковая панель, чёрная карточка) */
   --color-night: #0a120d;
   --color-panel: #0f1a13;

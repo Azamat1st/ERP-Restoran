@@ -56,7 +56,7 @@ export function UnplannedForm({ suppliers, products }: { suppliers: SupplierRef[
             <button type="button" className={SECONDARY_BUTTON} onClick={() => { touch(); setSupplier(null); }}>{t('change')}</button>
           </div>
           <FieldError messageKey={fieldError('supplierId')} />
-          {lines.length === 0 && <p className="text-base text-ink-muted">{t('noLines')}</p>}
+          {lines.length === 0 && <p className="text-body text-ink-muted">{t('noLines')}</p>}
           <ul className="space-y-3">
             {lines.map((line, i) => <LineEditor key={line.key} line={line} index={i} onUpdate={update(i)} onRemove={remove(i)} fieldError={fieldError} />)}
           </ul>

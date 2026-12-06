@@ -26,7 +26,7 @@ export async function GeneralShares({ month }: { month?: string }) {
         <label className="flex flex-col gap-1 text-small font-semibold text-ink">{t('month')}
           <input type="month" name="month" defaultValue={picked} className="min-h-control rounded-control border border-line-input bg-white px-3 text-input" />
         </label>
-        <button type="submit" className="min-h-tap rounded-control bg-brand px-4 text-body font-semibold text-white">{t('show')}</button>
+        <button type="submit" className="min-h-tap rounded-control bg-black px-4 text-body font-semibold text-white">{t('show')}</button>
       </form>
       <ListCard title={t("sharesTotal")} meta={picked} value={money(total)} />
       {allocated.length === 0 && <p className="text-small text-ink-muted">{t('sharesNone')}</p>}

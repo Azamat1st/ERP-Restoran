@@ -30,7 +30,7 @@ export async function RoleHome({ titleKey, card }: { titleKey: string; card?: { 
   return (
     <Screen titleKey={titleKey}>
       <div className="flex flex-col gap-4">
-        <div className="lg:hidden"><WorkspaceSwitcher /></div>
+        <div className="on-dark rounded-control bg-night p-1 lg:hidden"><WorkspaceSwitcher /></div>
         <KpiCard variant="dark" label={card ? tr(card.labelKey) : t('cardTasks')} value={String(card ? card.value : total)} href={card?.href ?? '/tasks'} testId="home-card" />
         {nav.actionRow && <ActionRow label={tr(nav.actionRow.labelKey)} icon={nav.actionRow.icon} href={nav.actionRow.href} tourId="action-row" />}
         <TodayList tasks={today} total={total} allHref="/tasks" />

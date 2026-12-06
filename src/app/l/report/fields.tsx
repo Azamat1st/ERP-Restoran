@@ -117,9 +117,9 @@ function ShiftPhotoField({ purpose, label, onUploaded, onRemoved }: { purpose: '
   };
   return (
     <div className="space-y-1">
-      <p className="text-base font-medium">{label}</p>
+      <p className="text-body font-medium">{label}</p>
       <PhotoCapture purpose={purpose} onCaptured={(photo) => { void capture(photo); }} onRemoved={() => { setFailed(false); onRemoved(); }} />
-      {failed && <p role="alert" className="text-base text-red-text">{t('photoFailed')}</p>}
+      {failed && <p role="alert" className="text-body text-red-text">{t('photoFailed')}</p>}
     </div>
   );
 }

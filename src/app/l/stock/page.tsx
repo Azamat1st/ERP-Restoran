@@ -42,7 +42,7 @@ export default async function PointStockPage({ searchParams }: { searchParams: S
           <input name="q" type="search" defaultValue={q} aria-label={t('movement.stock.search')} placeholder={t('movement.stock.search')} className={INPUT} />
           <button type="submit" className={SECONDARY_BUTTON}>{t('movement.stock.find')}</button>
         </form>
-        {rows.data.blind && <p role="status" className={`rounded-card border p-3 text-base font-medium ${TONE_CLASSES.warn}`}>{t('movement.stock.counting')}</p>}
+        {rows.data.blind && <p role="status" className={`rounded-card border p-3 text-body font-medium ${TONE_CLASSES.warn}`}>{t('movement.stock.counting')}</p>}
         {rows.data.rows.length === 0 ? <EmptyState titleKey="movement.stock.empty" /> : <StockList stock={rows.data} locale={locale} t={t} />}
       </div>
     </Screen>
@@ -57,7 +57,7 @@ function StockList({ stock, locale, t }: { stock: PointStock; locale: Locale; t:
       <ul className="space-y-2">
         {stock.rows.map((r) => (
           <li key={r.productId} className={`flex items-center justify-between gap-2 rounded-card border p-3 ${TONE_CLASSES.neutral}`}>
-            <span className="text-base font-medium text-ink">{r.productName}</span>
+            <span className="text-body font-medium text-ink">{r.productName}</span>
             <span className="text-small text-ink-muted">{t(`common.unit.${r.unit}`)}</span>
           </li>
         ))}
@@ -68,7 +68,7 @@ function StockList({ stock, locale, t }: { stock: PointStock; locale: Locale; t:
     <ul className="space-y-2">
       {stock.rows.map((r) => (
         <li key={r.productId} className={`flex items-center justify-between gap-2 rounded-card border p-3 ${r.negative ? TONE_CLASSES.bad : r.belowMin ? TONE_CLASSES.warn : TONE_CLASSES.neutral}`}>
-          <span className="text-base font-medium text-ink">{r.productName}</span>
+          <span className="text-body font-medium text-ink">{r.productName}</span>
           <span className="text-right">
             <span className={`block text-h2 font-semibold ${r.negative ? 'text-red-text' : 'text-ink'}`}>
               {formatQty(r.qty, locale)} {t(`common.unit.${r.unit}`)}

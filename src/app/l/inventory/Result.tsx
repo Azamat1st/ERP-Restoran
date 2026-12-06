@@ -36,25 +36,25 @@ export function Result({ result, currencySymbol, adminCancel, onCancelled }: { r
         <p role="status" className={`rounded-card border p-4 text-h2 font-semibold ${TONE_CLASSES[opening || changed.length === 0 ? 'ok' : 'bad']}`}>
           {headline}
         </p>
-        {!opening && shortage > 0 && <p className="text-base">{t('alertRaised')}</p>}
-        {result.blanksKept > 0 && <p className="text-base text-ink-muted">{t('blanksKept', { count: result.blanksKept })}</p>}
+        {!opening && shortage > 0 && <p className="text-body">{t('alertRaised')}</p>}
+        {result.blanksKept > 0 && <p className="text-body text-ink-muted">{t('blanksKept', { count: result.blanksKept })}</p>}
         {result.movementsDuringCount > 0 && (
-          <p className={`rounded-control border p-3 text-base ${TONE_CLASSES.warn}`}>{t('movements', { count: result.movementsDuringCount })}</p>
+          <p className={`rounded-control border p-3 text-body ${TONE_CLASSES.warn}`}>{t('movements', { count: result.movementsDuringCount })}</p>
         )}
         <ul className="space-y-2">
           {shown.map((l) => (
             <li key={l.productId} data-tone={opening ? undefined : l.diff < 0 ? 'bad' : 'warn'}
               className={`space-y-1 rounded-card border p-3 ${opening ? 'border-line bg-white' : TONE_CLASSES[l.diff < 0 ? 'bad' : 'warn']}`}>
               <p className="text-h2 font-semibold">{l.productName}</p>
-              <p className="text-base">{t('counted', { qty: fmt(l.counted, l.unit) })}</p>
-              {!opening && <p className="text-base font-medium">{t('difference', { qty: signed(l.diff, l.unit) })}</p>}
-              {!opening && l.diffPieces !== null && l.diffPieces !== 0 && <p className="text-base">{t('pieces', { count: l.diffPieces })}</p>}
-              {!opening && l.value !== null && l.value !== 0 && <p className="text-base">{t('value', { value: money(l.value) })}</p>}
+              <p className="text-body">{t('counted', { qty: fmt(l.counted, l.unit) })}</p>
+              {!opening && <p className="text-body font-medium">{t('difference', { qty: signed(l.diff, l.unit) })}</p>}
+              {!opening && l.diffPieces !== null && l.diffPieces !== 0 && <p className="text-body">{t('pieces', { count: l.diffPieces })}</p>}
+              {!opening && l.value !== null && l.value !== 0 && <p className="text-body">{t('value', { value: money(l.value) })}</p>}
             </li>
           ))}
         </ul>
-        {result.shortageValue !== null && result.shortageValue > 0 && <p className="text-base font-medium">{t('shortageTotal', { value: money(result.shortageValue) })}</p>}
-        {result.surplusValue !== null && result.surplusValue > 0 && <p className="text-base font-medium">{t('surplusTotal', { value: money(result.surplusValue) })}</p>}
+        {result.shortageValue !== null && result.shortageValue > 0 && <p className="text-body font-medium">{t('shortageTotal', { value: money(result.shortageValue) })}</p>}
+        {result.surplusValue !== null && result.surplusValue > 0 && <p className="text-body font-medium">{t('surplusTotal', { value: money(result.surplusValue) })}</p>}
         {adminCancel && <CancelPanel inventoryId={result.inventoryId} reasonRequired onDone={onCancelled} />}
       </div>
     </Screen>
@@ -73,10 +73,10 @@ export function Closed({ sheet, authorName, adminCancel, onCancelled }: { sheet:
         <p role="status" className={`rounded-card border p-4 text-h2 font-semibold ${TONE_CLASSES.neutral}`}>
           {tc(`docKind.${sheet.kind}`)} · {tc(`docStatus.${sheet.status}`)}
         </p>
-        <p className="text-base text-ink-muted">{t('author', { name: authorName })}</p>
+        <p className="text-body text-ink-muted">{t('author', { name: authorName })}</p>
         <ul className="space-y-2">
           {sheet.lines.filter((l) => l.qty !== null).map((l) => (
-            <li key={l.productId} className="rounded-card border border-line bg-white p-3 text-base">
+            <li key={l.productId} className="rounded-card border border-line bg-white p-3 text-body">
               <span className="font-semibold">{l.productName}</span> — {fmt(l.qty!, l.unit)}
             </li>
           ))}

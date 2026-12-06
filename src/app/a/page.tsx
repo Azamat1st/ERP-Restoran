@@ -48,7 +48,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
   return (
     <Screen>
       <div className="flex flex-col gap-4">
-        <div className="lg:hidden"><WorkspaceSwitcher /></div>
+        <div className="on-dark rounded-control bg-night p-1 lg:hidden"><WorkspaceSwitcher /></div>
         {founders.ok && rev ? (
           <KpiCard variant="dark" label={tf('revenue.title', { date: dayMonth(rev.date) })} value={money(rev.total)}
             href={`/a/money/daily?period_from=${rev.date}&period_to=${rev.date}`} testId="home-card" tourId="kpi"

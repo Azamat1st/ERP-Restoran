@@ -31,12 +31,12 @@ export function ComparisonTable({ comparison, currencySymbol }: { comparison: Co
             <p className="text-h2 font-semibold">{line.productName}</p>
             {line.expected === null || line.diff === null ? (
               // D06: до пересчёта принимающая сторона не видит, сколько ожидалось, — только что пришло и что строка расходится.
-              <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-base">
+              <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-body">
                 <Cell label={t('receiving.ui.table.received')} value={qty(line.received, line.unit, line.receivedPieces)} />
                 <Cell label={t('receiving.ui.table.diff')} value={t('receiving.ui.table.recountHint')} strong />
               </dl>
             ) : (
-            <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-base sm:grid-cols-5">
+            <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-body sm:grid-cols-5">
               <Cell label={t('receiving.ui.table.ordered')} value={line.ordered === null ? '—' : qty(line.ordered, line.unit, null)} />
               <Cell label={t('receiving.ui.table.expected')} value={qty(line.expected, line.unit, line.expectedPieces)} />
               <Cell label={t('receiving.ui.table.received')} value={qty(line.received, line.unit, line.receivedPieces)} />

@@ -43,6 +43,12 @@ export async function adminCtx(): Promise<Ctx | null> {
   return ctx?.actor.role === 'admin' ? ctx : null;
 }
 
+/** Экраны сети, открытые и главному бухгалтеру (разделы «Отчёты», «Склады», «Закупки», «Контроль» у него в меню): права решает `can()` в командах. */
+export async function networkCtx(): Promise<Ctx | null> {
+  const ctx = await currentCtx();
+  return ctx && (ctx.actor.role === 'admin' || ctx.actor.role === 'chief_accountant') ? ctx : null;
+}
+
 /** Для server actions: нет сессии → UNAUTHENTICATED. Заодно продлевает cookie sid (сессия живёт от активности). */
 export async function actionCtx(): Promise<Result<Ctx>> {
   const ctx = await currentCtx();

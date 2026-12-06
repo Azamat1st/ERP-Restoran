@@ -32,14 +32,14 @@ export function ResultView({ comparison: initial, currencySymbol }: { comparison
           {t(comparison.status)}
         </p>
         {(!comparison.isBlind || comparison.recounted) && (
-          <p className="flex flex-wrap gap-2 text-base">
+          <p className="flex flex-wrap gap-2 text-body">
             {!comparison.isBlind && <span className={`rounded-full border px-3 py-1 ${TONE_CLASSES.warn}`}>{t('notBlind')}</span>}
             {comparison.recounted && <span className={`rounded-full border px-3 py-1 ${TONE_CLASSES.transit}`}>{t('recounted')}</span>}
           </p>
         )}
         <ComparisonTable comparison={comparison} currencySymbol={currencySymbol} />
-        {comparison.shortageValue !== null && comparison.shortageValue > 0 && <p className="text-base">{t('shortage', { value: money(comparison.shortageValue) })}</p>}
-        {comparison.surplusValue !== null && comparison.surplusValue > 0 && <p className="text-base">{t('surplus', { value: money(comparison.surplusValue) })}</p>}
+        {comparison.shortageValue !== null && comparison.shortageValue > 0 && <p className="text-body">{t('shortage', { value: money(comparison.shortageValue) })}</p>}
+        {comparison.surplusValue !== null && comparison.surplusValue > 0 && <p className="text-body">{t('surplus', { value: money(comparison.surplusValue) })}</p>}
         {comparison.canRecount && !recounting && (
           <button type="button" className={`${SECONDARY_BUTTON} w-full`} onClick={() => setRecounting(true)}>{t('recount')}</button>
         )}
@@ -62,7 +62,7 @@ function RecountForm({ comparison, onDone }: { comparison: Comparison; onDone: (
   const { state, submit, retry, fieldError } = useSubmit(send, { onDone: (data) => onDone(data.comparison) });
   return (
     <form noValidate className="space-y-3 rounded-card border border-line bg-white p-3" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-      <p className="text-base">{t('recountHint')}</p>
+      <p className="text-body">{t('recountHint')}</p>
       {out.map((line, i) => (
         <div key={line.productId} className="space-y-1">
           <p className="text-h2 font-semibold">{line.productName}</p>

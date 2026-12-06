@@ -38,7 +38,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const locale = await getLocale();
   return (
     <html lang={locale} className={`${jakarta.variable} ${manrope.variable}`}>
-      <body className="min-h-dvh font-sans text-base antialiased">
+      <body className="min-h-dvh font-sans text-input antialiased">
         <NextIntlClientProvider>
           <SessionGate>{children}</SessionGate>
         </NextIntlClientProvider>

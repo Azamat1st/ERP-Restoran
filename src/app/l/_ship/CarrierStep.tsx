@@ -58,11 +58,11 @@ export function CarrierStep({ workers, summary, timeZone, send, onDone, onRefuse
   const textForm = (label: string, carrier: (value: string) => CarrierInput) => (
     <form noValidate className="space-y-3" onSubmit={(e) => { e.preventDefault(); void sendText(carrier(text.trim())); }}>
       <label className="block space-y-1">
-        <span className="text-base font-medium">{label}</span>
+        <span className="text-body font-medium">{label}</span>
         <input name="carrierText" value={text} maxLength={120} className={INPUT} aria-invalid={Boolean(fieldKey)} onChange={(e) => setText(e.target.value)} />
       </label>
       <FieldError messageKey={fieldKey} />
-      {message && <p role="alert" className={`rounded-card border p-3 text-base ${TONE_CLASSES.bad}`}>{message}</p>}
+      {message && <p role="alert" className={`rounded-card border p-3 text-body ${TONE_CLASSES.bad}`}>{message}</p>}
       <button type="submit" disabled={busy} className={PRIMARY_BUTTON}>{t('ship')}</button>
     </form>
   );
@@ -70,11 +70,11 @@ export function CarrierStep({ workers, summary, timeZone, send, onDone, onRefuse
   return (
     <div className="space-y-4">
       <h2 className="text-h2 font-semibold">{t('title')}</h2>
-      <p className="text-base text-ink-muted">{summary}</p>
+      <p className="text-body text-ink-muted">{summary}</p>
       {workers.length === 0 && textForm(t('text'), (value) => ({ text: value }))}
       {workers.length > 0 && !unsigned && (
         <div className="space-y-3">
-          <p className="text-base font-medium">{t('pickWorker')}</p>
+          <p className="text-body font-medium">{t('pickWorker')}</p>
           {workers.map((w) => (
             <button key={w.id} type="button" className={`${SECONDARY_BUTTON} w-full text-h2`} onClick={() => setWorker(w)}>{w.fullName}</button>
           ))}

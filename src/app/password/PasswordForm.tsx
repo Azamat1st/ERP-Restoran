@@ -18,7 +18,7 @@ export function PasswordForm() {
   );
   const input = (name: keyof typeof v, labelKey: string, error: string | null) => (
     <div>
-      <label htmlFor={`pw-${name}`} className="mb-1 block text-base font-medium">{t(labelKey)}</label>
+      <label htmlFor={`pw-${name}`} className="mb-1 block text-body font-medium">{t(labelKey)}</label>
       <input id={`pw-${name}`} type="password" className={INPUT} aria-invalid={Boolean(error)} autoComplete={name === 'currentPassword' ? 'current-password' : 'new-password'}
         value={v[name]} onChange={(e) => setV((s) => ({ ...s, [name]: e.target.value }))} />
       <FieldError messageKey={error} />

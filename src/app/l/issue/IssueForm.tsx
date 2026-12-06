@@ -82,9 +82,9 @@ export function IssueForm({ workers, products, timeZone }: { workers: Worker[]; 
       {step === 'lines' && (
         <form id={FORM_ID} noValidate className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (ready) { setRefused(null); setStep('pin'); } }}>
           <DraftPrompt<unknown> draftKey={KEY} onRestore={(v) => { if (isDraft(v)) setForm(v); }} onDiscard={() => undefined} />
-          {workers.length === 0 && <p className="text-base text-ink-muted">{t('issue.noWorkers')}</p>}
+          {workers.length === 0 && <p className="text-body text-ink-muted">{t('issue.noWorkers')}</p>}
           <fieldset className="space-y-2">
-            <legend className="text-base font-medium">{t('issue.worker')}</legend>
+            <legend className="text-body font-medium">{t('issue.worker')}</legend>
             {workers.map((w) => (
               <button key={w.id} type="button" data-tour="worker" aria-pressed={form.workerId === w.id} onClick={() => change({ workerId: w.id })}
                 className={`${SECONDARY_BUTTON} w-full text-h2 ${form.workerId === w.id ? 'border-black bg-black text-white' : ''}`}>{w.fullName}</button>

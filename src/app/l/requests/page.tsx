@@ -56,25 +56,25 @@ async function RequestDetail({ ctx, id, backHref, at, t, locale }: { ctx: Ctx; i
       <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge status={r.status} kind="request" />
-          <span className="text-base text-ink-muted">{r.locationName} · {at(r.createdAt)} · {t('movement.request.author', { name: r.authorName })}</span>
+          <span className="text-body text-ink-muted">{r.locationName} · {at(r.createdAt)} · {t('movement.request.author', { name: r.authorName })}</span>
         </div>
-        {r.urgent && <p className={`rounded-card border p-3 text-base ${TONE_CLASSES.warn}`}>{t('movement.request.urgentMark', { reason: r.urgentReason ?? '' })}</p>}
-        {r.note && <p className="text-base">{r.note}</p>}
-        {r.closedReason && <p className="text-base text-ink-muted">{t('movement.request.closedReason', { reason: r.closedReason })}</p>}
+        {r.urgent && <p className={`rounded-card border p-3 text-body ${TONE_CLASSES.warn}`}>{t('movement.request.urgentMark', { reason: r.urgentReason ?? '' })}</p>}
+        {r.note && <p className="text-body">{r.note}</p>}
+        {r.closedReason && <p className="text-body text-ink-muted">{t('movement.request.closedReason', { reason: r.closedReason })}</p>}
         <ul className="space-y-3">
           {r.lines.map((l) => (
             <li key={l.id} className="space-y-1 rounded-card border border-line bg-white p-3">
               <div className="flex items-start justify-between gap-2">
                 <span className="text-h2 font-semibold">{l.productName}</span>
-                <span className={`rounded-control border px-2 text-base font-medium ${TONE_CLASSES[STATE_TONE[l.state] ?? 'neutral']}`}>{t(`movement.lineState.${l.state}`)}</span>
+                <span className={`rounded-control border px-2 text-body font-medium ${TONE_CLASSES[STATE_TONE[l.state] ?? 'neutral']}`}>{t(`movement.lineState.${l.state}`)}</span>
               </div>
               {/* Принимающей стороне до приёмки и в окне пересчёта сервер не отдаёт «отгружено» (§4, D06): только состояние строки и своё «просили». */}
-              <p className="text-base text-ink-muted">
+              <p className="text-body text-ink-muted">
                 {l.shippedQty === null
                   ? t('movement.request.asked', { qty: formatQty(l.qty, locale), unit: t(`common.unit.${l.unit}`) })
                   : t('movement.request.shipped', { shipped: formatQty(l.shippedQty, locale), qty: formatQty(l.qty, locale), unit: t(`common.unit.${l.unit}`) })}
               </p>
-              <p className="text-base text-ink-muted">
+              <p className="text-body text-ink-muted">
                 {l.source.kind === 'location' ? t('movement.request.source', { name: l.source.name }) : t('movement.request.sourcePurchaser')}
               </p>
             </li>
@@ -99,7 +99,7 @@ async function PointRequests({ ctx, at, t }: { ctx: Ctx; at: At; t: Translator }
               <span className="text-h2 font-semibold">{t('movement.home.requestTitle', { number: r.number })}</span>
               <StatusBadge status={r.status} kind="request" />
             </span>
-            <span className="block text-base text-ink-muted">
+            <span className="block text-body text-ink-muted">
               {r.urgent && <span className="mr-2 font-semibold text-red-text">{t('movement.home.urgent')}</span>}
               {at(r.createdAt)} · {t('movement.home.lineCount', { count: r.lineCount })}
             </span>

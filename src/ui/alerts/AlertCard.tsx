@@ -46,12 +46,12 @@ export function AlertCard({ alert, timeZone, currencySymbol, employees = [], onA
   const isAsked = !isAdmin && alert.status === 'waiting_explanation' && viewer?.userId === alert.responsible?.userId;
 
   return (
-    <article id={alert.id} aria-label={title} className="scroll-mt-20 space-y-3 rounded-xl border border-gray-200 bg-white p-4">
+    <article id={alert.id} aria-label={title} className="scroll-mt-20 space-y-3 rounded-card border border-line bg-white p-4">
       <header className="flex items-start justify-between gap-2">
-        <h2 className="text-lg font-semibold">{title}</h2>
+        <h2 className="text-h2 font-semibold">{title}</h2>
         <StatusBadge kind="alert" status={alert.status} />
       </header>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-base">
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-body">
         {alert.location && <Row label={t('alerts.card.location')}>{alert.location.name}</Row>}
         {alert.document && (
           <Row label={t('alerts.card.document')}>
@@ -66,19 +66,19 @@ export function AlertCard({ alert, timeZone, currencySymbol, employees = [], onA
           <Row key={d.key} label={t(d.labelKey)}>{detailText(d, { t, locale, timeZone, currencySymbol })}</Row>
         ))}
       </dl>
-      {OPEN_STATUSES.includes(alert.status) && <p className="text-base text-gray-700">{t('alerts.card.openFor', { minutes: alert.openMinutes })}</p>}
+      {OPEN_STATUSES.includes(alert.status) && <p className="text-body text-ink-muted">{t('alerts.card.openFor', { minutes: alert.openMinutes })}</p>}
       {alert.explanation && (
-        <div className="rounded-lg bg-gray-50 p-3 text-base">
+        <div className="rounded-control bg-surface p-3 text-body">
           <p className="font-medium">{t('alerts.card.explanation')}: {alert.explanation.text}</p>
-          <p className="text-gray-700">{alert.explanation.by}, {at(alert.explanation.at)}</p>
+          <p className="text-ink-muted">{alert.explanation.by}, {at(alert.explanation.at)}</p>
         </div>
       )}
       {alert.resolution && (
-        <div className="text-base">
+        <div className="text-body">
           <p className="font-medium">{t(alertActionLabelKey(alert.resolution.actionId))}
             {alert.resolution.employeeName ? ` · ${alert.resolution.employeeName}` : ''}</p>
           {alert.resolution.comment && <p>{alert.resolution.comment}</p>}
-          <p className="text-gray-700">{t('alerts.card.resolvedBy', { by: alert.resolution.by, at: at(alert.resolution.at) })}</p>
+          <p className="text-ink-muted">{t('alerts.card.resolvedBy', { by: alert.resolution.by, at: at(alert.resolution.at) })}</p>
         </div>
       )}
       {isAdmin && alert.location && <ShowInJournal locationId={alert.location.id} at={alert.createdAt} timeZone={timeZone} />}
@@ -108,7 +108,7 @@ function detailText(d: AlertDetail, f: DetailFormat): string {
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <>
-      <dt className="text-gray-600">{label}</dt>
+      <dt className="text-ink-muted">{label}</dt>
       {/* break-words: ссылка «Инвентаризация № 2» и значения без пробелов переносятся, а не раздвигают карточку шире телефона. */}
       <dd className="min-w-0 break-words">{children}</dd>
     </>
@@ -156,9 +156,9 @@ function AdminActions({ alert, employees, onActed }: { alert: AlertView; employe
         ))}
       </div>
       {picked && (
-        <div className="space-y-3 rounded-lg bg-gray-50 p-3">
+        <div className="space-y-3 rounded-control bg-surface p-3">
           {picked.needsEmployee && (
-            <label className="block space-y-1 text-base">
+            <label className="block space-y-1 text-body">
               <span>{t('alerts.card.employee')}</span>
               <select className={INPUT} value={employeeUserId} onChange={(event) => setEmployeeUserId(event.target.value)}>
                 <option value="">{t('alerts.card.chooseEmployee')}</option>
@@ -168,7 +168,7 @@ function AdminActions({ alert, employees, onActed }: { alert: AlertView; employe
             </label>
           )}
           {picked.needsComment && (
-            <label className="block space-y-1 text-base">
+            <label className="block space-y-1 text-body">
               <span>{t('alerts.card.comment')}</span>
               <textarea className={INPUT} rows={2} value={comment} onChange={(event) => setComment(event.target.value)} />
               <FieldError messageKey={fieldError('comment')} />
@@ -191,7 +191,7 @@ function ExplainForm({ alert, onActed }: { alert: AlertView; onActed: Props['onA
   return (
     <form className="space-y-2" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
       <FormStatus state={state} onRetry={retry} />
-      <label className="block space-y-1 text-base">
+      <label className="block space-y-1 text-body">
         <span className="font-medium">{t('alerts.card.explanation')}</span>
         <textarea className={INPUT} rows={3} required value={text} placeholder={t('alerts.card.explanationPlaceholder')}
           onChange={(event) => { setText(event.target.value); textRef.current = event.target.value; }} />

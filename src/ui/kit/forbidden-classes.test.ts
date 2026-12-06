@@ -13,7 +13,7 @@ const COLOR_UTILITIES =
 const RULES: ReadonlyArray<{ name: string; pattern: RegExp }> = [
   { name: 'цвет сырой палитры (gray-500, red-600…)', pattern: new RegExp(`\\b(?:${COLOR_UTILITIES})-(?:${COLOR_NAMES})-\\d{2,3}\\b`, 'g') },
   { name: 'радиус не из токенов (rounded-lg, rounded-xl…)', pattern: /\brounded(?:-[a-z]{1,2})?-(?:sm|md|lg|xl|2xl|3xl)\b/g },
-  { name: 'размер шрифта не из токенов (text-sm, text-xl…)', pattern: /\btext-(?:xs|sm|lg|\d?xl)\b/g },
+  { name: 'размер шрифта не из токенов (text-sm, text-base, text-xl…)', pattern: /\btext-(?:xs|sm|base|lg|\d?xl)\b/g },
   { name: 'произвольный #hex в классе', pattern: /\b[a-z-]+-\[#[0-9a-fA-F]{3,8}\]/g },
   { name: 'произвольный размер в px (h-[48px])', pattern: /\b[a-z-]+-\[-?\d+(?:\.\d+)?px\]/g },
   { name: '#hex в style', pattern: /\b(?:color|background(?:Color)?|fill|stroke|borderColor)\s*:\s*['"]#[0-9a-fA-F]{3,8}['"]/g },

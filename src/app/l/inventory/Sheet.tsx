@@ -72,10 +72,10 @@ export function Sheet({ sheet, products, canCancel, onFinished, onCancelled }: P
     <Screen titleKey="movement.inventory.ui.sheetTitle" titleValues={{ number: sheet.number }} backHref="/l"
       primaryAction={confirm ? undefined : { labelKey: 'movement.inventory.ui.finish', onClick: () => void openConfirm() }}>
       <div className="space-y-4">
-        {sheet.kind === 'opening' && <p className={`rounded-card border p-3 text-base font-medium ${TONE_CLASSES.transit}`}>{t('openingHint')}</p>}
-        <p className="text-base text-ink-muted">{t('hint')}</p>
-        {failure && <p role="alert" className={`rounded-card border p-3 text-base ${TONE_CLASSES.bad}`}>{tr(failure)}</p>}
-        {lines.length === 0 && <p className="text-base text-ink-muted">{t('emptySheet')}</p>}
+        {sheet.kind === 'opening' && <p className={`rounded-card border p-3 text-body font-medium ${TONE_CLASSES.transit}`}>{t('openingHint')}</p>}
+        <p className="text-body text-ink-muted">{t('hint')}</p>
+        {failure && <p role="alert" className={`rounded-card border p-3 text-body ${TONE_CLASSES.bad}`}>{tr(failure)}</p>}
+        {lines.length === 0 && <p className="text-body text-ink-muted">{t('emptySheet')}</p>}
         <ul className="space-y-3">
           {lines.map((l, i) => (
             <li key={l.line.productId} className="space-y-2 rounded-card border border-line bg-white p-3"
@@ -101,7 +101,7 @@ function SaveNote({ state, hasValue, onRetry }: { state: SaveState; hasValue: bo
   if (state === 'invalid') return <FieldError messageKey="errors.field.invalid" />;
   if (state === 'failed') {
     return (
-      <p className={`flex items-center justify-between gap-2 rounded-control border p-2 text-base ${TONE_CLASSES.bad}`}>
+      <p className={`flex items-center justify-between gap-2 rounded-control border p-2 text-body ${TONE_CLASSES.bad}`}>
         {t('failed')}
         <button type="button" onClick={onRetry} className={SECONDARY_BUTTON}>{t('retry')}</button>
       </p>

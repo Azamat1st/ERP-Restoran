@@ -42,7 +42,7 @@ export default async function LocationsPage({ searchParams }: { searchParams: Pr
           <EntityForm submitLabelKey="common.action.save" action={saveLocationAction.bind(null, editing.id)} fields={fields} initial={{ name: editing.name, type: editing.type }} />
           {canMoney && (
             <section aria-label={t('money.refs.block.locationMoney')} className="space-y-2">
-              <h3 className="text-base font-semibold">{t('money.refs.block.locationMoney')}</h3>
+              <h3 className="text-body font-semibold">{t('money.refs.block.locationMoney')}</h3>
               <EntityForm submitLabelKey="common.action.save" action={saveLocationFieldsAction.bind(null, editing.id)} fields={moneyFields}
                 initial={{ shiftMode: editing.shiftMode ?? 'single', hasCashRegister: editing.hasCashRegister ?? false, managerUserId: editing.managerUserId ?? '', legalEntityId: primaryEntity }} />
             </section>

@@ -44,7 +44,7 @@ export default async function DailyReportPage({ params }: { params: Promise<{ id
         </div>
         <ReportControl reportId={r.id} status={r.status} canCheck={canCheck} canAskEdit={canCheck || can(ctx.actor, 'cash.shift.work', { locationId: r.locationId })}
           canDecide={can(ctx.actor, 'cash.report.closed_edit')} closedEdit={closedEdit} />
-        <a href={`/money/report/${r.id}/print`} className="inline-block text-body font-semibold text-brand underline" data-testid="print-report">{tc('print')}</a>
+        <a href={`/money/report/${r.id}/print`} className="inline-block text-body font-semibold text-green-text underline" data-testid="print-report">{tc('print')}</a>
         <div className="flex flex-col gap-2">
           {totals.map(([k, v]) => <ListCard key={k} title={t(`totals.${k}`)} meta="" value={money(v)} />)}
         </div>

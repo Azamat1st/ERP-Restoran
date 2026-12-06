@@ -44,7 +44,7 @@ export default async function PurchaserHomePage() {
   return (
     <Screen titleKey="purchasing.ui.home.title">
       <div className="flex flex-col gap-4">
-        <div className="lg:hidden"><WorkspaceSwitcher /></div>
+        <div className="on-dark rounded-control bg-night p-1 lg:hidden"><WorkspaceSwitcher /></div>
         <PurchaserOffline userId={access.data.actor.userId} timeZone={settings.timezone} />
         <KpiCard variant="dark" label={t('cardTasks')} value={String(home.data.tasks.length)} href="/p/tasks" testId="home-card" />
         <KpiCard variant="mint" label={tr('advances.ui.homeCard')} value={formatMoney(Math.max(onHand, 0), { locale: locale as Locale, symbol: settings.currencySymbol })} href="/p/advance" testId="advance-card" />

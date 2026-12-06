@@ -13,7 +13,7 @@ export function Shipped({ result }: { result: ShipResult }) {
       <div role="status" className={`space-y-2 rounded-card border p-4 ${TONE_CLASSES.ok}`}>
         <h2 className="text-h1 font-semibold">{t('carrier.done')}</h2>
         <p className="text-h2">{t('carrier.doneNumber', { number: result.number })}</p>
-        {result.tasksCreated > 0 && <p className="text-base">{t('carrier.tasks', { count: result.tasksCreated })}</p>}
+        {result.tasksCreated > 0 && <p className="text-body">{t('carrier.tasks', { count: result.tasksCreated })}</p>}
       </div>
       <Link href={`/doc/${result.documentId}`} className={`${SECONDARY_BUTTON} w-full`}>{t('carrier.openDoc')}</Link>
       <Link href="/l" className={PRIMARY_BUTTON}>{t('request.toHome')}</Link>

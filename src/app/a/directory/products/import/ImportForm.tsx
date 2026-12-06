@@ -34,9 +34,9 @@ export function ImportForm() {
     <section className="space-y-4">
       <h2 className="text-h2 font-semibold">{t('import.page.title')}</h2>
       <a href={TEMPLATE_URL} download className={SECONDARY_BUTTON}>{t('import.page.template')}</a>
-      <label className="block space-y-1 text-base">
+      <label className="block space-y-1 text-body">
         <span className="block text-ink-muted">{t('import.page.file')}</span>
-        <input type="file" accept=".xlsx,.csv" className="block min-h-12 w-full text-base"
+        <input type="file" accept=".xlsx,.csv" className="block min-h-12 w-full text-input"
           onChange={(e) => { setFile(e.target.files?.[0] ?? null); setVersion((v) => v + 1); }} />
       </label>
       {/* Новый файл — новая проверка: шаг пересоздаётся вместе с состоянием отправки. */}
@@ -70,14 +70,14 @@ function PreviewResult({ preview }: { preview: Preview }) {
   if (commit.state.kind === 'done') {
     return (
       <div className="space-y-3 rounded-card bg-mint p-4">
-        <p role="status" className="text-base font-semibold text-mint-text">{t('import.page.done', commit.state.data)}</p>
+        <p role="status" className="text-body font-semibold text-mint-text">{t('import.page.done', commit.state.data)}</p>
         <Link href={PRODUCTS_HREF} className={SECONDARY_BUTTON}>{t('import.page.back')}</Link>
       </div>
     );
   }
   return (
     <div className="space-y-3">
-      <p className="text-base font-semibold">{t('import.page.summary', { toCreate: preview.toCreate, toUpdate: preview.toUpdate })}</p>
+      <p className="text-body font-semibold">{t('import.page.summary', { toCreate: preview.toCreate, toUpdate: preview.toUpdate })}</p>
       {hasErrors ? <ErrorTable errors={preview.errors} /> : (
         <>
           <FormStatus state={commit.state} onRetry={commit.retry} />
@@ -94,8 +94,8 @@ function ErrorTable({ errors }: { errors: ImportError[] }) {
   const t = useTranslations();
   return (
     <>
-      <p className="text-base font-semibold text-red-text">{t('import.page.errors', { count: errors.length })}</p>
-      <table className="w-full text-base" data-testid="import-errors">
+      <p className="text-body font-semibold text-red-text">{t('import.page.errors', { count: errors.length })}</p>
+      <table className="w-full text-body" data-testid="import-errors">
         <thead>
           <tr className="text-left">
             <th scope="col" className="border-b border-line py-2 pr-2">{t('import.page.row')}</th>
@@ -113,7 +113,7 @@ function ErrorTable({ errors }: { errors: ImportError[] }) {
           ))}
         </tbody>
       </table>
-      <p className="text-base text-ink-muted">{t('import.error.hasErrors')}</p>
+      <p className="text-body text-ink-muted">{t('import.error.hasErrors')}</p>
     </>
   );
 }

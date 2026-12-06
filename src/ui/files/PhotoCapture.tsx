@@ -63,9 +63,9 @@ export function PhotoCapture({ purpose, mode = 'camera', onCaptured, onRemoved }
       />
       {preview && (
         // eslint-disable-next-line @next/next/no-img-element -- локальный blob: URL, оптимизатор Next не нужен
-        <img src={preview} alt={pickLabel} className="max-h-64 rounded-xl border border-gray-200 object-contain" />
+        <img src={preview} alt={pickLabel} className="max-h-64 rounded-card border border-line object-contain" />
       )}
-      {busy && <p role="status" className="text-base text-gray-700">{t('processing')}</p>}
+      {busy && <p role="status" className="text-body text-ink-muted">{t('processing')}</p>}
       <div className="flex flex-wrap gap-2">
         <label htmlFor={inputId} className={`${SECONDARY_BUTTON} cursor-pointer`}>{preview ? t('retake') : pickLabel}</label>
         {preview && <button type="button" className={SECONDARY_BUTTON} onClick={remove}>{t('remove')}</button>}

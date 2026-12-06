@@ -15,7 +15,7 @@ export function OverdraftConfirm({ lines, confirmed, onChange }: { lines: Overdr
   return (
     <div role="alert" className={`space-y-2 rounded-card border p-3 ${TONE_CLASSES.warn}`}>
       {lines.map((l) => (
-        <p key={l.productId} className="text-base">
+        <p key={l.productId} className="text-body">
           <span className="font-medium">{l.productName}: </span>
           {/* book = null — идёт подсчёт инвентаризации (D10): учёт скрыт, чисел нет */}
           {l.book === null
@@ -23,7 +23,7 @@ export function OverdraftConfirm({ lines, confirmed, onChange }: { lines: Overdr
             : t('ship.overdraftLine', { book: formatQty(l.book, locale), shipping: formatQty(l.shipping, locale), unit: tu(l.unit) })}
         </p>
       ))}
-      <label className="flex min-h-12 items-center gap-3 text-base font-medium">
+      <label className="flex min-h-12 items-center gap-3 text-body font-medium">
         <input type="checkbox" className="h-6 w-6" checked={confirmed} onChange={(e) => onChange(e.target.checked)} />
         {t('pick.overdraftConfirm')}
       </label>

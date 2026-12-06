@@ -42,7 +42,7 @@ function Start({ onStarted, onAlreadyOpen }: { onStarted: (sheet: InventorySheet
         : { labelKey: 'movement.inventory.ui.start', onClick: () => void submit(), disabled: state.kind === 'sending' }}>
       <div className="space-y-4">
         <FormStatus state={state} onRetry={retry} />
-        <p className="text-base">{t('startHint')}</p>
+        <p className="text-body">{t('startHint')}</p>
       </div>
     </Screen>
   );
