@@ -153,17 +153,26 @@ export async function fileKindsOf(tx: Tx, ids: readonly Id[]): Promise<Record<Id
 }
 
 /**
- * Внутренняя, единственное правило «файл по id в документе товара» (закупка, приёмка, списание, отгрузка, продажа): только свои загрузки
- * и только картинки (`files.mime` image/*) — карточка рисует их `<img>`, PDF Z-отчёта и чека смены (R48) туда не ложится.
- * `purposes` — ещё и назначение загрузки. Нет такого файла, чужой, не картинка или не то назначение — `null`.
+ * Внутренняя, единственное правило «файл по id в чужой записи»: только свои загрузки (`files.uploaded_by` — сам актор), любой вид файла.
+ * `purposes` — ещё и назначение загрузки. Нет такого файла, чужой или не то назначение — `null`. Его зовут `ownImages` и смена (`cash`).
  */
-export async function ownImages(tx: Tx, ctx: Ctx, ids: readonly Id[], purposes?: readonly PhotoPurpose[]): Promise<{ id: Id; purpose: PhotoPurpose }[] | null> {
+export async function ownFiles(tx: Tx, ctx: Ctx, ids: readonly Id[], purposes?: readonly PhotoPurpose[]): Promise<{ id: Id; purpose: PhotoPurpose; mime: string }[] | null> {
   const unique = [...new Set(ids)];
   if (unique.length === 0) return [];
   const rows = await tx.select({ id: files.id, purpose: files.purpose, uploadedBy: files.uploadedBy, mime: files.mime }).from(files).where(inArray(files.id, unique));
-  const fits = (r: (typeof rows)[number]) => r.uploadedBy === ctx.actor.userId && r.mime.startsWith('image/') && (!purposes || purposes.includes(r.purpose as PhotoPurpose));
+  const fits = (r: (typeof rows)[number]) => r.uploadedBy === ctx.actor.userId && (!purposes || purposes.includes(r.purpose as PhotoPurpose));
   if (rows.length !== unique.length || !rows.every(fits)) return null;
-  return rows.map((r) => ({ id: r.id, purpose: r.purpose as PhotoPurpose }));
+  return rows.map((r) => ({ id: r.id, purpose: r.purpose as PhotoPurpose, mime: r.mime }));
+}
+
+/**
+ * Внутренняя, единственное правило «файл по id в документе товара» (закупка, приёмка, списание, отгрузка, продажа): `ownFiles` и только
+ * картинки (`files.mime` image/*) — карточка рисует их `<img>`, PDF Z-отчёта и чека смены (R48) туда не ложится. Иначе — `null`.
+ */
+export async function ownImages(tx: Tx, ctx: Ctx, ids: readonly Id[], purposes?: readonly PhotoPurpose[]): Promise<{ id: Id; purpose: PhotoPurpose }[] | null> {
+  const own = await ownFiles(tx, ctx, ids, purposes);
+  if (!own || !own.every((f) => f.mime.startsWith('image/'))) return null;
+  return own.map(({ id, purpose }) => ({ id, purpose }));
 }
 
 /** Внутренняя: время снимков против времени операции — дальше окна → far, время неизвестно → unknown (история 34). */

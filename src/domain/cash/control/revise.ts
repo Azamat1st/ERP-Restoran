@@ -107,7 +107,7 @@ export async function reviseShiftTx(tx: Tx, ctx: Ctx, s: ReviseArgs, from: Revis
   const oldDiff = shift.diff ?? 0;
   if ((diff ?? 0) !== oldDiff && ((diff ?? 0) < 0 || oldDiff < 0)) return err('VALIDATION', 'errors.validation', { fields: { lines: 'cashctl.err.changesShortage' } });
   if (diff !== null && diff < 0 && !s.diffComment?.trim() && !shift.diffComment) return err('VALIDATION', 'errors.validation', { fields: { diffComment: 'cash.err.diffCommentRequired' } });
-  const prepared = await prepareLines(tx, { shiftId: shift.id, locationId: report.locationId, hasCashRegister: isTotal ? false : point.hasCashRegister, businessDate: report.businessDate, lines, requireZ: !isTotal });
+  const prepared = await prepareLines(tx, ctx, { shiftId: shift.id, locationId: report.locationId, hasCashRegister: isTotal ? false : point.hasCashRegister, businessDate: report.businessDate, lines, requireZ: !isTotal });
   if (!prepared.ok) return prepared;
   const before = { revision: shift.currentRevision, expected: shift.expectedClosing, diff: shift.diff, diffComment: shift.diffComment, lines: await currentLinesAsInput(tx, shift.id, shift.currentRevision) };
   const revision = shift.currentRevision + 1;

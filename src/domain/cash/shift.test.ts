@@ -1,8 +1,9 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { and, eq, isNotNull, sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from '@/db/client';
 import { alerts, cardTerminals, incomeArticles, cashRegisters, commissionRates, cashShortages, deliveryAggregators, employees, locations, moneyMovements, shiftLines, shifts } from '@/db/schema';
+import { storePhoto } from '@/domain/files';
 import { employeeDebtBalance } from '@/domain/payroll';
 import { upsertExpenseArticle, upsertIncomeArticle } from '@/domain/money';
 import { makePayrollWorld, type PayrollWorld } from '@/testkit/payrollWorld';
@@ -10,6 +11,7 @@ import { REST_WORKER_PIN } from '@/testkit/moneyWorld';
 import { fakePhoto, makeWorld, resetDb, type World } from '@/testkit';
 import { confirmAdvancePin, countShiftClose, decideShortage, getDailyReport, getShiftForm, markShiftNotWorked, openShift, reportDueRows, revenueSql, submitShift,
   type ShiftLineInput } from './index';
+import { reviseReport } from './control';
 
 let w: World;
 let pw: PayrollWorld;
@@ -425,6 +427,42 @@ describe('фото Z и чека, строки после пересчёта', (
     const expense: ShiftLineInput = { kind: 'expense', articleId: article, payee: 'Хозмаг', amount: 2_000_00, paidBy: 'cash', photoFileId: photo };
     const zAsReceipt = await submit(shiftId, [...lines, expense]);
     expect(!zAsReceipt.ok && zAsReceipt.error.fields).toMatchObject({ lines: 'cash.err.receiptPhotoPurpose' });
+  });
+
+  it('новый файл смены — только своя загрузка: чужой чек закупки (receipt) и чужое фото Z по id — VALIDATION', async () => {
+    const lines = revenue();
+    const { shiftId } = must(await open(0));
+    must(await count(shiftId, 48_000_00, lines));
+    const purchaseReceipt = await fakePhoto(w.ctx.purchaser, { purpose: 'receipt' });
+    const expense: ShiftLineInput = { kind: 'expense', articleId: article, payee: 'Хозмаг', amount: 2_000_00, paidBy: 'cash', photoFileId: purchaseReceipt };
+    const foreignReceipt = await submit(shiftId, [...lines, expense]);
+    expect(foreignReceipt).toMatchObject({ ok: false, error: { code: 'VALIDATION', fields: { lines: 'cash.err.photoUnknown' } } });
+    const adminZ = await fakePhoto(w.ctx.admin, { purpose: 'z_report' });
+    const foreignZ = await submit(shiftId, [{ ...lines[0], photoFileId: adminZ } as ShiftLineInput, ...lines.slice(1), { ...expense, photoFileId: receipt }]);
+    expect(foreignZ).toMatchObject({ ok: false, error: { code: 'VALIDATION', fields: { lines: 'cash.err.photoUnknown' } } });
+  });
+
+  it('свой PDF Z и свой PDF чека (R48) смена принимает: правило «свои файлы» не требует картинки', async () => {
+    const pdf = (purpose: 'z_report' | 'receipt') => storePhoto(w.ctx.rest1, { idempotencyKey: randomUUID(), purpose, mimeType: 'application/pdf',
+      bytes: new Uint8Array(Buffer.concat([Buffer.from('%PDF-1.7\n'), randomBytes(32)])), exifTakenAt: null, fileModifiedAt: null });
+    const zPdf = must(await pdf('z_report')).fileId;
+    const receiptPdf = must(await pdf('receipt')).fileId;
+    const lines = [{ ...revenue()[0], photoFileId: zPdf } as ShiftLineInput, ...revenue().slice(1),
+      { kind: 'expense', articleId: article, payee: 'Хозмаг', amount: 2_000_00, paidBy: 'cash', photoFileId: receiptPdf } as ShiftLineInput];
+    const { done } = await runShift(0, 48_000_00, lines);
+    expect(must(done).diff).toBe(0);
+  });
+
+  it('правка сданной смены с прежними файлами (фото Z и чек загрузил управляющий) проходит и у учредителя; новый чужой файл — нет', async () => {
+    const expense: ShiftLineInput = { kind: 'expense', articleId: article, payee: 'Хозмаг', amount: 2_000_00, paidBy: 'cash', photoFileId: receipt };
+    const { shiftId, done } = await runShift(0, 48_000_00, [...revenue(), expense]);
+    must(done);
+    const card = { ...revenue()[2], amount: 21_000_00 } as ShiftLineInput;
+    const revised = await reviseReport(w.ctx.admin, { idempotencyKey: randomUUID(), shiftId, reason: 'сверил доставку', lines: [...revenue().slice(0, 2), card, expense] });
+    expect(must(revised).revision).toBe(2);
+    const purchaseReceipt = await fakePhoto(w.ctx.purchaser, { purpose: 'receipt' });
+    const foreign = await reviseReport(w.ctx.admin, { idempotencyKey: randomUUID(), shiftId, reason: 'подменил чек', lines: [...revenue(), { ...expense, photoFileId: purchaseReceipt }] });
+    expect(foreign).toMatchObject({ ok: false, error: { code: 'VALIDATION', fields: { lines: 'cash.err.photoUnknown' } } });
   });
 
   it('строки изменились после пересчёта: недостача не прячется, тревога помечена linesChangedAfterCount', async () => {

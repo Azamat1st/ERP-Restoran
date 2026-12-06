@@ -1,12 +1,13 @@
 // Строки смены: схема входа, проверка против справочников точки и сборка денежных движений (источник `shift`, M.3.3).
 import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
-import { cardTerminals, cashRegisters, deliveryAggregators, employees, expenseArticles, files, incomeArticles, shiftPinConfirmations, suppliers } from '@/db/schema';
+import { cardTerminals, cashRegisters, deliveryAggregators, employees, expenseArticles, files, incomeArticles, shiftLines, shiftPinConfirmations, suppliers } from '@/db/schema';
 import { getSettings } from '@/domain/catalog';
+import { ownFiles } from '@/domain/files';
 import { commissionOf, commissionPctAt, ensurePlace, type MoneyLine } from '@/domain/money';
 import { employeesAssignedAt, expectedSalary, monthAdvanceTotal } from '@/domain/payroll';
 import { err, ok, type Tx } from '@/domain/platform';
-import type { Id, LocalDate, Money, Result } from '@/domain/platform/types';
+import type { Ctx, Id, LocalDate, Money, Result } from '@/domain/platform/types';
 import { CASH_MOVE_DIRECTION, CASH_MOVE_KINDS, type ShiftLineInput } from './types';
 
 const MAX_KOPECKS = 100_000_000_000;
@@ -48,7 +49,7 @@ const unique = <T>(values: (T | null | undefined)[]): T[] => [...new Set(values.
  * Проверяет строки против справочников точки: ККТ, терминалы и агрегаторы — свои и действующие, Z с фото у каждой ККТ, фото чека от порога,
  * долг — с поставщиком, аванс — своему сотруднику (50% ожидаемой — предупреждение, если не «согласовано»). Комиссия — по ставке на дату.
  */
-export async function prepareLines(tx: Tx, args: { shiftId: Id; locationId: Id; hasCashRegister: boolean; businessDate: LocalDate; lines: ShiftLineInput[]; requireZ: boolean }):
+export async function prepareLines(tx: Tx, ctx: Ctx, args: { shiftId: Id; locationId: Id; hasCashRegister: boolean; businessDate: LocalDate; lines: ShiftLineInput[]; requireZ: boolean }):
   Promise<Result<PreparedLine[]>> {
   const { lines, locationId } = args;
   const settings = await getSettings();
@@ -66,7 +67,7 @@ export async function prepareLines(tx: Tx, args: { shiftId: Id; locationId: Id; 
     }
   }
   if (new Set(cashLines.map((l) => l.registerId ?? '-')).size !== cashLines.length) return invalid('lines', 'cash.err.duplicateRegister');
-  const photoProblem = await checkPhotoPurposes(tx, lines);
+  const photoProblem = await checkPhotoFiles(tx, ctx, args.shiftId, lines);
   if (photoProblem) return photoProblem;
   const aggIds = unique(lines.map((l) => (l.kind === 'revenue_delivery' ? l.aggregatorId : null)));
   const knownAggregators = aggIds.length ? new Set((await tx.select({ id: deliveryAggregators.id }).from(deliveryAggregators).where(and(inArray(deliveryAggregators.id, aggIds), eq(deliveryAggregators.isActive, true)))).map((a) => a.id)) : new Set<Id>();
@@ -166,20 +167,31 @@ export async function checkAdvances(tx: Tx, args: { shiftId: Id; locationId: Id 
   return ok(out);
 }
 
-/** Фото Z-отчёта — только с назначением `z_report`, фото чека расхода — `receipt`: сверка Z (M-23) различает их по назначению. */
-async function checkPhotoPurposes(tx: Tx, lines: readonly ShiftLineInput[]): Promise<Result<never> | null> {
+/**
+ * Файлы Z и чеков смены (фото или PDF, R48). Z — только с назначением `z_report`, чек расхода — `receipt`: сверка Z (M-23) различает их по
+ * назначению. Новый файл, которого смена ещё не держит, — только своя загрузка (`files.ownFiles`): файл смены открывают все, кому открыт
+ * отчёт дня (`canSeeShiftFile`), и чужой файл по id (чек закупки с ценами) иначе стал бы им виден. Файлы прежних ревизий этой смены правка
+ * оставляет без проверки автора: круг читателей у них тот же.
+ */
+async function checkPhotoFiles(tx: Tx, ctx: Ctx, shiftId: Id, lines: readonly ShiftLineInput[]): Promise<Result<never> | null> {
   const expected = new Map<Id, 'z_report' | 'receipt'>();
   for (const l of lines) {
     if (l.kind === 'revenue_cash' && l.photoFileId) expected.set(l.photoFileId, 'z_report');
     if (l.kind === 'expense' && l.photoFileId) expected.set(l.photoFileId, 'receipt');
   }
   if (expected.size === 0) return null;
-  const rows = await tx.select({ id: files.id, purpose: files.purpose }).from(files).where(inArray(files.id, [...expected.keys()]));
+  const ids = [...expected.keys()];
+  const rows = await tx.select({ id: files.id, purpose: files.purpose }).from(files).where(inArray(files.id, ids));
   for (const [id, purpose] of expected) {
     const row = rows.find((r) => r.id === id);
     if (!row) return invalid('lines', 'cash.err.photoUnknown');
     if (row.purpose !== purpose) return invalid('lines', purpose === 'z_report' ? 'cash.err.zPhotoPurpose' : 'cash.err.receiptPhotoPurpose');
   }
+  // фото Z лежит и в строке `revenue_cash`, поэтому строк смены (любой ревизии) достаточно
+  const held = new Set((await tx.selectDistinct({ id: shiftLines.photoFileId }).from(shiftLines)
+    .where(and(eq(shiftLines.shiftId, shiftId), inArray(shiftLines.photoFileId, ids)))).map((r) => r.id));
+  const fresh = ids.filter((id) => !held.has(id));
+  if ((await ownFiles(tx, ctx, fresh)) === null) return invalid('lines', 'cash.err.photoUnknown');
   return null;
 }
 

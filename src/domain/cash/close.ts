@@ -97,7 +97,7 @@ export async function submitShift(ctx: Ctx, input: z.input<typeof submitSchema>)
     await assertPeriodOpen(tx, 'day', report.locationId, report.businessDate);
     const expected = expectedClosing(shift.openedCount, lines);
     const diff = closingDiff(shift.closingCount, expected);
-    const prepared = await prepareLines(tx, { shiftId: shift.id, locationId: report.locationId, hasCashRegister: point.hasCashRegister, businessDate: report.businessDate, lines, requireZ: true });
+    const prepared = await prepareLines(tx, ctx, { shiftId: shift.id, locationId: report.locationId, hasCashRegister: point.hasCashRegister, businessDate: report.businessDate, lines, requireZ: true });
     if (!prepared.ok) return prepared;
     if (diff < 0 && !s.diffComment?.trim()) return err('VALIDATION', 'errors.validation', { fields: { diffComment: 'cash.err.diffCommentRequired' } });
     // строки изменились после пересчёта: ожидаемая у пересчёта записана, разница теперь считается по новым строкам — это метим, не молчим

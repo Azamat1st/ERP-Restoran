@@ -64,7 +64,7 @@ export async function submitDayTotal(ctx: Ctx, input: z.input<typeof schema>): P
     const lines = await dayTotalLines(tx, s.locationId, s);
     if (!lines.ok) return lines;
     const shiftId: Id = randomUUID();
-    const prepared = await prepareLines(tx, { shiftId, locationId: s.locationId, hasCashRegister: false, businessDate, lines: lines.data, requireZ: false });
+    const prepared = await prepareLines(tx, ctx, { shiftId, locationId: s.locationId, hasCashRegister: false, businessDate, lines: lines.data, requireZ: false });
     if (!prepared.ok) return prepared;
     // дальше — запись: отказ бросается, чтобы не оставить пустой отчёт дня
     await tx.insert(dailyReports).values({ locationId: s.locationId, businessDate, createdAt: ctx.now }).onConflictDoNothing();
