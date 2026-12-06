@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/azamat/.codex/skills/autopilot",
   "startedAt": "2026-12-05T21:19:45+05:00",
-  "updatedAt": "2026-12-06T13:19:39+05:00",
+  "updatedAt": "2026-12-06T13:32:12+05:00",
   "finishedAt": null,
   "stages": [
     {
@@ -2168,9 +2168,12 @@ window.STATE =
       "status": "in-progress",
       "retries": 0,
       "repairs": 0,
-      "handoffs": 0,
-      "agent": "t33a-review-fixes",
-      "startedAt": "2026-12-06T13:19:39+05:00"
+      "handoffs": 1,
+      "agent": "t33b-texts + t33a2-system-articles",
+      "startedAt": "2026-12-06T13:19:39+05:00",
+      "review": {
+        "risk": "pass 1 (proxy, act_as): no blocking"
+      }
     }
   ],
   "singlePass": null,
@@ -3569,6 +3572,20 @@ window.STATE =
       "where": "e2e (полный прогон)",
       "what": "Под полной нагрузкой однажды упал payment-requests.spec.ts:77 (desktop), отдельно 7/7 — возможный флак.",
       "at": "2026-12-06T13:15:14+05:00"
+    },
+    {
+      "ticket": "33",
+      "axis": "risk",
+      "where": "src/proxy.ts",
+      "what": "Старый Safari без Sec-Fetch-Dest: запрос без text/html в Accept считается предзагрузкой — RSC-переход клиентом не снимает act_as (права не меняет: act_as — только контекст точки; уход — кнопкой leaveActingAction). Эвристика в живом старом Safari не проверена.",
+      "at": "2026-12-06T13:32:12+05:00"
+    },
+    {
+      "ticket": "33",
+      "axis": "main",
+      "where": "/p",
+      "what": "Карточка «Закупить» (задачи закупщика) и «Все задачи (N)» (все источники) показывают разные числа с разными подписями — критерий «одно число или различающие подписи» выполнен подписями.",
+      "at": "2026-12-06T13:32:12+05:00"
     }
   ],
   "reviewers": {
