@@ -744,3 +744,10 @@ id». E2E: смена на `phone`, зарплата на `desktop` и `phone`, 
 - «Задачи» тревог: отбор — SQL `visibleAlertsCondition`; строки с `group` по `canResolveAlert` (`perRowGroup`); у админа вне сети адрес остаётся в `/tasks`. `inNetworkWorkspace(ctx)` в `alerts/notifications.ts`.
 - `isPrefetchRequest(request)` в `src/proxy.ts`.
 - e2e-помощники: `tapTile`, `tapAction`, `awaitingRow` в `e2e/support/ui.ts`.
+
+### Таск 14 закоммичен (decf9a5) — подотчёт закупщика
+
+- Меню: отдельного пункта подотчёта в «Финансах» нет (меню сети — по картинкам клиента). `/a/money/advances` — вкладка «Подотчёт» (`nav.tab.advances`) у `net_purchasing` «Закупки и заявки»; там же `match` и `taskSource: 'payables.advance'`. Счётчики меню: admin 17, chief 14.
+- Способ оплаты при правке закупки: поле не прислано → способ и ИП текущей ревизии; у старых закупок (до 0023) способ `NULL` = «не списывать подотчёт» и остаётся `NULL`. Умолчание по виду (своя — подотчёт, заказ — долг) — только у новой закупки. **Таск 17**: долг поставщику по закупке со способом `NULL` — решить явно.
+- `issueAdvance` с ключом, занятым компенсацией перерасхода (`advance-owed:<id>`), → CONFLICT `ledger.idempotencyKeyTaken`.
+- Тревога `advance_overdue` — только срок 24 часа (тревоги «выше лимита» нет; лимит — предупреждение в форме).

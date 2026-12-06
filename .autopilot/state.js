@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/azamat/.codex/skills/autopilot",
   "startedAt": "2026-12-05T21:19:45+05:00",
-  "updatedAt": "2026-12-06T06:26:19+05:00",
+  "updatedAt": "2026-12-06T06:46:14+05:00",
   "finishedAt": null,
   "stages": [
     {
@@ -49,13 +49,13 @@ window.STATE =
       "id": "build",
       "status": "active",
       "startedAt": "2026-12-06T00:21:57+05:00",
-      "note": "14 из 33 тасков готовы"
+      "note": "15 из 33 тасков готовы"
     },
     {
       "id": "review",
       "status": "active",
       "startedAt": "2026-12-06T00:39:20+05:00",
-      "note": "проверено 15 из 33"
+      "note": "проверено 17 из 33"
     },
     {
       "id": "final",
@@ -1170,12 +1170,61 @@ window.STATE =
         "src/app/p/advance/",
         "drizzle/ (жетон + custom-триггер 0005)"
       ],
-      "status": "review",
+      "status": "done",
       "retries": 0,
-      "repairs": 0,
+      "repairs": 1,
       "handoffs": 2,
       "agent": "t14c-purchaser-advance",
-      "startedAt": "2026-12-06T05:07:51+05:00"
+      "startedAt": "2026-12-06T05:07:51+05:00",
+      "review": {
+        "main": "blocking menu → repaired → clean",
+        "risk": "findings: legacy NULL payment phantom advance → repair sent; 2 to report"
+      },
+      "finishedAt": "2026-12-06T06:46:14+05:00",
+      "commit": "decf9a5",
+      "tests": {
+        "passed": 1158,
+        "failed": 0
+      },
+      "files": [
+        "drizzle/0023_tense_elektra.sql",
+        "drizzle/0024_documents_payment_header.sql",
+        "drizzle/meta/0023_snapshot.json",
+        "drizzle/meta/0024_snapshot.json",
+        "src/db/schema/advances.ts",
+        "src/db/schema/ledger.ts",
+        "src/domain/payables",
+        "src/domain/init.ts",
+        "src/domain/purchasing/purchases.ts",
+        "src/domain/purchasing/schema.ts",
+        "src/domain/purchasing/types.ts",
+        "src/domain/purchasing/reads.ts",
+        "src/domain/purchasing/payment.test.ts",
+        "src/domain/purchasing/purchasing.test.ts",
+        "src/domain/ledger/documents.ts",
+        "src/domain/ledger/types.ts",
+        "src/domain/reports/defs/advances.ts",
+        "src/domain/reports/network-overview.test.ts",
+        "src/app/p/advance",
+        "src/app/a/money/advances",
+        "src/app/p/page.tsx",
+        "src/app/p/purchase/model.ts",
+        "src/app/p/purchase/PurchaseFlow.tsx",
+        "src/app/p/purchase/FormParts.tsx",
+        "messages/ru/advances.json",
+        "messages/uz/advances.json",
+        "e2e/advance.spec.ts",
+        "drizzle/meta/_journal.json",
+        "messages/uz/reports.json",
+        "messages/uz/nav.json",
+        "messages/ru/reports.json",
+        "messages/ru/nav.json",
+        "src/domain/reports/money-foundation.test.ts",
+        "src/domain/reports/registry.ts",
+        "src/ui/nav/registry.ts",
+        "src/db/schema/index.ts",
+        "src/domain/reports/defs/moneyPending.ts"
+      ]
     },
     {
       "id": "15",
@@ -1197,12 +1246,16 @@ window.STATE =
         "src/app/l/report-log/",
         "печать отчёта дня (на каркасе таска 11)"
       ],
-      "status": "in-progress",
+      "status": "review",
       "retries": 0,
-      "repairs": 0,
+      "repairs": 1,
       "handoffs": 1,
       "startedAt": "2026-12-06T05:35:14+05:00",
-      "agent": "t15b-cash-control"
+      "agent": "t15b-cash-control",
+      "review": {
+        "main": "findings: M-29 criterion not delivered → repair sent",
+        "risk": "findings: replay-before-rights, closedEditId check → repair sent"
+      }
     },
     {
       "id": "16",
@@ -1221,10 +1274,12 @@ window.STATE =
         "экраны операций точки в src/app/l/ (приёмка, сборка, отгрузки, выдача, выпуск, списание, возврат, инвентаризация, заявки)",
         "src/ui/receiving/"
       ],
-      "status": "pending",
+      "status": "in-progress",
       "retries": 0,
       "repairs": 0,
-      "handoffs": 0
+      "handoffs": 0,
+      "startedAt": "2026-12-06T06:28:28+05:00",
+      "agent": "t16-point-screens"
     },
     {
       "id": "17",
@@ -1344,7 +1399,7 @@ window.STATE =
         "src/app/a/payroll/ (вкладка «Выплаты»)",
         "src/app/employee/[id]/ («Выдать аванс»)"
       ],
-      "status": "in-progress",
+      "status": "review",
       "retries": 0,
       "repairs": 0,
       "handoffs": 1,
@@ -1430,7 +1485,7 @@ window.STATE =
         "src/ui/alerts/ (обёртка, не AlertCard)",
         "src/ui/dashboard/"
       ],
-      "status": "in-progress",
+      "status": "review",
       "retries": 0,
       "repairs": 0,
       "handoffs": 0,
@@ -2614,6 +2669,83 @@ window.STATE =
       "where": "decideDismissal",
       "what": "«Простить» списывает весь долг, «оставить» ничего не пишет; статус «рассчитан» и отключение учётки не сделаны",
       "at": "2026-12-06T06:15:48+05:00"
+    },
+    {
+      "ticket": "14",
+      "axis": "review",
+      "where": "payables/settlement.ts",
+      "what": "оплата «из подотчёта» не требует открытой выдачи: без выдачи остаток уходит в минус («компания должна»), закрыть можно только через проверку выдачи",
+      "at": "2026-12-06T06:30:51+05:00"
+    },
+    {
+      "ticket": "14",
+      "axis": "review",
+      "where": "checkAdvance",
+      "what": "отклонённая компенсация перерасхода оставляет выдачу в checked навсегда — нет пути «предложить заново»",
+      "at": "2026-12-06T06:30:51+05:00"
+    },
+    {
+      "ticket": "14",
+      "axis": "review",
+      "where": "e2e/advance.spec.ts",
+      "what": "нет e2e на возврат остатка, «Отчитаться» и экран гл. бухгалтера",
+      "at": "2026-12-06T06:30:51+05:00"
+    },
+    {
+      "ticket": "14",
+      "axis": "review",
+      "where": "M-41",
+      "what": "«Долг» в закупке пока только поле шапки; долг поставщику со сроком — таск 17",
+      "at": "2026-12-06T06:30:51+05:00"
+    },
+    {
+      "ticket": "15",
+      "axis": "executor",
+      "where": "pt_report_log",
+      "what": "источник cash.report_fix стоит только у pt_report — чтобы значок не считался дважды",
+      "at": "2026-12-06T06:41:03+05:00"
+    },
+    {
+      "ticket": "15",
+      "axis": "executor",
+      "where": "ReviseForm",
+      "what": "правка отчёта дня меняет только суммы строк; состав строк и фото — нет",
+      "at": "2026-12-06T06:41:03+05:00"
+    },
+    {
+      "ticket": "15",
+      "axis": "review",
+      "where": "M-25",
+      "what": "у точки, не начавшей отчёт, нет строки «не начат» в журнале (сервер знает только draft)",
+      "at": "2026-12-06T06:42:43+05:00"
+    },
+    {
+      "ticket": "15",
+      "axis": "review",
+      "where": "revise.ts",
+      "what": "lineRow импортируется из close.ts, который правит и таск 19 — общий помощник лучше вынести",
+      "at": "2026-12-06T06:42:43+05:00"
+    },
+    {
+      "ticket": "15",
+      "axis": "review",
+      "where": "runCashCheck",
+      "what": "witnessUserId не проверяется на существование — неверный uuid даст 500 по FK",
+      "at": "2026-12-06T06:42:43+05:00"
+    },
+    {
+      "ticket": "19",
+      "axis": "executor",
+      "where": "M-102",
+      "what": "PIN сотрудника при зарплатном авансе не сделан — на форме подсказка про подпись на печатной форме (M-102 допускает «PIN или подпись»)",
+      "at": "2026-12-06T06:46:14+05:00"
+    },
+    {
+      "ticket": "19",
+      "axis": "executor",
+      "where": "payroll_payouts",
+      "what": "нет теста области отчёта для бухгалтера по ИП (видит только банковские выплаты своих ИП)",
+      "at": "2026-12-06T06:46:14+05:00"
     }
   ],
   "reviewers": {
