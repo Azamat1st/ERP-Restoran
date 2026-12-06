@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server';
+import { formatDate } from '@/i18n/format';
 import { addDays } from '@/domain/cash/dates';
 import { getWeekStatus } from '@/domain/bank';
 import { can } from '@/domain/identity/permissions';
@@ -20,7 +21,7 @@ export async function WeekTab({ ctx, base, week: weekParam }: { ctx: Ctx; base: 
   const isIp = ctx.actor.role === 'ip_accountant';
   const mineOpen = s.entities.filter((e) => !e.closed);
   const canFinal = !isIp && can(ctx.actor, 'bank.week.close') && s.ended && !s.finalClosed;
-  const period = `${s.weekStart} — ${s.weekEnd}`;
+  const period = `${formatDate(s.weekStart)} — ${formatDate(s.weekEnd)}`;
   const href = (w: string) => `${base}?tab=week&week=${w}`;
   return (
     <div className="space-y-4" data-testid="week-tab">

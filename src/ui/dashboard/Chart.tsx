@@ -1,7 +1,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import type { Locale } from '@/domain/platform/types';
 import type { DashboardDay } from '@/domain/reports/dashboardTypes';
-import { formatMoney } from '@/i18n/format';
+import { formatDate, formatMoney } from '@/i18n/format';
 import { BarChart } from '@/ui/kit/BarChart';
 
 const DAY_MONTH = (date: string) => `${date.slice(8, 10)}.${date.slice(5, 7)}`;
@@ -17,7 +17,7 @@ export function DailyChart({ days, currencySymbol }: { days: DashboardDay[]; cur
     display: `${money(d.receivedValue)} · ${t('minusShort')} ${money(d.shortageValue)}`, kind: i === days.length - 1 ? ('now' as const) : ('past' as const) }));
   return (
     <div data-testid="daily-chart" className="rounded-card bg-white p-4">
-      <BarChart bars={bars} summary={t('label', { from: first, to: last })} />
+      <BarChart bars={bars} summary={t('label', { from: formatDate(first), to: formatDate(last) })} />
     </div>
   );
 }

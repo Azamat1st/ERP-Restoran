@@ -90,7 +90,7 @@ test('M-54, M-57: «Нет выписки за …» списком, комис�
   await page.getByTestId('bank-file').setInputFiles({ name: 'statement2.txt', mimeType: 'text/plain', buffer: Buffer.from(secondStatement(accountNumber), 'utf8') });
   await page.getByRole('button', { name: 'Загрузить', exact: true }).click();
   await expect(page.getByTestId('bank-upload-result')).toContainText('Добавлено строк: 2');
-  await expect(page.getByTestId('statement-gaps')).toContainText('2026-12-08 — 2026-12-14');
+  await expect(page.getByTestId('statement-gaps')).toContainText('08.12.2026 — 14.12.2026');
 
   await page.goto('/ip/accounts?tab=lines');
   const fee = page.getByTestId('bank-line-to_sort').filter({ hasText: 'Банк Заготовка' });

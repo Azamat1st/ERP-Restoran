@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl';
 import type { DayRevenue } from '@/domain/reports';
+import { formatDate } from '@/i18n/format';
 import { dayMonth } from './format';
 
 const WIDTH = 300;
@@ -27,7 +28,7 @@ export function RevenueChart({ days, money }: Props) {
   const last = days.at(-1)?.date ?? '';
   return (
     <figure data-testid="revenue-chart" className="flex flex-col gap-2 rounded-card bg-white p-4">
-      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={t('chartLabel', { from: first, to: last })} className="h-40 w-full" preserveAspectRatio="none">
+      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={t('chartLabel', { from: formatDate(first), to: formatDate(last) })} className="h-40 w-full" preserveAspectRatio="none">
         <line x1="0" x2={WIDTH} y1={HEIGHT} y2={HEIGHT} className="stroke-line-divider" strokeWidth="1" vectorEffect="non-scaling-stroke" />
         {days.map((d, i) => (
           <rect key={d.date} x={i * step + GAP / 2} width={step - GAP} y={y(d.revenue)} height={HEIGHT - y(d.revenue)} rx="1.5"
@@ -38,7 +39,7 @@ export function RevenueChart({ days, money }: Props) {
       <div className="flex justify-between text-small text-ink-muted" aria-hidden="true">
         <span>{dayMonth(first)}</span><span>{t('chartMax', { amount: money(top) })}</span><span>{dayMonth(last)}</span>
       </div>
-      <figcaption className="text-small text-ink-muted">{hasPlan ? t('chartLabel', { from: first, to: last }) : t('chartPlanNone')}</figcaption>
+      <figcaption className="text-small text-ink-muted">{hasPlan ? t('chartLabel', { from: formatDate(first), to: formatDate(last) }) : t('chartPlanNone')}</figcaption>
       <table className="sr-only">
         <caption>{t('chart')}</caption>
         <thead><tr><th scope="col">{t('chart')}</th><th scope="col">{t('fact')}</th><th scope="col">{t('plan')}</th></tr></thead>

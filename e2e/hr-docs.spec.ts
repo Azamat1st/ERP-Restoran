@@ -71,7 +71,7 @@ test('бух. по ИП: договор с продлением, пересеч�
   await expect(page.getByTestId('hr-period').nth(1)).toContainText('бессрочно');
   await page.getByTestId('hr-mvd-date').fill('2026-12-02');
   await page.getByTestId('hr-mvd-submit').click();
-  await expect(page.getByTestId('hr-mvd').getByText('Уведомление отправлено 2026-12-02')).toBeVisible();
+  await expect(page.getByTestId('hr-mvd').getByText('Уведомление отправлено 02.12.2026')).toBeVisible();
 });
 
 test('бух. по ИП чужого ИП карточку не открывает, кадровых блоков нет', async ({ page }) => {

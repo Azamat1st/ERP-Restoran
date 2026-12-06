@@ -1,7 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { getHrAccess, getHrOverview } from '@/domain/payroll';
 import type { Ctx, Id, Locale } from '@/domain/platform/types';
-import { formatDateTime } from '@/i18n/format';
+import { formatDate, formatDateTime } from '@/i18n/format';
 import { Tag } from '@/ui/kit/Tag';
 import { ContractPeriodForm, HrUploadForm, MvdForm, PatentForm } from './HrForms';
 
@@ -59,8 +59,8 @@ export async function HrSection({ ctx, employeeId, locale, timeZone, today }: { 
       {data && access.data.isForeign && (
         <Block title={t('mvd.title')} testId="hr-mvd">
           <div className="flex items-center gap-2">
-            <Tag tone={data.mvdNotifiedOn ? 'ok' : 'warn'}>{data.mvdNotifiedOn ? t('mvd.sent', { date: data.mvdNotifiedOn }) : t('mvd.notSent')}</Tag>
-            {!data.mvdNotifiedOn && data.mvdDeadline && <span className="text-small text-ink-muted">{t('mvd.deadline', { date: data.mvdDeadline })}</span>}
+            <Tag tone={data.mvdNotifiedOn ? 'ok' : 'warn'}>{data.mvdNotifiedOn ? t('mvd.sent', { date: formatDate(data.mvdNotifiedOn) }) : t('mvd.notSent')}</Tag>
+            {!data.mvdNotifiedOn && data.mvdDeadline && <span className="text-small text-ink-muted">{t('mvd.deadline', { date: formatDate(data.mvdDeadline) })}</span>}
           </div>
           {access.data.canEdit && <MvdForm employeeId={employeeId} today={today} notifiedOn={data.mvdNotifiedOn} />}
         </Block>

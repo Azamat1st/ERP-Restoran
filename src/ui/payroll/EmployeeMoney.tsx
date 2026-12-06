@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { formatDate } from '@/i18n/format';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { DEBT_KINDS, type DebtKind } from '@/domain/payroll/types';
@@ -159,7 +160,7 @@ export function DismissDecision({ dismissalId, date, reason, debtDecision, canDe
   const reject = useSubmit(() => decideDismissalAction({ dismissalId, decision: 'rejected', comment: rejectReason }), { onDone: () => router.refresh() });
   return (
     <Block title={t('dismiss.pendingTitle')} testId="employee-dismiss-pending">
-      <p className="text-body">{t('dismiss.pendingText', { date, reason: td(`reason.${reason}`), decision: t(`dismiss.decision.${debtDecision}`) })}</p>
+      <p className="text-body">{t('dismiss.pendingText', { date: formatDate(date), reason: td(`reason.${reason}`), decision: t(`dismiss.decision.${debtDecision}`) })}</p>
       {canDecide ? (
         <div className="space-y-2">
           <FormStatus state={approve.state} onRetry={approve.retry} />
