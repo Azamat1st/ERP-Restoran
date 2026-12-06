@@ -37,7 +37,8 @@
     "without_request": "Arizasiz joʻnatma",
     "return": "Omborga qaytarish",
     "opening": "Tovar boshlangʻich qoldiqlari",
-    "regular": "Inventarizatsiya"
+    "regular": "Inventarizatsiya",
+    "shelf_count": "Market reviziyasi"
   },
   "docStatus": {
     "ordered": "Buyurtma qilingan",

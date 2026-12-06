@@ -93,6 +93,10 @@ export const NAV_ITEMS: readonly NavRecord[] = [
   item({ id: 'pt_staff', labelKey: 'nav.staff', icon: 'users', href: '/l/staff', match: ['/l/staff', '/l/timesheet'], ready: true, roles: POINT }),
   item({ id: 'pt_stock', labelKey: 'nav.myStock', icon: 'warehouse', href: '/l/stock', match: ['/l/stock', '/history'], ready: true, roles: POINT, perm: 'balances.view',
     tabs: [{ id: 'stock', labelKey: 'nav.tab.received', href: '/l/stock' }, { id: 'docs', labelKey: 'nav.tab.documents', href: '/history' }] }),
+  // Маркет — точка с остатком (решение 4 части A2B): вместо «Получено» — остаток, прежнее «Получено» и документы вкладками.
+  item({ id: 'mk_stock', labelKey: 'nav.marketStock', icon: 'warehouse', href: '/l/stock', match: ['/l/stock', '/history'], ready: true, roles: POINT, perm: 'balances.view',
+    tabs: [{ id: 'stock', labelKey: 'nav.tab.balances', href: '/l/stock' }, { id: 'received', labelKey: 'nav.tab.received', href: '/l/stock?view=received' },
+      { id: 'docs', labelKey: 'nav.tab.documents', href: '/history' }] }),
   item({ id: 'pt_debts', labelKey: 'nav.debts', icon: 'coins', href: '/l/debts', match: ['/l/debts', '/l/debts?tab=requests'], ready: true, roles: POINT }),
   item({ id: 'pt_requests_wh', labelKey: 'nav.requestsWarehouse', icon: 'shopping-cart', href: '/l/requests?to=warehouse', match: ['/l/requests?to=warehouse'], ready: true, roles: POINT, perm: 'request.create' }),
   item({ id: 'pt_requests_cex', labelKey: 'nav.requestsCex', icon: 'scissors', href: '/l/requests?to=cex', match: ['/l/requests?to=cex'], ready: true, roles: POINT, perm: 'request.create' }),
@@ -160,6 +164,9 @@ const STOCK_GROUPS = (extra: readonly string[]): readonly NavGroupDef[] => [
 ];
 
 const POINT_TILES = ['pt_requests_wh', 'pt_stock', 'pt_report', 'pt_expenses', 'pt_staff'] as const;
+/** У Маркета на месте «Получено» (`pt_stock`) — остаток Маркета (`mk_stock`): тот же порядок, та же подпись «Товары магазина». */
+const toMarket = (id: string) => (id === 'pt_stock' ? 'mk_stock' : id);
+const MARKET_GROUPS: readonly NavGroupDef[] = POINT_GROUPS.map((g) => ({ ...g, ids: g.ids.map(toMarket) }));
 const NEW_REQUEST: ActionRowDef = { labelKey: 'nav.action.newRequest', href: '/l/requests', icon: 'plus' };
 const STOCK_TILES = ['wh_stock', 'wh_requests'] as const;
 
@@ -182,8 +189,8 @@ export const WORKSPACE_LAYOUT: Readonly<Record<WorkspaceKind, WorkspaceLayout>> 
     action: { labelKey: 'nav.action.pickupCash', href: '/cash/transfers', icon: 'banknote' },
   },
   restaurant: { switcherKey: 'nav.switcher.restaurant', groups: POINT_GROUPS, home: 'pt_overview', tiles: POINT_TILES, action: NEW_REQUEST },
-  market: { switcherKey: 'nav.switcher.market', groups: POINT_GROUPS, home: 'pt_overview', tiles: POINT_TILES, action: NEW_REQUEST,
-    labels: { pt_overview: 'nav.overview.market', pt_stock: 'nav.marketStock' } },
+  market: { switcherKey: 'nav.switcher.market', groups: MARKET_GROUPS, home: 'pt_overview', tiles: POINT_TILES.map(toMarket), action: NEW_REQUEST,
+    labels: { pt_overview: 'nav.overview.market' } },
   warehouse: { switcherKey: 'nav.switcher.warehouse', groups: STOCK_GROUPS([]), home: 'wh_home', tiles: STOCK_TILES,
     action: { labelKey: 'nav.action.pick', href: '/l', icon: 'clipboard' } },
   cex: { switcherKey: 'nav.switcher.cex', groups: STOCK_GROUPS(['wh_output', 'wh_cutting', 'wh_production', 'wh_recipes']), home: 'wh_home', tiles: STOCK_TILES,

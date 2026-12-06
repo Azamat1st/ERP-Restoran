@@ -56,8 +56,8 @@ beforeEach(async () => {
 });
 
 describe('права', () => {
-  it('инвентаризация — только склад и цех: ресторан, Маркет, закупщик и админ без точки или за ресторан получают FORBIDDEN', async () => {
-    for (const c of [w.ctx.rest1, w.ctx.market, w.ctx.purchaser, w.ctx.admin, asAdmin(w.loc.rest1), asAdmin(w.loc.market)]) {
+  it('инвентаризация — только точки с остатком: ресторан, закупщик и админ без точки или за ресторан получают FORBIDDEN', async () => {
+    for (const c of [w.ctx.rest1, w.ctx.purchaser, w.ctx.admin, asAdmin(w.loc.rest1)]) {
       expect(code(await start(c))).toBe('FORBIDDEN');
     }
     expect(code(await start(w.ctx.cex))).toBe('OK');

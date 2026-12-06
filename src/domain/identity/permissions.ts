@@ -1,9 +1,10 @@
 // Матрица прав §4 и M.5 — единственное место, где решается «можно ли». Экран только прячет кнопки.
+import { STOCK_LOCATION_TYPES } from '@/domain/catalog/types';
 import type { Actor, Role } from '@/domain/platform/types';
 import type { Permission, PermissionScope } from './types';
 
 /**
- * yes — везде; own — только точка учётки; stock — склады и цеха; resp — если ответственный за тревогу;
+ * yes — везде; own — только точка учётки; stock — точки с остатком (`STOCK_LOCATION_TYPES`); resp — если ответственный за тревогу;
  * le — только ИП, где человек бухгалтер (`actor.legalEntityIds`); served — только обслуживаемые точки (`actor.servedLocationIds`);
  * self — своё (автор: scope.authorUserId = человек).
  */
@@ -29,7 +30,7 @@ const MATRIX: Record<Permission, Row> = {
   'issue.create': STOCK_POINTS_OWN,
   'output.create': { cex_receiver: 'own' },
   'write_off.create': ANY_STAFF_OWN,
-  'inventory.run': STOCK_POINTS_OWN,
+  'inventory.run': { ...STOCK_POINTS_OWN, point_manager: 'own' }, // управляющий — ревизия Маркета; тип точки сверяет команда
   'balances.view': { purchaser: 'stock', ...ANY_STAFF_OWN },
   'tasks.work': { purchaser: 'yes' },
   'tasks.cancel': ADMIN_ONLY,
@@ -135,7 +136,7 @@ export function can(actor: Actor, perm: Permission, scope: PermissionScope = {})
     case 'own':
       return Boolean(actor.locationId) && scope.locationId === actor.locationId;
     case 'stock':
-      return scope.locationType === 'warehouse' || scope.locationType === 'cex';
+      return STOCK_LOCATION_TYPES.some((t) => t === scope.locationType);
     case 'resp':
       return Boolean(scope.responsibleUserId) && scope.responsibleUserId === actor.userId;
     case 'le':

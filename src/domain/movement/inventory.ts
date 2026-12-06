@@ -1,9 +1,10 @@
-// Инвентаризация склада и цеха (§10, история 75, 78): лист без цифр учёта, числа сразу на сервере, разница — движениями.
+// Инвентаризация склада и цеха (§10, история 75, 78) и ревизия Маркета (R14–R15): лист без цифр учёта, числа сразу на сервере,
+// разница — движениями. У Маркета разница — «продано и потеряно»: без расхождения и тревоги, сумма по цене строки.
 import { and, eq, gt, ne, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { documents, inventoryCounts, stockMovements } from '@/db/schema';
 import { autoClose, raise } from '@/domain/alerts';
-import { QTY_MAX } from '@/domain/catalog';
+import { QTY_MAX, STOCK_LOCATION_TYPES } from '@/domain/catalog';
 import { can } from '@/domain/identity/permissions';
 import { cancelDocument, createDocument, postMovements, reviseDocument, transition } from '@/domain/ledger';
 import { seesMoney as goodsMoney } from '@/domain/ledger/access';
@@ -17,8 +18,6 @@ import { baseQty, invalid, loadLocations, loadProducts, round3, uuid } from './c
 import { INVENTORY_BLANKS, REASON_MIN, type InventoryCountInput, type InventoryKind, type InventoryResult, type InventorySheet,
   type InventorySheetLine } from './types';
 
-/** Инвентаризация — только у точек с остатком (§4). */
-const INVENTORY_POINT_TYPES: LocationType[] = ['warehouse', 'cex'];
 /** Лист: товары с ненулевым остатком или с движением на точке за столько дней (§10). */
 const SHEET_WINDOW_DAYS = 90;
 const DAY_MS = 86_400_000;
@@ -30,13 +29,15 @@ export const shortageDedupeKey = (discrepancyId: Id) => `inventory_shortage:${di
 type InventoryRow = typeof documents.$inferSelect;
 const seesMoney = (ctx: Ctx) => goodsMoney(ctx.actor);
 
-/** Точка команды — склад или цех, и у роли есть право инвентаризации на ней. */
-async function inventoryPoint(tx: Tx, ctx: Ctx): Promise<Id> {
+type Point = { id: Id; type: LocationType };
+
+/** Точка команды — точка с остатком (склад, цех, Маркет), и у роли есть право инвентаризации на ней. */
+async function inventoryPoint(tx: Tx, ctx: Ctx): Promise<Point> {
   const loc = ctx.actingLocationId;
   if (!loc || !can(ctx.actor, 'inventory.run', { locationId: loc })) fail('FORBIDDEN');
   const location = (await loadLocations(tx, [loc])).get(loc);
-  if (!location || !INVENTORY_POINT_TYPES.includes(location.type)) fail('FORBIDDEN');
-  return loc;
+  if (!location || !STOCK_LOCATION_TYPES.includes(location.type)) fail('FORBIDDEN');
+  return { id: loc, type: location.type };
 }
 
 async function inventoryRow(tx: Tx, inventoryId: Id, lock: 'update' | 'share' | null): Promise<InventoryRow> {
@@ -47,7 +48,7 @@ async function inventoryRow(tx: Tx, inventoryId: Id, lock: 'update' | 'share' | 
 }
 
 async function mustBeAtPoint(tx: Tx, ctx: Ctx, doc: InventoryRow): Promise<void> {
-  if ((await inventoryPoint(tx, ctx)) !== doc.locationId) fail('FORBIDDEN');
+  if ((await inventoryPoint(tx, ctx)).id !== doc.locationId) fail('FORBIDDEN');
 }
 
 /** Первая инвентаризация — на точке ещё не было движений (движения отменённых документов в сумме дают ноль и не считаются). */
@@ -55,6 +56,22 @@ async function hasLiveMovements(tx: Tx, locationId: Id): Promise<boolean> {
   const [row] = await tx.select({ one: sql`1` }).from(stockMovements).innerJoin(documents, eq(documents.id, stockMovements.documentId))
     .where(and(eq(stockMovements.locationId, locationId), ne(documents.status, 'cancelled'))).limit(1);
   return Boolean(row);
+}
+
+/** Есть завершённая (не отменённая) инвентаризация точки. */
+async function hasFinishedInventory(tx: Tx, locationId: Id): Promise<boolean> {
+  const [row] = await tx.select({ one: sql`1` }).from(documents)
+    .where(and(eq(documents.locationId, locationId), eq(documents.type, 'inventory'), eq(documents.status, 'finished'))).limit(1);
+  return Boolean(row);
+}
+
+/**
+ * Вид при «Начать». Маркет: первая завершённая ревизия — «Начальные остатки» (книга Маркета с круга 1 завышена на все продажи),
+ * дальше — `shelf_count`. Склад и цех — прежнее правило: без живых движений — «Начальные остатки».
+ */
+async function kindAt(tx: Tx, point: Point): Promise<InventoryKind> {
+  if (point.type === 'market') return (await hasFinishedInventory(tx, point.id)) ? 'shelf_count' : 'opening';
+  return (await hasLiveMovements(tx, point.id)) ? 'regular' : 'opening';
 }
 
 /** Сколько документов двигали остаток точки после начала подсчёта (кроме самой инвентаризации). */
@@ -92,7 +109,8 @@ export async function startInventory(ctx: Ctx, input: { idempotencyKey: string }
   const parsed = startSchema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
   return catchFailure(() => withTx(async (tx) => {
-    const loc = await inventoryPoint(tx, ctx);
+    const point = await inventoryPoint(tx, ctx);
+    const loc = point.id;
     const [prior] = await tx.select().from(documents).where(eq(documents.idempotencyKey, parsed.data.idempotencyKey));
     if (prior) {
       if (prior.authorUserId !== ctx.actor.userId || prior.type !== 'inventory') fail('CONFLICT', 'ledger.idempotencyKeyTaken');
@@ -102,7 +120,7 @@ export async function startInventory(ctx: Ctx, input: { idempotencyKey: string }
     const [open] = await tx.select({ id: documents.id, at: documents.createdAt }).from(documents)
       .where(and(eq(documents.locationId, loc), eq(documents.type, 'inventory'), eq(documents.status, 'counting'))).limit(1);
     if (open) fail('CONFLICT', 'movement.inventory.err.alreadyOpen', { inventoryId: open.id, at: open.at.toISOString() });
-    const kind: InventoryKind = (await hasLiveMovements(tx, loc)) ? 'regular' : 'opening';
+    const kind = await kindAt(tx, point);
     const created = await createDocument(tx, ctx, { type: 'inventory', kind, status: 'counting', locationId: loc, lines: [],
       idempotencyKey: parsed.data.idempotencyKey });
     await recordEntityEvent(tx, ctx, { entity: 'inventory_draft', entityId: created.id, kind: 'started', toStatus: 'counting', data: { kind } });
@@ -186,6 +204,19 @@ async function recordDifferences(tx: Tx, ctx: Ctx, doc: InventoryRow, lines: Fin
   return priced;
 }
 
+/** Цена оценки каждой посчитанной строки на момент завершения (ревизия Маркета пишет её в строку документа). */
+async function linePrices(tx: Tx, ctx: Ctx, lines: InventorySheetLine[]): Promise<Map<Id, Money | null>> {
+  const prices = new Map<Id, Money | null>();
+  for (const l of lines) prices.set(l.productId, await getValuationPrice(tx, { productId: l.productId, at: ctx.now }));
+  return prices;
+}
+
+/** Ревизия Маркета: сумма строки = разница × цена строки; расхождения и тревоги нет — решать некому. */
+const shelfValued = (lines: FinishedLine[], prices: Map<Id, Money | null>): FinishedLine[] => lines.map((l) => {
+  const price = prices.get(l.productId) ?? null;
+  return { ...l, price, value: l.diff === 0 ? 0 : price === null ? null : Math.round(l.diff * price) };
+});
+
 const sumValues = (lines: { value: Money | null }[], sign: 1 | -1) =>
   lines.reduce((s, l) => s + (l.value !== null && l.value * sign > 0 ? Math.abs(l.value) : 0), 0);
 
@@ -205,20 +236,24 @@ export async function finishInventory(ctx: Ctx, input: { inventoryId: Id; blanks
     const blankCount = sheet.length - counted.length;
     if (blankCount > 0 && blanks === 'block') return err('VALIDATION', 'movement.inventory.err.blanks', { meta: { blanks: blankCount } });
     const movements = await movementsDuringCount(tx, doc);
+    const shelf = doc.kind === 'shelf_count';
+    const prices = shelf ? await linePrices(tx, ctx, counted) : new Map<Id, Money | null>();
     const { revision } = await reviseDocument(tx, ctx, { documentId: doc.id, reason: null, eventData: { inventoryFinish: true, blanks, blankCount },
-      lines: counted.map((l) => ({ productId: l.productId, qty: l.qty!, pieces: l.hasPieces ? l.pieces : null })) });
+      lines: counted.map((l) => ({ productId: l.productId, qty: l.qty!, pieces: l.hasPieces ? l.pieces : null,
+        ...(shelf ? { pricePerUnit: prices.get(l.productId) ?? null } : {}) })) });
     await transition(tx, ctx, { documentId: doc.id, from: ['counting'], to: 'finished', event: 'finished', data: { blanks, blankCount, movementsDuringCount: movements } });
     await postMovements(tx, { documentId: doc.id, at: ctx.now });
     const diffs = await postedDiffs(tx, doc, revision, counted);
-    const lines = doc.kind === 'regular' ? await recordDifferences(tx, ctx, doc, diffs, movements) : diffs;
+    const lines = doc.kind === 'regular' ? await recordDifferences(tx, ctx, doc, diffs, movements) : shelf ? shelfValued(diffs, prices) : diffs;
     for (const l of lines.filter((x) => x.diff < 0)) await ensureMinStockTask(tx, ctx, { productId: l.productId, locationId: doc.locationId });
     await recordEntityEvent(tx, ctx, { entity: 'inventory_draft', entityId: doc.id, kind: 'finished', fromStatus: 'counting', toStatus: 'finished',
       data: { blanks, blankCount, movementsDuringCount: movements } });
-    const money = seesMoney(ctx) && doc.kind === 'regular';
+    const money = seesMoney(ctx) && doc.kind !== 'opening';
     return ok({ inventoryId: doc.id, number: doc.number, kind: doc.kind as InventoryKind, movementsDuringCount: movements,
       blanksKept: blanks === 'keep_book' ? blankCount : 0, lines: lines.map((l) => ({ productId: l.productId, productName: l.productName, unit: l.unit,
         expected: l.expected, counted: l.counted, diff: l.diff, diffPieces: l.diffPieces, value: money ? l.value : null })),
-      shortageValue: money ? sumValues(lines, -1) : null, surplusValue: money ? sumValues(lines, 1) : null });
+      shortageValue: money && !shelf ? sumValues(lines, -1) : null, surplusValue: money ? sumValues(lines, 1) : null,
+      soldValue: money && shelf ? sumValues(lines, -1) : null });
   }));
 }
 

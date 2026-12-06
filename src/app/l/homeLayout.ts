@@ -56,8 +56,14 @@ function restaurantTiles(type: 'restaurant' | 'market'): HomeTile[] {
     direct(type, 'requests', 'movement.home.tile.requests', 'shopping-cart', '/l/requests'),
     direct(type, 'writeOff', 'movement.writeOff.title', 'trash', '/l/write-off'),
     { id: 'ship', labelKey: 'movement.home.tile.ship', icon: 'transfer', sheet: [entry(type, '/l/ship?kind=return'), entry(type, '/l/ship?kind=without_request')] },
-    { id: 'stock', labelKey: type === 'market' ? 'nav.marketStock' : 'nav.myStock', icon: 'warehouse', href: op(type, '/l/stock').href },
+    type === 'market' ? marketStockTile() : { id: 'stock', labelKey: 'nav.myStock', icon: 'warehouse', href: op(type, '/l/stock').href },
   ];
+}
+
+/** Маркет — точка с остатком: плитка «Товары магазина» стала листом; первым — прежнее «Получено за период» (Общее решение 13). */
+function marketStockTile(): HomeTile {
+  return { id: 'stock', labelKey: 'nav.marketStock', icon: 'warehouse',
+    sheet: [entry('market', '/l/stock?view=received'), entry('market', '/l/stock'), entry('market', '/l/inventory')] };
 }
 
 function stockTiles(type: 'warehouse' | 'cex', cexKind: CexKind | null, options: OperationOptions): HomeTile[] {

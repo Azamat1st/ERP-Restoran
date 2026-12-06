@@ -72,7 +72,8 @@ import type { Money } from '@/domain/platform/types';
 // Инвентаризация (§10, исполнитель 10b). Лист — без цифр учёта; черновик (inventory_counts) — на сервере.
 export const INVENTORY_BLANKS = ['block', 'keep_book'] as const;
 export type InventoryBlanks = (typeof INVENTORY_BLANKS)[number];
-export type InventoryKind = 'opening' | 'regular';
+/** `shelf_count` — ревизия Маркета: разница — «продано и потеряно», без расхождения и тревоги. */
+export type InventoryKind = 'opening' | 'regular' | 'shelf_count';
 export type InventorySheetLine = { productId: Id; productName: string; unit: BaseUnit; hasPieces: boolean; packUnits: { name: string; factor: number }[];
   qty: Qty | null; pieces: number | null };
 export type InventorySheet = { inventoryId: Id; number: number; kind: InventoryKind; status: 'counting' | 'finished' | 'cancelled'; startedAt: IsoDateTime;
@@ -81,7 +82,9 @@ export type InventorySheet = { inventoryId: Id; number: number; kind: InventoryK
 export type InventoryCountInput = { productId: Id; qty: number | null; unit?: string | null; pieces?: number | null };
 export type InventoryResult = { inventoryId: Id; number: number; kind: InventoryKind; movementsDuringCount: number; blanksKept: number;
   lines: { productId: Id; productName: string; unit: BaseUnit; expected: Qty; counted: Qty; diff: Qty; diffPieces: number | null; value: Money | null }[];
-  shortageValue: Money | null; surplusValue: Money | null };
+  shortageValue: Money | null; surplusValue: Money | null;
+  /** Ревизия Маркета: Σ ушедшего по цене строки (> 0) — только при seesMoney. */
+  soldValue: Money | null };
 
 // Таск 10 (исполнитель A): закупки поставщика на точку — ссылка в возврате поставщику.
 export type SupplierPurchaseRef = { documentId: Id; number: number; createdAt: IsoDateTime };

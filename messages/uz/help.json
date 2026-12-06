@@ -187,6 +187,15 @@
       "stock": "Qabul qilingan: sizga nima va qancha kelgan."
     }
   },
+  "mk_stock": {
+    "hint": "Qoldiqlar, reviziya va qabul qilingan",
+    "what": "Market tovarining hisob boʻyicha qoldigʻi. «Qabul qilingan» yorligʻi — davr ichida kelgan tovar, «Hujjatlar» — barcha amallar. Reviziya bosh sahifadan boshlanadi: «Doʻkon tovarlari» → «Reviziya».",
+    "btn": {
+      "stock": "Qoldiqlar: Marketda hisob boʻyicha nima qancha bor. Minus — qizil.",
+      "received": "Qabul qilingan: davr ichida sizga nima va qancha keldi.",
+      "docs": "Hujjatlar: Marketning barcha amallari — qabul, joʻnatish, hisobdan chiqarish, reviziya."
+    }
+  },
   "pt_debts": {
     "hint": "Yetkazib beruvchi qarzi va toʻlov soʻrovlari",
     "what": "Nuqtaning yetkazib beruvchilarga qarzlari va toʻlov arizalari."
@@ -437,7 +446,9 @@
       "print": "Chop etish: bosib chiqarish sahifasini ochish.",
       "alert-fixed": "Tuzatildi: ogohlantirish sababi bartaraf etilganini belgilash.",
       "alert-explained": "Izoh qabul qilindi: odamning javobi qabul qilindi, ogohlantirish yopiladi.",
-      "shiftDelivery": "Muddatni koʻchirish: yangi vaʼda qilingan sana va roʻyxatdan kechikish sababi. Eski sana boʻyicha «Oʻz vaqtida qabul qilinmadi» signali yopiladi, koʻchirish kartochka tarixida qoladi."
+      "shiftDelivery": "Muddatni koʻchirish: yangi vaʼda qilingan sana va roʻyxatdan kechikish sababi. Eski sana boʻyicha «Oʻz vaqtida qabul qilinmadi» signali yopiladi, koʻchirish kartochka tarixida qoladi.",
+      "start-revision": "Reviziyani boshlash: Market roʻyxatini hisob raqamlarisiz ochib, javondagini sanash.",
+      "compare-revenue": "Tushum bilan solishtirish: «Market reviziyalari» hisoboti — sotilgan va yoʻqolgan tovar shu davr tushumi yonida."
     },
     "label": {
       "save": "Saqlash",
@@ -577,7 +588,9 @@
       "print": "Chop etish",
       "alert-fixed": "Tuzatildi",
       "alert-explained": "Izoh qabul qilindi",
-      "shiftDelivery": "Muddatni koʻchirish"
+      "shiftDelivery": "Muddatni koʻchirish",
+      "start-revision": "Reviziyani boshlash",
+      "compare-revenue": "Tushum bilan solishtirish"
     }
   },
   "pur_order": {

@@ -1,5 +1,5 @@
 import { getTranslations } from 'next-intl/server';
-import { listLocations, listMinStock, listProducts, STOCK_LOCATION_TYPES } from '@/domain/catalog';
+import { listLocations, listMinStock, listProducts, MIN_STOCK_LOCATION_TYPES } from '@/domain/catalog';
 import { ActionButton, EntityForm, type FormField } from '@/ui/identity/EntityForm';
 import { adminCtx } from '@/ui/identity/server';
 import { DataTable } from '@/ui/table/DataTable';
@@ -12,7 +12,7 @@ export default async function MinStockPage({ searchParams }: { searchParams: Pro
   const [t, sp] = await Promise.all([getTranslations(), searchParams]);
   const editId = typeof sp.edit === 'string' ? sp.edit : undefined;
   const [mins, products, locs] = await Promise.all([listMinStock(ctx, {}), listProducts(ctx, { activeOnly: true }),
-    listLocations(ctx, { activeOnly: true, types: [...STOCK_LOCATION_TYPES] })]);
+    listLocations(ctx, { activeOnly: true, types: [...MIN_STOCK_LOCATION_TYPES] })]);
   const productList = products.ok ? products.data : [];
   const product = new Map(productList.map((p) => [p.id, p]));
   const location = new Map((locs.ok ? locs.data : []).map((l) => [l.id, l.name]));

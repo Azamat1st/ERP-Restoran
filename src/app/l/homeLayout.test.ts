@@ -28,6 +28,14 @@ describe('главная точки: каждая операция operationsFor
     expect(homePathOf('warehouse', '/l/supplier-return')).toEqual({ tileId: 'return', inSheet: false });
   });
 
+  it('Маркет: плитка остатка — лист; первым — прежнее «Получено за период», затем «Остатки» и «Ревизия» (Общее решение 13)', () => {
+    const sheet = homeTiles('market').find((t) => t.id === 'stock')?.sheet;
+    expect(sheet?.map((e) => [e.href, e.labelKey])).toEqual([
+      ['/l/stock?view=received', 'movement.home.op.received'], ['/l/stock', 'movement.home.op.stock'],
+      ['/l/inventory', 'movement.inventory.marketButton']]);
+    expect(homeTiles('restaurant').find((t) => t.id === 'stock')).toMatchObject({ href: '/l/stock', labelKey: 'nav.myStock' });
+  });
+
   it('цех по виду (когда экраны готовы): «Выдача» становится листом «Производство», первым пунктом — прежняя выдача', () => {
     const ALL = { includeNotReady: true };
     const sheetOf = (kind: 'meat' | 'production') => homeTiles('cex', kind, ALL).find((t) => t.id === 'produce')?.sheet?.map((e) => e.href);

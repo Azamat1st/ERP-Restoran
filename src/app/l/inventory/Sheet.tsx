@@ -18,10 +18,10 @@ import { CancelPanel } from './CancelPanel';
 import { blankCount, type CountLine, SAVE_DELAY_MS, type SaveState, toCountInput, toCountLines } from './model';
 
 type Props = { sheet: InventorySheet; products: SheetProduct[]; canCancel: boolean; onFinished: (result: InventoryResult) => void;
-  onCancelled: () => void };
+  onCancelled: () => void; market: boolean };
 
 /** Лист без цифр учёта: каждое число — сразу на сервер (с паузой на набор, уход из поля — немедленно); «+ Товар»; «Завершить». */
-export function Sheet({ sheet, products, canCancel, onFinished, onCancelled }: Props) {
+export function Sheet({ sheet, products, canCancel, onFinished, onCancelled, market }: Props) {
   const t = useTranslations('movement.inventory.ui');
   const tr = useTranslations();
   const [lines, setLines] = useState<CountLine[]>(() => toCountLines(sheet.lines));
@@ -69,10 +69,12 @@ export function Sheet({ sheet, products, canCancel, onFinished, onCancelled }: P
 
   const available = products.filter((p) => !lines.some((l) => l.line.productId === p.id));
   return (
-    <Screen titleKey="movement.inventory.ui.sheetTitle" titleValues={{ number: sheet.number }} backHref="/l"
+    <Screen titleKey={market ? 'movement.inventory.ui.market.sheetTitle' : 'movement.inventory.ui.sheetTitle'} titleValues={{ number: sheet.number }} backHref="/l"
       primaryAction={confirm ? undefined : { labelKey: 'movement.inventory.ui.finish', onClick: () => void openConfirm() }}>
       <div className="space-y-4">
-        {sheet.kind === 'opening' && <p className={`rounded-card border p-3 text-body font-medium ${TONE_CLASSES.transit}`}>{t('openingHint')}</p>}
+        {sheet.kind === 'opening' && (
+          <p className={`rounded-card border p-3 text-body font-medium ${TONE_CLASSES.transit}`}>{market ? t('market.openingHint') : t('openingHint')}</p>
+        )}
         <p className="text-body text-ink-muted">{t('hint')}</p>
         {failure && <p role="alert" className={`rounded-card border p-3 text-body ${TONE_CLASSES.bad}`}>{tr(failure)}</p>}
         {lines.length === 0 && <p className="text-body text-ink-muted">{t('emptySheet')}</p>}
@@ -89,7 +91,7 @@ export function Sheet({ sheet, products, canCancel, onFinished, onCancelled }: P
         </ul>
         {picking ? <ProductPicker products={available} onPick={addProduct} />
           : <button type="button" onClick={() => setPicking(true)} className={`${SECONDARY_BUTTON} w-full`}>{t('addProduct')}</button>}
-        {confirm && <FinishConfirm sheet={confirm} onBack={() => setConfirm(null)} onFinished={onFinished} />}
+        {confirm && <FinishConfirm sheet={confirm} market={market} onBack={() => setConfirm(null)} onFinished={onFinished} />}
         {canCancel && !confirm && <CancelPanel inventoryId={sheet.inventoryId} reasonRequired={false} onDone={onCancelled} />}
       </div>
     </Screen>
@@ -116,8 +118,10 @@ function SaveNote({ state, hasValue, onRetry }: { state: SaveState; hasValue: bo
  * Лист `ConfirmSheet`: безопасная главная кнопка — «Вернуться к листу» (при пустых строках — «досчитать»).
  * Отказ сервера или сети уводит лист и показывает статус на экране — под листом он был бы не виден.
  */
-function FinishConfirm({ sheet, onBack, onFinished }: { sheet: InventorySheet; onBack: () => void; onFinished: (r: InventoryResult) => void }) {
+function FinishConfirm({ sheet, market, onBack, onFinished }: { sheet: InventorySheet; market: boolean; onBack: () => void;
+  onFinished: (r: InventoryResult) => void }) {
   const t = useTranslations('movement.inventory.ui.confirm');
+  const tm = useTranslations('movement.inventory.ui.market');
   const blanks = blankCount(sheet.lines);
   const send = useCallback(() => finishInventoryAction({ inventoryId: sheet.inventoryId, blanks: blanks > 0 ? 'keep_book' : 'block' }),
     [sheet.inventoryId, blanks]);
@@ -128,7 +132,7 @@ function FinishConfirm({ sheet, onBack, onFinished }: { sheet: InventorySheet; o
   return (
     <>
       <ConfirmSheet open={!failed} onClose={onBack} onConfirm={() => void submit()} busy={state.kind === 'sending'}
-        title={t('title')} consequence={consequence} confirmLabel={blanks > 0 ? t('keepBook') : t('finish')}
+        title={market ? tm('confirmTitle') : t('title')} consequence={consequence} confirmLabel={blanks > 0 ? t('keepBook') : t('finish')}
         cancelLabel={blanks > 0 ? t('block') : t('back')} />
       {failed && (
         <div className="space-y-3">

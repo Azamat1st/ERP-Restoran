@@ -1,5 +1,6 @@
-// Остатки склада и цеха (история 79): остаток = сумма движений по (точка, товар); строки и без движений, если задан минимум.
+// Остатки точек с остатком — склад, цех, Маркет (история 79, R75i): остаток = сумма движений по (точка, товар); строки и без движений, если задан минимум.
 import { sql } from 'drizzle-orm';
+import { STOCK_LOCATION_TYPES } from '@/domain/catalog/types';
 import { contains, num, sqlReport, str, where } from './sql';
 
 export const balancesQuery = sqlReport({
@@ -20,7 +21,7 @@ export const balancesQuery = sqlReport({
       LEFT JOIN mv ON mv.location_id = k.location_id AND mv.product_id = k.product_id
       LEFT JOIN min_stock ms ON ms.location_id = k.location_id AND ms.product_id = k.product_id
       ${where([
-        sql`l.type IN ('warehouse', 'cex')`,
+        sql`l.type IN (${sql.join(STOCK_LOCATION_TYPES.map((t) => sql`${t}`), sql`, `)})`,
         str(f.product) && sql`k.product_id = ${f.product}`,
         str(f.search) && sql`p.name ILIKE ${contains(String(f.search))}`,
       ])}`;

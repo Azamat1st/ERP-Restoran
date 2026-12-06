@@ -38,7 +38,7 @@ describe('точки (истории 3, 5, 6)', () => {
     expect(created).toMatchObject({ type: 'cex', isActive: true, isPlaceholderName: false, tracksStock: true, canBeSource: true });
     const all = list.ok ? list.data : [];
     expect(all.find((l: { type: string }) => l.type === 'restaurant')).toMatchObject({ tracksStock: false, canBeSource: false });
-    expect(all.find((l: { type: string }) => l.type === 'market')).toMatchObject({ tracksStock: false, canBeSource: true });
+    expect(all.find((l: { type: string }) => l.type === 'market')).toMatchObject({ tracksStock: true, canBeSource: true });
     expect(fields(await createLocation(w.ctx.admin, { idempotencyKey: key(), name: '  пекарня ', type: 'cex' }))).toHaveProperty('name');
   });
 

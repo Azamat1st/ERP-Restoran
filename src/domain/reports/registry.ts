@@ -4,6 +4,7 @@ import { alerts } from './defs/alerts';
 import { balances } from './defs/balances';
 import { discrepancies } from './defs/discrepancies';
 import { inventories } from './defs/inventories';
+import { market_revisions } from './defs/market_revisions';
 import { issues_output } from './defs/issues_output';
 import { journal } from './defs/journal';
 import { locations_compare } from './defs/locations_compare';
@@ -77,6 +78,7 @@ export const REPORTS: Record<ReportId, ReportDefinition> = {
   balances,
   discrepancies,
   inventories,
+  market_revisions,
   issues_output,
   journal,
   location_daily,

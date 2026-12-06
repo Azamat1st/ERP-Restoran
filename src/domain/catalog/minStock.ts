@@ -7,7 +7,7 @@ import { err, ok, validationError, withTx } from '@/domain/platform';
 import type { Ctx, Id, Qty, Result } from '@/domain/platform/types';
 import { fieldError, forbidden, uuid } from './common';
 import { recordChange } from './internal';
-import { STOCK_LOCATION_TYPES, type MinStockRow } from './types';
+import { MIN_STOCK_LOCATION_TYPES, type MinStockRow } from './types';
 import { qtyError } from './units';
 
 /** Пара «товар × склад или цех» → количество; null — не следим (§6). */
@@ -20,7 +20,7 @@ export async function setMinStock(ctx: Ctx, input: { productId: Id; locationId: 
     const [product] = await tx.select().from(products).where(eq(products.id, productId));
     if (!product) return err('NOT_FOUND');
     const [loc] = await tx.select().from(locations).where(eq(locations.id, locationId));
-    if (!loc || !STOCK_LOCATION_TYPES.includes(loc.type)) return fieldError('locationId', 'catalog.minStock.locationType');
+    if (!loc || !MIN_STOCK_LOCATION_TYPES.includes(loc.type)) return fieldError('locationId', 'catalog.minStock.locationType');
     if (minQty !== null) {
       const messageKey = qtyError(minQty, product.baseUnit);
       if (messageKey) return fieldError('minQty', messageKey);

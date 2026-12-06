@@ -240,6 +240,7 @@
   },
   "inventory": {
     "button": "Inventarizatsiya",
+    "marketButton": "Reviziya",
     "err": {
       "alreadyOpen": "Nuqtada inventarizatsiya allaqachon ketmoqda — uni davom ettiring",
       "notCounting": "Inventarizatsiya allaqachon yakunlangan yoki bekor qilingan",
@@ -309,6 +310,24 @@
         "reasonRequired": "Bekor qilish sababi",
         "back": "Orqaga",
         "confirm": "Bekor qilish"
+      },
+      "market": {
+        "title": "Reviziya",
+        "start": "Reviziyani boshlash",
+        "startHint": "Roʻyxatda Market tovarlari hisob raqamlarisiz. Javondagini sanang. Har bir son darhol saqlanadi: yopib, boshqa qurilmada davom ettirish mumkin.",
+        "sheetTitle": "Reviziya № {number}",
+        "resultTitle": "Reviziya № {number} yakunlandi",
+        "confirmTitle": "Reviziyani yakunlaysizmi?",
+        "openingHint": "Marketning birinchi reviziyasi — «Tovar boshlangʻich qoldiqlari»: sanalgani qoldiq boʻladi, tushum bilan solishtirilmaydi.",
+        "sold": "Sotilgan va yoʻqolgan",
+        "gone": "Ketgan tovarlar: {count}",
+        "more": "Hisobdan koʻp tovarlar: {count}",
+        "lineGone": "Ketdi: {qty}",
+        "lineMore": "Hisobdan koʻp: {qty}",
+        "goneTotal": "Ketgan summa: {value}",
+        "moreTotal": "Hisobdan koʻp summa: {value}",
+        "noAlert": "Bu kamomad emas: farq — sotilgan va yoʻqolgan tovar. Ogohlantirish yoʻq.",
+        "compare": "Tushum bilan solishtirish"
       }
     }
   },

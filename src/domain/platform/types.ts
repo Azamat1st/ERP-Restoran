@@ -42,7 +42,7 @@ export const PRODUCTION_DOC_TYPES = ['cutting', 'production'] as const satisfies
 export type DocKind =
   | 'self' | 'supplier_order' | 'unplanned'
   | 'by_request' | 'without_request' | 'return'
-  | 'opening' | 'regular'
+  | 'opening' | 'regular' | 'shelf_count'
   | null;
 
 export const DOC_STATUSES = [
@@ -147,7 +147,7 @@ export const EVENT_ENTITIES = [
 export type EventEntity = (typeof EVENT_ENTITIES)[number];
 
 /** Подвиды документов (§7) — подписи в common.docKind. */
-export const DOC_KINDS = ['self', 'supplier_order', 'unplanned', 'by_request', 'without_request', 'return', 'opening', 'regular'] as const;
+export const DOC_KINDS = ['self', 'supplier_order', 'unplanned', 'by_request', 'without_request', 'return', 'opening', 'regular', 'shelf_count'] as const;
 export const ALERT_STATUSES = ['open', 'waiting_explanation', 'resolved', 'auto_closed'] as const;
 export const DISCREPANCY_STATUSES = ['open', 'resolved', 'superseded'] as const;
 export const SUGGESTION_STATUSES = ['new', 'accepted', 'rejected'] as const;

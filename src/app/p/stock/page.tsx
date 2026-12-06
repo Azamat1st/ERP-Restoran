@@ -1,5 +1,5 @@
 import { getLocale, getTranslations } from 'next-intl/server';
-import { listLocations } from '@/domain/catalog';
+import { listLocations, STOCK_LOCATION_TYPES } from '@/domain/catalog';
 import { getBalances } from '@/domain/ledger';
 import type { Locale } from '@/domain/platform/types';
 import { formatQty } from '@/i18n/format';
@@ -16,7 +16,7 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
   const ctx = access.data;
   const q = ((await searchParams).q ?? '').trim().slice(0, 100);
   const [t, tc, locale, locs] = await Promise.all([getTranslations('purchasing.ui.stock'), getTranslations('common'), getLocale() as Promise<Locale>,
-    listLocations(ctx, { activeOnly: true, types: ['warehouse', 'cex'] })]);
+    listLocations(ctx, { activeOnly: true, types: [...STOCK_LOCATION_TYPES] })]);
   const places = locs.ok ? locs.data : [];
   const balances = await Promise.all(places.map((l) => getBalances(ctx, { locationId: l.id, search: q || undefined })));
   return (

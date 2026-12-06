@@ -1,12 +1,12 @@
 // Минимальный остаток (§10, история 76): после записи, уменьшившей остаток склада или цеха, — одна открытая задача на товар и точку.
 import { and, eq, inArray } from 'drizzle-orm';
 import { locations, minStock, products, purchaseTasks } from '@/db/schema';
+import { MIN_STOCK_LOCATION_TYPES } from '@/domain/catalog/types';
 import { getBalance } from '@/domain/ledger';
 import type { Tx } from '@/domain/platform';
 import type { Ctx, Id, SysCtx } from '@/domain/platform/types';
 import { createTasks } from './tasks';
 
-const STOCK_TYPES = ['warehouse', 'cex'];
 const EPS = 0.0005;
 
 /** Округление вверх до упаковки (первая упаковка товара); без упаковок — до 3 знаков, у штук — до целого. */
@@ -18,7 +18,7 @@ function roundUpToPack(need: number, packFactor: number | null, pieces: boolean)
 /** Внутренняя, в транзакции вызывающего (после записи движений — точка уже под блокировкой остатка, дублей нет). */
 export async function ensureMinStockTask(tx: Tx, sys: Ctx | SysCtx, args: { productId: Id; locationId: Id }): Promise<void> {
   const [loc] = await tx.select({ type: locations.type }).from(locations).where(eq(locations.id, args.locationId));
-  if (!loc || !STOCK_TYPES.includes(loc.type)) return;
+  if (!loc || !MIN_STOCK_LOCATION_TYPES.includes(loc.type)) return;
   const [min] = await tx.select({ qty: minStock.minQty }).from(minStock)
     .where(and(eq(minStock.productId, args.productId), eq(minStock.locationId, args.locationId)));
   if (!min) return;

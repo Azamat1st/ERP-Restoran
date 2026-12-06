@@ -31,6 +31,8 @@ export const REPORT_IDS = [
   'supplier_debts', 'inter_entity_debts', 'payment_requests', 'advances', 'bank_lines', 'card_reconciliation',
   'founder_payouts', 'cash_discrepancies', 'payroll_fot', 'payroll_payouts', 'official_pay_register', 'employee_debts',
   'locations_compare', 'location_daily', 'supplier_receipts',
+  // третий круг: ревизии Маркета (R16)
+  'market_revisions',
 ] as const;
 export type ReportId = (typeof REPORT_IDS)[number];
 

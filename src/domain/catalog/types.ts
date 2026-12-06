@@ -26,7 +26,10 @@ export type Settings = { timezone: string; currency: string; currencySymbol: str
 export type MinStockRow = { productId: Id; locationId: Id; minQty: Qty };
 
 /** Тип задаёт поведение точки (§4): остаток ведут склад и цех; источником заявок бывают склад, цех и Маркет. */
-export const STOCK_LOCATION_TYPES: readonly LocationType[] = ['warehouse', 'cex'];
+/** Точки с остатком (Общее решение 6): склад, цех и Маркет — одно правило «есть ли у точки остаток». */
+export const STOCK_LOCATION_TYPES: readonly LocationType[] = ['warehouse', 'cex', 'market'];
+/** Минимальные остатки и автозадачи закупщику — только склад и цех: Маркет пополняют заявками на склад. */
+export const MIN_STOCK_LOCATION_TYPES: readonly LocationType[] = ['warehouse', 'cex'];
 export const SOURCE_LOCATION_TYPES: readonly LocationType[] = ['warehouse', 'cex', 'market'];
 export const MAX_PACK_UNITS = 3;
 export const PRODUCT_NAME_MAX = 120;

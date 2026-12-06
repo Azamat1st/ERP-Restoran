@@ -17,6 +17,9 @@ const OUTPUT: PointOperation = { href: '/l/output', labelKey: 'movement.output.t
 const WRITE_OFF: PointOperation = { href: '/l/write-off', labelKey: 'movement.writeOff.title' };
 const SUPPLIER_RETURN: PointOperation = { href: '/l/supplier-return', labelKey: 'movement.supplierReturn.title' };
 const INVENTORY: PointOperation = { href: '/l/inventory', labelKey: 'movement.inventory.button' };
+/** Маркет: ревизия — та же инвентаризация (`shelf_count`), своя подпись; «Получено за период» — вкладка остатка (Общее решение 13). */
+const MARKET_INVENTORY: PointOperation = { href: '/l/inventory', labelKey: 'movement.inventory.marketButton' };
+const MARKET_RECEIVED: PointOperation = { href: '/l/stock?view=received', labelKey: 'movement.home.op.received' };
 const CUTTING: PointOperation = { href: '/l/cutting', labelKey: 'common.docType.cutting', cexKind: 'meat', navId: 'wh_cutting' };
 const PRODUCTION: PointOperation = { href: '/l/production', labelKey: 'common.docType.production', cexKind: 'production', navId: 'wh_production' };
 
@@ -26,7 +29,7 @@ export const POINT_OPERATIONS: Record<LocationType, PointOperation[]> = {
   restaurant: [REQUEST, UNPLANNED, RETURN, { ...SHIP_WITHOUT, labelKey: 'movement.home.op.shipToPoint' }, WRITE_OFF,
     { href: '/l/stock', labelKey: 'movement.home.op.received' }, MY_REQUESTS],
   market: [REQUEST, UNPLANNED, RETURN, { ...SHIP_WITHOUT, labelKey: 'movement.home.op.shipToPoint' }, WRITE_OFF,
-    { href: '/l/stock', labelKey: 'movement.home.op.received' }, MY_REQUESTS],
+    MARKET_RECEIVED, STOCK, MARKET_INVENTORY, MY_REQUESTS],
 };
 
 export type OperationOptions = { includeNotReady?: boolean };

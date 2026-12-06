@@ -7,6 +7,7 @@ import { currentCtx } from '@/ui/identity/server';
 import { EmptyState } from '@/ui/kit/EmptyState';
 import { NoAccess } from '@/ui/kit/NoAccess';
 import { Screen } from '@/ui/kit/Screen';
+import type { TabItem } from '@/ui/kit/tabSplit';
 import { INPUT, SECONDARY_BUTTON, TONE_CLASSES } from '@/ui/kit/tone';
 import { DataTable } from '@/ui/table/DataTable';
 import { queryToFilters } from '@/ui/table/query';
@@ -14,7 +15,8 @@ import { queryToFilters } from '@/ui/table/query';
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 /**
- * `/l/stock` (§13): склад и цех — остатки с поиском и красными минусами; ресторан и Маркет — «Получено за период» (отчёт received).
+ * `/l/stock` (§13): склад, цех и Маркет — остатки с поиском и красными минусами; ресторан и Маркет с `?view=received` —
+ * «Получено за период» (отчёт received).
  * Пока на точке идёт инвентаризация, её работники видят товары без количеств (D10): сервер их и не отдаёт.
  */
 export default async function PointStockPage({ searchParams }: { searchParams: SearchParams }) {
@@ -24,10 +26,12 @@ export default async function PointStockPage({ searchParams }: { searchParams: S
   if (!locations.ok) throw new Error(`stock locations: ${locations.error.code}`);
   const here = locations.data.find((l) => l.id === ctx.actingLocationId);
   if (!here) return <NoAccess />;
-  if (!here.tracksStock) {
-    const params = new URLSearchParams(Object.entries(sp).flatMap(([k, v]) => (typeof v === 'string' ? [[k, v]] : [])));
+  const isMarket = here.type === 'market';
+  const tabs = isMarket ? marketTabs(t) : undefined;
+  if (!here.tracksStock || (isMarket && sp.view === RECEIVED_VIEW)) {
+    const params = new URLSearchParams(Object.entries(sp).flatMap(([k, v]) => (typeof v === 'string' && k !== 'view' ? [[k, v]] : [])));
     return (
-      <Screen titleKey="movement.stock.receivedTitle" backHref="/l">
+      <Screen titleKey="movement.stock.receivedTitle" backHref="/l" tabs={tabs && { items: tabs, activeId: RECEIVED_VIEW }}>
         <DataTable reportId="received" initialFilters={queryToFilters(params)} />
       </Screen>
     );
@@ -36,7 +40,7 @@ export default async function PointStockPage({ searchParams }: { searchParams: S
   const rows = await getPointStock(ctx, { locationId: here.id, ...(q ? { search: q } : {}) });
   if (!rows.ok) return <NoAccess />;
   return (
-    <Screen titleKey="movement.stock.title" backHref="/l">
+    <Screen titleKey="movement.stock.title" backHref="/l" tabs={tabs && { items: tabs, activeId: 'stock' }}>
       <div className="space-y-4">
         <form method="get" role="search" className="flex gap-2">
           <input name="q" type="search" defaultValue={q} aria-label={t('movement.stock.search')} placeholder={t('movement.stock.search')} className={INPUT} />
@@ -50,6 +54,14 @@ export default async function PointStockPage({ searchParams }: { searchParams: S
 }
 
 type T = Awaited<ReturnType<typeof getTranslations>>;
+
+/** Маркет (решение 4 части A2B): остаток, прежнее «Получено» (`?view=received`) и документы — вкладками, как в меню `mk_stock`. */
+const RECEIVED_VIEW = 'received';
+const marketTabs = (t: T): TabItem[] => [
+  { id: 'stock', label: t('nav.tab.balances'), href: '/l/stock' },
+  { id: RECEIVED_VIEW, label: t('nav.tab.received'), href: `/l/stock?view=${RECEIVED_VIEW}` },
+  { id: 'docs', label: t('nav.tab.documents'), href: '/history' },
+];
 
 function StockList({ stock, locale, t }: { stock: PointStock; locale: Locale; t: T }) {
   if (stock.blind) {

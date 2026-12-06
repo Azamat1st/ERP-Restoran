@@ -1,4 +1,4 @@
-import { getSettings, listProducts } from '@/domain/catalog';
+import { getSettings, listProducts, STOCK_LOCATION_TYPES } from '@/domain/catalog';
 import { getDocument } from '@/domain/ledger';
 import { getInventory, getLocationHome } from '@/domain/movement';
 import { currentCtx } from '@/ui/identity/server';
@@ -7,14 +7,13 @@ import { toSheetProduct } from '../receive/products';
 import { ClosedView } from './ClosedView';
 import { InventoryScreen } from './InventoryScreen';
 
-const INVENTORY_POINTS = ['warehouse', 'cex'];
-
-/** Инвентаризация склада и цеха: идущая на точке открывается сама (с любого устройства); ?id= — завершённая, для отмены админом. */
+/** Инвентаризация склада, цеха и ревизия Маркета (`shelf_count`): идущая на точке открывается сама (с любого устройства); ?id= — завершённая, для отмены админом. */
 export default async function InventoryPage({ searchParams }: { searchParams: Promise<{ id?: string }> }) {
   const ctx = await currentCtx();
   if (!ctx) return null;
   const [{ id }, home, settings] = await Promise.all([searchParams, getLocationHome(ctx), getSettings()]);
-  if (!home.ok || !INVENTORY_POINTS.includes(home.data.location.type)) return <NoAccess />;
+  if (!home.ok || !STOCK_LOCATION_TYPES.includes(home.data.location.type)) return <NoAccess />;
+  const market = home.data.location.type === 'market' ? { locationId: home.data.location.id } : null;
   const inventoryId = id ?? home.data.openInventoryId;
   const [sheet, doc, products] = await Promise.all([inventoryId ? getInventory(ctx, { inventoryId }) : null,
     inventoryId ? getDocument(ctx, { id: inventoryId }) : null, listProducts(ctx, { activeOnly: true })]);
@@ -23,5 +22,5 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
   const author = doc?.ok ? doc.data.author : null;
   if (sheet && sheet.data.status !== 'counting') return <ClosedView sheet={sheet.data} authorName={author?.name ?? ''} />;
   return <InventoryScreen key={sheet?.data.inventoryId ?? 'start'} open={sheet?.data ?? null} authorUserId={author?.userId ?? null}
-    products={products.data.map(toSheetProduct)} currencySymbol={settings.currencySymbol} />;
+    products={products.data.map(toSheetProduct)} currencySymbol={settings.currencySymbol} market={market} />;
 }
