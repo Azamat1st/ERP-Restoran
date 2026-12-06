@@ -12,6 +12,7 @@ import { APPROVAL_DECISIONS, APPROVAL_STEPS } from '@/domain/money/types';
 import { err, ok, recordEntityEvent, validationError, withTx, type Tx } from '@/domain/platform';
 import type { Ctx, Id, Result } from '@/domain/platform/types';
 import { advanceBalanceOf, advanceLimitOf, advancePlace } from './balance';
+import { linkAdvance } from './links';
 
 const uuid = z.uuid('errors.field.invalid');
 const key = z.string().min(8, 'errors.field.invalid').max(80, 'errors.field.invalid');
@@ -156,8 +157,8 @@ export async function confirmAdvanceReceived(ctx: Ctx, input: z.input<typeof idS
 const returnSchema = z.object({ idempotencyKey: key, advanceId: uuid, amount: z.number('errors.field.invalid').int('errors.field.invalid').min(0, 'errors.field.invalid').max(100_000_000_000, 'errors.field.invalid') });
 
 /**
- * Вернуть остаток в главную кассу (M-43). Сумма > 0 — двухсторонний документ, ждёт подтверждения гл. бухгалтера; 0 — «отчитаться»
- * без возврата, если остатка нет. Больше остатка вернуть нельзя.
+ * Вернуть остаток туда, откуда выдали (M-43, R34): в главную кассу или на тот же счёт ИП. Сумма > 0 — двухсторонний документ, ждёт
+ * подтверждения гл. бухгалтера; 0 — «отчитаться» без возврата, если остатка нет. Больше остатка вернуть нельзя. Возврат помнит выдачу.
  */
 export async function returnAdvanceRemainder(ctx: Ctx, input: z.input<typeof returnSchema>): Promise<Result<ReturnResult>> {
   const parsed = returnSchema.safeParse(input);
@@ -182,8 +183,11 @@ export async function returnAdvanceRemainder(ctx: Ctx, input: z.input<typeof ret
       const [pending] = await tx.select({ status: moneyDocs.status }).from(moneyDocs).where(eq(moneyDocs.id, row.returnDocId));
       if (pending?.status === 'awaiting_counterparty') return err('CONFLICT', 'advances.err.returnPending');
     }
+    const [issue] = await tx.select({ fromPlaceId: moneyDocs.fromPlaceId, legalEntityId: moneyDocs.legalEntityId }).from(moneyDocs).where(eq(moneyDocs.id, row.moneyDocId));
     const created = await createMoneyDoc(tx, ctx, { type: 'advance_return', status: 'awaiting_counterparty', fromPlaceId: await advancePlace(tx, row.purchaserUserId, ctx.now),
-      toPlaceId: await ensurePlace(tx, { kind: 'main_cash' }, ctx.now), amount: a.amount, idempotencyKey: a.idempotencyKey });
+      toPlaceId: issue?.fromPlaceId ?? (await ensurePlace(tx, { kind: 'main_cash' }, ctx.now)), legalEntityId: issue?.legalEntityId ?? null,
+      amount: a.amount, idempotencyKey: a.idempotencyKey });
+    await linkAdvance(tx, { advanceId: row.id, kind: 'return', refId: created.id, at: ctx.now });
     await tx.update(advances).set({ returnDocId: created.id }).where(eq(advances.id, row.id));
     await event(tx, ctx, row, 'return_started', row.status, { amount: a.amount });
     return ok<ReturnResult>({ advanceId: row.id, status: row.status, docId: created.id, replayed: created.replayed });

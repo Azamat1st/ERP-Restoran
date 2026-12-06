@@ -131,8 +131,11 @@ export function DataTableView({ reportId, columns, filters, options, initialFilt
     return `${editHref}?${params.toString()}`;
   } : undefined;
   const body = { columns, rows: page.rows, totals: page.totals, env, linkFor };
-  const search = filters.find((f) => f.type === 'text');
-  const sheetFilters = filters.filter((f) => f.type !== 'text');
+  // Скрытый фильтр (из ссылки «N закупок») не показываем ни полем, ни чипом; адрес и запрос его хранят, «Сбросить» не снимает.
+  const shown = filters.filter((f) => !f.hidden);
+  const kept = Object.fromEntries(filters.filter((f) => f.hidden).map((f) => [f.id, applied[f.id]]));
+  const search = shown.find((f) => f.type === 'text');
+  const sheetFilters = shown.filter((f) => f.type !== 'text');
   const chips = appliedChips(sheetFilters, applied, options, t);
   const removeChip = (id: string) => {
     const def = sheetFilters.find((f) => f.id === id);
@@ -174,8 +177,8 @@ export function DataTableView({ reportId, columns, filters, options, initialFilt
             busy={busy}
             onApply={() => load(draft, null)}
             onReset={() => {
-              setDraft(defaultFilters);
-              load(defaultFilters, null);
+              setDraft({ ...defaultFilters, ...kept });
+              load({ ...defaultFilters, ...kept }, null);
             }}
           >
             {sheetFilters.map((f) => (

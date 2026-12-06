@@ -3,9 +3,16 @@ import type { Id, IsoDateTime, Money } from '@/domain/platform/types';
 
 export type AdvanceStatus = 'issued' | 'received' | 'reported' | 'checked' | 'closed';
 
-/** «В подотчёте» закупщика: сумма выдачи, закуплено, возвращено и остаток (остаток < 0 — компания должна закупщику). */
+/** Куда вернуть остаток: туда, откуда выдали (R34). */
+export type AdvanceReturnTo = { kind: 'main_cash' } | { kind: 'bank_account'; name: string };
+
+/**
+ * «В подотчёте» закупщика. issued / spent / returned / remaining — сводка по этой выдаче (по связям, решение 6 части C);
+ * balance — остаток места «подотчёт» (денежная правда; < 0 — компания должна закупщику); purchases — закупок, привязанных к выдаче.
+ */
 export type MyAdvance = {
-  advanceId: Id; status: AdvanceStatus; issued: Money; spent: Money; returned: Money; balance: Money; limit: Money;
+  advanceId: Id; status: AdvanceStatus; issued: Money; spent: Money; returned: Money; remaining: Money; purchases: number; balance: Money; limit: Money;
+  returnTo: AdvanceReturnTo;
   /** Срок отчёта: до этого момента закупщик отчитывается, гл. бухгалтер проверяет. Нет, пока не «Получил». */
   dueAt: IsoDateTime | null; asOf: IsoDateTime;
   /** Выдача утверждена, ждёт «Получил»; пока нет — подотчёта на руках нет. */
@@ -16,3 +23,6 @@ export type MyAdvance = {
 
 /** То, что закупщик видит без сети: остаток из bootstrap с меткой времени. */
 export type AdvanceSnapshot = { balance: Money; limit: Money; asOf: IsoDateTime } | null;
+
+/** Строка «Оплачено из подотчёта от …» карточки закупки: выдача, к которой привязана закупка, или «Не привязана к выдаче». */
+export type PurchaseAdvance = { kind: 'linked'; advanceId: Id; issuedAt: IsoDateTime } | { kind: 'unlinked' };

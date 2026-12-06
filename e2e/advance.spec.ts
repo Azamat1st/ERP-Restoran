@@ -91,6 +91,15 @@ test('выдача → «Получил» → закупка «Подотчёт�
 
   await page.goto('/p/advance');
   await expect(page.getByTestId('advance-balance')).toContainText(hasAmount('4920'));
+  // Таск 11: остаток — туда, откуда выдали (главная касса, R34); «Закупки по выдаче» → журнал со скрытым фильтром (R33); строка в карточке (R32).
+  await expect(page.getByTestId('advance-return-to')).toHaveText(ADV.ui.returnTo.main);
+  await expect(page.getByTestId('advance-purchases')).toContainText(ADV.ui.purchasesCount.one.replace('{count}', '1'));
+  await page.getByTestId('advance-purchases').getByRole('link').click();
+  await expect(page).toHaveURL(/\/p\/purchases\?advance=/);
+  const docLinks = page.locator('a[href^="/doc/"]:visible');
+  await expect(docLinks).toHaveCount(1);
+  await docLinks.click();
+  await expect(page.getByTestId('purchase-advance')).toContainText(ADV.ui.paidFrom.split('{date}')[0].trim());
   await page.goto('/p');
   await expect(page.getByTestId('advance-card')).toContainText(ADV.ui.homeCard);
   await expect(page.getByTestId('advance-card')).toContainText(hasAmount('4920'));

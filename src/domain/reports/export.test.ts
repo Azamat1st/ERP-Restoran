@@ -67,10 +67,17 @@ describe('exportReport — .xlsx по определению отчёта (§12)
     expect(cells).toContain('Ресторан 1');
   });
 
+  it('скрытый фильтр (выдача подотчёта у закупок) не попадает в лист «Фильтры»', async () => {
+    const { wb } = await readBack(await exportReport(w.ctx.admin, { reportId: 'purchases', filters: {} }));
+    const cells = wb.getWorksheet('Фильтры')!.getSheetValues().flat().map(String);
+    expect(cells).toContain('Админ 1');
+    expect(cells).not.toContain('Выдача подотчёта');
+  });
+
   it('на узбекском — заголовки и подписи на узбекском', async () => {
     const { wb } = await readBack(await exportReport(asLocale(w.ctx.admin, 'uz'), { reportId: 'locations', filters: {} }));
     expect(wb.worksheets[0].name).toBe('Nuqtalar');
-    expect(wb.worksheets[0].getRow(1).values).toEqual([undefined, 'Nomi', 'Turi', 'Qoldiq yuritadi', 'Faol', 'Vaqtinchalik nom']);
+    expect(wb.worksheets[0].getRow(1).values).toEqual([undefined, 'Nomi', 'Turi', 'Sex turi', 'Qoldiq yuritadi', 'Faol', 'Vaqtinchalik nom']);
     expect(wb.getWorksheet('Filtrlar')).toBeTruthy();
   });
 

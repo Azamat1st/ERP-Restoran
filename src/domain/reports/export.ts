@@ -74,7 +74,8 @@ async function describeFilters(ctx: Ctx, def: ReportDefinition, filters: FilterV
   const rows: [string, ExcelJS.CellValue][] = [
     [t('reports.export.report'), title], [t('reports.export.who'), ctx.actor.fullName], [t('reports.export.when'), wallClock(ctx.now, tz)],
   ];
-  for (const f of def.filters) rows.push([t(f.labelKey), await filterText(f, filters[f.id], t)]);
+  // Скрытый фильтр (выдача подотчёта) — служебный: в адресе он есть, в шапке файла его не показываем, как и на экране.
+  for (const f of def.filters) if (!f.hidden) rows.push([t(f.labelKey), await filterText(f, filters[f.id], t)]);
   return rows;
 }
 

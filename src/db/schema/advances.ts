@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { index, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { index, pgTable, text, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { money, pk, ts } from './columns';
 import { users } from './identity';
 import { moneyDocs } from './money';
@@ -44,3 +44,21 @@ export const advanceLimits = pgTable('advance_limits', {
   setBy: uuid('set_by').notNull().references(() => users.id),
   setAt: ts('set_at').notNull(),
 }, (t) => [index('advance_limits_purchaser_idx').on(t.purchaserUserId, t.setAt)]);
+
+export const ADVANCE_LINK_KINDS = ['purchase', 'supplier_payment', 'return'] as const;
+export type AdvanceLinkKind = (typeof ADVANCE_LINK_KINDS)[number];
+
+/**
+ * ⊘ Из какой выдачи (решение 6 части C, R32–R34): закупка (`documents.id`), оплата поставщику или возврат (`money_docs.id`).
+ * Пишется в транзакции причины; одна причина — одна связь (первая остаётся при исправлении), только вставка.
+ */
+export const advanceLinks = pgTable('advance_links', {
+  id: pk(),
+  advanceId: uuid('advance_id').notNull().references(() => advances.id),
+  kind: text('kind').$type<AdvanceLinkKind>().notNull(),
+  refId: uuid('ref_id').notNull(),
+  linkedAt: ts('linked_at').notNull(),
+}, (t) => [
+  unique('advance_links_kind_ref_uq').on(t.kind, t.refId),
+  index('advance_links_advance_idx').on(t.advanceId, t.kind),
+]);

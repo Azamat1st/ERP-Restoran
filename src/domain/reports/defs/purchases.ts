@@ -67,8 +67,21 @@ export function purchasesBase({ filters: f, scope }: QueryArgs, s: Settings): SQ
       str(f.person) && sql`d.author_user_id = ${f.person}::uuid`,
       str(f.status) && sql`d.status = ${f.status}`,
       flag && FLAG_SQL[flag] && FLAG_SQL[flag],
+      advanceCondition(f.advance),
     ])}`;
 }
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Скрытый фильтр «Закупки по выдаче» (ссылка «N закупок»): закупки, привязанные к выдаче; не id — ни одной строки. */
+function advanceCondition(value: unknown): SQL | null {
+  const id = str(value);
+  if (!id) return null;
+  if (!UUID_RE.test(id)) return sql`false`;
+  return sql`EXISTS (SELECT 1 FROM advance_links pa_l WHERE pa_l.kind = 'purchase' AND pa_l.ref_id = d.id AND pa_l.advance_id = ${id}::uuid)`;
+}
+
+/** Фильтр по выдаче подотчёта: только из ссылки «N закупок», на экране его нет. */
+export const ADVANCE_FILTER = filter('advance', 'text', { hidden: true });
 
 export const purchaseRow = (dateAs: 'date' | 'datetime') => (r: Record<string, unknown>): Row => ({
   id: r.row_id, documentId: r.row_id, date: dateAs === 'date' ? r.day : iso(r.created_at), number: num(r.number), kind: r.kind, purchaser: r.purchaser,
@@ -82,6 +95,6 @@ export const purchases: ReportDefinition = {
   columns: [col('date', 'date'), col('number', 'number'), col('kind', 'status', { enumKey: 'common.docKind' }), col('purchaser', 'text'),
     col('supplier', 'text'), col('to', 'text'), col('lineCount', 'number'), col('sum', 'money', { totals: true }),
     col('receiptTotal', 'money', { totals: true }), col('status', 'status', { enumKey: 'common.docStatus' }), flagsCol()],
-  filters: [PERIOD, LOCATION, SUPPLIER, PERSON, statusFilter(DOC_STATUSES, 'common.docStatus'), FLAG],
+  filters: [PERIOD, LOCATION, SUPPLIER, PERSON, statusFilter(DOC_STATUSES, 'common.docStatus'), FLAG, ADVANCE_FILTER],
   query: settingsReport({ base: purchasesBase, toRow: purchaseRow('date'), withTotals: true }),
 };

@@ -34,7 +34,7 @@
     "overLimit": "Summa hisobdorlik limitidan yuqori",
     "previousNotClosed": "Oldingi hisobdorlik hali yopilmagan",
     "reasonShort": "Rad etish sababini yozing",
-    "remainderLeft": "Qoldiq hali qoʻlingizda: uni bosh kassaga qaytaring",
+    "remainderLeft": "Qoldiq hali qoʻlingizda: avval uni qaytaring",
     "returnPending": "Oldingi qaytarishni bosh hisobchi hali qabul qilmagan",
     "returnTooMuch": "Qaytarish qoldiqdan koʻp"
   },
@@ -59,7 +59,21 @@
     "homeCard": "Hisobdorlikda",
     "owed": "Kompaniya sizga {amount} qarz",
     "report24": "Hisobdorlik hisoboti",
-    "reportLink": "Hisobdorlik tarixi"
+    "reportLink": "Hisobdorlik tarixi",
+    "purchasesCount": {
+      "one": "{count} ta xarid",
+      "few": "{count} ta xarid",
+      "many": "{count} ta xarid",
+      "other": "{count} ta xarid"
+    },
+    "purchasesLink": "Berilgan pul xaridlari",
+    "returnTo": {
+      "main": "Bosh kassaga qaytaring",
+      "bank": "{name} hisobiga qaytaring"
+    },
+    "paidFrom": "{date} dagi hisobdor puldan toʻlangan",
+    "unlinked": "Berilgan pulga bogʻlanmagan",
+    "paidFromTitle": "Hisobdor pul"
   },
   "acc": {
     "title": "Xaridchilar hisobdorligi",

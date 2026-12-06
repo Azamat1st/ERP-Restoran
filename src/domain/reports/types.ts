@@ -15,9 +15,12 @@ export type ColumnDef = { id: string; labelKey: string; type: ColumnType; unitCo
   /** text-идентификатор на экране коротким кодом «…7F3A» (U.3.7, строка 36); выгрузка пишет полное значение. */
   shortCode?: boolean };
 export type FilterType = 'period' | 'location' | 'product' | 'supplier' | 'person' | 'status' | 'docType' | 'flag' | 'text' | 'datetimeRange';
-/** options — значения фильтра status / docType (подписи — `${enumKey}.${value}`). */
+/**
+ * options — значения фильтра status / docType (подписи — `${enumKey}.${value}`). hidden — фильтр из ссылки («Закупки по выдаче»):
+ * лист фильтров, поиск и чипы его не показывают, адрес хранит.
+ */
 export type FilterDef = { id: string; labelKey: string; type: FilterType; required?: boolean; default?: unknown;
-  options?: readonly string[]; enumKey?: string };
+  options?: readonly string[]; enumKey?: string; hidden?: boolean };
 
 export const REPORT_IDS = [
   'journal', 'balances', 'received', 'pluses_minuses', 'purchases', 'price_history', 'purchasers', 'receipts', 'discrepancies',

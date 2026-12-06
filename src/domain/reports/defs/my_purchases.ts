@@ -2,7 +2,7 @@ import { DOC_STATUSES } from '@/domain/platform/types';
 import type { ReportDefinition } from '../types';
 import { col, flagsCol, onlyRoles, PERIOD, statusFilter, title } from './common';
 import { docLink } from './receipts';
-import { purchaseRow, purchasesBase, settingsReport } from './purchases';
+import { ADVANCE_FILTER, purchaseRow, purchasesBase, settingsReport } from './purchases';
 
 /** Мои закупки (история 31): только свои — область «автор = тот, кто смотрит» у любой роли, и у админа (в т. ч. «Работать за: Закупщик»). */
 export const my_purchases: ReportDefinition = {
@@ -10,7 +10,7 @@ export const my_purchases: ReportDefinition = {
   // Номер — ссылка на документ (история 31: из списка — к сверке); число остаётся в строке под ключом number.
   columns: [col('date', 'datetime'), col('doc', 'link', { labelKey: 'reports.col.number' }), col('kind', 'status', { enumKey: 'common.docKind' }), col('supplier', 'text'),
     col('to', 'text'), col('lineCount', 'number'), col('sum', 'money'), col('status', 'status', { enumKey: 'common.docStatus' }), flagsCol()],
-  filters: [PERIOD, statusFilter(DOC_STATUSES, 'common.docStatus')],
+  filters: [PERIOD, statusFilter(DOC_STATUSES, 'common.docStatus'), ADVANCE_FILTER],
   query: settingsReport({
     // Без области автора отчёт пуст: чужие закупки не уходят ни при каком сбое области.
     base: (args, s) => purchasesBase(args.scope?.authorUserId ? args : { ...args, scope: { authorUserId: '00000000-0000-0000-0000-000000000000' } }, s),

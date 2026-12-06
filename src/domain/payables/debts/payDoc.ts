@@ -10,6 +10,7 @@ import { getSettings } from '@/domain/catalog';
 import { err, ok, validationError, withTx, type Tx } from '@/domain/platform';
 import type { Ctx, Id, Money, Result } from '@/domain/platform/types';
 import { advancePlace } from '../advances/balance';
+import { linkAdvance, openAdvanceOf } from '../advances/links';
 import { invoiceStates, lockSupplier, type Allocation } from './ledger';
 import { applyPayment, type PaymentResult } from './pay';
 
@@ -91,6 +92,8 @@ export async function paySupplierFromAdvance(ctx: Ctx, input: PayFromAdvanceInpu
     const doc = await createMoneyDoc(tx, ctx, { type: 'manager_expense', flow: 'debt_payment', fromPlaceId: from, amount: a.amount, legalEntityId: a.legalEntityId,
       counterparty: supplier.name, counterpartyUserId: a.purchaserUserId, reason: 'supplier_debt_advance', idempotencyKey: a.idempotencyKey });
     if (!doc.replayed) await transitionMoneyDoc(tx, ctx, { docId: doc.id, to: 'done', allowOverdraft: true });
+    const advanceId = doc.replayed ? null : await openAdvanceOf(tx, a.purchaserUserId);
+    if (advanceId) await linkAdvance(tx, { advanceId, kind: 'supplier_payment', refId: doc.id, at: ctx.now });
     const paid = await applyPayment(tx, { supplierId: a.supplierId, legalEntityId: a.legalEntityId, amount: a.amount, sourceKind: 'money_doc', sourceId: doc.id,
       allocations: allocations as Allocation[] | null, at: ctx.now, userId: ctx.actor.userId });
     return ok<DebtPaymentResult>({ ...paid, replayed: doc.replayed, docId: doc.id, status: 'done' });

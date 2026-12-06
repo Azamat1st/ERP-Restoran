@@ -18,6 +18,7 @@ import { seesMoney } from '@/domain/ledger/access';
 import { PurchaseControls } from '@/app/p/_doc/PurchaseControls';
 import { type TransferRights, transferRights } from './correction';
 import { ReceivingBlock } from './ReceivingBlock';
+import { AdvanceLine } from './AdvanceLine';
 import { ShowInJournal } from '@/ui/dashboard/ShowInJournal';
 import { backTargetFrom } from './backTarget';
 import { CancelControl, type CancelKind } from './CancelControl';
@@ -60,6 +61,7 @@ export default async function DocumentPage({ params, searchParams }: { params: P
       {isHistory ? <History doc={doc} t={t} fmt={fmt} /> : (
         <>
           <Main doc={doc} t={t} fmt={fmt} viewer={ctx.actor} transfer={transferRights(ctx, doc)} />
+          <AdvanceLine ctx={ctx} doc={doc} />
           <ReceivingBlock ctx={ctx} doc={doc} />
           {cancel && <div className="mt-6"><CancelControl documentId={doc.id} kind={cancel.kind} number={doc.number} typeLabel={t(`common.docType.${doc.type}`)}
             reasonRequired={cancel.reasonRequired} /></div>}

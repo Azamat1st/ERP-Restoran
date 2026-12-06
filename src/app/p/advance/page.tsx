@@ -17,6 +17,9 @@ export default async function AdvancePage() {
   const [t, locale, settings, mine] = await Promise.all([getTranslations('advances.ui'), getLocale() as Promise<Locale>, getSettings(), getMyAdvance(access.data)]);
   const money = (v: number) => formatMoney(v, { locale, symbol: settings.currencySymbol });
   const adv = mine.ok ? mine.data : null;
+  // Четыре числа — сводка по этой выдаче (по связям); «В подотчёте» и сумма возврата — остаток места (денежная правда).
+  const purchasesCount = adv ? t(`purchasesCount.${new Intl.PluralRules(locale).select(adv.purchases)}`, { count: adv.purchases }) : '';
+  const returnHint = adv?.returnTo.kind === 'bank_account' ? t('returnTo.bank', { name: adv.returnTo.name }) : t('returnTo.main');
   return (
     <Screen titleKey="advances.ui.title" backHref="/p">
       <div className="flex flex-col gap-4">
@@ -29,11 +32,12 @@ export default async function AdvancePage() {
               <ListCard title={t('issued')} meta={t('limit', { limit: money(adv.limit) })} value={money(adv.issued)} />
               <ListCard title={t('spent')} meta="" value={money(adv.spent)} />
               <ListCard title={t('returned')} meta="" value={money(adv.returned)} />
-              <ListCard title={t('balance')} meta={adv.dueAt ? t('dueAt', { at: formatDateTime(adv.dueAt, { locale, timeZone: settings.timezone }) }) : ''} value={money(adv.balance)} />
+              <ListCard title={t('balance')} meta={adv.dueAt ? t('dueAt', { at: formatDateTime(adv.dueAt, { locale, timeZone: settings.timezone }) }) : ''} value={money(adv.remaining)} />
+              {adv.purchases > 0 && <div data-testid="advance-purchases"><ListCard title={t('purchasesLink')} meta={purchasesCount} href={`/p/purchases?advance=${adv.advanceId}`} /></div>}
             </section>
             {adv.status === 'reported' && <p className="text-body" data-testid="advance-reported">{t('reported')}</p>}
             <AdvanceActions advanceId={adv.advanceId} status={adv.status} awaitingReceive={adv.awaitingReceive} balance={adv.balance} returnPending={adv.returnPending}
-              currencySymbol={settings.currencySymbol} />
+              returnHint={returnHint} currencySymbol={settings.currencySymbol} />
           </>
         )}
         <h2 className="text-h2">{t('reportLink')}</h2>

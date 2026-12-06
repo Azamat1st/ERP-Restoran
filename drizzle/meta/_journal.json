@@ -330,6 +330,13 @@
       "when": 1796582939723,
       "tag": "0046_clever_triathlon",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1796583087583,
+      "tag": "0047_windy_black_panther",
+      "breakpoints": true
     }
   ]
 }

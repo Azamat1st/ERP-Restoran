@@ -2,7 +2,8 @@
 export * from './advances/types';
 export { advanceBalanceOf, advanceLimitOf } from './advances/balance';
 export { checkAdvance, confirmAdvanceReceived, confirmAdvanceReturn, decideAdvanceIssue, issueAdvance, returnAdvanceRemainder, setAdvanceLimit, type AdvanceResult } from './advances/commands';
-export { advanceSnapshotIn, getMyAdvance, listAdvances, listPurchasers, type AdvanceRow } from './advances/read';
+export { advanceSnapshotIn, getMyAdvance, getPurchaseAdvance, listAdvances, listPurchasers, type AdvanceRow } from './advances/read';
+export { advanceTotalsOf, advanceTotalsSql, type AdvanceTotals } from './advances/links';
 export { recordPurchaseSettlement, reversePurchaseSettlement, type PurchaseSettlement } from './settlement';
 export * from './debts/types';
 export { applyBankPayment, postOpeningSupplierDebt } from './debts/commands';
