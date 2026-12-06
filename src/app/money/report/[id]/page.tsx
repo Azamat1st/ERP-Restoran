@@ -75,7 +75,10 @@ export default async function DailyReportPage({ params }: { params: Promise<{ id
             {s.zReports.map((z) => (
               <div key={z.id} className="flex items-center gap-3" data-testid="z-report">
                 <p className="text-small text-ink-muted">{t('z', { number: z.zNumber ?? '—', checks: z.checksCount ?? '—' })}</p>
-                {z.photoFileId && (
+                {z.photoFileId && r.fileKinds[z.photoFileId] === 'pdf' && (
+                  <a href={`/api/files/${z.photoFileId}`} download data-testid="z-pdf"><Tag tone="neutral">{t('pdf')}</Tag></a>
+                )}
+                {z.photoFileId && r.fileKinds[z.photoFileId] !== 'pdf' && (
                   <a href={`/api/files/${z.photoFileId}`} target="_blank" rel="noreferrer" data-testid="z-photo">
                     {/* eslint-disable-next-line @next/next/no-img-element -- фото Z из защищённого /api/files, оптимизатор не нужен */}
                     <img src={`/api/files/${z.photoFileId}`} alt={tc('zPhoto')} className="h-16 w-16 rounded-control object-cover" />
@@ -85,7 +88,17 @@ export default async function DailyReportPage({ params }: { params: Promise<{ id
             ))}
             {s.lines.length > 0 && (
               <div className="flex flex-col gap-2">
-                {s.lines.map((l) => <ListCard key={l.id} title={t(`lineKind.${l.kind}`)} meta={l.reason ?? l.payee ?? ''} value={money(l.amount)} />)}
+                {s.lines.map((l) => (
+                  <div key={l.id} className="space-y-1">
+                    <ListCard title={t(`lineKind.${l.kind}`)} meta={l.reason ?? l.payee ?? ''} value={money(l.amount)} />
+                    {/* чек расхода — фото или PDF (R48) через /api/files с прежними правами: фото открывается во вкладке, PDF скачивается (сервер отдаёт его attachment) */}
+                    {l.kind === 'expense' && l.photoFileId && (
+                      <a href={`/api/files/${l.photoFileId}`} {...(r.fileKinds[l.photoFileId] === 'pdf' ? { download: true } : { target: '_blank', rel: 'noreferrer' })}
+                        data-testid="receipt-file" data-kind={r.fileKinds[l.photoFileId] ?? 'image'}
+                        className="inline-block text-body font-semibold text-green-text underline">{t('receiptFile')}{r.fileKinds[l.photoFileId] === 'pdf' ? ` · ${t('pdf')}` : ''}</a>
+                    )}
+                  </div>
+                ))}
               </div>
             )}
             {canRevise && s.status === 'submitted' && s.entryMode === 'day_total' && (

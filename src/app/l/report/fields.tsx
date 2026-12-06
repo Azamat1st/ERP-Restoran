@@ -2,7 +2,8 @@
 
 // Мелкие части формы смены: секция, выбор из вариантов, список, текст, фото. Только токены кита.
 import { useTranslations } from 'next-intl';
-import { type ReactNode, useState } from 'react';
+import { type ChangeEvent, type ReactNode, useId, useState } from 'react';
+import { type FileKind, MAX_PHOTO_BYTES } from '@/domain/files/types';
 import type { Id } from '@/domain/platform/types';
 import { FieldError } from '@/ui/kit/FieldError';
 import { INPUT, SECONDARY_BUTTON } from '@/ui/kit/tone';
@@ -73,35 +74,49 @@ export function TextField({ label, value, onChange, inputMode, name, maxLength }
   );
 }
 
-/** Фото чека или Z: приложено — галочка и «Заменить» (фото живёт в черновике как id файла), нет — камера. */
+/**
+ * Фото или PDF чека и Z (R48): приложено — галочка и «Заменить» (файл живёт в черновике как id), нет — камера и «Выбрать PDF».
+ * Что приложен PDF, слот помнит, пока он на экране; после перезагрузки черновика подпись общая — «приложено».
+ */
 export function PhotoSlot({ purpose, label, fileId, onUploaded, onRemoved }: { purpose: 'z_report' | 'receipt'; label: string; fileId: Id | null; onUploaded: (id: Id) => void; onRemoved: () => void }) {
   const t = useTranslations('cash.report');
   const tOffline = useTranslations('offline.shift');
+  const [pdfId, setPdfId] = useState<Id | null>(null);
   if (fileId) {
     return (
-      <div className="flex items-center justify-between gap-3 rounded-control bg-mint p-3 text-mint-text">
-        <span className="text-body font-semibold">{t('photoAttached', { label })}{isLocalPhoto(fileId) && <span className="block text-small font-normal">{tOffline('photoSaved')}</span>}</span>
+      <div className="flex items-center justify-between gap-3 rounded-control bg-mint p-3 text-mint-text" data-testid={`attached-${purpose}`}>
+        <span className="text-body font-semibold">{t(fileId === pdfId ? 'pdfAttached' : 'photoAttached', { label })}{isLocalPhoto(fileId) && <span className="block text-small font-normal">{tOffline('photoSaved')}</span>}</span>
         <button type="button" onClick={onRemoved} className={SECONDARY_BUTTON}>{t('photoReplace')}</button>
       </div>
     );
   }
-  return <ShiftPhotoField purpose={purpose} label={label} onUploaded={onUploaded} onRemoved={onRemoved} />;
+  const uploaded = (id: Id, kind: FileKind) => {
+    setPdfId(kind === 'pdf' ? id : null);
+    onUploaded(id);
+  };
+  return <ShiftPhotoField purpose={purpose} label={label} onUploaded={uploaded} onRemoved={onRemoved} />;
 }
 
 /**
- * Снимок чека или Z: со связью — в /api/photos сразу; без связи — в IndexedDB телефона под id "local:…", он уйдёт вместе со сменой (M.3.14).
- * Назначения «z_report» и «receipt» принимает /api/photos; тип приёмки их не перечисляет, а загрузка у них одна.
+ * Снимок или PDF чека и Z: со связью — в /api/photos сразу; без связи — в IndexedDB телефона под id "local:…", он уйдёт вместе со сменой (M.3.14).
+ * Назначения «z_report» и «receipt» принимает /api/photos (у них же PDF, R48); тип приёмки их не перечисляет, а загрузка у них одна.
  */
-function ShiftPhotoField({ purpose, label, onUploaded, onRemoved }: { purpose: 'z_report' | 'receipt'; label: string; onUploaded: (id: Id) => void; onRemoved: () => void }) {
+function ShiftPhotoField({ purpose, label, onUploaded, onRemoved }: { purpose: 'z_report' | 'receipt'; label: string; onUploaded: (id: Id, kind: FileKind) => void; onRemoved: () => void }) {
   const t = useTranslations('receiving.ui.sheet');
+  const tReport = useTranslations('cash.report');
+  const pdfInputId = useId();
   const [failed, setFailed] = useState(false);
-  const capture = async (photo: CapturedPhoto) => {
+  /** Ключ отказа файла: больше 10 МБ — до отправки, «нужно фото или PDF» — ответ сервера. */
+  const [fileError, setFileError] = useState<string | null>(null);
+  const capture = async (photo: CapturedPhoto, kind: FileKind) => {
     setFailed(false);
+    setFileError(null);
     try {
       if (!navigator.onLine) throw new TypeError('Failed to fetch');
       const result = await uploadReceivingPhoto(photo, purpose as ReceivingPhotoPurpose, crypto.randomUUID());
+      if (!('crash' in result) && !result.ok && result.error.fields?.file) return setFileError(result.error.fields.file);
       if ('crash' in result || !result.ok) return setFailed(true);
-      return onUploaded(result.data.fileId);
+      return onUploaded(result.data.fileId, kind);
     } catch (error) {
       if (!isNetworkFailure(error)) {
         console.error('shift photo upload failed', error);
@@ -109,16 +124,29 @@ function ShiftPhotoField({ purpose, label, onUploaded, onRemoved }: { purpose: '
       }
     }
     try {
-      return onUploaded(await localPhotos.save(photo, purpose));
+      return onUploaded(await localPhotos.save(photo, purpose), kind);
     } catch (error) {
       console.error('shift photo local save failed', error);
       return setFailed(true);
     }
   };
+  /** PDF приходит из почты или кассовой программы: без камеры и без сжатия; время — время файла. */
+  const pickPdf = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (file.size > MAX_PHOTO_BYTES) return setFileError('files.tooLarge');
+    void capture({ blob: file, exifTakenAt: null, fileModifiedAt: new Date(file.lastModified).toISOString() }, 'pdf');
+  };
   return (
-    <div className="space-y-1">
+    <div className="space-y-2">
       <p className="text-body font-medium">{label}</p>
-      <PhotoCapture purpose={purpose} onCaptured={(photo) => { void capture(photo); }} onRemoved={() => { setFailed(false); onRemoved(); }} />
+      <PhotoCapture purpose={purpose} onCaptured={(photo) => { void capture(photo, 'image'); }} onRemoved={() => { setFailed(false); onRemoved(); }} />
+      <input id={pdfInputId} type="file" accept="application/pdf" className="sr-only" aria-label={tReport('pickPdf')} data-testid={`pdf-${purpose}`} onChange={pickPdf} />
+      <div className="flex flex-wrap gap-2">
+        <label htmlFor={pdfInputId} className={`${SECONDARY_BUTTON} cursor-pointer`}>{tReport('pickPdf')}</label>
+      </div>
+      <FieldError messageKey={fileError} />
       {failed && <p role="alert" className="text-body text-red-text">{t('photoFailed')}</p>}
     </div>
   );

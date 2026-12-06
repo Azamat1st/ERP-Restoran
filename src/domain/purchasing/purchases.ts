@@ -1,12 +1,12 @@
 // Закупка (§8): проверка, сохранение, исправление и отмена автором; тревоги в транзакции причины (§11).
-import { eq, inArray } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { documents, files, suppliers } from '@/db/schema';
+import { documents, suppliers } from '@/db/schema';
 import { autoClose, notify, raise } from '@/domain/alerts';
 import type { AlertType } from '@/domain/alerts/types';
 import { getSettings, listLocations, listProducts, listSuppliers, qtyError } from '@/domain/catalog';
 import type { Product } from '@/domain/catalog/types';
-import { photoTimeFlag } from '@/domain/files';
+import { ownImages, photoTimeFlag, type PhotoPurpose } from '@/domain/files';
 import { can } from '@/domain/identity/permissions';
 import { correctionReplay, STALE_REVISION } from '@/domain/receiving/correctionKey';
 import { recomputeForIncoming } from '@/domain/receiving/recount';
@@ -26,13 +26,11 @@ import { computePurchaseWarnings, lineBaseQty } from './warnings';
 const MS_PER_HOUR = 3_600_000;
 const NOT_ACCEPTED: DocStatus[] = ['ordered', 'in_transit'];
 const invalid = (fields: Record<string, string>, meta?: Record<string, unknown>) => err('VALIDATION', 'errors.validation', { fields, meta });
-const PURCHASE_PHOTO_PURPOSES = ['receipt', 'invoice', 'goods'];
+const PURCHASE_PHOTO_PURPOSES: PhotoPurpose[] = ['receipt', 'invoice', 'goods'];
 
-/** Фото закупки — только свои загрузки с назначением закупки (чужой или несуществующий id — VALIDATION, а не сбой FK). */
+/** Фото закупки — свои картинки с назначением закупки, правило `files.ownImages` (чужой, несуществующий id или PDF — VALIDATION, а не сбой FK). */
 async function photosOwned(tx: Tx, ctx: Ctx, fileIds: Id[]): Promise<boolean> {
-  if (fileIds.length === 0) return true;
-  const rows = await tx.select({ id: files.id, by: files.uploadedBy, purpose: files.purpose }).from(files).where(inArray(files.id, fileIds));
-  return fileIds.every((id) => rows.some((r) => r.id === id && r.by === ctx.actor.userId && PURCHASE_PHOTO_PURPOSES.includes(r.purpose)));
+  return (await ownImages(tx, ctx, fileIds, PURCHASE_PHOTO_PURPOSES)) !== null;
 }
 const PHOTO_NOT_YOURS = { photos: 'purchasing.err.photoNotYours' };
 type Prepared = { p: ParsedPurchase; products: Record<Id, Product>; baseQtys: number[]; settings: Awaited<ReturnType<typeof getSettings>> };

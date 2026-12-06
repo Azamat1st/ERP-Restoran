@@ -7,7 +7,7 @@ import { Readable } from 'node:stream';
 import { and, eq, inArray, lt, notExists, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { getDb } from '@/db/client';
-import { documentPhotos, documents, files, hrDocuments, paymentRequests, suggestions } from '@/db/schema';
+import { documentPhotos, documents, files, hrDocuments, moneyDocPhotos, paymentRequests, suggestions } from '@/db/schema';
 import { getSettings } from '@/domain/catalog/settings';
 import { can } from '@/domain/identity/permissions';
 import { isBlindFor } from '@/domain/ledger/access';
@@ -15,9 +15,11 @@ import { catchFailure, DomainFailure, fail } from '@/domain/ledger/failure';
 import { recountWindowFor } from '@/domain/receiving/window';
 import { config, err, logger, ok, validationError, withTx, type Tx } from '@/domain/platform';
 import type { Ctx, Id, IsoDateTime, Result, SysCtx } from '@/domain/platform/types';
+import { canSeeShiftFile, shiftFileRefSql } from '@/domain/cash';
 import { canSeeRequestFile } from '@/domain/payables';
 import { openHrFile } from '@/domain/payroll/hr/access';
 import { sniffImage, sniffPdf } from './sniff';
+import { type FileKind, MAX_PHOTO_BYTES, PDF_PHOTO_PURPOSES } from './types';
 
 export const PHOTO_PURPOSES = ['receipt', 'invoice', 'goods', 'scale', 'damage', 'suggestion', 'z_report', 'hr_document'] as const;
 export type PhotoPurpose = (typeof PHOTO_PURPOSES)[number];
@@ -26,7 +28,6 @@ export type StorePhotoInput = { idempotencyKey: string; bytes: Uint8Array; mimeT
   exifTakenAt: IsoDateTime | null; fileModifiedAt: IsoDateTime | null };
 export type StoredPhoto = { fileId: Id; takenAt: IsoDateTime | null; takenAtSource: TakenAtSource };
 
-export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 const ORPHAN_AGE_MS = 24 * 3600 * 1000;
 const MS_PER_MINUTE = 60_000;
 
@@ -45,8 +46,13 @@ function stored(row: typeof files.$inferSelect): StoredPhoto {
   return { fileId: row.id, takenAt: toIso(takenAt), takenAtSource: row.takenAtSource };
 }
 
-/** Внутренняя: фото в транзакции вызывающего (POST /api/purchases — фото и документ одной транзакцией). */
-export async function storePhotoInTx(tx: Tx, ctx: Ctx, input: StorePhotoInput): Promise<StoredPhoto> {
+const isPdfPurpose = (purpose: PhotoPurpose) => (PDF_PHOTO_PURPOSES as readonly string[]).includes(purpose);
+
+/**
+ * Внутренняя: фото в транзакции вызывающего (POST /api/purchases — фото и документ одной транзакцией). PDF (сигнатура `%PDF-`)
+ * принимается, только если вызывающий явно разрешил (`allowPdf`, R48), и у кадровых файлов; закупка не разрешает.
+ */
+export async function storePhotoInTx(tx: Tx, ctx: Ctx, input: StorePhotoInput, opts: { allowPdf?: boolean } = {}): Promise<StoredPhoto> {
   const parsed = inputSchema.safeParse(input);
   if (!parsed.success) {
     const failed = validationError(parsed.error);
@@ -63,8 +69,9 @@ export async function storePhotoInTx(tx: Tx, ctx: Ctx, input: StorePhotoInput): 
     if (existing.uploadedBy !== ctx.actor.userId) fail('CONFLICT', 'files.idempotencyKeyTaken');
     return stored(existing);
   }
-  const type = sniffImage(data.bytes) ?? (data.purpose === 'hr_document' ? sniffPdf(data.bytes) : null);
-  if (!type) throw new DomainFailure({ code: 'VALIDATION', messageKey: 'errors.validation', fields: { file: 'files.badType' } });
+  const allowPdf = opts.allowPdf === true;
+  const type = sniffImage(data.bytes) ?? (allowPdf || data.purpose === 'hr_document' ? sniffPdf(data.bytes) : null);
+  if (!type) throw new DomainFailure({ code: 'VALIDATION', messageKey: 'errors.validation', fields: { file: allowPdf ? 'files.badTypeOrPdf' : 'files.badType' } });
   const exifTakenAt = data.exifTakenAt ? new Date(data.exifTakenAt) : null;
   const clientTakenAt = data.fileModifiedAt ? new Date(data.fileModifiedAt) : null;
   const takenAtSource: TakenAtSource = exifTakenAt ? 'exif' : clientTakenAt ? 'file' : 'unknown';
@@ -79,19 +86,19 @@ export async function storePhotoInTx(tx: Tx, ctx: Ctx, input: StorePhotoInput): 
   }).onConflictDoNothing({ target: files.idempotencyKey }).returning();
   if (!row) {
     await rm(path.join(config.uploadDir, relPath), { force: true });
-    return storePhotoInTx(tx, ctx, input); // гонка двух одинаковых загрузок: вернётся первая
+    return storePhotoInTx(tx, ctx, input, opts); // гонка двух одинаковых загрузок: вернётся первая
   }
   return stored(row);
 }
 
-/** Команда: JPEG, PNG, WebP, HEIC до 10 МБ, тип по первым байтам, идемпотентно по ключу. */
+/** Команда: JPEG, PNG, WebP, HEIC до 10 МБ (у Z-отчёта и чека расхода — ещё PDF), тип по первым байтам, идемпотентно по ключу. */
 export async function storePhoto(ctx: Ctx, input: StorePhotoInput): Promise<Result<StoredPhoto>> {
   // Кадровые файлы кладёт только модуль payroll/hr: у него проверка права и привязка к сотруднику.
   if (input.purpose === 'hr_document') return err('FORBIDDEN');
-  return catchFailure(() => withTx(async (tx) => ok(await storePhotoInTx(tx, ctx, input))));
+  return catchFailure(() => withTx(async (tx) => ok(await storePhotoInTx(tx, ctx, input, { allowPdf: isPdfPurpose(input.purpose) }))));
 }
 
-/** Админ, загрузивший, люди точек документа с этим фото; фото предложения — админ и автор (§14). */
+/** Админ, загрузивший, люди точек документа с этим фото; фото предложения — админ и автор (§14); Z и чек смены — кому открыт отчёт дня. */
 async function mayRead(ctx: Ctx, file: typeof files.$inferSelect): Promise<boolean> {
   const { actor } = ctx;
   // Кадровый файл: «загрузивший» и «админ» не пропуск — решает право на сотрудника, а открытие пишется в журнал просмотров (M-85).
@@ -102,6 +109,7 @@ async function mayRead(ctx: Ctx, file: typeof files.$inferSelect): Promise<boole
     or(eq(suggestions.authorUserId, actor.userId), eq(suggestions.recordedByUserId, actor.userId)))).limit(1);
   if (bySuggestion) return true;
   if (await canSeeRequestFile(ctx, file.id)) return true; // счёт к заявке на оплату: все, кто видит заявку
+  if (await canSeeShiftFile(ctx, file.id)) return true; // Z и чек смены: все, кому открыт отчёт дня
   if (!actor.locationId) {
     const [byAuthor] = await db.select({ one: sql`1` }).from(documentPhotos).innerJoin(documents, eq(documents.id, documentPhotos.documentId))
       .where(and(eq(documentPhotos.fileId, file.id), eq(documents.authorUserId, actor.userId))).limit(1);
@@ -136,6 +144,28 @@ export async function readPhoto(ctx: Ctx, input: { fileId: Id }): Promise<Result
   return ok({ stream: Readable.toWeb(createReadStream(fullPath)) as ReadableStream, mimeType: file.mime, size: info.size, isSensitive: file.purpose === 'hr_document' });
 }
 
+/** Внутренняя: вид файлов по `files.mime` — картинка или PDF (карточка отчёта дня, R48). Неизвестных id в ответе нет. */
+export async function fileKindsOf(tx: Tx, ids: readonly Id[]): Promise<Record<Id, FileKind>> {
+  const unique = [...new Set(ids)];
+  if (unique.length === 0) return {};
+  const rows = await tx.select({ id: files.id, mime: files.mime }).from(files).where(inArray(files.id, unique));
+  return Object.fromEntries(rows.map((r) => [r.id, r.mime === 'application/pdf' ? 'pdf' : 'image']));
+}
+
+/**
+ * Внутренняя, единственное правило «файл по id в документе товара» (закупка, приёмка, списание, отгрузка, продажа): только свои загрузки
+ * и только картинки (`files.mime` image/*) — карточка рисует их `<img>`, PDF Z-отчёта и чека смены (R48) туда не ложится.
+ * `purposes` — ещё и назначение загрузки. Нет такого файла, чужой, не картинка или не то назначение — `null`.
+ */
+export async function ownImages(tx: Tx, ctx: Ctx, ids: readonly Id[], purposes?: readonly PhotoPurpose[]): Promise<{ id: Id; purpose: PhotoPurpose }[] | null> {
+  const unique = [...new Set(ids)];
+  if (unique.length === 0) return [];
+  const rows = await tx.select({ id: files.id, purpose: files.purpose, uploadedBy: files.uploadedBy, mime: files.mime }).from(files).where(inArray(files.id, unique));
+  const fits = (r: (typeof rows)[number]) => r.uploadedBy === ctx.actor.userId && r.mime.startsWith('image/') && (!purposes || purposes.includes(r.purpose as PhotoPurpose));
+  if (rows.length !== unique.length || !rows.every(fits)) return null;
+  return rows.map((r) => ({ id: r.id, purpose: r.purpose as PhotoPurpose }));
+}
+
 /** Внутренняя: время снимков против времени операции — дальше окна → far, время неизвестно → unknown (история 34). */
 export async function photoTimeFlag(tx: Tx, args: { fileIds: Id[]; operationAt: Date }): Promise<'ok' | 'far' | 'unknown'> {
   if (args.fileIds.length === 0) return 'ok';
@@ -146,14 +176,17 @@ export async function photoTimeFlag(tx: Tx, args: { fileIds: Id[]; operationAt: 
   return times.some((t) => Math.abs(t!.getTime() - args.operationAt.getTime()) > windowMs) ? 'far' : 'ok';
 }
 
-/** Ежедневная проверка: фото без документа и без предложения старше суток удаляются с диска и из базы. */
+/** Ежедневная проверка: фото ни к чему не привязанные (документ, предложение, кадры, заявка, смена или её черновик, денежный документ) старше суток удаляются с диска и из базы. */
 export async function deleteOrphanPhotos(sys: SysCtx): Promise<{ deleted: number }> {
   const cutoff = new Date(sys.now.getTime() - ORPHAN_AGE_MS);
   const orphans = await getDb().delete(files).where(and(lt(files.uploadedAt, cutoff),
     notExists(getDb().select({ one: sql`1` }).from(documentPhotos).where(eq(documentPhotos.fileId, files.id))),
     notExists(getDb().select({ one: sql`1` }).from(suggestions).where(eq(suggestions.photoFileId, files.id))),
     notExists(getDb().select({ one: sql`1` }).from(hrDocuments).where(eq(hrDocuments.fileId, files.id))),
-    notExists(getDb().select({ one: sql`1` }).from(paymentRequests).where(eq(paymentRequests.invoiceFileId, files.id)))))
+    notExists(getDb().select({ one: sql`1` }).from(paymentRequests).where(eq(paymentRequests.invoiceFileId, files.id))),
+    // Z-отчёт и чек смены (сданной и из черновика) — правило cash: смена ссылается на файл без внешнего ключа; фото денежного документа — тоже не сироты.
+    sql`NOT ${shiftFileRefSql(files.id)}`,
+    notExists(getDb().select({ one: sql`1` }).from(moneyDocPhotos).where(eq(moneyDocPhotos.fileId, files.id)))))
     .returning({ path: files.path });
   for (const o of orphans) await rm(path.join(config.uploadDir, o.path), { force: true });
   if (orphans.length > 0) logger.info('files.orphans_deleted', { deleted: orphans.length });

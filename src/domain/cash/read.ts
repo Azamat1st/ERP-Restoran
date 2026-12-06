@@ -3,6 +3,7 @@ import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { cardTerminals, cashRegisters, cashShortages, dailyReports, deliveryAggregators, employees, expenseArticles, expenseTemplates, incomeArticles, shiftDrafts, shiftLines, shifts, suppliers, zReports } from '@/db/schema';
 import { getSettings } from '@/domain/catalog';
+import { fileKindsOf, type FileKind } from '@/domain/files';
 import { catchFailure } from '@/domain/ledger/failure';
 import { commissionPctAt } from '@/domain/money';
 import { employeesAssignedAt, timesheetDayStatus } from '@/domain/payroll';
@@ -114,6 +115,8 @@ export type DailyReportCard = {
     /** Недостача смены: `pending` ждёт решения гл. бухгалтера или учредителя. */
     shortage: { amount: Money; status: 'pending' | 'write_off' | 'deduct'; comment: string | null } | null }[];
   missingKinds: ShiftKind[];
+  /** Вид файлов Z и чеков расхода по `files.mime` (R48): у PDF карточка показывает ссылку, а не картинку. */
+  fileKinds: Record<Id, FileKind>;
 };
 
 /** Карточка отчёта дня: смены, строки действующей ревизии, Z, итоги. Пока сданы не все смены — итог «предварительный». */
@@ -137,8 +140,10 @@ export async function getDailyReport(ctx: Ctx, input: { id: Id }): Promise<Resul
     const cash = sum((l) => l.kind === 'revenue_cash'); const card = sum((l) => l.kind === 'revenue_card'); const delivery = sum((l) => l.kind === 'revenue_delivery');
     const refunds = sum((l) => l.kind === 'refund');
     const missingKinds = requiredKinds(point?.shiftMode ?? 'single').filter((k) => !rows.some((r) => r.kind === k && r.status !== 'open'));
+    const shownFiles = cards.flatMap((c) => [...c.zReports.map((z) => z.photoFileId), ...c.lines.flatMap((l) => (l.kind === 'expense' && l.photoFileId ? [l.photoFileId] : []))]);
+    const fileKinds = await fileKindsOf(tx, shownFiles);
     return ok({ id: report.id, locationId: report.locationId, locationName: point?.name ?? '', businessDate: report.businessDate, status: report.status, preliminary: missingKinds.length > 0,
       totals: { cash, card, delivery, refunds, revenue: cash + card + delivery - refunds, commission: sum(() => true, 'commission'), expensesCash: sum((l) => l.kind === 'expense' && l.paidBy === 'cash'),
-        expensesDebt: sum((l) => l.kind === 'expense' && l.paidBy === 'debt'), advances: sum((l) => l.kind === 'advance') }, shifts: cards, missingKinds });
+        expensesDebt: sum((l) => l.kind === 'expense' && l.paidBy === 'debt'), advances: sum((l) => l.kind === 'advance') }, shifts: cards, missingKinds, fileKinds });
   }));
 }

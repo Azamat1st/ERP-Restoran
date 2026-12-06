@@ -1,7 +1,8 @@
 // Чтение для приёмки и сверки: документы, строки текущих версий, товары, накладная, фото. Только чтение.
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
-import { documentLines, documents, files, locations, products, receiptInvoiceLines, receiptInvoices, suppliers, users } from '@/db/schema';
+import { documentLines, documents, locations, products, receiptInvoiceLines, receiptInvoices, suppliers, users } from '@/db/schema';
 import type { PackUnit } from '@/domain/catalog/types';
+import { ownImages } from '@/domain/files';
 import { fail, type LineInput, type PhotoRole } from '@/domain/ledger';
 import { toLocationOf } from '@/domain/ledger/access';
 import { can } from '@/domain/identity/permissions';
@@ -92,14 +93,10 @@ export function canReceive(ctx: Ctx, incoming: DocRow, locationId: Id | null = t
 
 const ROLE_BY_PURPOSE: Record<string, PhotoRole> = { scale: 'scale', damage: 'damage', invoice: 'invoice', receipt: 'receipt' };
 
-/** Фото — только свои загрузки; роль в документе — по назначению фото (весы, брак, накладная, товар). */
+/** Фото — только свои картинки (правило `files.ownImages`: PDF Z и чека смены сюда не ложится); роль в документе — по назначению фото (весы, брак, накладная, товар). */
 export async function ownPhotos(tx: Tx, ctx: Ctx, ids: Id[], forced?: PhotoRole): Promise<{ fileId: Id; role: PhotoRole }[]> {
-  const unique = [...new Set(ids)];
-  if (unique.length === 0) return [];
-  const rows = await tx.select({ id: files.id, purpose: files.purpose, uploadedBy: files.uploadedBy }).from(files).where(inArray(files.id, unique));
-  if (rows.length !== unique.length || rows.some((r) => r.uploadedBy !== ctx.actor.userId)) {
-    fail('VALIDATION', 'errors.validation', { fields: { photoIds: 'receiving.err.photoNotYours' } });
-  }
+  const rows = await ownImages(tx, ctx, ids);
+  if (!rows) fail('VALIDATION', 'errors.validation', { fields: { photoIds: 'receiving.err.photoNotYours' } });
   return rows.map((r) => ({ fileId: r.id, role: forced ?? ROLE_BY_PURPOSE[r.purpose] ?? 'goods' }));
 }
 

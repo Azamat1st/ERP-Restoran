@@ -7,6 +7,7 @@
     "processing": "Rasm tayyorlanmoqda…"
   },
   "badType": "Rasm kerak: JPEG, PNG, WebP yoki HEIC",
+  "badTypeOrPdf": "Rasm yoki PDF kerak",
   "tooLarge": "Rasm 10 MB dan katta",
   "empty": "Fayl boʻsh",
   "idempotencyKeyTaken": "Bu yozuvni boshqa odam allaqachon yuborgan. Ekranni yangilab, tekshiring."

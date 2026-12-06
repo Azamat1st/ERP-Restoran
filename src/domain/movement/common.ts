@@ -1,9 +1,10 @@
 // Общее для команд movement: точка команды, схемы строк, загрузка товаров и точек, перевод в базовую единицу.
 import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
-import { files, locations, products, workers } from '@/db/schema';
+import { locations, products, workers } from '@/db/schema';
 import { qtyError, toBaseQty, QTY_MAX, type Location, type Product } from '@/domain/catalog';
 import { toLocation } from '@/domain/catalog/locations';
+import { ownImages } from '@/domain/files';
 import { err, ERROR_MESSAGE_KEYS, type Tx } from '@/domain/platform';
 import type { Ctx, Id, Result } from '@/domain/platform/types';
 import { REASON_MIN } from './types';
@@ -55,9 +56,7 @@ export async function activeWorkers(tx: Tx, locationId: Id): Promise<{ id: Id; f
     .where(and(eq(workers.locationId, locationId), eq(workers.isActive, true))).orderBy(workers.fullName);
 }
 
-/** Фото — только свои загрузки. */
+/** Фото — только свои загрузки и только картинки (правило `files.ownImages`: PDF Z и чека смены в документ товара не ложится). */
 export async function photosOwned(tx: Tx, ctx: Ctx, fileIds: Id[]): Promise<boolean> {
-  if (fileIds.length === 0) return true;
-  const rows = await tx.select({ id: files.id, by: files.uploadedBy }).from(files).where(inArray(files.id, fileIds));
-  return fileIds.every((id) => rows.some((r) => r.id === id && r.by === ctx.actor.userId));
+  return (await ownImages(tx, ctx, fileIds)) !== null;
 }
