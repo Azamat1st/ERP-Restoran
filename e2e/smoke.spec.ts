@@ -38,3 +38,43 @@ test('«Нет доступа» со ссылкой на главную', async 
   await expect(page.getByRole('heading', { name: 'Нет доступа' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'На главную' })).toHaveAttribute('href', '/');
 });
+
+// Знакомство включено (`enableTourFor`): в остальных спеках оно выключено. Критерий «Из ревью 21»: главная → раздел → «?».
+test.describe('знакомство с платформой включено', () => {
+  test.beforeAll(async () => {
+    process.env.DATABASE_URL = process.env.DATABASE_URL_E2E;
+    process.env.UPLOAD_DIR = '.data/e2e-uploads';
+    const { resetE2eDb } = await import('./support/db');
+    const { makeWorld } = await import('../src/testkit');
+    await resetE2eDb();
+    await makeWorld();
+  });
+  test.afterAll(async () => {
+    const { closeDb } = await import('../src/db/client');
+    await closeDb();
+  });
+
+  test('экскурсия главной → раздел → «?» → «Пройти экскурсию раздела»', async ({ page }) => {
+    const { enableTourFor } = await import('./support/db');
+    const { WORLD_PASSWORD } = await import('../src/testkit');
+    await enableTourFor('rest1');
+    await page.goto('/login');
+    await page.getByLabel('Логин').fill('rest1');
+    await page.getByLabel('Пароль').fill(WORLD_PASSWORD);
+    await page.getByRole('button', { name: 'Войти' }).click();
+    const layer = page.locator('[data-tour-layer]');
+    await expect(layer).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(layer).toHaveCount(0);
+
+    await page.goto('/l/report');
+    await expect(layer).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(layer).toHaveCount(0);
+
+    await page.getByRole('button', { name: /^Справка/ }).first().click();
+    await expect(page.getByTestId('help-buttons')).toBeVisible();
+    await page.getByRole('button', { name: 'Пройти экскурсию раздела' }).click();
+    await expect(layer).toBeVisible();
+  });
+});

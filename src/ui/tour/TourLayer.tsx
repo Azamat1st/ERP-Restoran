@@ -8,12 +8,16 @@ import { useViewer } from '@/ui/kit/viewer';
 import { useNav } from '@/ui/nav/useNav';
 import { markTourAction } from './actions';
 import { SECTION_AUTO_KEY, resolveText, sectionStepsFor, hasSectionTexts, secTourKey, TOUR_VERSION, tourStepsFor, wsTourKey, type TourStep } from './steps';
+import { captionIndex, tagButtons } from './autoAnchors';
+import { pollForTour } from './poll';
+import { RESTART_SECTION_TOUR_EVENT } from './restart';
 import { findTarget, isScreenBusy, sectionTargets } from './targets';
 import { type ResolvedStep, TourOverlay, type TourOutcomeChoice } from './TourOverlay';
 
 const DESKTOP_QUERY = '(min-width: 1024px)';
 const POLL_MS = 150;
 const POLL_TRIES = 20;
+const RESTART_DELAY_MS = 350;
 
 type Active = { key: string; pathname: string; isSection: boolean; steps: readonly ResolvedStep[] };
 
@@ -50,7 +54,7 @@ export function TourLayer() {
     const el = findTarget(step);
     const text = resolveText(messages, step.textKeys);
     if (!el || !text) return [];
-    const title = step.labelKey ? t(step.labelKey) : (step.titleKey ? resolveText(messages, [step.titleKey]) : undefined) ?? el.getAttribute('aria-label') ?? '';
+    const title = step.labelKey ? t(step.labelKey) : (step.titleKey ? resolveText(messages, [step.titleKey]) : undefined) ?? el.getAttribute('aria-label') ?? el.textContent?.trim() ?? '';
     return [{ step, title, text }];
   }), [messages, t]);
 
@@ -62,26 +66,47 @@ export function TourLayer() {
     return sectionId ? { key: secTourKey(sectionId), sectionId } : null;
   }, [viewer, nav, pathname, queryString]);
 
+  // Кнопки без своего `data-tour` получают его по подписи (autoAnchors): одно объяснение на все экраны.
+  const anchorSection = startKey?.sectionId ?? null;
+  useEffect(() => {
+    if (!nav) return;
+    const index = captionIndex(messages, anchorSection);
+    let frame = 0;
+    const run = () => { frame = 0; tagButtons(document, index); };
+    run();
+    const observer = new MutationObserver(() => { if (!frame) frame = requestAnimationFrame(run); });
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => { observer.disconnect(); if (frame) cancelAnimationFrame(frame); };
+  }, [nav, messages, anchorSection]);
+
   useEffect(() => {
     if (active || !viewer || !nav || !startKey || isSeen(startKey.key)) return;
     const { key, sectionId } = startKey;
     if (sectionId && (isSeen(SECTION_AUTO_KEY) || !hasSectionTexts(messages, sectionId))) return;
-    let tries = 0;
-    const timer = setInterval(() => {
-      tries += 1;
-      if (!isScreenBusy()) {
-        const source = sectionId ? sectionStepsFor(messages, sectionId, sectionTargets()) : tourStepsFor(nav, mode, { founder: viewer.role === 'admin' });
-        const steps = resolve(source);
-        if (steps.length > 0) {
-          clearInterval(timer);
-          setActive({ key, pathname, isSection: sectionId !== null, steps });
-          return;
-        }
-      }
-      if (tries >= POLL_TRIES) clearInterval(timer);
-    }, POLL_MS);
-    return () => clearInterval(timer);
+    return pollForTour({
+      isBusy: isScreenBusy,
+      build: () => resolve(sectionId ? sectionStepsFor(messages, sectionId, sectionTargets()) : tourStepsFor(nav, mode, { founder: viewer.role === 'admin' })),
+      onReady: (steps) => setActive({ key, pathname, isSection: sectionId !== null, steps: steps as readonly ResolvedStep[] }),
+      intervalMs: POLL_MS,
+      maxTries: POLL_TRIES,
+    });
   }, [active, viewer, nav, startKey, isSeen, messages, mode, resolve, pathname]);
+
+  // «Пройти экскурсию раздела» с листа «?»: шаги текущего экрана заново, отметки «просмотрено» не мешают.
+  const restartSectionId = startKey?.sectionId ?? null;
+  useEffect(() => {
+    if (!restartSectionId) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onRestart = () => {
+      // Лист «?» ещё закрывается: ждём, пока он уйдёт с экрана, и показываем шаги.
+      timer = setTimeout(() => {
+        const steps = resolve(sectionStepsFor(messages, restartSectionId, sectionTargets()));
+        if (steps.length > 0) setActive({ key: secTourKey(restartSectionId), pathname, isSection: true, steps });
+      }, RESTART_DELAY_MS);
+    };
+    window.addEventListener(RESTART_SECTION_TOUR_EVENT, onRestart);
+    return () => { window.removeEventListener(RESTART_SECTION_TOUR_EVENT, onRestart); clearTimeout(timer); };
+  }, [restartSectionId, messages, resolve, pathname]);
 
   const onEnd = useCallback((outcome: TourOutcomeChoice, options?: { noMoreSections?: boolean }) => {
     if (!active) return;

@@ -25,7 +25,12 @@
     "overflow": "Boshqa amallar",
     "help": "Maslahat",
     "tabs-more": "Boshqa bo‘limchalar",
-    "first-row": "Ro‘yxatning birinchi qatori"
+    "first-row": "Ro‘yxatning birinchi qatori",
+    "tile-fot": "Ish haqi fondi",
+    "tile-cash": "Naqd pul",
+    "tile-accounts": "Hisoblardagi pul",
+    "tile-debts": "Qarzlar",
+    "in-transit": "Yo'lda"
   },
   "common": {
     "switcher": "Bu sizning ish joyingiz. Ekrandagi hamma narsa faqat shu joy haqida.",
@@ -44,7 +49,11 @@
     "kpi": "Kechagi tushum — tarmoq qancha topdi va bu rejaga nisbatan qanday. Ichida nuqtalar hisobotlari.",
     "today": "Qaror kutmoqda — faqat siz hal qila oladigan ishlar. Kartaning o‘zida hal qiling.",
     "action": "Qidiruv: nuqta yoki bo‘lim nomini yozing.",
-    "indicators": "Barcha ko‘rsatkichlar — tarmoq raqamlarining to‘liq ro‘yxati: tovar, pul, reja va fakt."
+    "indicators": "Barcha ko‘rsatkichlar — tarmoq raqamlarining to‘liq ro‘yxati: tovar, pul, reja va fakt.",
+    "tile-fot": "Ish haqi: xodimlarga qancha hisoblangan va bu tushumning qancha ulushi. Qizil — me'yordan yuqori.",
+    "tile-cash": "Tarmoqda hozir qancha naqd pul bor va uning qanchasi kassa menejerida.",
+    "tile-accounts": "Oxirgi ko'chirmalar bo'yicha barcha YaTTlar hisobidagi pul.",
+    "tile-debts": "Yetkazib beruvchilarga qancha qarzmiz va uning qanchasi muddati o'tgan."
   },
   "accounting": {
     "kpi": "Tekshiruv kutmoqda — tekshirilishi kerak bo‘lgan kun hisobotlari, to‘lov so‘rovlari va hisobdor pullar.",
@@ -57,7 +66,8 @@
   },
   "cash": {
     "kpi": "Qo‘lda — hozir sizda qancha naqd pul bor. Pastda — limit.",
-    "action": "Kassani olish — nuqtadan naqd pulni olish. Olishni boshqaruvchi tasdiqlaydi."
+    "action": "Kassani olish — nuqtadan naqd pulni olish. Olishni boshqaruvchi tasdiqlaydi.",
+    "in-transit": "Nuqtadan olingan, lekin hali bosh kassaga topshirilmagan pul."
   },
   "restaurant": {
     "kpi": "Qabul kutmoqda — sizga kelayotgan tovar. Olib kelishganda uni sanab chiqing.",

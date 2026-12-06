@@ -28,6 +28,9 @@ export type TourStep = {
 export type TourMode = 'bottom' | 'sidebar';
 export type TourOptions = { founder?: boolean };
 
+/** Четыре плитки «Обзора сети» под чёрными карточками. */
+const NETWORK_TILES = ['tile-fot', 'tile-cash', 'tile-accounts', 'tile-debts'] as const;
+
 const byAnchor = (id: string) => `[data-tour="${id}"]`;
 
 /** Элемент главной без пункта меню: переключатель, главная карточка, строка действия, «Сегодня». */
@@ -52,7 +55,12 @@ export function tourStepsFor(nav: NavView, mode: TourMode, options: TourOptions 
     elementStep(nav.kind, 'today', byAnchor('today')),
     ...nav.tiles.map((t) => linkStep(t.id, t.labelKey, 'main')),
   ];
-  if (nav.kind === 'network') steps.push(elementStep(nav.kind, 'indicators', byAnchor('indicators')));
+  // Светлые карточки главной — по шагу на каждую: у них своё число и своя ссылка, главная карточка их не объясняет.
+  if (nav.kind === 'network') {
+    for (const id of NETWORK_TILES) steps.push(elementStep(nav.kind, id, byAnchor(id)));
+    steps.push(elementStep(nav.kind, 'indicators', byAnchor('indicators')));
+  }
+  if (nav.kind === 'cash') steps.push(elementStep(nav.kind, 'in-transit', byAnchor('in-transit')));
   const bottomStep = (id: string, labelKey: string, textId: string): TourStep => ({
     id: `bottom-${id}`, selector: byAnchor(`bottom-${id}`), scope: 'any', textKeys: [`tour.common.${textId}`], labelKey, placement: 'top',
   });
@@ -83,8 +91,9 @@ export function resolveText(messages: Messages, keys: readonly string[]): string
   return undefined;
 }
 
-/** Раздел без текстов `help.<id>.btn.*` экскурсию не запускает (денежные экраны получат её, когда напишут тексты). */
+/** Экскурсия раздела запускается, если у него есть «Что здесь» или свои тексты кнопок; общие кнопки кита объясняет `help.common.btn.*`. */
 export function hasSectionTexts(messages: Messages, sectionId: string): boolean {
+  if (typeof walk(messages, `help.${sectionId}.what`) === 'string' && walk(messages, `help.${sectionId}.what`) !== '') return true;
   const btn = walk(messages, `help.${sectionId}.btn`);
   return !!btn && typeof btn === 'object' && Object.values(btn).some((v) => typeof v === 'string' && v !== '');
 }

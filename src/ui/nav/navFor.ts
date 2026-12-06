@@ -23,6 +23,14 @@ export type NavLink = {
 export type NavGroup = { titleKey?: string; items: readonly NavLink[] };
 export type BottomLink = { id: 'home' | 'tasks' | 'history' | 'sections' | 'profile'; href: string; labelKey: string; icon: IconName };
 
+/** Экраны операций точки не пункты меню, но у них свои объяснения: `help.<id>.what` и `help.<id>.btn.*`. */
+export const OPERATION_HELP: readonly (readonly [string, string])[] = [
+  ['/l/receive', 'op_receive'], ['/l/ship', 'op_ship'], ['/l/issue', 'op_issue'], ['/l/output', 'op_output'], ['/l/write-off', 'op_write_off'],
+  ['/l/supplier-return', 'op_supplier_return'], ['/l/inventory', 'op_inventory'], ['/l/requests/new', 'op_request'],
+];
+const operationHelpId = (pathname: string): string | null =>
+  OPERATION_HELP.find(([prefix]) => pathname === prefix || pathname.startsWith(`${prefix}/`))?.[1] ?? null;
+
 export type NavView = {
   kind: WorkspaceKind;
   switcherKey: string;
@@ -101,7 +109,7 @@ export function navFor(kind: WorkspaceKind, allowed: ReadonlySet<string>, option
     return best?.id ?? null;
   };
   const titleFor = (pathname: string, query?: URLSearchParams) => items.find((i) => i.id === activeId(pathname, query))?.labelKey ?? null;
-  const helpFor = (pathname: string, query?: URLSearchParams) => activeId(pathname, query);
+  const helpFor = (pathname: string, query?: URLSearchParams) => activeId(pathname, query) ?? operationHelpId(pathname);
 
   return { kind, switcherKey: layout.switcherKey, groups, items, home, tiles, actionRow: layout.action, bottom, historyHref: layout.historyHref ?? null,
     activeId, titleFor, helpFor };

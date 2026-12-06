@@ -105,7 +105,7 @@ export function Screen({ titleKey, titleValues, backHref, primaryAction, helpId,
             </Link>
           )}
           <h1 className="line-clamp-2 min-w-0 flex-1 px-2 text-h2 font-semibold lg:text-h1">{title}</h1>
-          <HelpButton title={title} helpId={helpId ?? activeId ?? undefined} extra={role && role !== 'admin' ? <AdminSendButton /> : undefined} />
+          <HelpButton title={title} helpId={helpId ?? nav?.helpFor(pathname, query) ?? undefined} extra={role && role !== 'admin' ? <AdminSendButton /> : undefined} />
           {primaryAction && (
             <div className="ml-2 hidden w-56 lg:block">
               <PrimaryButton action={primaryAction} />

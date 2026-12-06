@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { WORKSPACE_KINDS } from '@/domain/identity/types';
 import { navFor } from '@/ui/nav/navFor';
 import { NAV_ITEMS } from '@/ui/nav/registry';
+import { buttonHelpFor } from './sectionHelp';
 import { hasSectionTexts, resolveText, sectionStepsFor, tourStepsFor } from './steps';
 
 const ALL = new Set(NAV_ITEMS.map((i) => i.id));
@@ -68,5 +69,22 @@ describe('экскурсия раздела', () => {
     const steps = sectionStepsFor(messages, 'net_map', ['primary', 'filters', 'help']);
     expect(steps.map((s) => s.id)).toEqual(['primary', 'help']);
     expect(steps.map((s) => resolveText(messages, s.textKeys))).toEqual(['Своя', 'Общая']);
+  });
+});
+
+describe('лист «?»: те же объяснения, что в экскурсии раздела (U-39)', () => {
+  const messages = { help: { net_map: { btn: { primary: 'Своя', tabs: 'Вкладка' } }, common: { btn: { help: 'Общая', filters: 'Фильтр' } } } };
+
+  it('ключи и порядок совпадают с шагами экскурсии для тех же целей', () => {
+    const targets = ['tabs', 'filters', 'primary', 'help', 'unknown'];
+    const tour = sectionStepsFor(messages, 'net_map', targets).map((s) => [s.id, resolveText(messages, s.textKeys)]);
+    const sheet = buttonHelpFor(messages, 'net_map', targets).map((b) => [b.id, b.text]);
+    expect(sheet).toEqual(tour);
+    expect(sheet.map(([id]) => id)).toEqual(['tabs', 'filters', 'primary', 'help']);
+  });
+
+  it('подпись кнопки — своё название, иначе с экрана', () => {
+    const list = buttonHelpFor({ ...messages, tour: { title: { primary: 'Главная кнопка' } } }, 'net_map', ['primary', 'tabs'], (id) => `подпись ${id}`);
+    expect(list.map((b) => b.title)).toEqual(['Главная кнопка', 'подпись tabs']);
   });
 });

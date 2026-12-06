@@ -6,8 +6,9 @@
   },
   "help": {
     "label": "Yordam: {title}",
+    "buttons": "Tugmalar",
     "empty": "Bu boʻlim tavsifi hali tayyor emas.",
-    "showTips": "Maslahatlarni koʻrsatish"
+    "showTips": "Boʻlim ekskursiyasini oʻtish"
   },
   "switcher": {
     "network": "Butun tarmoq",

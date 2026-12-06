@@ -24,11 +24,11 @@ export async function FoundersSlot({ ctx, data }: { ctx: Ctx; data?: FoundersDas
   return (
     <section className="grid grid-cols-1 gap-3 sm:grid-cols-2" data-testid="founders-slot">
       <KpiCard label={t('fot')} value={fot.pct === null ? t('fotNone') : t('fotValue', { pct: fot.pct })} href={`${FOUNDERS_TILE_LINKS.fot}?month=${fot.month}`}
-        testId="tile-fot" aside={sub(t('fotSub', { amount: money(fot.accrued) }), fot.red)} />
-      <KpiCard label={t('cash')} value={money(cash.total)} href={FOUNDERS_TILE_LINKS.cash} testId="tile-cash" aside={sub(t('cashSub', { amount: money(cash.managerHeld) }), cash.red)} />
-      <KpiCard label={t('accounts')} value={money(accounts.total)} href={FOUNDERS_TILE_LINKS.accounts} testId="tile-accounts"
+        testId="tile-fot" tourId="tile-fot" aside={sub(t('fotSub', { amount: money(fot.accrued) }), fot.red)} />
+      <KpiCard label={t('cash')} value={money(cash.total)} href={FOUNDERS_TILE_LINKS.cash} testId="tile-cash" tourId="tile-cash" aside={sub(t('cashSub', { amount: money(cash.managerHeld) }), cash.red)} />
+      <KpiCard label={t('accounts')} value={money(accounts.total)} href={FOUNDERS_TILE_LINKS.accounts} testId="tile-accounts" tourId="tile-accounts"
         aside={sub(accounts.lastStatement ? t('accountsSub', { date: dayMonth(accounts.lastStatement) }) : t('accountsNone'), accounts.red)} />
-      <KpiCard label={t('debts')} value={money(debts.supplier)} href={FOUNDERS_TILE_LINKS.debts} testId="tile-debts" aside={sub(t('debtsSub', { amount: money(debts.overdue) }), debts.red)} />
+      <KpiCard label={t('debts')} value={money(debts.supplier)} href={FOUNDERS_TILE_LINKS.debts} testId="tile-debts" tourId="tile-debts" aside={sub(t('debtsSub', { amount: money(debts.overdue) }), debts.red)} />
     </section>
   );
 }

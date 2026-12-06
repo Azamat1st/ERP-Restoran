@@ -86,7 +86,7 @@ export function IssueForm({ workers, products, timeZone }: { workers: Worker[]; 
           <fieldset className="space-y-2">
             <legend className="text-base font-medium">{t('issue.worker')}</legend>
             {workers.map((w) => (
-              <button key={w.id} type="button" aria-pressed={form.workerId === w.id} onClick={() => change({ workerId: w.id })}
+              <button key={w.id} type="button" data-tour="worker" aria-pressed={form.workerId === w.id} onClick={() => change({ workerId: w.id })}
                 className={`${SECONDARY_BUTTON} w-full text-h2 ${form.workerId === w.id ? 'border-black bg-black text-white' : ''}`}>{w.fullName}</button>
             ))}
           </fieldset>

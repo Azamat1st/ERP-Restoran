@@ -102,3 +102,29 @@ test('учредитель на компьютере: в экскурсии вс
   const total = Number(/из (\d+)/.exec(await layerOf(page).getByText(/Шаг 1 из \d+/).innerText())?.[1]);
   expect(total).toBeGreaterThanOrEqual(17);
 });
+
+// Таск 32 (U-39, U-40): экскурсия раздела по его кнопкам и лист «?» с теми же объяснениями. Идёт на phone и desktop.
+test('раздел: экскурсия по кнопкам экрана, один раз; «?» перечисляет те же объяснения', async ({ page }) => {
+  await startTour(page, 'rest1');
+  await page.keyboard.press('Escape');
+  await expect(layerOf(page)).toHaveCount(0);
+
+  await page.goto('/l/report');
+  await expect(layerOf(page).getByText(CALL)).toBeVisible();
+  const section = page.url();
+  const total = Number(/из (\d+)/.exec(await layerOf(page).getByText(/Шаг 1 из \d+/).innerText())?.[1]);
+  expect(total).toBeGreaterThan(1);
+  await tapHighlighted(page);
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toHaveAttribute('aria-modal', 'true');
+  expect(page.url()).toBe(section);
+  await dialog.getByRole('button', { name: 'Пропустить экскурсию' }).click();
+  await expect(layerOf(page)).toHaveCount(0);
+  await page.reload();
+  await expectNoTour(page);
+
+  await page.getByRole('button', { name: /^Справка/ }).first().click();
+  const list = page.getByTestId('help-buttons');
+  await expect(list).toBeVisible();
+  await expect(list.locator('[data-help-button]')).toHaveCount(total);
+});

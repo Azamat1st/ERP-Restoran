@@ -55,7 +55,7 @@ export const NAV_ITEMS: readonly NavRecord[] = [
     tabs: [{ id: 'purchases', labelKey: 'nav.tab.purchases', href: '/a/reports/purchases' }, { id: 'requests', labelKey: 'nav.tab.requests', href: '/a/reports/requests' },
       { id: 'suppliers', labelKey: 'nav.tab.suppliers', href: '/a/directory/suppliers' }, { id: 'prices', labelKey: 'nav.tab.prices', href: '/a/reports/price_history' },
       { id: 'purchasers', labelKey: 'nav.tab.purchasers', href: '/a/reports/purchasers' }, { id: 'advances', labelKey: 'nav.tab.advances', href: '/a/money/advances' },
-      { id: 'debts', labelKey: 'nav.tab.debts', href: '/a/money/debts' }, { id: 'requests', labelKey: 'nav.tab.paymentRequests', href: '/a/money/requests' }] }),
+      { id: 'debts', labelKey: 'nav.tab.debts', href: '/a/money/debts' }, { id: 'payment_requests', labelKey: 'nav.tab.paymentRequests', href: '/a/money/requests' }] }),
   item({ id: 'net_control', labelKey: 'nav.control', icon: 'shield', href: '/a/alerts', match: ['/a/alerts', '/a/journal', '/a/suggestions'], ready: true, roles: NETWORK_MONEY, taskSource: 'alerts.open',
     tabs: [{ id: 'alerts', labelKey: 'nav.tab.alerts', href: '/a/alerts' }, { id: 'journal', labelKey: 'nav.tab.journal', href: '/a/journal' }, { id: 'suggestions', labelKey: 'nav.tab.suggestions', href: '/a/suggestions' }] }),
   item({ id: 'net_locations', labelKey: 'nav.locations', icon: 'building', href: '/a/directory/locations', match: ['/a/directory/locations', '/a/directory/revenue-plan', '/a/settings'], ready: true, roles: ADMIN_ONLY, perm: 'settings.manage',
