@@ -20,7 +20,8 @@
     "placeholder": "vaqtinchalik nom",
     "inTransit": "Oʻchirib boʻlmaydi: yoʻldagi hujjatlar — {inTransit}",
     "cexKind": "Sex turi",
-    "cexKindOnlyCex": "Tur faqat sex uchun"
+    "cexKindOnlyCex": "Tur faqat sex uchun",
+    "networkNames": "Tarmoq nomlari"
   },
   "product": {
     "title": "Tovarlar",
@@ -156,7 +157,8 @@
       "duplicateNoNumberDays": "Nakladnoy raqamisiz xaridlar shu oraliqda takror sifatida tekshiriladi.",
       "photoTimeWindowMinutes": "Bu muddatdan eski surat «Shubhali surat»ga tushadi.",
       "clockSkewFlagMinutes": "Telefon vaqti bundan koʻp notoʻgʻri boʻlsa, yozuv belgilanadi.",
-      "cuttingWasteTolerancePct": "Agar boʻlish chiqindisi meʼyordan shuncha punktdan koʻp oshsa, taʼsischi ogohlantirish oladi."
+      "cuttingWasteTolerancePct": "Agar boʻlish chiqindisi meʼyordan shuncha punktdan koʻp oshsa, taʼsischi ogohlantirish oladi.",
+      "timezone": "Biznes vaqt mintaqasi; standart — Europe/Moscow (Moskva)"
     }
   }
 }

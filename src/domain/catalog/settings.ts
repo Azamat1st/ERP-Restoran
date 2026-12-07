@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { getDb } from '@/db/client';
 import { settings } from '@/db/schema';
 import { can } from '@/domain/identity/permissions';
-import { DEFAULT_CURRENCY, DEFAULT_THRESHOLDS, err, ok, validationError, withTx, type Thresholds } from '@/domain/platform';
+import { DEFAULT_CURRENCY, DEFAULT_THRESHOLDS, DEFAULT_TIMEZONE, err, ok, validationError, withTx, type Thresholds } from '@/domain/platform';
 import type { Ctx, Result } from '@/domain/platform/types';
 import { forbidden } from './common';
 import { currencySymbol, isValidTimezone, recordChange } from './internal';
@@ -43,11 +43,11 @@ const toSettings = (row: typeof settings.$inferSelect): Settings => ({
   thresholds: { ...DEFAULT_THRESHOLDS, ...(row.thresholds as Partial<Thresholds>) },
 });
 
-/** Настройки бизнеса; до первого запуска — значения по умолчанию в UTC. */
+/** Настройки бизнеса; до первого запуска — значения по умолчанию, пояс `DEFAULT_TIMEZONE` (R54). */
 export async function getSettings(): Promise<Settings> {
   const [row] = await getDb().select().from(settings).where(eq(settings.id, 1));
   if (row) return toSettings(row);
-  return { timezone: 'UTC', currency: DEFAULT_CURRENCY.code, currencySymbol: DEFAULT_CURRENCY.symbol, thresholds: DEFAULT_THRESHOLDS };
+  return { timezone: DEFAULT_TIMEZONE, currency: DEFAULT_CURRENCY.code, currencySymbol: DEFAULT_CURRENCY.symbol, thresholds: DEFAULT_THRESHOLDS };
 }
 
 export async function updateSettings(ctx: Ctx, input: Partial<Omit<Settings, 'thresholds'>> & { thresholds?: Partial<Thresholds> }): Promise<Result<Settings>> {

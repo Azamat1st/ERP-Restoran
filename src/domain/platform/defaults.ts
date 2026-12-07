@@ -137,5 +137,8 @@ export const DEFAULT_THRESHOLDS: Thresholds = {
   alertEscalationHours: 48,
 };
 
+/** Пояс бизнеса по умолчанию: поле на /setup и запасной пояс до первого запуска (R54, решение 10.1). */
+export const DEFAULT_TIMEZONE = 'Europe/Moscow';
+
 /** Валюта по умолчанию — ₽ с досок клиента; подтверждается при первом запуске (§5). */
 export const DEFAULT_CURRENCY = { code: 'RUB', symbol: '₽' } as const;

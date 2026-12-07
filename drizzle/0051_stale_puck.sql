@@ -1,0 +1,1 @@
+ALTER TABLE "files" ADD COLUMN "encrypted" boolean DEFAULT false NOT NULL;

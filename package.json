@@ -51,6 +51,7 @@
     "db:setup": "node --env-file-if-exists=.env --import tsx scripts/db-setup.ts",
     "db:migrate": "node --env-file-if-exists=.env --import tsx scripts/db-migrate.ts",
     "db:generate": "drizzle-kit generate",
+    "files:encrypt-hr": "node --env-file-if-exists=.env --import tsx scripts/encrypt-hr-files.ts",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "seed:demo": "node --env-file-if-exists=.env --import tsx scripts/seed-demo.ts"

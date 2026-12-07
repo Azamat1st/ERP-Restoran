@@ -4,7 +4,7 @@ import { and, eq } from 'drizzle-orm';
 import { approvals, moneyDocEvents, moneyDocPhotos, moneyDocs, settings } from '@/db/schema';
 import { isPerformedByAdmin } from '@/domain/identity/context';
 import { fail } from '@/domain/ledger/failure';
-import { localDateIn, nextNumber, type Tx } from '@/domain/platform';
+import { DEFAULT_TIMEZONE, localDateIn, nextNumber, type Tx } from '@/domain/platform';
 import type { Ctx, Id, LocalDate, Money } from '@/domain/platform/types';
 import { approvalState } from './approvals';
 import { MONEY_FLOW_RULE } from './flow';
@@ -44,10 +44,10 @@ export type MoneyDocDraft = {
   photos?: { fileId: Id; role: 'receipt' | 'z_report' | 'invoice' | 'signed_invoice' }[];
 };
 
-/** Сегодня по поясу бизнеса (настройки; до первого запуска UTC). */
+/** Сегодня по поясу бизнеса (настройки; до первого запуска `DEFAULT_TIMEZONE`). */
 export async function businessDateOf(tx: Tx, at: Date): Promise<LocalDate> {
   const [row] = await tx.select({ timezone: settings.timezone }).from(settings).where(eq(settings.id, 1));
-  return localDateIn(at, row?.timezone ?? 'UTC');
+  return localDateIn(at, row?.timezone ?? DEFAULT_TIMEZONE);
 }
 
 function assertDraftShape(draft: MoneyDocDraft, flow: MoneyFlow | null): void {

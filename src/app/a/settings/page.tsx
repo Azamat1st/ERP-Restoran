@@ -30,7 +30,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const active: Tab = isTab(group) ? group : GENERAL;
   const keys: readonly (keyof Thresholds)[] = active === GENERAL ? [] : THRESHOLD_GROUP_KEYS[active];
   const fields: FormField[] = active === GENERAL
-    ? [{ name: 'timezone', labelKey: 'catalog.settings.timezone', kind: 'text' },
+    ? [{ name: 'timezone', labelKey: 'catalog.settings.timezone', kind: 'text', hintKey: 'catalog.settings.hint.timezone' }, // пояс по умолчанию — Europe/Moscow (R54)
       { name: 'currency', labelKey: 'catalog.settings.currency', kind: 'text' },
       { name: 'currencySymbol', labelKey: 'catalog.settings.currencySymbol', kind: 'text' }]
     : keys.map((key): FormField => ({ name: `thresholds.${key}`, labelKey: `catalog.settings.threshold.${key}`,

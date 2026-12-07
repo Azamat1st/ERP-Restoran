@@ -30,6 +30,7 @@ export default defineConfig({
       APP_URL: process.env.APP_URL ?? 'http://localhost:3000',
       LOG_LEVEL: 'warn',
       PAYROLL_HASH_KEY: 'test-payroll-hash-key-0123456789',
+      HR_FILES_KEY: 'dml0ZXN0LWhyLWZpbGVzLWtleS0wMTIzNDU2Nzg5YWI=', // тестовый ключ кадровых файлов (32 байта в base64), не боевой
     },
     coverage: {
       provider: 'v8',

@@ -10,6 +10,8 @@ const PORT = 3100;
 const BASE_URL = `http://localhost:${PORT}`;
 // Спеки зовут домен в своём процессе, сервер — в своём: ключ хэшей у них общий.
 process.env.PAYROLL_HASH_KEY ??= 'e2e-payroll-hash-key-0123456789';
+// Ключ кадровых файлов (32 байта в base64): next start — production, без ключа сервер не стартует.
+process.env.HR_FILES_KEY ??= 'ZTJlLWhyLWZpbGVzLWtleS0wMTIzNDU2Nzg5YWJjZGU=';
 const E2E_DATABASE_URL = process.env.DATABASE_URL_E2E;
 if (!E2E_DATABASE_URL) throw new Error('Не задан ключ окружения DATABASE_URL_E2E (см. .env.example)');
 
@@ -37,6 +39,7 @@ export default defineConfig({
       COOKIE_SECURE: 'false',
       LOG_LEVEL: 'warn',
       PAYROLL_HASH_KEY: process.env.PAYROLL_HASH_KEY,
+      HR_FILES_KEY: process.env.HR_FILES_KEY,
     },
   },
 });

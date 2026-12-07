@@ -45,9 +45,12 @@ describe('хэш карты и паспорта', () => {
   });
 
   it('в production без PAYROLL_HASH_KEY конфигурация не собирается', () => {
-    const env = { DATABASE_URL: 'postgresql://x', APP_URL: 'http://localhost:3000' };
-    expect(() => loadConfig({ ...env, NODE_ENV: 'production' })).toThrow(ConfigError);
-    expect(loadConfig({ ...env, NODE_ENV: 'production', PAYROLL_HASH_KEY: '0123456789abcdef' }).payrollHashKey).toBe('0123456789abcdef');
+    // Ключ кадровых файлов задан: отказ называет именно PAYROLL_HASH_KEY, а не соседний обязательный ключ.
+    const hrFilesKey = Buffer.from('test-hr-files-key-0123456789abcd').toString('base64');
+    const env = { DATABASE_URL: 'postgresql://x', APP_URL: 'http://localhost:3000', NODE_ENV: 'production', HR_FILES_KEY: hrFilesKey };
+    expect(() => loadConfig(env)).toThrow(ConfigError);
+    expect(() => loadConfig(env)).toThrow(/PAYROLL_HASH_KEY/);
+    expect(loadConfig({ ...env, PAYROLL_HASH_KEY: '0123456789abcdef' }).payrollHashKey).toBe('0123456789abcdef');
   });
 });
 

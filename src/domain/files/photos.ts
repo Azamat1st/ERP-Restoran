@@ -1,7 +1,7 @@
 // Фото (§14): сохранить, прочитать с проверкой прав, метка времени снимка, уборка сирот.
 import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { mkdir, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { and, eq, inArray, lt, notExists, or, sql } from 'drizzle-orm';
@@ -18,6 +18,7 @@ import type { Ctx, Id, IsoDateTime, Result, SysCtx } from '@/domain/platform/typ
 import { canSeeShiftFile, shiftFileRefSql } from '@/domain/cash';
 import { canSeeRequestFile } from '@/domain/payables';
 import { openHrFile } from '@/domain/payroll/hr/access';
+import { decryptFile, encryptFile, sealedDigest } from './crypto';
 import { sniffImage, sniffPdf } from './sniff';
 import { type FileKind, MAX_PHOTO_BYTES, PDF_PHOTO_PURPOSES } from './types';
 
@@ -78,11 +79,14 @@ export async function storePhotoInTx(tx: Tx, ctx: Ctx, input: StorePhotoInput, o
   const month = ctx.now.toISOString().slice(0, 7);
   const relPath = path.join(month, `${randomUUID()}.${type.ext}`);
   await mkdir(path.join(config.uploadDir, month), { recursive: true });
-  await writeFile(path.join(config.uploadDir, relPath), data.bytes);
+  // Кадровые файлы — на диск зашифрованными (R53); size — открытого содержимого, sha256 — HMAC открытого содержимого с ключом.
+  const isEncrypted = data.purpose === 'hr_document';
+  await writeFile(path.join(config.uploadDir, relPath), isEncrypted ? encryptFile(data.bytes, relPath) : data.bytes);
   const [row] = await tx.insert(files).values({
-    path: relPath, mime: type.mime, size: data.bytes.length, sha256: createHash('sha256').update(data.bytes).digest('hex'),
+    path: relPath, mime: type.mime, size: data.bytes.length,
+    sha256: isEncrypted ? sealedDigest(data.bytes) : createHash('sha256').update(data.bytes).digest('hex'),
     purpose: data.purpose, uploadedBy: ctx.actor.userId, uploadedAt: ctx.now, exifTakenAt, clientTakenAt, takenAtSource,
-    idempotencyKey: data.idempotencyKey,
+    idempotencyKey: data.idempotencyKey, encrypted: isEncrypted,
   }).onConflictDoNothing({ target: files.idempotencyKey }).returning();
   if (!row) {
     await rm(path.join(config.uploadDir, relPath), { force: true });
@@ -141,7 +145,23 @@ export async function readPhoto(ctx: Ctx, input: { fileId: Id }): Promise<Result
     logger.error('files.missing_on_disk', { fileId: file.id });
     return err('NOT_FOUND');
   }
-  return ok({ stream: Readable.toWeb(createReadStream(fullPath)) as ReadableStream, mimeType: file.mime, size: info.size, isSensitive: file.purpose === 'hr_document' });
+  const isSensitive = file.purpose === 'hr_document';
+  if (file.encrypted) {
+    const plain = await decryptStored(file, fullPath);
+    if (!plain) return err('NOT_FOUND'); // подмена или чужой ключ — как пропажа файла, причина в логе
+    return ok({ stream: Readable.toWeb(Readable.from([plain])) as ReadableStream, mimeType: file.mime, size: plain.length, isSensitive });
+  }
+  return ok({ stream: Readable.toWeb(createReadStream(fullPath)) as ReadableStream, mimeType: file.mime, size: info.size, isSensitive });
+}
+
+/** Зашифрованный файл целиком в память и расшифровка (AAD — путь); ошибка → лог `files.decrypt_failed` и null. */
+async function decryptStored(file: typeof files.$inferSelect, fullPath: string): Promise<Buffer | null> {
+  try {
+    return decryptFile(await readFile(fullPath), file.path);
+  } catch {
+    logger.error('files.decrypt_failed', { fileId: file.id });
+    return null;
+  }
 }
 
 /** Внутренняя: вид файлов по `files.mime` — картинка или PDF (карточка отчёта дня, R48). Неизвестных id в ответе нет. */

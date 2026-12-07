@@ -5,7 +5,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import { documents, settings, stockMovements } from '@/db/schema';
 import { checkClosedEditPermit } from '@/domain/money/closedEditPermit';
 import { findClosedPeriod } from '@/domain/money/periods';
-import type { Tx } from '@/domain/platform';
+import { DEFAULT_TIMEZONE, type Tx } from '@/domain/platform';
 import { localDateIn } from '@/domain/platform/businessDay';
 import type { Id } from '@/domain/platform/types';
 import { fail } from './failure';
@@ -19,10 +19,10 @@ export const STOCK_MONTH_SCOPE = 'network';
 /** Месяц документа `YYYY-MM` в поясе бизнеса. */
 export const stockMonthOf = (createdAt: Date, timeZone: string): string => localDateIn(createdAt, timeZone).slice(0, 7);
 
-/** Пояс бизнеса из настроек (до первого запуска — UTC, как `businessDateOf`). */
+/** Пояс бизнеса из настроек (до первого запуска — `DEFAULT_TIMEZONE`, как `businessDateOf`). */
 export async function businessTimeZone(tx: Tx): Promise<string> {
   const [row] = await tx.select({ timezone: settings.timezone }).from(settings).where(eq(settings.id, 1));
-  return row?.timezone ?? 'UTC';
+  return row?.timezone ?? DEFAULT_TIMEZONE;
 }
 
 /** Месяц документа и id строки закрытия (null — месяц открыт). */

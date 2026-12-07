@@ -23,6 +23,22 @@ export const DEFAULT_SETUP_LOCATIONS: { name: string; type: LocationType; cexKin
   { name: 'Мясной цех', type: 'cex', cexKind: 'meat' },
 ];
 
+/**
+ * Настоящие точки сети для кнопки «Названия сети» на /setup (R55, решение 10.2) — названия дал заказчик в брифе, это факт, не заготовка.
+ * `DEFAULT_SETUP_LOCATIONS` не меняется: им пользуются форма по умолчанию и демо-данные.
+ */
+export const NETWORK_SETUP_LOCATIONS: { name: string; type: LocationType; cexKind?: CexKind }[] = [
+  { name: 'Варшавское Шоссе', type: 'restaurant' },
+  { name: 'Симферопольское Шоссе', type: 'restaurant' },
+  { name: 'Домодедово', type: 'restaurant' },
+  { name: 'Ясенки', type: 'restaurant' },
+  { name: 'Лобачево', type: 'restaurant' },
+  { name: 'Маркет', type: 'market' },
+  { name: 'Основной склад', type: 'warehouse' },
+  { name: 'Мясной цех', type: 'cex', cexKind: 'meat' },
+  { name: 'Производственный цех', type: 'cex', cexKind: 'production' },
+];
+
 const setupSchema = z.object({
   admin: z.object({ fullName: fullNameSchema, login: loginSchema, password: passwordSchema, locale: localeSchema }),
   timezone: z.string().refine(isValidTimezone, 'catalog.settings.timezoneInvalid'),

@@ -1,4 +1,4 @@
-import { integer, pgTable, text, uuid } from 'drizzle-orm/pg-core';
+import { boolean, integer, pgTable, text, uuid } from 'drizzle-orm/pg-core';
 import { pk, ts } from './columns';
 
 /** Фото. path — относительно UPLOAD_DIR. */
@@ -15,4 +15,6 @@ export const files = pgTable('files', {
   clientTakenAt: ts('client_taken_at'),
   takenAtSource: text('taken_at_source').$type<'exif' | 'file' | 'unknown'>().notNull(),
   idempotencyKey: text('idempotency_key').notNull().unique(),
+  /** Файл на диске зашифрован AES-256-GCM (кадровые, R53); size — открытого содержимого, sha256 — HMAC-SHA256 открытого с HR_FILES_KEY. */
+  encrypted: boolean('encrypted').notNull().default(false),
 });

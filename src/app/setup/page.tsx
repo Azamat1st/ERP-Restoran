@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
-import { DEFAULT_SETUP_LOCATIONS, isSetupDone } from '@/domain/identity';
+import { DEFAULT_SETUP_LOCATIONS, isSetupDone, NETWORK_SETUP_LOCATIONS } from '@/domain/identity';
+import { DEFAULT_TIMEZONE } from '@/domain/platform/defaults';
 import { PRIMARY_BUTTON } from '@/ui/kit/tone';
 import { SetupForm } from './SetupForm';
 
@@ -20,7 +21,7 @@ export default async function SetupPage() {
     <main className="mx-auto max-w-md p-6 pb-16">
       <h1 className="mb-2 text-h1">{t('title')}</h1>
       <p className="mb-6 text-body text-ink-muted">{t('intro')}</p>
-      <SetupForm defaults={DEFAULT_SETUP_LOCATIONS} />
+      <SetupForm defaults={DEFAULT_SETUP_LOCATIONS} network={NETWORK_SETUP_LOCATIONS} timezone={DEFAULT_TIMEZONE} />
     </main>
   );
 }
