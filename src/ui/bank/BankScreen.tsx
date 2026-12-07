@@ -43,7 +43,7 @@ export async function BankBody({ ctx, tab, filter = 'open', basePath }: { ctx: C
           </section>
         )}
         {st.data.length === 0 && <EmptyState titleKey="bank.statements.empty" />}
-        {st.data.map((s) => <ListCard key={s.id} title={`${s.bank} ${s.accountNumber}`} meta={`${s.periodFrom} — ${s.periodTo}`} value={money(s.closing)} />)}
+        {st.data.map((s) => <ListCard key={s.id} title={`${s.bank} ${s.accountNumber}`} meta={`${formatDate(s.periodFrom)} — ${formatDate(s.periodTo)}`} value={money(s.closing)} />)}
       </div>
     );
   }
@@ -71,7 +71,7 @@ export async function BankBody({ ctx, tab, filter = 'open', basePath }: { ctx: C
         {lines.data.length === 0 && <EmptyState titleKey="bank.lines.empty" />}
         {lines.data.map((l) => (
           <div key={l.id} className="space-y-2" data-testid={`bank-line-${l.status}`}>
-            <ListCard title={`${l.counterpartyName ?? '—'} · ${l.date}`}
+            <ListCard title={`${l.counterpartyName ?? '—'} · ${formatDate(l.date)}`}
               meta={[t(`status.${l.status}`), (l.status === 'excluded' || l.status === 'to_sort') && l.note && t.has(`reason.${l.note}`) ? t(`reason.${l.note}`) : null, l.status === 'posted' && l.flow ? t(`flowKind.${l.flow}`) : null, l.purpose].filter(Boolean).join(' · ')}
               value={`${l.direction === 'out' ? '−' : '+'}${money(l.amount)}`} />
             {OPEN_STATUSES.includes(l.status) && l.recorded.length > 0 && <RecordedHint lineId={l.id} items={l.recorded.map((c) => ({ movementId: c.movementId, text: describe(c) }))} />}

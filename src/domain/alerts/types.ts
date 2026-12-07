@@ -103,7 +103,8 @@ export const alertActionLabelKey = (actionId: string) => `alerts.action.${action
 export const alertTypeLabelKey = (type: string) => `alerts.type.${type}`;
 
 /** Как показать поле data на карточке; поля 'money' по умолчанию (moneyKind 'goods') видят только роли с ценами товара (§9). */
-export type AlertFieldFormat = 'text' | 'number' | 'qty' | 'money' | 'percent' | 'datetime';
+/** `date` — день бизнеса строкой YYYY-MM-DD (срок «Нужно к»): показывается датой, без времени и сдвига пояса. */
+export type AlertFieldFormat = 'text' | 'number' | 'qty' | 'money' | 'percent' | 'date' | 'datetime';
 /** Что за деньги в поле 'money': 'goods' — цены и стоимость товара (режутся `seesMoney`), 'finance' — деньги второго круга (видят все, кому видна тревога). */
 export type AlertMoneyKind = 'goods' | 'finance';
 /** Поле data, объявленное видом при registerAlertType: подпись (полный ключ перевода) и формат; unitKey — ключ data с единицей. */

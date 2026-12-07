@@ -2,11 +2,12 @@
 // Строка гасится связью со строкой выписки того же ИП и направления; деньги сама не двигает.
 import { and, asc, desc, eq, isNull, lte, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
-import { bankLines, legalEntities, locations, plannedPayments, type PlannedPaymentDirection, type PlannedPaymentStatus } from '@/db/schema';
+import { bankLineDecisions, bankLines, legalEntities, locations, plannedPayments, type PlannedPaymentDirection, type PlannedPaymentStatus } from '@/db/schema';
 import { can } from '@/domain/identity/permissions';
 import { catchFailure, fail } from '@/domain/ledger/failure';
 import { err, ok, validationError, withTx, type Tx } from '@/domain/platform';
 import type { Ctx, Id, Money, Result } from '@/domain/platform/types';
+import { latestDecisionIdSql } from '@/domain/bank/latestDecision';
 import { CALENDAR_DAYS } from '@/domain/payables';
 import { businessDateOf } from '../docs';
 
@@ -146,7 +147,8 @@ export async function listPlannedPayments(ctx: Ctx, input: z.input<typeof listSc
 const CANDIDATE_LIMIT = 30;
 export type SettleCandidate = { id: Id; date: string; amount: Money; counterparty: string | null; purpose: string | null };
 
-/** Строки выписки того же ИП и направления, которыми ещё можно погасить запись (никто их не гасит): подсказка для выбора на экране. */
+/** Строки выписки того же ИП и направления, которыми ещё можно погасить запись (никто их не гасит): подсказка для выбора на экране.
+ * Исключённые («Уже учтён в ERP» и прочие) не предлагаются — статус строки по её последнему решению. */
 export async function listSettleCandidates(ctx: Ctx, plannedId: Id): Promise<Result<SettleCandidate[]>> {
   if (!allowed(ctx)) return err('FORBIDDEN');
   return withTx(async (tx) => {
@@ -154,7 +156,9 @@ export async function listSettleCandidates(ctx: Ctx, plannedId: Id): Promise<Res
     if (!row) return err('NOT_FOUND', 'founders.err.plannedNotFound');
     const lines = await tx.select({ id: bankLines.id, date: bankLines.date, amount: bankLines.amount, counterparty: bankLines.counterpartyName, purpose: bankLines.purpose })
       .from(bankLines).leftJoin(plannedPayments, eq(plannedPayments.settledBankLineId, bankLines.id))
-      .where(and(eq(bankLines.legalEntityId, row.entity), eq(bankLines.direction, row.direction === 'out' ? 'out' : 'in'), isNull(plannedPayments.id)))
+      .leftJoin(bankLineDecisions, eq(bankLineDecisions.id, latestDecisionIdSql))
+      .where(and(eq(bankLines.legalEntityId, row.entity), eq(bankLines.direction, row.direction === 'out' ? 'out' : 'in'), isNull(plannedPayments.id),
+        sql`${bankLineDecisions.status} IS DISTINCT FROM 'excluded'`))
       .orderBy(desc(bankLines.date), desc(bankLines.createdAt)).limit(CANDIDATE_LIMIT);
     return ok(lines);
   });

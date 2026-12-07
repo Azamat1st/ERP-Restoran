@@ -105,6 +105,7 @@ function detailText(d: AlertDetail, f: DetailFormat): string {
   // Логические поля («выше заказа», «не вслепую») — «да / нет» на языке экрана.
   if (typeof value === 'boolean') return f.t(value ? 'ledger.history.yes' : 'ledger.history.no');
   if (typeof value === 'string' && d.valueKeyPrefix) return f.t(`${d.valueKeyPrefix}.${value}`);
+  if (d.format === 'date') return formatDate(String(value));
   if (typeof value === 'string' && MONTH_KEY.test(value) && d.format !== 'datetime') return monthLabel(value, f.locale);
   if (typeof value === 'string' && d.format !== 'datetime') return value.replace(ISO_DAY_IN_TEXT, (day) => formatDate(day));
   if (d.format === 'datetime') return formatDateTime(String(value), { locale: f.locale, timeZone: f.timeZone });

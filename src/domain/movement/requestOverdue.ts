@@ -11,7 +11,6 @@ import { requestStatuses } from './requests';
 export { REQUEST_OVERDUE_KEY_PREFIX } from './overdueKey';
 const OPEN_STATUSES = new Set(['submitted', 'in_progress']);
 const FINISHED_LINE_STATES = new Set(['received', 'purchased', 'closed']);
-const toDate = (v: unknown) => (v instanceof Date ? v : new Date(String(v)));
 /**
  * Сколько дней после конца «Нужно к» заявка ещё попадает в проход. Открытая заявка получает тревогу в первом же проходе
  * (раз в 15 минут) и дальше выбирается только через свою тревогу; окно — запас на простой сервера. Завершённая заявка
@@ -19,7 +18,7 @@ const toDate = (v: unknown) => (v instanceof Date ? v : new Date(String(v)));
  */
 const LATE_WINDOW_DAYS = 7;
 
-type Late = { id: Id; number: number; location_id: Id; location_name: string; due: Date | string };
+type Late = { id: Id; number: number; location_id: Id; location_name: string; needed_by: string };
 
 /** Единственный назначенный по открытым задачам заявки; нет назначенного — единственный, кто взял; иначе никого (решение 4 части C). */
 async function responsibleOf(tx: Tx, requestId: Id): Promise<{ userId: Id; name: string } | null> {
@@ -39,7 +38,7 @@ async function responsibleOf(tx: Tx, requestId: Id): Promise<{ userId: Id; name:
 export async function runRequestOverdueCheck(tx: Tx, sys: SysCtx): Promise<{ raised: number; checked: number }> {
   const tz = (await getSettings()).timezone;
   const { rows: late } = await tx.execute<Late>(sql`
-    SELECT r.id::text AS id, r.number, r.location_id::text AS location_id, l.name AS location_name, ${dayEndSql(sql`r.needed_by`, tz)} AS due
+    SELECT r.id::text AS id, r.number, r.location_id::text AS location_id, l.name AS location_name, to_char(r.needed_by, 'YYYY-MM-DD') AS needed_by
     FROM requests r JOIN locations l ON l.id = r.location_id
     WHERE r.needed_by IS NOT NULL AND r.status NOT IN ('closed', 'cancelled', 'done')
       AND ${dayEndSql(sql`r.needed_by`, tz)} <= ${sys.now.toISOString()}::timestamptz
@@ -57,7 +56,7 @@ export async function runRequestOverdueCheck(tx: Tx, sys: SysCtx): Promise<{ rai
     const openLines = Object.values(snap.lines).filter((l) => !FINISHED_LINE_STATES.has(l.state)).length;
     const { alertId, created } = await raise(tx, { type: 'request_overdue', dedupeKey: `${REQUEST_OVERDUE_KEY_PREFIX}${r.id}`, at: sys.now,
       locationId: r.location_id, responsibleUserId: who?.userId ?? null,
-      data: { number: String(r.number), location: r.location_name, neededBy: toDate(r.due).toISOString(), openLines, assignee: who?.name ?? '' } });
+      data: { number: String(r.number), location: r.location_name, neededBy: r.needed_by, openLines, assignee: who?.name ?? '' } });
     if (!created) continue;
     raised += 1;
     // Просьба объяснить — сразу, тем же путём, что кнопка «Спросить закупщика» (R27.1, по G2).

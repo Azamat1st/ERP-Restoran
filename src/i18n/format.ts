@@ -7,7 +7,7 @@ const KOPECKS = 100;
 export function formatMoney(kopecks: Money, opts: { locale: Locale; symbol: string }): string {
   const fraction = kopecks % KOPECKS !== 0 ? 2 : 0;
   const number = new Intl.NumberFormat(INTL_LOCALE[opts.locale], { minimumFractionDigits: fraction, maximumFractionDigits: fraction })
-    .format(kopecks / KOPECKS);
+    .format((kopecks === 0 ? 0 : kopecks) / KOPECKS); // −0 (сумма float8 в SQL) — без знака
   return `${number} ${opts.symbol}`;
 }
 

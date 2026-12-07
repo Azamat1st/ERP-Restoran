@@ -5,6 +5,12 @@ import { formatDateTime, formatMoney, formatQty } from './format';
 const plain = (text: string) => text.replace(/\s/g, ' ');
 
 describe('показ денег, количеств и времени (§3, §13)', () => {
+  it('formatMoney: ноль без знака — −0 из суммы float8 не рисуется «-0 ₽»; минус у настоящих долгов остаётся', () => {
+    expect(plain(formatMoney(-0, { locale: 'ru', symbol: '₽' }))).toBe('0 ₽');
+    expect(plain(formatMoney(-0, { locale: 'uz', symbol: 'soʻm' }))).toBe('0 soʻm');
+    expect(plain(formatMoney(-1, { locale: 'ru', symbol: '₽' }))).toMatch(/^-0,01 ₽$/);
+  });
+
   it('formatMoney: разделитель тысяч и символ; копейки — только если не нули', () => {
     expect(plain(formatMoney(4_444_399, { locale: 'ru', symbol: '₽' }))).toBe('44 443,99 ₽');
     expect(plain(formatMoney(4_444_300, { locale: 'ru', symbol: '₽' }))).toBe('44 443 ₽');

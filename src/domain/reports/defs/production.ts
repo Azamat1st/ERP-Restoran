@@ -14,7 +14,8 @@ const MONEY_COLUMNS = ['outputValue', 'transferredValue', 'writtenOffValue', 'sh
 const text = (v: unknown) => (typeof v === 'string' && v ? v : null);
 const periodOf = (v: unknown) => (v && typeof v === 'object' ? (v as { from?: string | null; to?: string | null }) : {});
 
-const toRow = (r: Record<string, unknown>): Row => ({ id: r.row_id, location: r.location, cexKind: r.cex_kind, unit: 'kg',
+/** Единица — сырья разделки цеха (у отходов), а не «кг» всем: цех без разделки — без единицы, сырьё в разных единицах — ни единицы, ни количества. */
+const toRow = (r: Record<string, unknown>): Row => ({ id: r.row_id, location: r.location, cexKind: r.cex_kind, unit: text(r.waste_unit),
   outputValue: num(r.output_value), transferredValue: num(r.transferred_value), writtenOffValue: num(r.written_off_value),
   shortageValue: num(r.shortage_value), wasteQty: num(r.waste_qty), wasteValue: num(r.waste_value), lossValue: num(r.loss_value),
   closingValue: num(r.closing_value) });
@@ -45,12 +46,14 @@ const query: ReportQuery = {
   count: async (args) => (await withBase(args)).count(args),
   totals: async (args) => {
     const res = await getDb().execute(sql`SELECT sum(q.output_value)::float8 AS output_value, sum(q.transferred_value)::float8 AS transferred_value,
-      sum(q.written_off_value)::float8 AS written_off_value, sum(q.shortage_value)::float8 AS shortage_value, sum(q.waste_qty)::float8 AS waste_qty,
-      sum(q.waste_value)::float8 AS waste_value, sum(q.loss_value)::float8 AS loss_value, sum(q.closing_value)::float8 AS closing_value
+      sum(q.written_off_value)::float8 AS written_off_value, sum(q.shortage_value)::float8 AS shortage_value,
+      (CASE WHEN count(DISTINCT q.waste_unit) <= 1 AND count(*) = count(q.waste_qty) THEN sum(q.waste_qty) END)::float8 AS waste_qty,
+      sum(q.waste_value)::float8 AS waste_value, sum(q.loss_value)::float8 AS loss_value, sum(q.closing_value)::float8 AS closing_value,
+      CASE WHEN count(DISTINCT q.waste_unit) = 1 AND count(*) = count(q.waste_qty) THEN min(q.waste_unit) END AS waste_unit
       FROM (${await baseSql(args)}) q`);
     const r = (res.rows as Record<string, unknown>[])[0] ?? {};
     const row = toRow(r);
-    return { unit: 'kg', wasteQty: row.wasteQty, ...Object.fromEntries(MONEY_COLUMNS.map((c) => [c, row[c]])) };
+    return { unit: row.unit, wasteQty: row.wasteQty, ...Object.fromEntries(MONEY_COLUMNS.map((c) => [c, row[c]])) };
   },
 };
 /** «Производство» (R11, R03, решение 8.1): строка — цех с видом; выпуск, передано точкам, потери, остаток на конец. Учредитель и гл. бухгалтер. */

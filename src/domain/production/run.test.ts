@@ -7,7 +7,7 @@ import { getDb } from '@/db/client';
 import { documentEvents, recipeLines, recipes } from '@/db/schema';
 import { createProduct, updateLocation } from '@/domain/catalog';
 import { getBalance, getDocument } from '@/domain/ledger';
-import { cancelRecent, startInventory } from '@/domain/movement';
+import { cancelRecent, startInventory, writeOff } from '@/domain/movement';
 import { withTx } from '@/domain/platform';
 import type { Ctx, Id } from '@/domain/platform/types';
 import { submitPurchase } from '@/domain/purchasing';
@@ -34,6 +34,8 @@ const run = (ctx: Ctx, outputQty: number, consumption: { productId: Id; qty: num
     outputUnit: over.outputUnit ?? null, consumption, workerId: over.workerId ?? null, overdraftConfirmed: over.overdraft ?? false });
 const createdSnapshot = async (documentId: Id) => ((await getDb().select({ data: documentEvents.data }).from(documentEvents)
   .where(and(eq(documentEvents.documentId, documentId), eq(documentEvents.kind, 'created'))))[0].data as { production: ProductionSnapshot }).production;
+/** Время «Сохранить» на телефоне — любое ISO-время, домен его только записывает. */
+const CLIENT_AT = '2026-12-04T08:00:00.000Z';
 const fact = (rice: number, meat: number) => [{ productId: w.products.rice, qty: rice }, { productId: w.products.lambMeat, qty: meat }];
 
 /** Закупка в производственный цех: рис 20 кг по 10 000, баранина 10 кг по 70 000; приёмка приёмщиком цеха. */
@@ -220,6 +222,18 @@ describe('отчёт «Производство» (решение 8.1)', () => {
     // Выпуск 100 шт: рис 2 × 10 000 + баранина 5 × 70 000 = 370 000. Остаток: рис 18 × 10 000 + баранина 5 × 70 000 + выпечка 100 × 3 700.
     expect(row).toMatchObject({ cexKind: 'production', outputValue: 370_000, transferredValue: 0, lossValue: 0, closingValue: 900_000 });
     expect(report.rows.find((r) => r.id === w.loc.cex)).toMatchObject({ cexKind: 'meat', outputValue: 0 });
+  });
+
+  it('производственный цех без разделки — без единицы «кг»; списание без недостачи — «Минус» 0 без знака', async () => {
+    data(await run(pc.ctx, 100, fact(2, 5)));
+    const photo = await fakePhoto(pc.ctx);
+    data(await writeOff(pc.ctx, { idempotencyKey: randomUUID(), lines: [{ productId: w.products.rice, qty: 1 }], reasonCode: 'spoiled', reasonText: null,
+      photoIds: [photo], overdraftConfirmed: true, clientCreatedAt: CLIENT_AT }));
+    const report = data(await runReport(w.ctx.chief, { reportId: 'production', filters: { period: DAY } }));
+    const row = report.rows.find((r) => r.id === pc.loc);
+    expect(row?.unit).toBeNull();
+    expect(Math.abs(Number(row?.shortageValue))).toBe(0); // знак нуля снимает formatMoney (src/i18n/format.test.ts)
+    expect(row?.writtenOffValue).toBeGreaterThan(0);
   });
 
   it('выгрузка .xlsx: лист «Производство», строка производственного цеха с выпуском 3 700 и остатком 9 000 в рублях', async () => {

@@ -120,6 +120,31 @@ describe('отчёт «Ревизии Маркета»', () => {
     expect(data(await runReport(w.ctx.admin, { reportId: 'market_revisions', filters: { ...filters, location: w.loc.rest1 } })).rows).toHaveLength(0);
   });
 
+  it('две ревизии в один день: период второй показан этим днём, а не «с завтра по сегодня»; выручка и дни без отчёта — один раз', async () => {
+    await purchased(w.products.rice, 10, 15_000);
+    await move(w.loc.market, w.products.rice, 50);
+    await revise(w.ctx.market, [{ productId: w.products.rice, qty: 50 }]);
+    at('2026-12-07T16:00:00Z');
+    data(await submitDayTotal(w.ctx.market, { idempotencyKey: randomUUID(), locationId: w.loc.market, businessDate: '2026-12-07', cash: 700_00 }));
+    at('2026-12-07T17:00:00Z');
+    const first = (await revise(asAdmin(w.loc.market), [{ productId: w.products.rice, qty: 45 }])).sheet.inventoryId;
+    at('2026-12-07T18:00:00Z');
+    const second = (await revise(asAdmin(w.loc.market), [{ productId: w.products.rice, qty: 44 }])).sheet.inventoryId;
+    // 08.12 без отчёта дня: день без отчёта считает только первая ревизия этого дня.
+    at('2026-12-08T10:00:00Z');
+    const third = (await revise(asAdmin(w.loc.market), [{ productId: w.products.rice, qty: 44 }])).sheet.inventoryId;
+    at('2026-12-08T11:00:00Z');
+    const fourth = (await revise(asAdmin(w.loc.market), [{ productId: w.products.rice, qty: 44 }])).sheet.inventoryId;
+    const report = data(await runReport(w.ctx.chief, { reportId: 'market_revisions', filters: { period: { from: '2026-12-07', to: '2026-12-08' } } }));
+    const row = (id: Id) => report.rows.find((r) => r.documentId === id);
+    // Первая: 02.12–07.12, выручка 07.12, без отчёта 02–06.12. Вторая — после первой в тот же день: дней между ними нет.
+    expect(row(first)).toMatchObject({ periodFrom: '2026-12-02', periodTo: '2026-12-07', goneValue: 75_000, revenue: 700_00, daysNoReport: 5 });
+    expect(row(second)).toMatchObject({ periodFrom: '2026-12-07', periodTo: '2026-12-07', goneValue: 15_000, revenue: 0, revenuePct: null, daysNoReport: 0 });
+    expect(row(third)).toMatchObject({ periodFrom: '2026-12-08', periodTo: '2026-12-08', revenue: 0, daysNoReport: 1 });
+    expect(row(fourth)).toMatchObject({ periodFrom: '2026-12-08', periodTo: '2026-12-08', revenue: 0, daysNoReport: 0 });
+    expect(report.totals).toMatchObject({ revenue: 700_00 });
+  });
+
   it('ревью 04: излишек с ценой — итог ревизии «ушло» без излишка, отчёт «продано и потеряно» = ушло − больше', async () => {
     await purchased(w.products.rice, 10, 15_000);
     await purchased(w.products.water, 10, 8_000);

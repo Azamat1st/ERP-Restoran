@@ -2,7 +2,10 @@
 import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { listAlerts } from '@/domain/alerts';
-import { updateLocation, updateProduct } from '@/domain/catalog';
+import { eq } from 'drizzle-orm';
+import { getDb } from '@/db/client';
+import { products } from '@/db/schema';
+import { createProduct, updateLocation, updateProduct } from '@/domain/catalog';
 import { getBalance, getDocument } from '@/domain/ledger';
 import { cancelRecent, ship } from '@/domain/movement';
 import { withTx } from '@/domain/platform';
@@ -226,5 +229,23 @@ describe('отчёт «Разделка» (решение 8.2)', () => {
     expect(code(await runReport(w.ctx.cex, { reportId: 'cutting', filters: { period: DAY } }))).toBe('FORBIDDEN');
     expect(code(await runReport(w.ctx.rest1, { reportId: 'cutting', filters: { period: DAY } }))).toBe('FORBIDDEN');
     expect(data(await runReport(w.ctx.admin, { reportId: 'cutting', filters: { period: DAY, location: w.loc.rest1 } })).rows).toEqual([]);
+  });
+});
+
+describe('отчёт «Производство»: отход в разных единицах', () => {
+  it('сырьё разделки цеха в разных единицах — ни единицы, ни суммы отхода (кг с шт не складываются)', async () => {
+    data(await cut(w.ctx.cex, 20, meatAndBones(14, 4)));
+    const product = (name: string, cutFrom: Id | null) => createProduct(w.ctx.admin, { idempotencyKey: randomUUID(), name, group: null, baseUnit: 'kg', packUnits: [],
+      isMeat: true, hasPieces: false, supplyLocationId: w.loc.cex, cutFromProductId: cutFrom, yieldPct: cutFrom ? 70 : null });
+    const beef = data(await product('Туша говяжья', null)).id;
+    const beefMeat = data(await product('Говядина', beef)).id;
+    data(await recordCutting(w.ctx.cex, { idempotencyKey: randomUUID(), clientCreatedAt: T0.toISOString(), receiptId: null, rawProductId: beef, rawQty: 10,
+      parts: [{ productId: beefMeat, qty: 7 }], overdraftConfirmed: true }));
+    const report = async () => data(await runReport(w.ctx.chief, { reportId: 'production', filters: { period: DAY } }));
+    expect((await report()).rows.find((r) => r.id === w.loc.cex)).toMatchObject({ unit: 'kg', wasteQty: 2 + 3 });
+    await getDb().update(products).set({ baseUnit: 'pcs' }).where(eq(products.id, beef)); // единица сырья сменилась после разделки
+    const mixed = await report();
+    expect(mixed.rows.find((r) => r.id === w.loc.cex)).toMatchObject({ unit: null, wasteQty: null });
+    expect(mixed.totals).toMatchObject({ unit: null, wasteQty: null });
   });
 });

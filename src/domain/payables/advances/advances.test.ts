@@ -85,6 +85,11 @@ describe('подотчёт закупщика', () => {
     expect(replay).toMatchObject({ ok: true, data: { advanceId: first.advanceId, replayed: true } });
   });
 
+  it('до «Получил» закупщик видит сумму выдачи («Вам выдают 50 000 ₽»), а не ноль', async () => {
+    await issued(5_000_000);
+    expect(must(await getMyAdvance(w.ctx.purchaser))).toMatchObject({ awaitingReceive: true, amount: 5_000_000, issued: 0 });
+  });
+
   it('выше порога учредителя выдача ждёт утверждения, до него «Получил» невозможен', async () => {
     must(await setAdvanceLimit(w.ctx.chief, { purchaserUserId: w.ctx.purchaser.actor.userId, limit: 20_000_000 }));
     const adv = must(await issueAdvance(w.ctx.chief, { idempotencyKey: k(), purchaserUserId: w.ctx.purchaser.actor.userId, amount: 12_000_000, source: 'main_cash' }));

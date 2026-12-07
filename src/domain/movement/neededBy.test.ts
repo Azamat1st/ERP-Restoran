@@ -81,6 +81,8 @@ describe('request_overdue', () => {
     const [alert] = await overdueAlerts(w.ctx.admin);
     expect(alert).toMatchObject({ status: 'waiting_explanation', location: { id: w.loc.rest1 } });
     expect(alert.details.map((d) => d.key)).toEqual(['number', 'location', 'neededBy', 'openLines', 'assignee']);
+    // «Нужно к 05.12» — дата заявки, а не конец суток в UTC («06.12 00:00» на экране).
+    expect(alert.details.find((d) => d.key === 'neededBy')).toMatchObject({ format: 'date', value: '2026-12-05' });
     expect(alert.data).toMatchObject({ number: String(created.number), openLines: 1, assignee: expect.any(String) });
     const mine = data(await listMyExplanationRequests(w.ctx.purchaser));
     expect(mine.map((a) => a.id)).toEqual([alert.id]);

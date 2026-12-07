@@ -56,11 +56,16 @@ test('загрузка выписки: правило разносит стро�
   await page.getByRole('button', { name: 'Загрузить', exact: true }).click();
   await expect(page.getByTestId('bank-upload-result')).toContainText('Добавлено строк: 2');
   await expect(page.getByText('Счета и выписки').first()).toBeVisible();
+  // Период выписки и дата строки — датами для людей, без «2026-12-01».
+  await page.goto('/ip/accounts');
+  await expect(page.getByText('01.12.2026 — 07.12.2026')).toBeVisible();
+  await expect(page.getByText(/\d{4}-\d{2}-\d{2}/)).toHaveCount(0);
 
   await page.goto('/ip/accounts?tab=lines');
   const suggested = page.getByTestId('bank-line-suggested');
   await expect(suggested).toHaveCount(1);
-  await expect(suggested).toContainText('ООО Мука Заготовка');
+  await expect(suggested).toContainText('ООО Мука Заготовка · 03.12.2026');
+  await expect(page.getByTestId('bank-lines')).not.toContainText(/\d{4}-\d{2}-\d{2}/);
   await expect(page.getByTestId('bank-line-to_sort')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 

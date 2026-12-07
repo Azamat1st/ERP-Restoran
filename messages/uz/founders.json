@@ -127,6 +127,7 @@
     "profit": {
       "editShares": "Ulushlarni oʻzgartirish",
       "left": "Qoldi",
+      "loss": "Zarar: toʻlanadigan summa yoʻq",
       "month": "Oy",
       "noFounders": "Taʼsischilar yoʻq",
       "outside": "Ulushdan tashqari",

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from '@/db/client';
-import { alerts, bankAccounts, bankLines, bankStatements, moneyDocs, users } from '@/db/schema';
+import { alerts, bankAccounts, bankLineDecisions, bankLines, bankStatements, moneyDocs, users } from '@/db/schema';
 import { act, listAlerts } from '@/domain/alerts';
 import { getSettings, updateSettings } from '@/domain/catalog';
 import { closePeriod, decideClosedEdit, getWhereMoney, postOpeningBalance, requestClosedEdit } from '@/domain/money';
@@ -269,6 +269,25 @@ describe('кандидаты на гашение плановой записи',
     must(await settlePlannedPayment(w.ctx.chief, { id: first.id, bankLineId: outA }));
     expect(must(await listSettleCandidates(w.ctx.chief, second.id)).map((l) => l.id)).toEqual([outB]);
     expect(code(await listSettleCandidates(w.ctx.rest1, second.id))).toBe('FORBIDDEN');
+  });
+
+  it('строки «Уже учтён в ERP» и исключённые не предлагаются; возвращённая к разбору — снова да', async () => {
+    const db = getDb();
+    const [account] = await db.select().from(bankAccounts).where(eq(bankAccounts.legalEntityId, MONEY_WORLD_LEGAL_ENTITY_IDS.ip1)).limit(1);
+    const [st] = await db.insert(bankStatements).values({ bankAccountId: account.id, legalEntityId: account.legalEntityId, periodFrom: '2026-12-01', periodTo: '2026-12-07', format: '1c',
+      fileSha: randomUUID(), uploadedBy: w.ctx.chief.actor.userId, createdAt: T0 }).returning();
+    const line = async (...decisions: { status: 'to_sort' | 'excluded'; note?: string }[]) => {
+      const [l] = await db.insert(bankLines).values({ statementId: st.id, bankAccountId: account.id, legalEntityId: account.legalEntityId, lineHash: randomUUID(),
+        date: '2026-12-08', direction: 'out', amount: 500_00, createdAt: T0 }).returning();
+      for (const d of decisions) await db.insert(bankLineDecisions).values({ lineId: l.id, status: d.status, note: d.note ?? null, at: T0 });
+      return l.id;
+    };
+    const open = await line({ status: 'to_sort' });
+    await line({ status: 'to_sort' }, { status: 'excluded', note: 'alreadyInErp' });
+    await line({ status: 'excluded', note: 'ownTransfer' });
+    const reopened = await line({ status: 'excluded', note: 'alreadyInErp' }, { status: 'to_sort' });
+    const planned = must(await create(w.ctx.chief));
+    expect(must(await listSettleCandidates(w.ctx.chief, planned.id)).map((l) => l.id).sort()).toEqual([open, reopened].sort());
   });
 });
 

@@ -15,13 +15,14 @@ const SUBMITTED = sql`('submitted', 'checked', 'closed')`;
 /**
  * Строка — завершённая ревизия Маркета (`inventory`, `shelf_count`). Период: день после завершения предыдущей завершённой
  * инвентаризации той же точки (`opening` или `shelf_count`) … день завершения этой — ревизию проводят после закрытия, выручка её дня
- * уже ушла с полки. «Ушло» и «больше учёта» — движения действующей ревизии документа по цене её строк (зафиксирована при завершении);
+ * уже ушла с полки. Выручка и дни без отчёта считаются по этому периоду (`c_from … d_to`); у второй ревизии того же дня он пуст —
+ * выручка 0, «Выручка к товару %» пустая, а показанное начало (`d_from`) прижато к дню ревизии, чтобы не было «с 08.12 по 07.12». «Ушло» и «больше учёта» — движения действующей ревизии документа по цене её строк (зафиксирована при завершении);
  * выручка — `cash.revenueSql`. Алиасы — `mr_`.
  */
 function marketRevisionsBase({ filters: f }: QueryArgs, tz: string): SQL {
   const period = range(f.period);
   return sql`SELECT d.id::text AS row_id, ${newestFirst(sql`mr_fin.at`)} AS sort_key, l.name AS location, d.number, mr_fin.at AS finished_at,
-      to_char(mr_per.d_from, 'YYYY-MM-DD') AS period_from, to_char(mr_per.d_to, 'YYYY-MM-DD') AS period_to,
+      to_char(mr_per.d_from, 'YYYY-MM-DD') AS period_from, to_char(mr_per.d_to, 'YYYY-MM-DD') AS period_to, mr_per.c_from <= mr_per.d_to AS has_days,
       mr_mv.gone, mr_mv.surplus, mr_mv.no_price, mr_rv.revenue, mr_nr.days AS days_no_report
     FROM documents d
     JOIN locations l ON l.id = d.location_id
@@ -31,8 +32,9 @@ function marketRevisionsBase({ filters: f }: QueryArgs, tz: string): SQL {
       WHERE p.location_id = d.location_id AND p.type = 'inventory' AND p.status = 'finished' AND p.kind IN ('opening', 'shelf_count')
         AND p.id <> d.id AND pe.at < mr_fin.at
     ) mr_prev ON true
-    CROSS JOIN LATERAL (SELECT coalesce(${localDaySql(sql`mr_prev.at`, tz)} + 1, ${localDaySql(sql`d.created_at`, tz)}) AS d_from,
-      ${localDaySql(sql`mr_fin.at`, tz)} AS d_to) mr_per
+    CROSS JOIN LATERAL (SELECT coalesce(${localDaySql(sql`mr_prev.at`, tz)} + 1, ${localDaySql(sql`d.created_at`, tz)}) AS c_from,
+      ${localDaySql(sql`mr_fin.at`, tz)} AS d_to) mr_cnt
+    CROSS JOIN LATERAL (SELECT mr_cnt.c_from, least(mr_cnt.c_from, mr_cnt.d_to) AS d_from, mr_cnt.d_to) mr_per
     LEFT JOIN LATERAL (
       SELECT coalesce(sum(round(-mr_sm.qty_delta * mr_dl.price_per_unit)) FILTER (WHERE mr_sm.qty_delta < 0 AND mr_dl.price_per_unit IS NOT NULL), 0)::float8 AS gone,
         coalesce(sum(round(mr_sm.qty_delta * mr_dl.price_per_unit)) FILTER (WHERE mr_sm.qty_delta > 0 AND mr_dl.price_per_unit IS NOT NULL), 0)::float8 AS surplus,
@@ -43,10 +45,10 @@ function marketRevisionsBase({ filters: f }: QueryArgs, tz: string): SQL {
     ) mr_mv ON true
     LEFT JOIN LATERAL (
       SELECT coalesce(sum(mr_rev.revenue), 0)::float8 AS revenue FROM ${revenueSql('mr_rev')}
-      WHERE mr_rev.location_id = d.location_id AND mr_rev.business_date BETWEEN mr_per.d_from AND mr_per.d_to
+      WHERE mr_rev.location_id = d.location_id AND mr_rev.business_date BETWEEN mr_per.c_from AND mr_per.d_to
     ) mr_rv ON true
     LEFT JOIN LATERAL (
-      SELECT count(*)::int AS days FROM generate_series(mr_per.d_from, mr_per.d_to, interval '1 day') mr_g(day)
+      SELECT count(*)::int AS days FROM generate_series(mr_per.c_from, mr_per.d_to, interval '1 day') mr_g(day)
       WHERE NOT EXISTS (SELECT 1 FROM daily_reports mr_dr WHERE mr_dr.location_id = d.location_id AND mr_dr.business_date = mr_g.day::date
         AND ${reportStatusSql('mr_dr')} IN ${SUBMITTED})
     ) mr_nr ON true
@@ -72,7 +74,7 @@ function toRow(r: Record<string, unknown>) {
   const revenue = num(r.revenue) ?? 0;
   return { id: r.row_id, documentId: r.row_id, location: r.location, number: num(r.number), finishedAt: iso(r.finished_at),
     periodFrom: r.period_from, periodTo: r.period_to, goneValue, surplusValue, soldValue, noPriceCount: num(r.no_price) ?? 0,
-    revenue, revenuePct: revenuePct(revenue, soldValue), daysNoReport: num(r.days_no_report) ?? 0 };
+    revenue, revenuePct: r.has_days === false ? null : revenuePct(revenue, soldValue), daysNoReport: num(r.days_no_report) ?? 0 };
 }
 
 /** «Ревизии Маркета» (R16, часть A2B решение 3): «продано и потеряно» каждой ревизии рядом с выручкой Маркета за тот же период. */

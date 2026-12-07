@@ -12,7 +12,7 @@ const periodOf = (v: unknown): Period => (v && typeof v === 'object' ? (v as Per
 
 /**
  * Колонки: row_id, sort_key (текстом: время новых первыми), document_id, number, created_at, location, raw_product, receipt_id,
- * receipt_number, raw_qty, parts_qty, waste_qty, waste_pct, norm_waste_pct, deviation, waste_value. Алиасы внутри — с префиксом ct_.
+ * receipt_number, raw_qty, raw_unit, parts_qty, waste_qty, waste_pct, norm_waste_pct, deviation, waste_value. Алиасы внутри — с префиксом ct_.
  * Фильтры: period, location, product (сырьё). Стоимость отхода — отход × цена сырья из снимка (решение 4.6).
  */
 export function cuttingReportSql(f: Filters, tz: string): SQL {
@@ -26,7 +26,7 @@ export function cuttingReportSql(f: Filters, tz: string): SQL {
   return sql`SELECT ct_d.id::text AS row_id, lpad((9999999999999 - floor(extract(epoch FROM ct_d.created_at) * 1000))::bigint::text, 13, '0') || ':' || ct_d.id::text AS sort_key,
       ct_d.id::text AS document_id, ct_d.location_id::text AS location_id, ct_d.number, ct_d.created_at, ct_l.name AS location, ct_p.name AS raw_product,
       ct_r.id::text AS receipt_id, ct_r.number AS receipt_number,
-      (ct_e.data -> 'cutting' ->> 'rawQty')::float8 AS raw_qty, (ct_e.data -> 'cutting' ->> 'partsQty')::float8 AS parts_qty,
+      (ct_e.data -> 'cutting' ->> 'rawQty')::float8 AS raw_qty, ct_p.base_unit AS raw_unit, (ct_e.data -> 'cutting' ->> 'partsQty')::float8 AS parts_qty,
       (ct_e.data -> 'cutting' ->> 'wasteQty')::float8 AS waste_qty, (ct_e.data -> 'cutting' ->> 'wastePct')::float8 AS waste_pct,
       (ct_e.data -> 'cutting' ->> 'normWastePct')::float8 AS norm_waste_pct, (ct_e.data -> 'cutting' ->> 'deviation')::float8 AS deviation,
       round((ct_e.data -> 'cutting' ->> 'wasteQty')::numeric * (ct_e.data -> 'cutting' ->> 'rawPrice')::numeric)::float8 AS waste_value
@@ -39,7 +39,8 @@ export function cuttingReportSql(f: Filters, tz: string): SQL {
 
 /**
  * «Производство» (решение 8.1): строка — цех, активный или с движениями в периоде. Колонки: row_id, sort_key, location, cex_kind,
- * output_value, transferred_value, written_off_value, shortage_value, waste_qty, waste_value, loss_value, closing_value. Алиасы — pr_.
+ * output_value, transferred_value, written_off_value, shortage_value, waste_qty и waste_unit (единица сырья разделки; сырьё в разных единицах —
+ * обе NULL: кг с шт не складываются), waste_value, loss_value, closing_value. Алиасы — pr_.
  * Выпуск — строки +1 разделки и выпуска по сохранённой себестоимости и `output` по цене оценки на момент документа; передано — приёмки
  * других точек из отгрузок цеха по `receivedUnitPriceSql`; потери — списано и недостача из `plusesMinusesSql` (его отдаёт отчёт, у модуля
  * reports — единственный источник плюсов и минусов) и отход разделки; остаток — Σ движений на конец периода × цена оценки на конец.
@@ -67,7 +68,8 @@ export function productionReportSql(f: Filters, tz: string, plusesMinuses: SQL, 
   const losses = sql`SELECT pr_pm.location_id, sum(CASE WHEN pr_pm.source = 'write_off' AND pr_pm.value < 0 THEN -pr_pm.value ELSE 0 END)::float8 AS written_off,
         greatest(-sum(CASE WHEN pr_pm.source = 'inventory' THEN pr_pm.value ELSE 0 END), 0)::float8 AS shortage
       FROM (${plusesMinuses}) pr_pm GROUP BY pr_pm.location_id`;
-  const waste = sql`SELECT pr_ct.location_id, sum(pr_ct.waste_qty)::float8 AS qty, sum(pr_ct.waste_value)::float8 AS v
+  const waste = sql`SELECT pr_ct.location_id, (CASE WHEN count(DISTINCT pr_ct.raw_unit) <= 1 THEN sum(pr_ct.waste_qty) END)::float8 AS qty, sum(pr_ct.waste_value)::float8 AS v,
+        CASE WHEN count(DISTINCT pr_ct.raw_unit) = 1 THEN min(pr_ct.raw_unit) END AS unit
       FROM (${cuttingReportSql({ period: f.period, location, product }, tz)}) pr_ct GROUP BY pr_ct.location_id`;
   const closing = sql`SELECT round(sum(pr_s.qty * (${valuationPriceSql(sql`pr_s.product_id`, end)})))::float8 AS v
       FROM (SELECT pr_sm.product_id, sum(pr_sm.qty_delta) AS qty FROM stock_movements pr_sm
@@ -77,7 +79,7 @@ export function productionReportSql(f: Filters, tz: string, plusesMinuses: SQL, 
   return sql`SELECT pr_l.id::text AS row_id, pr_l.name || '|' || pr_l.id::text AS sort_key, pr_l.name AS location, pr_l.cex_kind,
       coalesce(pr_out.v, 0)::float8 AS output_value, coalesce(pr_tr.v, 0)::float8 AS transferred_value,
       coalesce(pr_ls.written_off, 0)::float8 AS written_off_value, coalesce(pr_ls.shortage, 0)::float8 AS shortage_value,
-      coalesce(pr_w.qty, 0)::float8 AS waste_qty, coalesce(pr_w.v, 0)::float8 AS waste_value,
+      (CASE WHEN pr_w.location_id IS NULL THEN 0 ELSE pr_w.qty END)::float8 AS waste_qty, pr_w.unit AS waste_unit, coalesce(pr_w.v, 0)::float8 AS waste_value,
       (coalesce(pr_ls.written_off, 0) + coalesce(pr_ls.shortage, 0) + coalesce(pr_w.v, 0))::float8 AS loss_value,
       (CASE WHEN ${hidden} THEN NULL ELSE coalesce(pr_cl.v, 0) END)::float8 AS closing_value
     FROM locations pr_l

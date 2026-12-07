@@ -72,7 +72,8 @@ test('founder assigns a task: first in «Назначено вам» for the ass
   await expect(sheet).toBeHidden();
   await expect(group.getByText(fill(ASSIGN.assignedTo, { name: 'Закупщик 1' }))).toBeVisible();
   const datedGroup = page.getByRole('heading', { name: new RegExp(`№ ${seed.dated} ·`) });
-  await expect(datedGroup).toContainText(fill(NEEDED_BY_SHORT, { date: dmy(seed.neededBy) }));
+  // Точка и срок разделены текстом: не «Ресторан 1к 10.12.2026».
+  await expect(datedGroup).toContainText(` · ${fill(NEEDED_BY_SHORT, { date: dmy(seed.neededBy) })}`);
 
   await signIn(page, 'purchaser', password);
   await page.goto('/p/tasks');

@@ -60,6 +60,12 @@ async function paidByPerson(tx: Tx, month: string): Promise<Map<Id, Money>> {
   return new Map(rows.flatMap((r) => (r.userId ? [[r.userId, Number(r.paid)] as const] : [])));
 }
 
+/** «Осталось» учредителю: положительная доля минус выплаченное. Убыток и нулевая доля к выплате дают 0; меньше нуля — переплата,
+ * то есть выплачено больше положительной доли (при убытке — всё выплаченное). */
+export function profitLeft(share: Money, paid: Money): Money {
+  return Math.max(share, 0) - paid;
+}
+
 export async function getProfitDistribution(ctx: Ctx, input: z.input<typeof schema>): Promise<Result<ProfitDistribution>> {
   const parsed = schema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
@@ -77,7 +83,7 @@ export async function getProfitDistribution(ctx: Ctx, input: z.input<typeof sche
     const rows = people.map((p, i): ProfitRow => {
       const paid = paidOf.get(p.id) ?? 0;
       const pct = set ? (bpOf.get(p.id) ?? 0) / BP_PER_PCT : equalPct(people.length);
-      return { userId: p.id, name: p.name, pct, share: shares[i], paid, left: shares[i] - paid };
+      return { userId: p.id, name: p.name, pct, share: shares[i], paid, left: profitLeft(shares[i], paid) };
     });
     const outsideIds = [...paidOf.keys()].filter((id) => !people.some((p) => p.id === id));
     const outsideRows = outsideIds.length === 0 ? [] : (await tx.select({ id: users.id, name: users.fullName }).from(users)

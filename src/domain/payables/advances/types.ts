@@ -11,7 +11,8 @@ export type AdvanceReturnTo = { kind: 'main_cash' } | { kind: 'bank_account'; na
  * balance — остаток места «подотчёт» (денежная правда; < 0 — компания должна закупщику); purchases — закупок, привязанных к выдаче.
  */
 export type MyAdvance = {
-  advanceId: Id; status: AdvanceStatus; issued: Money; spent: Money; returned: Money; remaining: Money; purchases: number; balance: Money; limit: Money;
+  /** amount — сумма выдачи: до «Получил» по связям ещё ничего не выдано (issued = 0), а закупщику показывают, сколько ему выдают. */
+  advanceId: Id; status: AdvanceStatus; amount: Money; issued: Money; spent: Money; returned: Money; remaining: Money; purchases: number; balance: Money; limit: Money;
   returnTo: AdvanceReturnTo;
   /** Срок отчёта: до этого момента закупщик отчитывается, гл. бухгалтер проверяет. Нет, пока не «Получил». */
   dueAt: IsoDateTime | null; asOf: IsoDateTime;

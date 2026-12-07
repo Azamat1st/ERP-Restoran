@@ -47,8 +47,9 @@ export function AssignBoard({ groups, purchasers, canAssign }: { groups: Group[]
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-body font-semibold">
                 {request ? t('request', { number: request.number, location: request.locationName }) : t('noRequest')}
-                {request?.urgent && <span className="ml-2 text-red-text">{t('urgent')}</span>}
-                {request?.neededBy && <span className="ml-2 text-ink-muted">{tm('neededByShort', { date: formatDate(request.neededBy) })}</span>}
+                {/* Разделитель — текстом, а не отступом: иначе в тексте заголовка «Шоссек 07.12.2026». */}
+                {request?.urgent && <span className="text-red-text">{` · ${t('urgent')}`}</span>}
+                {request?.neededBy && <span className="text-ink-muted">{` · ${tm('neededByShort', { date: formatDate(request.neededBy) })}`}</span>}
               </h2>
               {canAssign && request && (
                 <button type="button" className={SECONDARY_BUTTON}

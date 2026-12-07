@@ -25,7 +25,7 @@ export default async function AdvancePage() {
       <div className="flex flex-col gap-4">
         {!adv ? <p className="text-body text-ink-muted" data-testid="advance-empty">{t('empty')}</p> : (
           <>
-            {adv.awaitingReceive && <p className="text-body" data-testid="advance-await">{t('awaitingReceive', { amount: money(adv.issued || 0) })}</p>}
+            {adv.awaitingReceive && <p className="text-body" data-testid="advance-await">{t('awaitingReceive', { amount: money(adv.amount) })}</p>}
             <KpiCard variant="mint" label={t('homeCard')} value={money(Math.max(adv.balance, 0))} testId="advance-balance" />
             {adv.balance < 0 && <p className="text-body font-semibold">{t('owed', { amount: money(-adv.balance) })}</p>}
             <section className="flex flex-col gap-2" data-testid="advance-totals">

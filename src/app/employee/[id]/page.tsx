@@ -12,6 +12,7 @@ import { AdvanceForm, DismissDecision, DismissForm, OpeningDebtForm } from '@/ui
 import { CancelTransferButton, LinkForm, RateForm, TransferForm } from '@/ui/payroll/EmployeeActions';
 import { rateLabel } from '@/ui/payroll/EmployeeRows';
 import { HrSection } from '@/ui/payroll/HrSection';
+import { transferLine } from '@/ui/payroll/transferLine';
 
 const MONTH_LEN = 7;
 
@@ -86,7 +87,7 @@ export default async function EmployeePage({ params }: { params: Promise<{ id: s
             {assignments.map((a) => (
               <li key={a.id} className="space-y-2">
                 <p className={`text-body ${a.cancelled ? 'text-ink-muted line-through' : ''}`}>
-                  {`${t('card.from', { month: a.fromMonth })} · ${where(a.locationId)}${a.cancelled ? ` · ${t('card.cancelled')}` : ''}`}
+                  {transferLine({ fromMonth: a.fromMonth, place: where(a.locationId), cancelled: a.cancelled }, t)}
                 </p>
                 {isFull && !a.cancelled && a.fromMonth > today.slice(0, MONTH_LEN) && <CancelTransferButton assignmentId={a.id} />}
               </li>

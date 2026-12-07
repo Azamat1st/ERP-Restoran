@@ -142,4 +142,4 @@ export async function loadLine(tx: Tx, lineId: Id): Promise<BankLineRow | null> 
   return line ?? null;
 }
 
-export const latestDecisionIdSql = sql`(select max(d.id) from bank_line_decisions d where d.line_id = ${bankLines.id})`;
+export { latestDecisionIdSql } from './latestDecision';

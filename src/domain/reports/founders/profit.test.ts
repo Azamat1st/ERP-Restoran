@@ -217,6 +217,21 @@ describe('getProfitDistribution — прибыль за месяц', () => {
     const report = must(await runReport(w.ctx.chief, { reportId: 'pnl', filters: { period: NOV } }));
     expect(d.profit).toBe(-SHARED_EXPENSE);
     expect(report.totals?.amount).toBe(-SHARED_EXPENSE);
+    // Убыток: доли отрицательные, к выплате 0 — не «переплата» на всю долю убытка.
+    expect(d.rows.map((r) => [r.share, r.paid, r.left])).toEqual([[-125_000, 0, 0], [-125_000, 0, 0]]);
+  });
+
+  it('убыток и выплата за месяц: переплата — ровно выплаченное сверх положительной доли (ноль)', async () => {
+    const article = must(await upsertExpenseArticle(w.ctx.chief, { idempotencyKey: randomUUID(), name: 'Аренда офиса' })).id;
+    await withTx(async (tx) => {
+      const placeId = await ensurePlace(tx, { kind: 'main_cash' }, NOV_DAY);
+      await postMoneyMovements(tx, w.ctx.chief, { source: { kind: 'doc', id: randomUUID() }, revision: 1,
+        lines: [{ placeId, flow: 'expense', articleId: article, amountDelta: -SHARED_EXPENSE, businessDate: '2026-11-15' }] });
+    });
+    await payout(w.ctx.admin.actor.userId, 30_000, '2026-11');
+    const d = must(await getProfitDistribution(w.ctx.admin, { month: '2026-11' }));
+    expect(rowOf(d, w.ctx.admin)).toMatchObject({ share: -125_000, paid: 30_000, left: -30_000 });
+    expect(rowOf(d, w.ctx.admin2)).toMatchObject({ share: -125_000, paid: 0, left: 0 });
   });
 
   it('«выплачено» — все выплаты месяца: новому учредителю после установки и отключённому без долей — отдельной строкой «вне долей»', async () => {

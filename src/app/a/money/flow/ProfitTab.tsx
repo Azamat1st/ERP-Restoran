@@ -25,7 +25,9 @@ export async function ProfitTab({ ctx, month }: { ctx: Ctx; month: string | null
   const locale = ctx.actor.locale;
   const money = (v: number) => formatMoney(v, { locale, symbol: settings.currencySymbol });
   const pct = (v: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(v);
-  const leftTag = (r: ProfitRow) => (r.left < 0 ? <Tag tone="warn">{t('profit.overpaid')}</Tag> : <Tag tone={r.left === 0 ? 'ok' : 'transit'}>{t('profit.left')}</Tag>);
+  // «Переплата» — только выплачено больше положительной доли; убыток без выплат — 0 с меткой «Убыток».
+  const leftTag = (r: ProfitRow) => (r.left < 0 ? <Tag tone="warn">{t('profit.overpaid')}</Tag>
+    : r.share < 0 ? <Tag tone="warn">{t('profit.loss')}</Tag> : <Tag tone={r.left === 0 ? 'ok' : 'transit'}>{t('profit.left')}</Tag>);
   return (
     <div className="flex flex-col gap-4" data-testid="profit-tab">
       <form method="get" action="/a/money/flow" className="flex flex-wrap items-end gap-2">

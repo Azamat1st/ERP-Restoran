@@ -28,7 +28,7 @@ async function myAdvanceIn(tx: Tx, ctx: Ctx): Promise<MyAdvance | null> {
   const [doc] = await tx.select({ status: moneyDocs.status, fromPlaceId: moneyDocs.fromPlaceId }).from(moneyDocs).where(eq(moneyDocs.id, row.moneyDocId));
   const totals = (await advanceTotalsOf(tx, [row.id])).get(row.id);
   const hours = (await getSettings()).thresholds.advanceReportHours;
-  return { advanceId: row.id, status: row.status, issued: 0, spent: 0, returned: 0, remaining: 0, purchases: 0, ...totals,
+  return { advanceId: row.id, status: row.status, amount: row.amount, issued: 0, spent: 0, returned: 0, remaining: 0, purchases: 0, ...totals,
     returnTo: await returnToOf(tx, doc?.fromPlaceId ?? null), balance: await advanceBalanceOf(tx, row.purchaserUserId), limit: await advanceLimitOf(tx, row.purchaserUserId),
     dueAt: row.receivedAt ? new Date(row.receivedAt.getTime() + hours * HOUR_MS).toISOString() : null, asOf: ctx.now.toISOString(),
     awaitingReceive: row.status === 'issued' && doc?.status === 'approved', returnPending: await returnPendingIn(tx, row.returnDocId) };

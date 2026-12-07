@@ -40,7 +40,7 @@ export function register(): void {
   // Просрочка «Нужно к» (R28): ответственный закупщик получает просьбу объяснить сразу (R27.1), без ответственного — кнопкой учредителя.
   registerAlertType({ type: 'request_overdue',
     actions: [{ id: 'accepted', labelKey: alertActionLabelKey('accepted') }, { id: 'ask_purchaser', labelKey: alertActionLabelKey('ask_purchaser'), isAsk: true }],
-    fields: [field('number', 'text'), field('location', 'text'), field('neededBy', 'datetime'), field('openLines', 'number'), field('assignee', 'text')] });
+    fields: [field('number', 'text'), field('location', 'text'), field('neededBy', 'date'), field('openLines', 'number'), field('assignee', 'text')] });
   registerJob('movement.requestOverdueCheck', REQUEST_OVERDUE_CHECK_MS, (sys) => withTx((tx) => runRequestOverdueCheck(tx, sys)));
 }
 // Инвентаризация (исполнитель 10b): тревога inventory_shortage с обработчиком кнопок.
