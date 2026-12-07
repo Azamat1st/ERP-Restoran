@@ -1,6 +1,6 @@
 // «Вставить из таблицы» (R39, решение 10 части C): разбор строк накладной из буфера и сопоставление с товарами.
 // Чистый файл без сервера: его импортирует браузер (лист вставки на /p/purchase), как `purchasing/warnings`.
-import { toKopecks } from '@/domain/bank/parse1c';
+import { toKopecks } from '@/domain/platform/kopecks';
 import { parseQty } from '@/domain/catalog/units';
 import type { Product } from '@/domain/catalog/types';
 import type { Id, Money } from '@/domain/platform/types';

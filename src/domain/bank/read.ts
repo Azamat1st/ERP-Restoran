@@ -1,11 +1,12 @@
 // Чтение банка: строки со статусом (последнее решение), выписки. Область — свои ИП: `can('bank.work', { legalEntityId })`.
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { bankAccounts, bankLineDecisions, bankLines, bankStatements, paymentRequests, suppliers, type BankLineStatus } from '@/db/schema';
 import { bankScopeIds, canWorkBank } from './access';
 import { err, ok } from '@/domain/platform';
 import type { Ctx, Id, Result } from '@/domain/platform/types';
 import { latestDecisionIdSql } from './lines';
+import { TABLE_META_SCHEMA, type SavedTableMapping } from './table';
 
 export type BankLineView = { id: Id; date: string; direction: 'in' | 'out'; amount: number; counterpartyName: string | null; counterpartyInn: string | null; purpose: string | null;
   accountNumber: string; legalEntityId: Id; status: BankLineStatus; flow: string | null; articleId: Id | null; incomeArticleId: Id | null; locationId: Id | null; links: Record<string, unknown> | null;
@@ -82,4 +83,21 @@ export async function listStatementGaps(ctx: Ctx): Promise<Result<StatementGap[]
     }
   }
   return ok(gaps.sort((a, b) => b.from.localeCompare(a.from)));
+}
+
+
+/** Последнее сопоставление таблицы CSV/TSV каждого счёта в области: форма загрузки подставляет его, если заголовки нового файла те же. */
+export async function listTableMappings(ctx: Ctx): Promise<Result<Map<Id, SavedTableMapping>>> {
+  if (!canWorkBank(ctx.actor)) return err('FORBIDDEN');
+  const scope = bankScopeIds(ctx.actor);
+  const rows = await getDb().selectDistinctOn([bankStatements.bankAccountId], { accountId: bankStatements.bankAccountId, legalEntityId: bankStatements.legalEntityId, meta: bankStatements.tableMeta })
+    .from(bankStatements)
+    .where(and(eq(bankStatements.format, 'table'), isNotNull(bankStatements.tableMeta), scope ? (scope.length ? inArray(bankStatements.legalEntityId, [...scope]) : sql`false`) : undefined))
+    .orderBy(bankStatements.bankAccountId, desc(bankStatements.createdAt), desc(bankStatements.periodTo));
+  const saved = new Map<Id, SavedTableMapping>();
+  for (const r of rows) {
+    const meta = TABLE_META_SCHEMA.safeParse(r.meta);
+    if (meta.success && canWorkBank(ctx.actor, r.legalEntityId)) saved.set(r.accountId, { headers: meta.data.headers, mapping: meta.data.mapping });
+  }
+  return ok(saved);
 }

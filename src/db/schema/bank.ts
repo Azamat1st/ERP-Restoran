@@ -24,6 +24,8 @@ export const bankStatements = pgTable('bank_statements', {
   /** sha256 файла: повторная загрузка того же файла даёт тот же результат (`replayed`). */
   fileSha: text('file_sha').notNull(),
   fileName: text('file_name'),
+  /** Как прочитана таблица CSV/TSV (`format = 'table'`): `{ encoding, delimiter, headers, mapping }` — по ней подставляется сопоставление следующей выписки счёта. */
+  tableMeta: jsonb('table_meta').$type<Record<string, unknown>>(),
   uploadedBy: uuid('uploaded_by').notNull().references(() => users.id),
   createdAt: ts('created_at').notNull(),
 }, (t) => [uniqueIndex('bank_statements_sha_uq').on(t.bankAccountId, t.fileSha), index('bank_statements_account_idx').on(t.bankAccountId, t.periodTo)]);

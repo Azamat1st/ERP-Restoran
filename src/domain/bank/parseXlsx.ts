@@ -2,14 +2,15 @@
 import ExcelJS from 'exceljs';
 import { err, ok } from '@/domain/platform/result';
 import type { Result } from '@/domain/platform/types';
-import { toIsoDate, toKopecks } from './parse1c';
-import type { ParsedLine, ParsedStatement } from './types';
+import { toKopecks } from '@/domain/platform/kopecks';
+import { toIsoDate } from './parse1c';
+import { MAX_STATEMENT_ROWS, type ParsedLine, type ParsedStatement } from './types';
 
 const HEADERS = { date: 'дата', number: 'номер', income: 'приход', expense: 'расход', name: 'контрагент', inn: 'инн', account: 'счет контрагента', purpose: 'назначение' } as const;
 const norm = (v: unknown) => String(v ?? '').toLowerCase().replace(/ё/g, 'е').trim();
 
 /** Предел строк листа и распакованного размера: bomb-файл не должен разворачиваться целиком до проверки. */
-export const MAX_XLSX_ROWS = 20_000;
+export const MAX_XLSX_ROWS = MAX_STATEMENT_ROWS;
 export const MAX_XLSX_UNPACKED_BYTES = 64 * 1024 * 1024;
 const EOCD_SIGNATURE = 0x06054b50;
 const CENTRAL_SIGNATURE = 0x02014b50;

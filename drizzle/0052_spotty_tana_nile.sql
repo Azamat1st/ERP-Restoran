@@ -1,0 +1,1 @@
+ALTER TABLE "bank_statements" ADD COLUMN "table_meta" jsonb;

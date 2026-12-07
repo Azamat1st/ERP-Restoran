@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { ESLint } from 'eslint';
 import { describe, expect, it } from 'vitest';
 
@@ -7,6 +9,29 @@ const eslint = new ESLint({ cwd: process.cwd() });
 async function rules(code: string, filePath: string): Promise<(string | null)[]> {
   const [result] = await eslint.lintText(code, { filePath });
   return result.messages.filter((m) => m.severity === 2).map((m) => m.ruleId);
+}
+
+
+// Чистые файлы, которые импортирует браузер: ни сами, ни через свои импорты не тянут базу, Node и ExcelJS (`import type` не в счёт).
+const BROWSER_PURE_FILES = ['src/domain/platform/kopecks.ts', 'src/domain/bank/table.ts', 'src/domain/bank/types.ts', 'src/domain/purchasing/paste.ts', 'src/domain/catalog/units.ts', 'src/domain/platform/result.ts'];
+const SERVER_ONLY = [/^@\/db(\/|$)/, /^pg$/, /^drizzle-orm/, /^node:/, /^exceljs$/];
+const IMPORT_RE = /^\s*(?:import|export)\s+(?!type\b)[^;]*?\bfrom\s+'([^']+)'|^\s*import\s+'([^']+)'|\bimport\(\s*'([^']+)'\s*\)/gm;
+
+function localFile(spec: string, from: string): string | null {
+  const base = spec.startsWith('@/') ? resolve('src', spec.slice(2)) : spec.startsWith('.') ? resolve(dirname(from), spec) : null;
+  return base ? ([`${base}.ts`, `${base}.tsx`, `${base}/index.ts`].find((p) => existsSync(p)) ?? null) : null;
+}
+
+/** Серверные импорты файла и всего, что он тянет: «файл → импорт». */
+function serverImports(file: string, seen = new Set<string>()): string[] {
+  if (seen.has(file)) return [];
+  seen.add(file);
+  return [...readFileSync(file, 'utf8').matchAll(IMPORT_RE)].flatMap((m) => {
+    const spec = m[1] ?? m[2] ?? m[3];
+    if (SERVER_ONLY.some((re) => re.test(spec))) return [`${file} → ${spec}`];
+    const next = localFile(spec, file);
+    return next ? serverImports(next, seen) : [];
+  });
 }
 
 describe('границы модулей в ESLint', () => {
@@ -37,5 +62,9 @@ describe('границы модулей в ESLint', () => {
     expect(await rules('export const now = Date.now();\n', 'src/domain/alerts/x.ts')).toContain('no-restricted-syntax');
     expect(await rules('export const now = new Date();\n', 'src/domain/platform/clock.ts')).not.toContain('no-restricted-syntax');
     expect(await rules("export const d = new Date('2026-12-04T00:00:00Z');\n", 'src/domain/ledger/x.ts')).toEqual([]);
+  });
+
+  it('чистые файлы браузера не тянут @/db, pg, drizzle-orm, node: и exceljs — ни сами, ни через импорты', () => {
+    expect(BROWSER_PURE_FILES.flatMap((f) => serverImports(resolve(f)))).toEqual([]);
   });
 });

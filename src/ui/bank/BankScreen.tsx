@@ -1,6 +1,6 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 import { articleLabel } from '@/ui/money/articleName';
-import { countBankLines, listBankRules, listBankLines, listStatementGaps, listStatements, type BankLineStatus } from '@/domain/bank';
+import { countBankLines, listBankRules, listBankLines, listStatementGaps, listStatements, listTableMappings, type BankLineStatus } from '@/domain/bank';
 import { listEmployees } from '@/domain/payroll';
 import { listCustomerOptions } from '@/domain/sales';
 import { getSettings } from '@/domain/catalog';
@@ -30,11 +30,11 @@ export async function BankBody({ ctx, tab, filter = 'open', basePath }: { ctx: C
   const articleOptions = articles.ok ? articles.data.filter((a) => a.isActive !== false).map((a) => ({ id: a.id, label: articleLabel(tAll, a) })) : [];
   const incomeOptions = incomes.ok ? incomes.data.map((a) => ({ id: a.id, label: articleLabel(tAll, a) })) : [];
   if (tab === 'statements') {
-    const [st, gaps] = await Promise.all([listStatements(ctx), listStatementGaps(ctx)]);
+    const [st, gaps, mappings] = await Promise.all([listStatements(ctx), listStatementGaps(ctx), listTableMappings(ctx)]);
     if (!st.ok || !accounts.ok) return <NoAccess />;
     return (
       <div className="flex flex-col gap-4">
-        <UploadForm accounts={accounts.data.map((a) => ({ id: a.id, label: `${a.bank} ${a.accountNumber}` }))} />
+        <UploadForm accounts={accounts.data.map((a) => ({ id: a.id, label: `${a.bank} ${a.accountNumber}` }))} tableMappings={mappings.ok ? Object.fromEntries(mappings.data) : {}} currencySymbol={settings.currencySymbol} />
         {gaps.ok && gaps.data.length > 0 && (
           <section className="flex flex-col gap-2" data-testid="statement-gaps">
             <h2 className="text-h2">{t('gaps.title')}</h2>

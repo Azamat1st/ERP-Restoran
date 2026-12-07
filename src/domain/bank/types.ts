@@ -11,7 +11,9 @@ export type ParsedStatement = {
   opening: number | null; totalIn: number | null; totalOut: number | null; closing: number | null;
   lines: ParsedLine[];
 };
-export const STATEMENT_FORMATS = ['1c', 'xlsx'] as const;
+export const STATEMENT_FORMATS = ['1c', 'xlsx', 'table'] as const;
+/** Предел строк выписки xlsx и таблицы CSV/TSV. */
+export const MAX_STATEMENT_ROWS = 20_000;
 export type StatementFormat = (typeof STATEMENT_FORMATS)[number];
 
 /** Виды, которыми бухгалтер разносит строку: что уходит со счёта и что приходит. */

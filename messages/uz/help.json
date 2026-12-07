@@ -53,7 +53,15 @@
   },
   "net_accounts": {
     "hint": "Hisoblar, koʻchirmalar, bosh kassa va topshirishlar",
-    "what": "Hisoblar, bank koʻchirmalari, bosh kassa va ular oʻrtasidagi pul oʻtkazmalari."
+    "what": "Hisoblar, bank koʻchirmalari, bosh kassa va ular oʻrtasidagi pul oʻtkazmalari.",
+    "btn": {
+      "amountSigned": "Ishorali summa: koʻchirmada bitta summa ustuni, minus — chiqim, plyus — kirim.",
+      "amountSplit": "Ikki ustun: koʻchirmada kirim va chiqim alohida ustunlarda."
+    },
+    "label": {
+      "amountSigned": "Ishorali summa",
+      "amountSplit": "Ikki ustun"
+    }
   },
   "net_acquiring": {
     "hint": "Bank bilan solishtirish, YaTT, terminallar va agregatorlar",
@@ -144,7 +152,15 @@
   },
   "ip_accounts": {
     "hint": "Hisoblar, koʻchirmalar va saralanadigan qatorlar",
-    "what": "YaTTlaringiz hisoblari, koʻchirmalar va taqsimlanishi kerak boʻlgan qatorlar."
+    "what": "YaTTlaringiz hisoblari, koʻchirmalar va taqsimlanishi kerak boʻlgan qatorlar.",
+    "btn": {
+      "amountSigned": "Ishorali summa: koʻchirmada bitta summa ustuni, minus — chiqim, plyus — kirim.",
+      "amountSplit": "Ikki ustun: koʻchirmada kirim va chiqim alohida ustunlarda."
+    },
+    "label": {
+      "amountSigned": "Ishorali summa",
+      "amountSplit": "Ikki ustun"
+    }
   },
   "ip_requests": {
     "hint": "YaTTlaringizning tasdiqlangan toʻlov soʻrovlari",

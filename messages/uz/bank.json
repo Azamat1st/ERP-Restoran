@@ -8,12 +8,48 @@
   },
   "upload": {
     "title": "Koʻchirmani yuklash",
-    "hint": "1C fayli (.txt) yoki shablon boʻyicha Excel (.xlsx). YaTT va hisob oʻzi aniqlanadi.",
+    "hint": "1C fayli (.txt), shablon boʻyicha Excel (.xlsx) yoki bank jadvali (.csv, .tsv). 1C faylida YaTT va hisob oʻzi aniqlanadi.",
     "pickAccount": "Hisobni tanlang",
     "submit": "Yuklash",
     "done": "Qoʻshilgan qatorlar: {added}, avval bor edi: {skipped}.",
     "replayed": "Bu fayl avval yuklangan — hech narsa qoʻshilmadi.",
-    "gap": "{from} — {to} uchun koʻchirma yoʻq."
+    "gap": "{from} — {to} uchun koʻchirma yoʻq.",
+    "amountMode": {
+      "label": "Summa qanday berilgan",
+      "signed": "Ishorali summa",
+      "split": "Ikki ustun"
+    },
+    "badDate": "{row}-qator: sanani oʻqib boʻlmadi",
+    "badRow": "{row}-qator: summani oʻqib boʻlmadi",
+    "col": {
+      "account": "Kontragent hisobi",
+      "amount": "Summa",
+      "date": "Sana",
+      "expense": "Chiqim",
+      "income": "Kirim",
+      "inn": "INN",
+      "name": "Kontragent",
+      "none": "Tanlanmagan",
+      "number": "Raqam",
+      "purpose": "Toʻlov maqsadi"
+    },
+    "colN": "{n}-ustun",
+    "columns": "Fayl ustunlari",
+    "dateMonthFirst": "{row}-qator: sana oy/kun tartibida yozilgan — koʻchirmani kun.oy.yil sanalari bilan yuklab oling",
+    "delimiter": "Ajratgich: {name}",
+    "delimiterName": {
+      "comma": "vergul",
+      "semicolon": "nuqtali vergul",
+      "tab": "tabulyatsiya"
+    },
+    "encoding": "Kodlash: {name}",
+    "encodingName": {
+      "utf8": "UTF-8",
+      "windows1251": "Windows-1251"
+    },
+    "incomeNegative": "{row}-qator: kirim ustunida minusli summa (storno) — fayldagi qatorni tuzating",
+    "preview": "Birinchi qatorlar",
+    "skipped": "Oʻtkazib yuborilgan qatorlar (jami va boʻsh): {count}"
   },
   "statements": {
     "empty": "Hozircha koʻchirmalar yoʻq"
@@ -88,7 +124,7 @@
     "reconWithin": "Solishtirish toʻgʻri keldi"
   },
   "err": {
-    "notStatement": "Bu 1C koʻchirmasi emas",
+    "notStatement": "Bu 1C koʻchirmasi emas. Agar bu jadval boʻlsa — uni .csv qilib saqlang",
     "noAccountSection": "Faylda hisob boʻlimi yoʻq",
     "badHeader": "Koʻchirma sarlavhasini oʻqib boʻlmadi",
     "badDocument": "Toʻlovni oʻqib boʻlmadi",
@@ -120,7 +156,12 @@
       "notEnded": "Hafta hali tugamagan",
       "noEntities": "Yopish uchun YaTT yoʻq",
       "entitiesOpen": "Hamma YaTT yopilmagan"
-    }
+    },
+    "badDate": "Sanani oʻqib boʻlmadi",
+    "dateMonthFirst": "Fayldagi sanalar oy/kun tartibida yozilgan — koʻchirmani kun.oy.yil sanalari bilan yuklab oling",
+    "incomeNegative": "Kirim ustunida minusli summa (storno) — fayldagi qatorni tuzating",
+    "mappingRequired": "Sana va summa ustunlarini tanlang",
+    "tableNotRecognized": "Jadval aniqlanmadi: ustunlar «;», «,» yoki tabulyatsiya bilan ajratilishi kerak"
   },
   "task": {
     "statementDue": "Koʻchirmani yuklang · {entity} · {bank} ··{last4} · {period}",

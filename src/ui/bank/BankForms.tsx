@@ -9,37 +9,52 @@ import { FormStatus } from '@/ui/kit/FormStatus';
 import { useSubmit } from '@/ui/kit/submit';
 import { INPUT, PRIMARY_BUTTON, SECONDARY_BUTTON } from '@/ui/kit/tone';
 import { formatDate } from '@/i18n/format';
+import type { SavedTableMapping } from '@/domain/bank/table';
+import { TableMappingFields, isTableFile, useTableStatement } from './TableMapping';
 
 type Option = { id: string; label: string };
 
-/** Загрузка выписки: файл 1С (.txt) или xlsx; для xlsx — счёт из списка. Файл идёт в `POST /api/bank/statements`. */
-export function UploadForm({ accounts }: { accounts: Option[] }) {
+/** Итог загрузки: добавлено и дубли («уже были»), отдельно — строки файла, не ставшие платежами (итоги и пустые), и пропуски выписок. */
+function uploadNotice(t: ReturnType<typeof useTranslations>, d: { added: number; skipped: number; skippedRows: number; replayed: boolean; gaps: { from: string; to: string }[] }): string {
+  if (d.replayed) return t('upload.replayed');
+  const rows = d.skippedRows > 0 ? ` ${t('upload.skipped', { count: d.skippedRows })}.` : '';
+  return t('upload.done', { added: d.added, skipped: d.skipped }) + rows + d.gaps.map((g) => ` ${t('upload.gap', { from: formatDate(g.from), to: formatDate(g.to) })}`).join('');
+}
+
+/** Загрузка выписки: файл 1С (.txt), xlsx или таблица CSV/TSV; для xlsx и таблицы — счёт из списка, для таблицы — сопоставление колонок. Файл идёт в `POST /api/bank/statements`. */
+export function UploadForm({ accounts, tableMappings, currencySymbol }: { accounts: Option[]; tableMappings: Record<string, SavedTableMapping>; currencySymbol: string }) {
   const t = useTranslations('bank');
   const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
   const [accountId, setAccountId] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
+  const table = useTableStatement(accounts, tableMappings);
   const isXlsx = file?.name.toLowerCase().endsWith('.xlsx') ?? false;
-  const send = useSubmit<{ added: number; skipped: number; replayed: boolean; gaps: { from: string; to: string }[]; balanceDiff: number | null }>(async () => {
+  const isTable = file ? isTableFile(file.name) : false;
+  const send = useSubmit<{ added: number; skipped: number; skippedRows: number; replayed: boolean; gaps: { from: string; to: string }[]; balanceDiff: number | null }>(async () => {
     const form = new FormData();
-    form.set('file', file!); form.set('format', isXlsx ? 'xlsx' : '1c'); form.set('accountId', accountId);
+    form.set('file', file!); form.set('format', isXlsx ? 'xlsx' : isTable ? 'table' : '1c'); form.set('accountId', accountId);
+    if (isTable && table.mapping) form.set('mapping', JSON.stringify(table.mapping));
     const res = await fetch('/api/bank/statements', { method: 'POST', body: form });
     return res.json();
-  }, { onDone: (d) => { setNotice(d.replayed ? t('upload.replayed') : t('upload.done', { added: d.added, skipped: d.skipped }) + d.gaps.map((g) => ` ${t('upload.gap', { from: formatDate(g.from), to: formatDate(g.to) })}`).join('')); router.refresh(); } });
+  }, { onDone: (d) => { setNotice(uploadNotice(t, d)); router.refresh(); } });
+  const pickFile = async (next: File | null) => { setFile(next); setNotice(null); setAccountId(await table.read(next, accountId)); };
+  const pickAccount = (id: string) => { setAccountId(id); table.accountChanged(id); };
   return (
     <form className="space-y-3 rounded-card bg-white p-4" data-testid="bank-upload" onSubmit={(e) => { e.preventDefault(); void send.submit(); }}>
       <h2 className="text-h2">{t('upload.title')}</h2>
       <p className="text-small text-ink-muted">{t('upload.hint')}</p>
-      <input type="file" accept=".txt,.xlsx" className={INPUT} data-testid="bank-file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-      {isXlsx && (
-        <select className={INPUT} value={accountId} onChange={(e) => setAccountId(e.target.value)} data-testid="bank-account">
+      <input type="file" accept=".txt,.xlsx,.csv,.tsv" className={INPUT} data-testid="bank-file" onChange={(e) => void pickFile(e.target.files?.[0] ?? null)} />
+      {(isXlsx || isTable) && (
+        <select className={INPUT} value={accountId} onChange={(e) => pickAccount(e.target.value)} data-testid="bank-account">
           <option value="">{t('upload.pickAccount')}</option>
           {accounts.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
         </select>
       )}
+      {isTable && table.table && <TableMappingFields table={table.table} mapping={table.mapping} onChange={table.setMapping} preview={table.preview} currencySymbol={currencySymbol} />}
       <FormStatus state={send.state} onRetry={send.retry} />
       {notice && <p className="text-body" data-testid="bank-upload-result">{notice}</p>}
-      <button type="submit" className={PRIMARY_BUTTON} disabled={!file || (isXlsx && !accountId) || send.state.kind === 'sending'}>{t('upload.submit')}</button>
+      <button type="submit" className={PRIMARY_BUTTON} disabled={!file || ((isXlsx || isTable) && !accountId) || (isTable && !table.preview?.ok) || send.state.kind === 'sending'}>{t('upload.submit')}</button>
     </form>
   );
 }

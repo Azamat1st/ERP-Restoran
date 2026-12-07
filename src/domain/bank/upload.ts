@@ -1,6 +1,7 @@
 // Загрузка выписки (M-53): ИП и счёт — по номеру счёта; пересечение выписок не задваивает строки; после загрузки — классификация и баланс (M-59).
 import { createHash } from 'node:crypto';
 import { and, eq, lt, max, sql } from 'drizzle-orm';
+import { z } from 'zod';
 import { bankAccounts, bankLines, bankStatements, legalEntities, paymentRequests, suppliers } from '@/db/schema';
 import { checkStatementBalance } from './balance';
 import { closeCoveredStatementAlerts } from './due';
@@ -11,17 +12,20 @@ import { customerIdByInn } from '@/domain/sales';
 import type { Ctx, Id, Result } from '@/domain/platform/types';
 import { parse1CStatements } from './parse1c';
 import { parseStatementXlsx } from './parseXlsx';
+import { TABLE_MAPPING_SCHEMA, parseStatementTable, type TableMapping, type TableMeta } from './table';
 import { loadRules, matchRule, type BankRule } from './rules';
 import { applyDecision, raiseWithoutRequest, writeDecision, type BankLineRow, type DecisionDraft } from './lines';
 import { RULE_FLOWS, type ParsedStatement, type StatementFormat } from './types';
 
 export type StatementUpload = { statementId: Id; added: number; skipped: number; gaps: { from: string; to: string }[]; replayed: boolean; balanceDiff: number | null };
-export type UploadResult = StatementUpload & { statementIds: Id[] };
+/** `skipped` — строки, что уже были (дубли); `skippedRows` — строки файла, не ставшие платежами (итоги, пустые и нулевые суммы; у таблицы CSV/TSV, иначе 0). */
+export type UploadResult = StatementUpload & { statementIds: Id[]; skippedRows: number };
 
 const DAY_MS = 86_400_000;
 const dayNum = (iso: string) => Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))) / DAY_MS;
 const isoOf = (n: number) => new Date(n * DAY_MS).toISOString().slice(0, 10);
 const PAIR_DAYS = 3;
+const ACCOUNT_ID = z.uuid();
 
 /** Хеш строки; `ordinal` — порядковый номер среди одинаковых строк этого файла (две комиссии по 50 ₽ за день без номера — две строки, а не одна). */
 export const lineHashOf = (accountNumber: string, l: { date: string; docNumber: string | null; amount: number; direction: string; inn: string | null }, ordinal = 0) =>
@@ -48,8 +52,10 @@ async function pairAlreadyPosted(tx: Tx, line: BankLineRow, pairAccountId: Id): 
 /** Первое подходящее решение для новой строки: пара между своими ИП → «Исключено», правило → «Разнесено», заявка или поставщик → «Предложено», иначе «Разобрать». */
 export async function classifyLine(tx: Tx, ctx: Ctx, line: BankLineRow, env: Env, opts: { skipDuplicate?: boolean } = {}): Promise<DecisionDraft> {
   if (!opts.skipDuplicate) {
+    // ИНН сравнивается, только если он есть у обеих строк: таблица банка без колонки ИНН и 1С или xlsx с ИНН несут один платёж (в любом порядке загрузки)
+    const sameInn = line.counterpartyInn ? sql`and (coalesce(counterparty_inn, '') = '' or counterparty_inn = ${line.counterpartyInn})` : sql``;
     const dup = await tx.execute(sql`select id from bank_lines where id <> ${line.id} and bank_account_id = ${line.bankAccountId} and date = ${line.date} and amount = ${line.amount}
-      and direction = ${line.direction} and counterparty_inn is not distinct from ${line.counterpartyInn} and exists (select 1 from bank_line_decisions d where d.line_id = bank_lines.id) order by created_at limit 1`);
+      and direction = ${line.direction} ${sameInn} and exists (select 1 from bank_line_decisions d where d.line_id = bank_lines.id) order by created_at limit 1`);
     if (dup.rows[0]) return { status: 'possible_duplicate', links: { duplicateOf: String(dup.rows[0].id) } };
   }
   const pair = line.counterpartyAccount ? env.accountByNumber.get(line.counterpartyAccount) : undefined;
@@ -102,13 +108,13 @@ export async function buildEnv(tx: Tx): Promise<Env> {
   return { rules: await loadRules(tx), accountByNumber: new Map(accounts.map((a) => [a.number, { id: a.id, legalEntityId: a.le }])), ownInns: new Set(inns.flatMap((i) => (i.inn ? [i.inn.trim()] : []))) };
 }
 
-async function storeOne(tx: Tx, ctx: Ctx, p: ParsedStatement, acc: { id: Id; legalEntityId: Id }, format: StatementFormat, sha: string, fileName: string | null, env: Env): Promise<StatementUpload> {
+async function storeOne(tx: Tx, ctx: Ctx, p: ParsedStatement, acc: { id: Id; legalEntityId: Id }, format: StatementFormat, sha: string, fileName: string | null, env: Env, tableMeta: TableMeta | null): Promise<StatementUpload> {
   const [existing] = await tx.select({ id: bankStatements.id }).from(bankStatements).where(and(eq(bankStatements.bankAccountId, acc.id), eq(bankStatements.fileSha, sha)));
   if (existing) return { statementId: existing.id, added: 0, skipped: p.lines.length, gaps: [], replayed: true, balanceDiff: null };
   const [prevEnd] = await tx.select({ to: max(bankStatements.periodTo) }).from(bankStatements).where(and(eq(bankStatements.bankAccountId, acc.id), lt(bankStatements.periodTo, p.periodFrom)));
   const gaps = prevEnd?.to && dayNum(p.periodFrom) - dayNum(prevEnd.to) > 1 ? [{ from: isoOf(dayNum(prevEnd.to) + 1), to: isoOf(dayNum(p.periodFrom) - 1) }] : [];
   const [st] = await tx.insert(bankStatements).values({ bankAccountId: acc.id, legalEntityId: acc.legalEntityId, periodFrom: p.periodFrom, periodTo: p.periodTo, opening: p.opening, totalIn: p.totalIn,
-    totalOut: p.totalOut, closing: p.closing, format, fileSha: sha, fileName, uploadedBy: ctx.actor.userId, createdAt: ctx.now }).returning();
+    totalOut: p.totalOut, closing: p.closing, format, fileSha: sha, fileName, tableMeta, uploadedBy: ctx.actor.userId, createdAt: ctx.now }).returning();
   const fresh = p.lines.length === 0 ? [] : await tx.insert(bankLines).values(withOrdinals(p.lines).map(({ line: l, ordinal }) => ({ statementId: st.id, bankAccountId: acc.id, legalEntityId: acc.legalEntityId, lineHash: lineHashOf(p.accountNumber, l, ordinal),
     date: l.date, docNumber: l.docNumber, direction: l.direction, amount: l.amount, counterpartyName: l.name, counterpartyInn: l.inn, counterpartyAccount: l.account, purpose: l.purpose, createdAt: ctx.now })))
     .onConflictDoNothing({ target: bankLines.lineHash }).returning();
@@ -123,17 +129,26 @@ async function storeOne(tx: Tx, ctx: Ctx, p: ParsedStatement, acc: { id: Id; leg
 }
 
 /**
- * Команда: файл выписки (1С .txt или xlsx по шаблону) → строки. Чужой или неизвестный счёт — отказ с номером, ничего не пишется.
- * Тот же файл (sha256) — тот же результат с `replayed: true`. Для xlsx счёт называет `accountId`.
+ * Команда: файл выписки (1С .txt, xlsx по шаблону или таблица CSV/TSV) → строки. Чужой или неизвестный счёт — отказ, ничего не пишется.
+ * Тот же файл (sha256) — тот же результат с `replayed: true`. Для xlsx и таблицы счёт называет `accountId` (чужое ИП — FORBIDDEN),
+ * для таблицы ещё и `mapping`: сервер разбирает файл заново тем же `parseStatementTable` и верит только себе.
  */
-export async function uploadStatement(ctx: Ctx, input: { bytes: Uint8Array; format: StatementFormat; fileName?: string | null; accountId?: Id | null }): Promise<Result<UploadResult>> {
+export async function uploadStatement(ctx: Ctx, input: { bytes: Uint8Array; format: StatementFormat; fileName?: string | null; accountId?: Id | null; mapping?: TableMapping | null }): Promise<Result<UploadResult>> {
   if (!canWorkBank(ctx.actor)) return err('FORBIDDEN');
   let parsed: ParsedStatement[];
+  let tableMeta: TableMeta | null = null;
+  let skippedRows = 0;
   if (input.format === '1c') { const r = parse1CStatements(input.bytes); if (!r.ok) return r; parsed = r.data; } else {
     if (!input.accountId) return err('VALIDATION', 'bank.err.accountRequired');
-    const [acc] = await (await import('@/db/client')).getDb().select({ n: bankAccounts.accountNumber }).from(bankAccounts).where(eq(bankAccounts.id, input.accountId));
+    const [acc] = ACCOUNT_ID.safeParse(input.accountId).success ? await (await import('@/db/client')).getDb().select({ n: bankAccounts.accountNumber, le: bankAccounts.legalEntityId }).from(bankAccounts).where(eq(bankAccounts.id, input.accountId)) : [];
     if (!acc) return err('VALIDATION', 'bank.err.accountUnknown');
-    const r = await parseStatementXlsx(input.bytes, acc.n); if (!r.ok) return r; parsed = [r.data];
+    if (!canWorkBank(ctx.actor, acc.le)) return err('FORBIDDEN');
+    if (input.format === 'xlsx') { const r = await parseStatementXlsx(input.bytes, acc.n); if (!r.ok) return r; parsed = [r.data]; } else {
+      const mapping = TABLE_MAPPING_SCHEMA.safeParse(input.mapping);
+      if (!mapping.success) return err('VALIDATION', 'bank.err.mappingRequired');
+      const r = parseStatementTable(input.bytes, acc.n, mapping.data); if (!r.ok) return r;
+      parsed = [r.data.statement]; tableMeta = r.data.meta; skippedRows = r.data.skipped;
+    }
   }
   const sha = createHash('sha256').update(input.bytes).digest('hex');
   return catchFailure(() => withTx(async (tx) => {
@@ -144,8 +159,8 @@ export async function uploadStatement(ctx: Ctx, input: { bytes: Uint8Array; form
       return acc;
     });
     const parts: StatementUpload[] = [];
-    for (const [i, p] of parsed.entries()) parts.push(await storeOne(tx, ctx, p, accounts[i], input.format, sha, input.fileName ?? null, env));
-    return ok<UploadResult>({ statementId: parts[0].statementId, statementIds: parts.map((x) => x.statementId), added: parts.reduce((s, x) => s + x.added, 0), skipped: parts.reduce((s, x) => s + x.skipped, 0),
+    for (const [i, p] of parsed.entries()) parts.push(await storeOne(tx, ctx, p, accounts[i], input.format, sha, input.fileName ?? null, env, tableMeta));
+    return ok<UploadResult>({ statementId: parts[0].statementId, statementIds: parts.map((x) => x.statementId), added: parts.reduce((s, x) => s + x.added, 0), skipped: parts.reduce((s, x) => s + x.skipped, 0), skippedRows,
       gaps: parts.flatMap((x) => x.gaps), replayed: parts.every((x) => x.replayed), balanceDiff: parts.find((x) => x.balanceDiff !== null)?.balanceDiff ?? null });
   }));
 }

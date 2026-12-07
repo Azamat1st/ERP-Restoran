@@ -1,7 +1,7 @@
 // Файл 1С по зарплате (M.3.12): формат заказчика неизвестен — шаблон ERP (xlsx). Образец заказчика заменит только этот адаптер.
 import ExcelJS from 'exceljs';
 import { MAX_XLSX_ROWS, MAX_XLSX_UNPACKED_BYTES, declaredUnpackedBytes } from '@/domain/bank/parseXlsx';
-import { toKopecks } from '@/domain/bank/parse1c';
+import { toKopecks } from '@/domain/platform/kopecks';
 import { err, ok } from '@/domain/platform/result';
 import type { Result } from '@/domain/platform/types';
 

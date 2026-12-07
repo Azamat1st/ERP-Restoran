@@ -2,15 +2,7 @@
 import { err, ok } from '@/domain/platform/result';
 import type { Result } from '@/domain/platform/types';
 import type { ParsedLine, ParsedStatement } from './types';
-
-/** «1234,56» или «1 234.5» → копейки; не число — null. */
-export function toKopecks(raw: string | undefined | null): number | null {
-  const s = (raw ?? '').replace(/[\s ]/g, '').replace(',', '.');
-  const m = /^(-?)(\d+)(?:\.(\d{1,2}))?$/.exec(s);
-  if (!m) return null;
-  const kop = Number(m[2]) * 100 + Number((m[3] ?? '0').padEnd(2, '0'));
-  return m[1] ? -kop : kop;
-}
+import { toKopecks } from '@/domain/platform/kopecks';
 
 /** «05.12.2026» → «2026-12-05»; уже ISO — как есть; иначе null. */
 export function toIsoDate(raw: string | undefined | null): string | null {

@@ -365,6 +365,13 @@
       "when": 1796599480992,
       "tag": "0051_stale_puck",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1796599680370,
+      "tag": "0052_spotty_tana_nile",
+      "breakpoints": true
     }
   ]
 }
