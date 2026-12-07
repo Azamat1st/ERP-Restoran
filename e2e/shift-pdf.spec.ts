@@ -140,9 +140,9 @@ test('без сети: PDF Z и чека ждут в телефоне и ухо�
   await page.reload();
   await expect(page.locator('input[name^="cash-"]')).toBeVisible();
   await cashWithZPdf(page);
-  await expect(page.getByTestId('attached-z_report')).toContainText(OFFLINE.shift.photoSaved);
+  await expect(page.getByTestId('attached-z_report')).toContainText(OFFLINE.shift.fileSaved);
   await expenseWithReceiptPdf(page);
-  await expect(page.getByTestId('attached-receipt')).toContainText(OFFLINE.shift.photoSaved);
+  await expect(page.getByTestId('attached-receipt')).toContainText(OFFLINE.shift.fileSaved);
   await closeTogether(page, REST2_PIN);
   await page.getByRole('button', { name: R.submit, exact: true }).click();
   await expect(page.getByTestId('shift-queued')).toHaveAttribute('data-state', 'pending');

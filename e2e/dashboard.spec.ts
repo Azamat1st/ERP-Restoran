@@ -15,12 +15,13 @@ const MINUTE = 60_000;
 const JOURNAL_WINDOW = 30 * MINUTE; // ±15 минут вокруг документа
 const DASH = JSON.parse(readFileSync('messages/ru/dashboard.json', 'utf8'));
 const BOARD = JSON.parse(readFileSync('messages/ru/foundersBoard.json', 'utf8'));
+const RCV = JSON.parse(readFileSync('messages/ru/receiving.json', 'utf8'));
 /** Вид, который поднимает подготовка данных в процессе Playwright: приёмка с недостачей (закупка без истории цен тревог не даёт).
  * price_growth и другие виды закупки здесь не регистрировать: в общем воркере journal-alerts регистрирует price_growth сам,
  * а purchasing жмёт его кнопки в своём процессе — вид с пустыми кнопками ломает оба. */
 const SEED_ALERT_TYPES = ['receipt_discrepancy'] as const;
 let password = '';
-let seed: { purchaseId: string; warehouseId: string };
+let seed: { purchaseId: string; warehouseId: string; productId: string; admin: import('../src/domain/platform/types').Ctx };
 
 test.beforeAll(async () => {
   const { makeWorld, fakePhoto, WORLD_PASSWORD } = await import('../src/testkit');
@@ -46,7 +47,7 @@ test.beforeAll(async () => {
   const sheet = must(await getBlindSheet(w.ctx.warehouse, { documentId: bought.documentId }));
   must(await confirmReceipt(w.ctx.warehouse, { idempotencyKey: randomUUID(), documentId: bought.documentId, photoIds: [],
     clientCreatedAt: new Date().toISOString(), lines: [{ lineId: sheet.lines[0].lineId, productId: sheet.lines[0].productId, qty: 8 }] }));
-  seed = { purchaseId: bought.documentId, warehouseId: w.loc.warehouse };
+  seed = { purchaseId: bought.documentId, warehouseId: w.loc.warehouse, productId: w.products.rice, admin: w.ctx.admin };
 });
 
 test.afterAll(async () => {
@@ -65,7 +66,32 @@ async function signIn(page: Page, login: string) {
 
 const visibleText = (page: Page, text: string) => page.getByText(text, { exact: true }).filter({ visible: true }).first();
 
+/** Причина у строки вне допуска (R31.1): без неё решение по расхождению не принимается. Ставится командой домена, как на экране документа. */
+async function setShortWeightReason() {
+  const { getDb } = await import('../src/db/client');
+  const { discrepancies } = await import('../src/db/schema');
+  const { setDiscrepancyReasons } = await import('../src/domain/receiving');
+  const { and, eq } = await import('drizzle-orm');
+  const [d] = await getDb().select({ id: discrepancies.id }).from(discrepancies)
+    .where(and(eq(discrepancies.incomingDocumentId, seed.purchaseId), eq(discrepancies.status, 'open')));
+  const r = await setDiscrepancyReasons(seed.admin, { discrepancyId: d.id, lines: [{ productId: seed.productId, reasonCode: 'short_weight' }] });
+  if (!r.ok) throw new Error(`seed: ${r.error.code}`);
+}
+
+test('панель: без причины у строки вне допуска кнопка карточки объясняет, что сделать, тревога остаётся', async ({ page }) => {
+  await signIn(page, 'admin');
+  await page.goto('/a?preset=today');
+  const card = page.getByRole('article', { name: 'Расхождение при приёмке' });
+  await expect(card).toHaveCount(1);
+  await card.getByRole('button', { name: 'Претензия поставщику' }).click();
+  await expect(card.getByRole('alert')).toHaveText(RCV.err.reasonsMissing);
+  await expect(card).toHaveCount(1);
+  // Причины выбирают на экране документа — ссылка на него есть в карточке.
+  await expect(card.locator(`a[href="/doc/${seed.purchaseId}"]`)).toBeVisible();
+});
+
 test('панель: тревога в «Ждут вашего решения» решается кнопкой в карточке — 0 экранов', async ({ page }) => {
+  await setShortWeightReason();
   await signIn(page, 'admin');
   await page.goto('/a?preset=today');
   await expect(page.getByRole('heading', { name: BOARD.pending.title })).toBeVisible();
