@@ -83,7 +83,9 @@
     "pickRequest": "Какая заявка",
     "suggestedRequest": "Предложена заявка № {number}: {payee}, {amount}",
     "suggestedCustomer": "Покупатель по ИНН: {name}",
-    "suggestedSupplier": "Предложен поставщик: {name}"
+    "suggestedSupplier": "Предложен поставщик: {name}",
+    "alreadyRecorded": "Отметить учтённой",
+    "reopen": "Вернуть к разбору"
   },
   "rules": {
     "add": "Новое правило",
@@ -161,9 +163,12 @@
     "dateMonthFirst": "Даты в файле записаны как месяц/день — выгрузите выписку с датами день.месяц.год",
     "incomeNegative": "Минус в колонке прихода (сторно) — исправьте строку в файле",
     "mappingRequired": "Выберите колонки даты и суммы",
-    "tableNotRecognized": "Не удалось распознать таблицу: нужны колонки через «;», «,» или табуляцию"
+    "tableNotRecognized": "Не удалось распознать таблицу: нужны колонки через «;», «,» или табуляцию",
+    "recordedGone": "Это движение уже отмечено у другой строки или отменено — обновите страницу",
+    "notReopenable": "Вернуть к разбору можно только строку «Уже учтён в ERP»"
   },
   "task": {
+    "recordedReversed": "Вернуть строку к разбору · {payee} · {date}",
     "statementDue": "Загрузить выписку · {entity} · {bank} ··{last4} · {period}",
     "weekClose": "Закрыть неделю {period}"
   },
@@ -173,7 +178,9 @@
     "pair": "Перевод между своими ИП",
     "ownInn": "Свой ИНН",
     "sameAsPrevious": "«Тот же» — повтор строки",
-    "manual": "Исключено вручную"
+    "manual": "Исключено вручную",
+    "alreadyInErp": "Уже учтён в ERP",
+    "recordedUndone": "Возвращено к разбору"
   },
   "filter": {
     "label": "Статус строки",
@@ -247,5 +254,15 @@
     "done": "Неделя закрыта",
     "doneEntities": "Закрыто по ИП: {n}",
     "doneFinal": "Неделя закрыта, отчётов дня закрыто: {n}"
+  },
+  "recorded": {
+    "hint": "Похоже на уже введённое",
+    "matched": "Совпало с: {what}",
+    "reversed": "Запись в ERP отменили — верните строку к разбору",
+    "source": {
+      "doc": "{flow} № {number} от {date} на {amount}",
+      "other": "{flow} от {date} на {amount}",
+      "payout": "{flow}: {employee}, {date}, {amount}"
+    }
   }
 }

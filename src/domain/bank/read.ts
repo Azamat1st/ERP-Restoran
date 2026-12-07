@@ -6,6 +6,8 @@ import { bankScopeIds, canWorkBank } from './access';
 import { err, ok } from '@/domain/platform';
 import type { Ctx, Id, Result } from '@/domain/platform/types';
 import { latestDecisionIdSql } from './lines';
+import { moneyScope } from '@/domain/money';
+import { candidateFor, describeMovements, recordedCandidatesByLine, type RecordedCandidate } from './recorded';
 import { TABLE_META_SCHEMA, type SavedTableMapping } from './table';
 
 export type BankLineView = { id: Id; date: string; direction: 'in' | 'out'; amount: number; counterpartyName: string | null; counterpartyInn: string | null; purpose: string | null;
@@ -13,7 +15,16 @@ export type BankLineView = { id: Id; date: string; direction: 'in' | 'out'; amou
   /** Причина решения (`pair`, `ownInn`, `sameAsPrevious`, `manual`…): у «Исключено» — почему. */
   note: string | null;
   /** Что предложено: заявки-кандидаты (номер, получатель, сумма) или поставщик — чтобы «Подтвердить» было осознанным. */
-  suggestion: { requests: { id: Id; number: string; payee: string; amount: number }[]; supplier: string | null } | null };
+  suggestion: { requests: { id: Id; number: string; payee: string; amount: number }[]; supplier: string | null } | null;
+  /**
+   * «Похоже на уже введённое»: у открытой строки — живые похожие движения (пересчёт при чтении: документ, введённый после выписки, тоже виден).
+   * Вне области `{all}` — без контрагента, причины, автора и получателя (`candidateFor`).
+   */
+  recorded: RecordedCandidate[];
+  /** У «Исключено · Уже учтён в ERP» — движение, с которым строка совпала. */
+  recordedAs: RecordedCandidate | null };
+
+const OPEN_STATUSES: readonly BankLineStatus[] = ['suggested', 'to_sort', 'possible_duplicate'];
 
 export async function listBankLines(ctx: Ctx, input: { statuses?: BankLineStatus[]; legalEntityId?: Id; limit?: number } = {}): Promise<Result<BankLineView[]>> {
   if (!canWorkBank(ctx.actor)) return err('FORBIDDEN');
@@ -30,13 +41,19 @@ export async function listBankLines(ctx: Ctx, input: { statuses?: BankLineStatus
   const supplierIds = [...new Set(visible.filter((r) => r.d.status === 'suggested').flatMap((r) => (linkOf(r).supplierId ? [linkOf(r).supplierId!] : [])))];
   const reqs = requestIds.length ? await getDb().select({ id: paymentRequests.id, number: paymentRequests.number, payee: paymentRequests.payeeName, amount: paymentRequests.amount }).from(paymentRequests).where(inArray(paymentRequests.id, requestIds)) : [];
   const sups = supplierIds.length ? await getDb().select({ id: suppliers.id, name: suppliers.name }).from(suppliers).where(inArray(suppliers.id, supplierIds)) : [];
+  const recorded = await recordedCandidatesByLine(getDb(), visible.filter((r) => OPEN_STATUSES.includes(r.d.status)).map((r) => r.l.id));
+  const recordedIdOf = (r: (typeof visible)[number]) => (r.d.status === 'excluded' && r.d.note === 'alreadyInErp' ? Number((r.d.links as { recordedMovementId?: number } | null)?.recordedMovementId) : NaN);
+  const matched = await describeMovements(getDb(), visible.map(recordedIdOf).filter((id) => !Number.isNaN(id)));
+  const money = moneyScope(ctx.actor);
+  const shown = (c: RecordedCandidate | undefined) => (c ? candidateFor(money, c) : null);
   return ok(visible.map((r) => {
     const l = linkOf(r);
     const ids = [...new Set([...(l.requestId ? [l.requestId] : []), ...(l.candidateRequestIds ?? [])])];
     const suggestion = r.d.status === 'suggested' ? { requests: reqs.filter((q) => ids.includes(q.id)), supplier: sups.find((x) => x.id === l.supplierId)?.name ?? null } : null;
     return { id: r.l.id, date: r.l.date, direction: r.l.direction, amount: r.l.amount, counterpartyName: r.l.counterpartyName,
       counterpartyInn: r.l.counterpartyInn, purpose: r.l.purpose, accountNumber: r.number, legalEntityId: r.l.legalEntityId, status: r.d.status, flow: r.d.flow, articleId: r.d.articleId, incomeArticleId: r.d.incomeArticleId,
-      locationId: r.d.locationId, links: (r.d.links as Record<string, unknown> | null), note: r.d.note, suggestion };
+      locationId: r.d.locationId, links: (r.d.links as Record<string, unknown> | null), note: r.d.note, suggestion,
+      recorded: (recorded.get(r.l.id) ?? []).map((c) => candidateFor(money, c)), recordedAs: shown(matched.get(recordedIdOf(r))) };
   }));
 }
 

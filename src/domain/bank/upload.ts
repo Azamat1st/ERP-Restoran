@@ -15,6 +15,7 @@ import { parseStatementXlsx } from './parseXlsx';
 import { TABLE_MAPPING_SCHEMA, parseStatementTable, type TableMapping, type TableMeta } from './table';
 import { loadRules, matchRule, type BankRule } from './rules';
 import { applyDecision, raiseWithoutRequest, writeDecision, type BankLineRow, type DecisionDraft } from './lines';
+import { findRecordedCandidates } from './recorded';
 import { RULE_FLOWS, type ParsedStatement, type StatementFormat } from './types';
 
 export type StatementUpload = { statementId: Id; added: number; skipped: number; gaps: { from: string; to: string }[]; replayed: boolean; balanceDiff: number | null };
@@ -49,7 +50,16 @@ async function pairAlreadyPosted(tx: Tx, line: BankLineRow, pairAccountId: Id): 
   return rows.rows.length > 0;
 }
 
-/** Первое подходящее решение для новой строки: пара между своими ИП → «Исключено», правило → «Разнесено», заявка или поставщик → «Предложено», иначе «Разобрать». */
+/** Строка уже введена в ERP вручную (R47): «Предложено» с похожими движениями — ни правило, ни подсказка ниже не проводят её второй раз. */
+async function recordedDraft(tx: Tx, line: BankLineRow): Promise<DecisionDraft | null> {
+  const found = await findRecordedCandidates(tx, line);
+  return found.length > 0 ? { status: 'suggested', links: { recordedCandidateIds: found.map((c) => c.movementId) } } : null;
+}
+
+/**
+ * Первое подходящее решение для новой строки: пара между своими ИП → «Исключено» (перевод, уже введённый в ERP, → «Предложено»); живая заявка (у списаний) → «Предложено»;
+ * уже введённое в ERP → «Предложено»; правило → «Разнесено»; поставщик или покупатель → «Предложено»; иначе «Разобрать».
+ */
 export async function classifyLine(tx: Tx, ctx: Ctx, line: BankLineRow, env: Env, opts: { skipDuplicate?: boolean } = {}): Promise<DecisionDraft> {
   if (!opts.skipDuplicate) {
     // ИНН сравнивается, только если он есть у обеих строк: таблица банка без колонки ИНН и 1С или xlsx с ИНН несут один платёж (в любом порядке загрузки)
@@ -60,12 +70,19 @@ export async function classifyLine(tx: Tx, ctx: Ctx, line: BankLineRow, env: Env
   }
   const pair = line.counterpartyAccount ? env.accountByNumber.get(line.counterpartyAccount) : undefined;
   // пара на счёт чужого ИП автору недоступна (как в ручной ветке): без права строка пары не получает и разбирается дальше, загрузка не отказывает
-  if (pair && pair.id !== line.bankAccountId && canWorkBank(ctx.actor, pair.legalEntityId)) return { status: 'excluded', flow: 'transfer', links: { pairAccountId: pair.id, noPost: await pairAlreadyPosted(tx, line, pair.id) }, note: 'pair' };
+  if (pair && pair.id !== line.bankAccountId && canWorkBank(ctx.actor, pair.legalEntityId)) {
+    // перевод между ИП уже ввели в ERP вручную: пара провела бы его второй раз (±2X) — «Предложено» с переводом-кандидатом
+    const transfers = (await findRecordedCandidates(tx, line)).filter((c) => c.flow === 'transfer');
+    if (transfers.length > 0) return { status: 'suggested', links: { recordedCandidateIds: transfers.map((c) => c.movementId) } };
+    return { status: 'excluded', flow: 'transfer', links: { pairAccountId: pair.id, noPost: await pairAlreadyPosted(tx, line, pair.id) }, note: 'pair' };
+  }
   if (line.counterpartyInn && env.ownInns.has(line.counterpartyInn)) return { status: 'excluded', flow: 'transfer', links: { noPost: true }, note: 'ownInn' };
   const rule = matchRule(line, env.rules);
   const ruleDraft = (): DecisionDraft | null => rule && (RULE_FLOWS as readonly string[]).includes(rule.flow)
     ? { status: 'posted', flow: rule.flow as DecisionDraft['flow'], articleId: rule.articleId, incomeArticleId: rule.incomeArticleId, locationId: rule.locationId, ruleId: rule.id } : null;
   if (line.direction !== 'out') {
+    const recorded = await recordedDraft(tx, line);
+    if (recorded) return recorded;
     // ИНН действующего покупателя подсказывает «Оплату от покупателя»; правило с этим видом проводит строку, только если покупатель найден.
     const customerId = await customerIdByInn(tx, line.counterpartyInn);
     const byRule = ruleDraft();
@@ -80,6 +97,8 @@ export async function classifyLine(tx: Tx, ctx: Ctx, line: BankLineRow, env: Env
   // Живая заявка с той же суммой, получателем и ИНН сильнее правила разноса: платёж по заявке должен погасить её, а не уйти расходом.
   const liveRequests = requests.filter((r) => (r.status === 'approved' || r.status === 'sent') && same(r));
   if (liveRequests.length > 0) return { status: 'suggested', links: { requestId: liveRequests[0].id, candidateRequestIds: liveRequests.map((r) => r.id) } };
+  const recorded = await recordedDraft(tx, line);
+  if (recorded) return recorded;
   const byRule = ruleDraft();
   if (byRule) return byRule;
   const cancelled = requests.find((r) => r.status === 'cancelled' && r.sentAt && !r.paidLineId && same(r));

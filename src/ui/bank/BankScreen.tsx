@@ -1,6 +1,6 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 import { articleLabel } from '@/ui/money/articleName';
-import { countBankLines, listBankRules, listBankLines, listStatementGaps, listStatements, listTableMappings, type BankLineStatus } from '@/domain/bank';
+import { countBankLines, listBankRules, listBankLines, listStatementGaps, listStatements, listTableMappings, type BankLineStatus, type RecordedCandidate } from '@/domain/bank';
 import { listEmployees } from '@/domain/payroll';
 import { listCustomerOptions } from '@/domain/sales';
 import { getSettings } from '@/domain/catalog';
@@ -12,6 +12,7 @@ import { ListCard } from '@/ui/kit/ListCard';
 import { Tabs } from '@/ui/kit/Tabs';
 import { NoAccess } from '@/ui/kit/NoAccess';
 import { LineActions, RuleForm, UploadForm } from './BankForms';
+import { RecordedHint, ReopenLine } from './RecordedActions';
 
 export type BankTab = 'statements' | 'lines' | 'rules';
 export const parseBankTab = (v?: string): BankTab => (v === 'lines' || v === 'rules' ? v : 'statements');
@@ -47,6 +48,16 @@ export async function BankBody({ ctx, tab, filter = 'open', basePath }: { ctx: C
     );
   }
   if (tab === 'lines') {
+    /**
+     * «Расход № 12 от 03.12.2026 на 15 000 ₽ · ООО Аренда · «Аренда»»: вид, документ или сотрудник, дата, сумма, контрагент, статья.
+     * Смена и выплата без имени (бух. по ИП получателя не видит) — «Вид от даты на сумму».
+     */
+    const describe = (c: RecordedCandidate) => {
+      const base = { flow: tAll(`reports.moneyFlow.${c.flow}`), date: formatDate(c.date), amount: money(c.amount) };
+      const what = c.source.kind === 'doc' ? t('recorded.source.doc', { ...base, number: c.source.number })
+        : c.source.kind === 'payout' && c.source.employee ? t('recorded.source.payout', { ...base, employee: c.source.employee }) : t('recorded.source.other', base);
+      return [what, c.text, c.article ? `«${articleLabel(tAll, c.article)}»` : null].filter(Boolean).join(' · ');
+    };
     const statuses = filter === 'open' ? OPEN_STATUSES : [filter];
     const [lines, counts, people, buyers] = await Promise.all([listBankLines(ctx, { statuses }), countBankLines(ctx), listEmployees(ctx), listCustomerOptions(ctx)]);
     const customers = buyers.ok ? buyers.data.map((c) => ({ id: c.id, label: c.name })) : [];
@@ -63,6 +74,8 @@ export async function BankBody({ ctx, tab, filter = 'open', basePath }: { ctx: C
             <ListCard title={`${l.counterpartyName ?? '—'} · ${l.date}`}
               meta={[t(`status.${l.status}`), (l.status === 'excluded' || l.status === 'to_sort') && l.note && t.has(`reason.${l.note}`) ? t(`reason.${l.note}`) : null, l.status === 'posted' && l.flow ? t(`flowKind.${l.flow}`) : null, l.purpose].filter(Boolean).join(' · ')}
               value={`${l.direction === 'out' ? '−' : '+'}${money(l.amount)}`} />
+            {OPEN_STATUSES.includes(l.status) && l.recorded.length > 0 && <RecordedHint lineId={l.id} items={l.recorded.map((c) => ({ movementId: c.movementId, text: describe(c) }))} />}
+            {l.status === 'excluded' && l.note === 'alreadyInErp' && <ReopenLine lineId={l.id} matched={l.recordedAs ? describe(l.recordedAs) : null} reversed={l.recordedAs?.reversed ?? false} />}
             {OPEN_STATUSES.includes(l.status) && <LineActions lineId={l.id} status={l.status} direction={l.direction} legalEntityId={l.legalEntityId} articles={articleOptions} incomeArticles={incomeOptions}
               employees={employees} customers={customers} suggestedCustomerId={typeof l.links?.customerId === 'string' ? l.links.customerId : null} suggestion={l.suggestion ? { ...l.suggestion, requests: l.suggestion.requests.map((q) => ({ id: q.id, number: q.number, payee: q.payee, amountText: money(q.amount) })) } : null} canSaveRule />}
           </div>

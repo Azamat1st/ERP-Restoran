@@ -89,4 +89,14 @@ describe('оплата покупателя из банка', () => {
     expect(await payments()).toEqual([]);
     expect(await balance()).toBe(150_000);
   });
+
+  it('проведённая входящая строка «Оплата от покупателя» снова не открывается: ни «Вернуть к разбору», ни «Уже учтён» (условие ревью 09)', async () => {
+    const lineId = await upload(SALES_WORLD_CUSTOMER.inn);
+    expect(code(await decideBankLine(w.ctx.ipacc, { lineId, decision: 'confirm' }))).toBe('OK');
+    expect(code(await decideBankLine(w.ctx.ipacc, { lineId, decision: 'reopen' }))).toBe('CONFLICT bank.err.notReopenable');
+    expect(code(await decideBankLine(w.ctx.chief, { lineId, decision: 'recorded', movementId: 1 }))).toBe('CONFLICT bank.err.alreadyDecided');
+    expect(await lastDecision(lineId)).toMatchObject({ status: 'posted', flow: 'salom_payment' });
+    expect(await payments()).toEqual([{ amount: -100_000, businessDate: LINE_DATE }]);
+    expect(await balance()).toBe(50_000);
+  });
 });

@@ -78,7 +78,10 @@ function CustomerSelect({ customers, value, onChange, label }: { customers: Opti
   );
 }
 
-/** Кнопки строки по статусу: «Предложено» — что предложено + подтвердить (при нескольких заявках — выбор одной); «Возможный дубль» — «Тот же / Разные»; «Разобрать» — вид строки (выбором) и «Исключить». */
+/**
+ * Кнопки строки по статусу: «Предложено» — что предложено + подтвердить (при нескольких заявках — выбор одной; «Предложено» только из-за
+ * уже введённого в ERP подтверждать нечего — там блок «Похоже на уже введённое»); «Возможный дубль» — «Тот же / Разные»; «Разобрать» — вид строки и «Исключить».
+ */
 export function LineActions({ lineId, status, direction, legalEntityId, articles, incomeArticles, employees, customers, suggestedCustomerId, suggestion, canSaveRule }: {
   lineId: string; status: string; direction: 'in' | 'out'; legalEntityId: string; articles: Option[]; incomeArticles: Option[]; employees: EmployeeOption[];
   customers: Option[]; suggestedCustomerId: string | null; suggestion: Suggestion; canSaveRule: boolean;
@@ -103,7 +106,7 @@ export function LineActions({ lineId, status, direction, legalEntityId, articles
   return (
     <div className="flex flex-col gap-2" data-testid={`line-actions-${lineId}`}>
       {failed && <p role="alert" className="text-small" data-testid="line-failed">{t('line.failed')}</p>}
-      {status === 'suggested' && suggestion && (
+      {status === 'suggested' && suggestion && (suggestion.requests.length > 0 || suggestion.supplier || suggestedCustomerId) && (
         <div className="space-y-2" data-testid="line-suggestion">
           {suggestion.requests.length > 1 && (
             <select className={INPUT} value={requestId} onChange={(e) => setRequestId(e.target.value)} aria-label={t('line.pickRequest')} data-testid="line-request">

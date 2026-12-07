@@ -140,7 +140,8 @@
       "payables_advance": "Hisobdorlik",
       "bank_statement_due": "Koʻchirmani yuklash",
       "payables_pay": "Toʻlov arizalari",
-      "bank_week_close": "Bank haftasini yoping"
+      "bank_week_close": "Bank haftasini yoping",
+      "bank_recorded_reversed": "Saralashga qaytarish"
     },
     "markAllRead": "Hammasini oʻqish",
     "overdue": "muddati oʻtgan",

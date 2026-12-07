@@ -55,12 +55,16 @@
     "hint": "Hisoblar, koʻchirmalar, bosh kassa va topshirishlar",
     "what": "Hisoblar, bank koʻchirmalari, bosh kassa va ular oʻrtasidagi pul oʻtkazmalari.",
     "btn": {
+      "already-recorded": "Qator ERPga qoʻlda kiritilgan — xarajat, toʻlov yoki hisobdorni hisobga qaytarish. Belgi uni ikkinchi marta oʻtkazmasdan chiqaradi.",
       "amountSigned": "Ishorali summa: koʻchirmada bitta summa ustuni, minus — chiqim, plyus — kirim.",
-      "amountSplit": "Ikki ustun: koʻchirmada kirim va chiqim alohida ustunlarda."
+      "amountSplit": "Ikki ustun: koʻchirmada kirim va chiqim alohida ustunlarda.",
+      "reopen-line": "Qator xato bilan kiritilgan deb belgilangan — u yana saralashni kutadi."
     },
     "label": {
+      "already-recorded": "Kiritilgan deb belgilash",
       "amountSigned": "Ishorali summa",
-      "amountSplit": "Ikki ustun"
+      "amountSplit": "Ikki ustun",
+      "reopen-line": "Saralashga qaytarish"
     }
   },
   "net_acquiring": {
@@ -154,12 +158,16 @@
     "hint": "Hisoblar, koʻchirmalar va saralanadigan qatorlar",
     "what": "YaTTlaringiz hisoblari, koʻchirmalar va taqsimlanishi kerak boʻlgan qatorlar.",
     "btn": {
+      "already-recorded": "Qator ERPga qoʻlda kiritilgan — xarajat, toʻlov yoki hisobdorni hisobga qaytarish. Belgi uni ikkinchi marta oʻtkazmasdan chiqaradi.",
       "amountSigned": "Ishorali summa: koʻchirmada bitta summa ustuni, minus — chiqim, plyus — kirim.",
-      "amountSplit": "Ikki ustun: koʻchirmada kirim va chiqim alohida ustunlarda."
+      "amountSplit": "Ikki ustun: koʻchirmada kirim va chiqim alohida ustunlarda.",
+      "reopen-line": "Qator xato bilan kiritilgan deb belgilangan — u yana saralashni kutadi."
     },
     "label": {
+      "already-recorded": "Kiritilgan deb belgilash",
       "amountSigned": "Ishorali summa",
-      "amountSplit": "Ikki ustun"
+      "amountSplit": "Ikki ustun",
+      "reopen-line": "Saralashga qaytarish"
     }
   },
   "ip_requests": {

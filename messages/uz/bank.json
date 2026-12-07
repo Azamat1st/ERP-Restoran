@@ -83,7 +83,9 @@
     "pickRequest": "Qaysi soʻrov",
     "suggestedRequest": "Soʻrov № {number} taklif qilindi: {payee}, {amount}",
     "suggestedCustomer": "INN boʻyicha xaridor: {name}",
-    "suggestedSupplier": "Yetkazib beruvchi taklif qilindi: {name}"
+    "suggestedSupplier": "Yetkazib beruvchi taklif qilindi: {name}",
+    "alreadyRecorded": "Kiritilgan deb belgilash",
+    "reopen": "Saralashga qaytarish"
   },
   "rules": {
     "add": "Yangi qoida",
@@ -161,9 +163,12 @@
     "dateMonthFirst": "Fayldagi sanalar oy/kun tartibida yozilgan — koʻchirmani kun.oy.yil sanalari bilan yuklab oling",
     "incomeNegative": "Kirim ustunida minusli summa (storno) — fayldagi qatorni tuzating",
     "mappingRequired": "Sana va summa ustunlarini tanlang",
-    "tableNotRecognized": "Jadval aniqlanmadi: ustunlar «;», «,» yoki tabulyatsiya bilan ajratilishi kerak"
+    "tableNotRecognized": "Jadval aniqlanmadi: ustunlar «;», «,» yoki tabulyatsiya bilan ajratilishi kerak",
+    "recordedGone": "Bu harakat boshqa qatorda belgilangan yoki bekor qilingan — sahifani yangilang",
+    "notReopenable": "Saralashga faqat «ERPda allaqachon kiritilgan» qatorini qaytarish mumkin"
   },
   "task": {
+    "recordedReversed": "Qatorni saralashga qaytaring · {payee} · {date}",
     "statementDue": "Koʻchirmani yuklang · {entity} · {bank} ··{last4} · {period}",
     "weekClose": "{period} haftasini yoping"
   },
@@ -173,7 +178,9 @@
     "pair": "Oʻz IPlari orasidagi oʻtkazma",
     "ownInn": "Oʻz INN",
     "sameAsPrevious": "«Oʻsha» — qator takrori",
-    "manual": "Qoʻlda chiqarildi"
+    "manual": "Qoʻlda chiqarildi",
+    "alreadyInErp": "ERPda allaqachon kiritilgan",
+    "recordedUndone": "Saralashga qaytarildi"
   },
   "filter": {
     "label": "Qator holati",
@@ -247,5 +254,15 @@
     "done": "Hafta yopildi",
     "doneEntities": "YaTT boʻyicha yopildi: {n}",
     "doneFinal": "Hafta yopildi, yopilgan kun hisobotlari: {n}"
+  },
+  "recorded": {
+    "hint": "Allaqachon kiritilganga oʻxshaydi",
+    "matched": "Mos keldi: {what}",
+    "reversed": "ERPdagi yozuv bekor qilindi — qatorni saralashga qaytaring",
+    "source": {
+      "doc": "{flow} № {number}, {date}, {amount}",
+      "other": "{flow}, {date}, {amount}",
+      "payout": "{flow}: {employee}, {date}, {amount}"
+    }
   }
 }

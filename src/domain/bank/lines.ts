@@ -12,7 +12,9 @@ import { weekStartOf } from './recon/week';
 import { NO_REQUEST_FLOWS } from './types';
 
 export type BankLineRow = typeof bankLines.$inferSelect;
-export type DecisionLinks = { requestId?: Id; supplierId?: Id; customerId?: Id; employeeId?: Id; payrollMonth?: string; pairAccountId?: Id; allocations?: { invoiceEntryId: Id; amount: number }[]; duplicateOf?: Id; cancelledRequestId?: Id; candidateRequestIds?: Id[]; noPost?: boolean };
+export type DecisionLinks = { requestId?: Id; supplierId?: Id; customerId?: Id; employeeId?: Id; payrollMonth?: string; pairAccountId?: Id; allocations?: { invoiceEntryId: Id; amount: number }[]; duplicateOf?: Id; cancelledRequestId?: Id; candidateRequestIds?: Id[]; noPost?: boolean;
+  /** «Уже учтён в ERP»: похожие движения при классификации и движение, с которым строка совпала по решению `recorded`. */
+  recordedCandidateIds?: number[]; recordedMovementId?: number };
 export type DecisionDraft = { status: BankLineStatus; flow?: MoneyFlow | null; articleId?: Id | null; incomeArticleId?: Id | null; locationId?: Id | null; links?: DecisionLinks | null; ruleId?: Id | null; note?: string | null };
 
 export async function lastDecision(tx: Tx, lineId: Id) {

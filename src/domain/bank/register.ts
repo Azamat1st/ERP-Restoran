@@ -2,6 +2,8 @@ import { alertActionLabelKey, registerAlertType, type AlertFieldDef } from '@/do
 import { registerJob } from '@/domain/platform';
 import { registerTaskSource } from '@/domain/reports/tasks';
 import { statementDueRows, statementMissingCheck } from './due';
+import { RECORDED_REVERSED_SOURCE } from './recorded';
+import { recordedReversedRows } from './recordedTasks';
 import { weekCloseRows } from './recon/tasks';
 
 const HOUR_MS = 3_600_000;
@@ -24,5 +26,8 @@ export function register(): void {
     actions: [{ id: 'ask_accountant', labelKey: alertActionLabelKey('ask_accountant'), isAsk: true }, { id: 'accepted', labelKey: alertActionLabelKey('accepted') }],
     fields: [field('subject', 'text'), field('week', 'text'), money('expected'), money('received'), money('diff')] });
   registerTaskSource({ id: 'bank.week_close', workspaces: ['ip_bank', 'accounting'], group: 'do', list: weekCloseRows, count: async (ctx) => (await weekCloseRows(ctx)).length });
+  // «Уже учтён в ERP», а запись в ERP потом отменили: строку вернуть к разбору (риск 1 ревью таска 18)
+  registerTaskSource({ id: RECORDED_REVERSED_SOURCE, workspaces: ['ip_bank', 'accounting', 'network'], group: 'do', list: recordedReversedRows,
+    count: async (ctx) => (await recordedReversedRows(ctx)).length });
   registerJob('bank.statementMissingCheck', HOUR_MS, statementMissingCheck);
 }

@@ -8,14 +8,17 @@ import type { MoneyFlow } from '@/domain/money';
 import { err, ok, validationError, withTx, type Tx } from '@/domain/platform';
 import type { Ctx, Id, Result } from '@/domain/platform/types';
 import { recheckAccountBalances } from './balance';
-import { applyDecision, lastDecision, loadLine, type BankLineRow, type DecisionLinks } from './lines';
+import { applyDecision, lastDecision, loadLine, writeDecision, type BankLineRow, type DecisionLinks } from './lines';
+import { findRecordedCandidates, lockRecordedMovement } from './recorded';
 import { insertRule } from './rules';
 import { applyClassified, buildEnv, classifyLine } from './upload';
 import { IN_FLOWS, OUT_FLOWS, RULE_FLOWS } from './types';
 
 const uuid = z.uuid('errors.field.invalid');
 const decideSchema = z.object({
-  lineId: uuid, decision: z.enum(['post', 'confirm', 'exclude', 'same', 'different']),
+  lineId: uuid, decision: z.enum(['post', 'confirm', 'exclude', 'same', 'different', 'recorded', 'reopen']),
+  /** «Уже учтён в ERP»: движение из подсказки «Похоже на уже введённое». */
+  movementId: z.number().int().positive().optional(),
   flow: z.enum([...OUT_FLOWS, ...IN_FLOWS]).optional(), articleId: uuid.nullish(), incomeArticleId: uuid.nullish(), locationId: uuid.nullish(),
   links: z.object({ requestId: uuid.optional(), supplierId: uuid.optional(), customerId: uuid.optional(), employeeId: uuid.optional(), pairAccountId: uuid.optional(),
     allocations: z.array(z.object({ invoiceEntryId: uuid, amount: z.number().int().min(1) })).max(200).optional() }).optional(),
@@ -45,20 +48,51 @@ function validateManual(line: BankLineRow, flow: MoneyFlow | undefined, a: z.out
 const confirmedFlow = (links: DecisionLinks): MoneyFlow | undefined =>
   links.requestId || links.supplierId ? 'debt_payment' : links.customerId ? 'salom_payment' : undefined;
 
-/** Команда: решение по строке выписки. Только строки «Предложено / Разобрать / Возможный дубль»; чужое ИП — FORBIDDEN. */
+/**
+ * «Уже учтён в ERP» (R47): строка исключается без движений, если движение всё ещё среди её похожих (живое, не занятое другой строкой);
+ * иначе CONFLICT `bank.err.recordedGone`. Прежние движения строки (после снятия связи с заявкой) обращаются, как у любого «Исключено».
+ */
+async function markRecorded(tx: Tx, ctx: Ctx, line: BankLineRow, movementId: number): Promise<{ status: string }> {
+  await lockRecordedMovement(tx, movementId);
+  const found = await findRecordedCandidates(tx, line);
+  if (!found.some((c) => c.movementId === movementId)) fail('CONFLICT', 'bank.err.recordedGone');
+  return applyDecision(tx, ctx, line, { status: 'excluded', links: { recordedMovementId: movementId, noPost: true }, note: 'alreadyInErp' });
+}
+
+/**
+ * «Вернуть к разбору»: только «Исключено · Уже учтён в ERP» (у такой строки движений нет — разворачивать нечего); иначе CONFLICT `bank.err.notReopenable`.
+ * Проведённая строка (в том числе оплата покупателя) этим путём не открывается.
+ */
+async function reopenRecorded(tx: Tx, ctx: Ctx, line: BankLineRow, prev: { status: string; note: string | null }): Promise<{ status: string }> {
+  if (prev.status !== 'excluded' || prev.note !== 'alreadyInErp') fail('CONFLICT', 'bank.err.notReopenable');
+  return writeDecision(tx, ctx, line, { status: 'to_sort', note: 'recordedUndone' });
+}
+
+/**
+ * Команда: решение по строке выписки. Только строки «Предложено / Разобрать / Возможный дубль»; «Вернуть к разбору» — только
+ * «Исключено · Уже учтён в ERP». Чужое ИП — FORBIDDEN; закрытая неделя банка — CONFLICT `money.err.periodClosed` (общий `writeDecision`).
+ */
 export async function decideBankLine(ctx: Ctx, input: DecideBankLineInput): Promise<Result<{ status: string }>> {
   const parsed = decideSchema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
   const a = parsed.data;
+  if (a.decision === 'recorded' && !a.movementId) return err('VALIDATION', 'errors.field.required', { fields: { movementId: 'errors.field.required' } });
   return catchFailure(() => withTx(async (tx) => {
     const line = await loadLine(tx, a.lineId);
     if (!line) return err('NOT_FOUND');
     if (!canWorkBank(ctx.actor, line.legalEntityId)) return err('FORBIDDEN');
     const prev = await lastDecision(tx, line.id);
+    if (a.decision === 'reopen') {
+      if (!prev) return err('CONFLICT', 'bank.err.notReopenable');
+      const res = await reopenRecorded(tx, ctx, line, prev);
+      await recheckAccountBalances(tx, ctx, line.bankAccountId);
+      return ok(res);
+    }
     if (!prev || !OPEN.includes(prev.status)) return err('CONFLICT', 'bank.err.alreadyDecided');
     const prevLinks = (prev.links ?? {}) as DecisionLinks;
     let res: { status: string };
-    if (a.decision === 'exclude') res = await applyDecision(tx, ctx, line, { status: 'excluded', note: 'manual' });
+    if (a.decision === 'recorded') res = await markRecorded(tx, ctx, line, a.movementId!);
+    else if (a.decision === 'exclude') res = await applyDecision(tx, ctx, line, { status: 'excluded', note: 'manual' });
     else if (a.decision === 'same') res = await applyDecision(tx, ctx, line, { status: 'excluded', links: { duplicateOf: prevLinks.duplicateOf }, note: 'sameAsPrevious' });
     else if (a.decision === 'different') {
       const draft = await classifyLine(tx, ctx, line, await buildEnv(tx), { skipDuplicate: true });

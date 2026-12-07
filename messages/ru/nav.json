@@ -140,7 +140,8 @@
       "payables_advance": "Подотчёт",
       "bank_statement_due": "Загрузить выписку",
       "payables_pay": "Заявки на оплату",
-      "bank_week_close": "Закрыть неделю банка"
+      "bank_week_close": "Закрыть неделю банка",
+      "bank_recorded_reversed": "Вернуть к разбору"
     },
     "markAllRead": "Прочитать все",
     "overdue": "просрочено",
