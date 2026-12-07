@@ -421,3 +421,20 @@ describe('долг по бумажной накладной заказа (рев
     expect((await rowsOf(w.ctx.chief)).map((r) => r.amount)).toEqual([22_000]);
   });
 });
+
+describe('исправление закупки: «Подотчёт» → «Долг» новой ревизией (таск 24)', () => {
+  it('долг по накладной появляется, расход подотчёта разворачивается', async () => {
+    const advance = () => withTx(async (tx) => advanceBalanceOf(tx, w.ctx.purchaser.actor.userId));
+    const photo = await fakePhoto(w.ctx.purchaser, { purpose: 'receipt' });
+    const input = (method: 'advance' | 'debt') => ({ idempotencyKey: k(), kind: 'self' as const, supplierId: w.suppliers.meatYard, toLocationId: w.loc.rest1, invoiceNumber: null,
+      noReceipt: false, receiptTotal: 100_000, totalMismatchReason: null, deliveryDate: null, deliveryNote: null, paymentMethod: method, legalEntityId: LE.ip1,
+      lines: [{ productId: w.products.rice, qty: 1, pricePerUnit: 100_000, priceConfirmed: true }], photos: [{ fileId: photo, role: 'receipt' as const }],
+      clientCreatedAt: w.ctx.purchaser.now.toISOString() });
+    const bought = must(await submitPurchase(w.ctx.purchaser, input('advance'))) as { documentId: string };
+    expect(await advance()).toBe(-100_000);
+    expect(await rowsOf(w.ctx.chief)).toEqual([]);
+    must(await correctPurchase(w.ctx.purchaser, { documentId: bought.documentId, purchase: input('debt'), reason: 'взяли в долг у поставщика' }));
+    expect((await rowsOf(w.ctx.chief)).map((r) => ({ amount: r.amount, remaining: r.remaining }))).toEqual([{ amount: 100_000, remaining: 100_000 }]);
+    expect(await advance()).toBe(0);
+  });
+});

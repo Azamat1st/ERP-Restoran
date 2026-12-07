@@ -1,10 +1,13 @@
 'use client';
 
-// Мелкие части формы смены: секция, выбор из вариантов, список, текст, фото. Только токены кита.
+// Мелкие части формы смены: шапка дня, секция, выбор из вариантов, список, текст, фото. Только токены кита.
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { type ChangeEvent, type ReactNode, useId, useState } from 'react';
+import type { ShiftFormData } from '@/domain/cash';
 import { type FileKind, MAX_PHOTO_BYTES } from '@/domain/files/types';
 import type { Id } from '@/domain/platform/types';
+import { formatDate } from '@/i18n/format';
 import { FieldError } from '@/ui/kit/FieldError';
 import { INPUT, SECONDARY_BUTTON } from '@/ui/kit/tone';
 import { isLocalPhoto, localPhotos } from '@/offline/shift-photos';
@@ -13,6 +16,22 @@ import { isNetworkFailure } from '@/ui/kit/submit';
 import { type ReceivingPhotoPurpose, uploadReceivingPhoto } from '@/ui/receiving/upload';
 
 export const LABEL = 'block text-small font-semibold text-ink';
+
+export type ReportLinks = { today: string; yesterday: string };
+
+/** Шапка отчёта дня — одна у полной смены и у итога дня: точка и дата, ссылки «Вчера» и «Сегодня». */
+export function ReportDayBar({ data, links }: { data: Pick<ShiftFormData, 'location' | 'businessDate'>; links: ReportLinks }) {
+  const t = useTranslations('cash.report');
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <p className="text-body font-semibold" data-testid="report-date">{data.location.name} · {formatDate(data.businessDate)}</p>
+      <div className="flex gap-2 text-small font-semibold">
+        <Link href={`/l/report?date=${links.yesterday}`} className="underline">{t('yesterday')}</Link>
+        <Link href={`/l/report?date=${links.today}`} className="underline">{t('today')}</Link>
+      </div>
+    </div>
+  );
+}
 
 /** Секция формы: заголовок и карточка; `id` — якорь для «Что осталось заполнить». */
 export function Section({ title, hint, id, children }: { title: string; hint?: string; id?: string; children: ReactNode }) {
@@ -85,7 +104,7 @@ export function PhotoSlot({ purpose, label, fileId, onUploaded, onRemoved }: { p
   if (fileId) {
     return (
       <div className="flex items-center justify-between gap-3 rounded-control bg-mint p-3 text-mint-text" data-testid={`attached-${purpose}`}>
-        <span className="text-body font-semibold">{t(fileId === pdfId ? 'pdfAttached' : 'photoAttached', { label })}{isLocalPhoto(fileId) && <span className="block text-small font-normal">{tOffline('photoSaved')}</span>}</span>
+        <span className="text-body font-semibold">{t(fileId === pdfId ? 'pdfAttached' : 'photoAttached', { label })}{isLocalPhoto(fileId) && <span className="block text-small font-normal">{tOffline(fileId === pdfId ? 'fileSaved' : 'photoSaved')}</span>}</span>
         <button type="button" onClick={onRemoved} className={SECONDARY_BUTTON}>{t('photoReplace')}</button>
       </div>
     );
@@ -97,6 +116,9 @@ export function PhotoSlot({ purpose, label, fileId, onUploaded, onRemoved }: { p
   return <ShiftPhotoField purpose={purpose} label={label} onUploaded={uploaded} onRemoved={onRemoved} />;
 }
 
+/** «Фото больше 10 МБ» у PDF читается как «Файл больше 10 МБ»: сервер отвечает одним ключом на оба вида. */
+const fileErrorKey = (key: string, kind: FileKind): string => (kind === 'pdf' && key === 'files.tooLarge' ? 'files.tooLargeFile' : key);
+
 /**
  * Снимок или PDF чека и Z: со связью — в /api/photos сразу; без связи — в IndexedDB телефона под id "local:…", он уйдёт вместе со сменой (M.3.14).
  * Назначения «z_report» и «receipt» принимает /api/photos (у них же PDF, R48); тип приёмки их не перечисляет, а загрузка у них одна.
@@ -106,7 +128,7 @@ function ShiftPhotoField({ purpose, label, onUploaded, onRemoved }: { purpose: '
   const tReport = useTranslations('cash.report');
   const pdfInputId = useId();
   const [failed, setFailed] = useState(false);
-  /** Ключ отказа файла: больше 10 МБ — до отправки, «нужно фото или PDF» — ответ сервера. */
+  /** Ключ отказа файла: больше 10 МБ — до отправки, «нужно фото или PDF» — ответ сервера; у PDF «больше 10 МБ» — своя подпись. */
   const [fileError, setFileError] = useState<string | null>(null);
   const capture = async (photo: CapturedPhoto, kind: FileKind) => {
     setFailed(false);
@@ -114,7 +136,7 @@ function ShiftPhotoField({ purpose, label, onUploaded, onRemoved }: { purpose: '
     try {
       if (!navigator.onLine) throw new TypeError('Failed to fetch');
       const result = await uploadReceivingPhoto(photo, purpose as ReceivingPhotoPurpose, crypto.randomUUID());
-      if (!('crash' in result) && !result.ok && result.error.fields?.file) return setFileError(result.error.fields.file);
+      if (!('crash' in result) && !result.ok && result.error.fields?.file) return setFileError(fileErrorKey(result.error.fields.file, kind));
       if ('crash' in result || !result.ok) return setFailed(true);
       return onUploaded(result.data.fileId, kind);
     } catch (error) {
@@ -135,7 +157,7 @@ function ShiftPhotoField({ purpose, label, onUploaded, onRemoved }: { purpose: '
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
-    if (file.size > MAX_PHOTO_BYTES) return setFileError('files.tooLarge');
+    if (file.size > MAX_PHOTO_BYTES) return setFileError(fileErrorKey('files.tooLarge', 'pdf'));
     void capture({ blob: file, exifTakenAt: null, fileModifiedAt: new Date(file.lastModified).toISOString() }, 'pdf');
   };
   return (

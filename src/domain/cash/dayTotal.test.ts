@@ -4,11 +4,11 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from '@/db/client';
 import { cardTerminals, commissionRates, dailyReportEvents, dailyReports, locations, moneyMovements, moneyPlaces, shiftLines, shifts } from '@/db/schema';
 import { createWorker } from '@/domain/identity';
-import { closePeriod } from '@/domain/money';
+import { closePeriod, decideClosedEdit } from '@/domain/money';
 import { upsertTerminal } from '@/domain/money/refs/banking';
 import { withTx } from '@/domain/platform';
 import { makeWorld, MONEY_WORLD_LEGAL_ENTITY_IDS, resetDb, type World } from '@/testkit';
-import { checkDailyReport, countShiftClose, getDailyReport, getShiftForm, listReportEvents, markShiftNotWorked, openShift, revenueSql, reviseDayTotal, reviseReport, submitDayTotal, submitShift } from './index';
+import { checkDailyReport, countShiftClose, getDailyReport, getShiftForm, listReportEvents, markShiftNotWorked, openShift, requestReportEdit, revenueSql, reviseDayTotal, reviseReport, submitDayTotal, submitShift } from './index';
 import type { ShiftLineInput } from './types';
 
 // Итог дня Маркета (R17, часть A2B решения 5–8): та же смена с `entry_mode = 'day_total'`, деньги теми же функциями.
@@ -212,5 +212,68 @@ describe('итог дня Маркета: отказы сдачи (решени�
     const cards = await db().select({ terminalId: shiftLines.terminalId, amount: shiftLines.amount }).from(shiftLines)
       .where(and(eq(shiftLines.shiftId, done.shiftId), eq(shiftLines.kind, 'revenue_card')));
     expect(cards.sort((a, b) => b.amount - a.amount)).toEqual([{ terminalId: term, amount: 600_00 }, { terminalId: second.id, amount: 400_00 }]);
+  });
+});
+
+describe('итог дня Маркета: чужой ключ под блокировкой отчёта (таск 24)', () => {
+  /** Ждёт, пока в базе теста кто-то стоит на блокировке строки: сдача дошла до вставки отчёта дня. */
+  async function waitForLockWait() {
+    for (let i = 0; i < 250; i += 1) {
+      const { rows } = await db().execute(sql`select count(*)::int as n from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`);
+      if ((rows[0] as { n: number }).n > 0) return;
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    throw new Error('сдача не дошла до блокировки');
+  }
+
+  it('ключ занят чужим автором между ранней проверкой и блокировкой — CONFLICT, пустой отчёт дня откатывается', async () => {
+    const key = randomUUID();
+    const OTHER_DAY = '2026-12-03';
+    const ROLLBACK = new Error('откат держателя');
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    let inserted!: () => void;
+    const holding = new Promise<void>((r) => { inserted = r; });
+    // держатель вставил отчёт того же дня и не фиксирует: сдача учредителя пройдёт раннюю проверку ключа и встанет на своей вставке
+    const holder = withTx(async (tx) => {
+      await tx.insert(dailyReports).values({ locationId: w.loc.market, businessDate: OTHER_DAY, createdAt: DEC4 });
+      inserted();
+      await gate;
+      throw ROLLBACK;
+    }).catch((e: unknown) => { if (e !== ROLLBACK) throw e; });
+    await holding;
+    const late = total({ idempotencyKey: key, businessDate: OTHER_DAY }, w.ctx.admin);
+    await waitForLockWait();
+    must(await total({ idempotencyKey: key }));
+    release();
+    await holder;
+    expect(errorOf(await late)).toMatchObject({ code: 'CONFLICT', messageKey: 'ledger.idempotencyKeyTaken' });
+    expect(await db().select().from(dailyReports).where(and(eq(dailyReports.locationId, w.loc.market), eq(dailyReports.businessDate, OTHER_DAY)))).toEqual([]);
+  });
+});
+
+describe('«Исправить итог»: чужая точка и закрытый день (таск 24)', () => {
+  const fix = (shiftId: string, ctx = w.ctx.market, extra: { closedEditId?: string } = {}) =>
+    reviseDayTotal(ctx, { idempotencyKey: randomUUID(), shiftId, reason: 'Опечатка в сумме', cash: 35_000_00, card: 90_000_00, ...extra });
+  const revisionOf = async (shiftId: string) => (await db().select({ r: shifts.currentRevision }).from(shifts).where(eq(shifts.id, shiftId)))[0].r;
+
+  it('управляющий чужой точки по id смены Маркета — FORBIDDEN, итог не тронут', async () => {
+    const done = must(await total());
+    expect(errorOf(await fix(done.shiftId, w.ctx.rest1))?.code).toBe('FORBIDDEN');
+    expect(await revisionOf(done.shiftId)).toBe(1);
+    expect(await revenueOf()).toMatchObject({ cash: '3000000', card: '10000000' });
+  });
+
+  it('закрытый день без closedEditId — money.err.periodClosed; закрытый отчёт без разрешения — closedNeedsPermit, с разрешением учредителя — ревизия 2', async () => {
+    const done = must(await total());
+    await withTx((tx) => closePeriod(tx, w.ctx.admin, { kind: 'day', scopeKey: w.loc.market, periodKey: DAY }));
+    expect(errorOf(await fix(done.shiftId))).toMatchObject({ code: 'CONFLICT', messageKey: 'money.err.periodClosed' });
+    // так отчёт закрывает неделя банка: статус «закрыт» и закрытый день
+    await db().update(dailyReports).set({ status: 'closed' }).where(eq(dailyReports.id, done.reportId));
+    expect(errorOf(await fix(done.shiftId))).toMatchObject({ code: 'CONFLICT', messageKey: 'cashctl.err.closedNeedsPermit' });
+    const asked = must(await requestReportEdit(w.ctx.market, { idempotencyKey: randomUUID(), reportId: done.reportId, reason: 'нужна правка итога' }));
+    must(await decideClosedEdit(w.ctx.admin, { requestId: asked.requestId, decision: 'approved' }));
+    expect(must(await fix(done.shiftId, w.ctx.market, { closedEditId: asked.requestId }))).toMatchObject({ revision: 2 });
+    expect(await revenueOf()).toMatchObject({ cash: '3500000', card: '9000000' });
   });
 });

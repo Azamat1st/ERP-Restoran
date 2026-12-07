@@ -9,6 +9,7 @@
   "badType": "Нужна фотография: JPEG, PNG, WebP или HEIC",
   "badTypeOrPdf": "Нужно фото или PDF",
   "tooLarge": "Фото больше 10 МБ",
+  "tooLargeFile": "Файл больше 10 МБ",
   "empty": "Файл пустой",
   "idempotencyKeyTaken": "Такую запись уже отправил другой человек. Обновите экран и проверьте."
 }

@@ -71,6 +71,8 @@ export async function submitDayTotal(ctx: Ctx, input: z.input<typeof schema>): P
     const [report] = await tx.select().from(dailyReports).where(reportKey(s.locationId, businessDate)).for('update');
     // повтор проверяется ещё раз под блокировкой отчёта: двойное нажатие ждёт первую запись и получает её итог, а не «смена уже есть»
     const replay = await replayOf(tx, ctx, s.idempotencyKey);
+    // отчёт дня уже вставлен: чужой ключ бросается, чтобы откат не оставил пустой отчёт
+    if (replay && !replay.ok) fail(replay.error.code, replay.error.messageKey);
     if (replay) return replay;
     if (report.status === 'checked' || report.status === 'closed') fail('CONFLICT', 'cash.err.reportLocked');
     const [existing] = await tx.select({ id: shifts.id }).from(shifts).where(eq(shifts.reportId, report.id)).limit(1);

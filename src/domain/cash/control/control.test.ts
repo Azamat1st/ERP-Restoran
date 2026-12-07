@@ -268,3 +268,16 @@ describe('manager_cash_held (M-29, из ревью 11)', () => {
     expect((await heldAlerts())[0].status).toBe('auto_closed'); // сразу после акта приёма, без часовой проверки
   });
 });
+
+describe('правка смены: повтор ключа под блокировкой смены (таск 24)', () => {
+  it('два одновременных «Сохранить правку» с одним ключом — оба OK, второй replayed, ревизия одна', async () => {
+    const { shiftId } = await runShift(10_000_00, revenue());
+    const input = { idempotencyKey: key(), shiftId, reason: 'ошибся в карте', lines: revenue(41, 90_000_00) };
+    const both = await Promise.all([reviseReport(w.ctx.rest1, input), reviseReport(w.ctx.rest1, input)]);
+    expect(both.map(code)).toEqual(['OK', 'OK']);
+    expect(both.filter((r) => r.ok && r.replayed)).toHaveLength(1);
+    expect(both.map((r) => r.ok && r.data.revision)).toEqual([2, 2]);
+    const [shift] = await db().select({ currentRevision: shifts.currentRevision }).from(shifts).where(eq(shifts.id, shiftId));
+    expect(shift.currentRevision).toBe(2);
+  });
+});

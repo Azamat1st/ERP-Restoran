@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { formatDate } from '@/i18n/format';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import type { ShiftFormData } from '@/domain/cash';
@@ -11,9 +10,10 @@ import { Screen } from '@/ui/kit/Screen';
 import { Tag } from '@/ui/kit/Tag';
 import { OpenShift } from './OpenShift';
 import { QueuedShift, useShiftQueue } from './ShiftOffline';
+import { ReportDayBar, type ReportLinks } from './fields';
 import { ShiftForm } from './ShiftForm';
 
-type Props = { data: ShiftFormData; workers: { id: Id; fullName: string }[]; links: { today: string; yesterday: string }; userId: Id; timeZone: string };
+type Props = { data: ShiftFormData; workers: { id: Id; fullName: string }[]; links: ReportLinks; userId: Id; timeZone: string };
 
 /** Смена и отчёт дня точки: вкладки смен дня, а в каждой — открыть, заполнить и сдать, либо итог уже сданной. */
 export function ReportScreen({ data, workers, links, userId, timeZone }: Props) {
@@ -25,13 +25,7 @@ export function ReportScreen({ data, workers, links, userId, timeZone }: Props) 
   const shift = data.shifts.find((s) => s.kind === kind);
   const header = (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-body font-semibold" data-testid="report-date">{data.location.name} · {formatDate(data.businessDate)}</p>
-        <div className="flex gap-2 text-small font-semibold">
-          <Link href={`/l/report?date=${links.yesterday}`} className="underline">{t('yesterday')}</Link>
-          <Link href={`/l/report?date=${links.today}`} className="underline">{t('today')}</Link>
-        </div>
-      </div>
+      <ReportDayBar data={data} links={links} />
       {data.requiredKinds.length > 1 && (
         <div role="tablist" className="flex gap-2">
           {data.requiredKinds.map((k) => (

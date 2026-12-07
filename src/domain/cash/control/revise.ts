@@ -72,17 +72,23 @@ type ReviseArgs = Omit<z.output<typeof reviseSchema>, 'lines'>;
 /** Строки правки: готовые строки формы или две суммы итога дня — последние только у смены `day_total`. */
 export type ReviseSource = { lines: ShiftLineInput[] } | { dayTotal: DayTotalAmounts };
 
+/** Повтор ключа правки: того же автора — итог записанной правки с `replayed`, чужого — CONFLICT, чужой точки — FORBIDDEN. Нет правки с ключом — `null`. */
+async function replayOf(tx: Tx, ctx: Ctx, key: Id): Promise<Result<ReviseResult> | null> {
+  const [again] = await tx.select().from(dailyReportEvents).where(eq(dailyReportEvents.idempotencyKey, key));
+  if (!again) return null;
+  const [prev] = await tx.select({ locationId: dailyReports.locationId }).from(dailyReports).where(eq(dailyReports.id, again.reportId));
+  if (!prev || !canWork(ctx, prev.locationId)) return err('FORBIDDEN');
+  if (again.actorUserId !== ctx.actor.userId) return err('CONFLICT', 'ledger.idempotencyKeyTaken');
+  const [shift] = await tx.select().from(shifts).where(eq(shifts.id, again.shiftId as Id));
+  return { ok: true as const, replayed: true, data: { shiftId: shift.id, revision: again.revision ?? shift.currentRevision, expected: shift.expectedClosing ?? 0, diff: shift.diff ?? 0 } };
+}
+
 /** Тело правки внутри транзакции команды: `reviseReport` (строки формы) и `cash.reviseDayTotal` (две суммы итога). */
 export async function reviseShiftTx(tx: Tx, ctx: Ctx, s: ReviseArgs, from: ReviseSource): Promise<Result<ReviseResult>> {
-  const [again] = await tx.select().from(dailyReportEvents).where(eq(dailyReportEvents.idempotencyKey, s.idempotencyKey));
-  if (again) {
-    const [prev] = await tx.select({ locationId: dailyReports.locationId }).from(dailyReports).where(eq(dailyReports.id, again.reportId));
-    if (!prev || !canWork(ctx, prev.locationId)) return err('FORBIDDEN');
-    if (again.actorUserId !== ctx.actor.userId) return err('CONFLICT', 'ledger.idempotencyKeyTaken');
-    const [shift] = await tx.select().from(shifts).where(eq(shifts.id, again.shiftId as Id));
-    return { ok: true as const, replayed: true, data: { shiftId: shift.id, revision: again.revision ?? shift.currentRevision, expected: shift.expectedClosing ?? 0, diff: shift.diff ?? 0 } };
-  }
   const shift = await lockShift(tx, s.shiftId);
+  // повтор ищется под блокировкой смены: второе нажатие ждёт первую правку и получает её итог, а не вторую запись с тем же ключом
+  const again = await replayOf(tx, ctx, s.idempotencyKey);
+  if (again) return again;
   if (!shift) return err('NOT_FOUND');
   const [report] = await tx.select().from(dailyReports).where(eq(dailyReports.id, shift.reportId)).for('update');
   if (!canWork(ctx, report.locationId)) return err('FORBIDDEN');

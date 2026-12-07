@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from '@/db/client';
 import { changeLog } from '@/db/schema';
 import { withTx } from '@/domain/platform';
-import { makeWorld, resetDb, type World } from '@/testkit';
+import { fakePhoto, makeWorld, resetDb, type World } from '@/testkit';
+import { submitPurchase } from '@/domain/purchasing';
 import { normName } from '@/domain/catalog';
 import { addSalesWorld, SALES_WORLD_CUSTOMER, SALES_WORLD_PRICES } from '@/testkit/salesWorld';
 import { createCustomer, customerPricesAt, getCustomer, getCustomerPrices, listCustomers, setCustomerActive, setCustomerPrices, updateCustomer } from './index';
@@ -165,5 +166,29 @@ describe('условия ревью 07', () => {
     const [row] = (await getDb().execute(sql`SELECT created_at, name_norm FROM customers`)).rows as { created_at: Date; name_norm: string }[];
     expect(new Date(row.created_at).toISOString()).toBe('2026-12-01T05:00:00.000Z');
     expect(row.name_norm).toBe(normName(SALES_WORLD_CUSTOMER.name));
+  });
+});
+
+describe('«Подставить закупочные» (таск 24)', () => {
+  /** Закупка риса на склад: `qty` кг по `price` за кг. */
+  const buyRice = async (qty: number, price: number) => {
+    const r = await submitPurchase(w.ctx.purchaser, { idempotencyKey: randomUUID(), kind: 'self', supplierId: w.suppliers.marketSeller, toLocationId: w.loc.warehouse,
+      invoiceNumber: null, noReceipt: false, receiptTotal: qty * price, totalMismatchReason: null, deliveryDate: null, deliveryNote: null,
+      lines: [{ productId: w.products.rice, qty, unit: null, pricePerUnit: price, priceConfirmed: true }],
+      photos: [{ fileId: await fakePhoto(w.ctx.purchaser), role: 'receipt' }], clientCreatedAt: NOW.toISOString() });
+    if (!r.ok) throw new Error(JSON.stringify(r.error));
+  };
+
+  it('закупочная — средняя цена закупок, взвешенная по количеству; у товара без закупок — null', async () => {
+    const { customerId } = await addSalesWorld(w);
+    await buyRice(10, 90_000);
+    await buyRice(30, 100_000);
+    const admin = await getCustomerPrices(w.ctx.admin, { customerId });
+    if (!admin.ok) throw new Error(admin.error.code);
+    const purchase = new Map((admin.data.products ?? []).map((p) => [p.name, p.purchasePrice]));
+    // (10 × 90 000 + 30 × 100 000) / 40 = 97 500
+    expect(purchase.get('Рис')).toBe(97_500);
+    expect(purchase.has('Молоко')).toBe(true);
+    expect(purchase.get('Молоко')).toBeNull();
   });
 });

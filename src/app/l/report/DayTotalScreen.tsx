@@ -7,7 +7,7 @@ import { type ReactNode, useState } from 'react';
 import type { DayTotalResult, ShiftFormData, ShiftState } from '@/domain/cash';
 import { NOT_WORKED_REASONS, type NotWorkedReason } from '@/domain/cash/types';
 import type { Money } from '@/domain/platform/types';
-import { formatDate, formatMoney } from '@/i18n/format';
+import { formatMoney } from '@/i18n/format';
 import { resolveLocale } from '@/i18n/locale';
 import { FormStatus } from '@/ui/kit/FormStatus';
 import { Screen } from '@/ui/kit/Screen';
@@ -17,12 +17,12 @@ import { SECONDARY_BUTTON } from '@/ui/kit/tone';
 import { DayTotalBlock } from '@/ui/money/DayTotalBlock';
 import { markNotWorkedAction, submitDayTotalAction } from './actions';
 import { AmountFields, amountsInput, DayTotalRevise, fieldOf, type Amounts } from './DayTotalRevise';
-import { Choice, Section } from './fields';
+import { Choice, ReportDayBar, type ReportLinks, Section } from './fields';
 
 const FORM_ID = 'day-total';
 const NOT_WORKED_FORM_ID = 'not-worked';
 
-type Props = { data: ShiftFormData; links: { today: string; yesterday: string } };
+type Props = { data: ShiftFormData; links: ReportLinks };
 
 /** Итог дня сдан или день отмечен нерабочим: суммы, ссылка на отчёт дня и «Исправить итог», пока отчёт не закрыт. */
 function TotalDone({ data, shift, header }: { data: ShiftFormData; shift: ShiftState; header: ReactNode }) {
@@ -64,15 +64,7 @@ export function DayTotalScreen({ data, links }: Props) {
     ...amountsInput(amounts, terminals), clientSubmittedAt: new Date().toISOString() }), { onDone: () => router.refresh() });
   const skip = useSubmit<unknown>((idempotencyKey) => markNotWorkedAction({ idempotencyKey, locationId: data.location.id, kind: 'single', businessDate: data.businessDate, reason }),
     { onDone: () => router.refresh() });
-  const header = (
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <p className="text-body font-semibold" data-testid="report-date">{data.location.name} · {formatDate(data.businessDate)}</p>
-      <div className="flex gap-2 text-small font-semibold">
-        <Link href={`/l/report?date=${links.yesterday}`} className="underline">{tr('yesterday')}</Link>
-        <Link href={`/l/report?date=${links.today}`} className="underline">{tr('today')}</Link>
-      </div>
-    </div>
-  );
+  const header = <ReportDayBar data={data} links={links} />;
   // страница рисует этот экран только у дня без смен или с итогом (режим дня, не точки): открытая полная смена сюда не попадает
   const shift = data.shifts[0];
   if (shift && shift.status !== 'open') return <TotalDone data={data} shift={shift} header={header} />;

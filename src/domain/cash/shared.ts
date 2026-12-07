@@ -15,9 +15,9 @@ export type Point = { id: Id; name: string; type: string; shiftMode: 'single' | 
 
 /** Режим ввода точки — одно правило (решение 5): Маркет без ККТ сдаёт итог дня двумя суммами, остальные — полную смену. */
 export const entryModeOf = (point: { type: string; hasCashRegister: boolean }): EntryMode => (point.type === 'market' && !point.hasCashRegister ? 'day_total' : 'full');
-/** Смены дня с учётом режима ввода: у итога дня одна запись, «день + ночь» точки не действует. */
 /** Режим дня: у дня со сменами — режим его смен (смены до выкатки 0043 — полные, их сдают и правят полным путём), у пустого — режим точки. */
 export const dayEntryMode = (point: Pick<Point, 'entryMode'>, dayShifts: { entryMode: EntryMode }[]): EntryMode => dayShifts[0]?.entryMode ?? point.entryMode;
+/** Смены дня с учётом режима ввода: у итога дня одна запись, «день + ночь» точки не действует. */
 export const effectiveShiftMode = (shiftMode: Point['shiftMode'], entryMode: EntryMode): Point['shiftMode'] => (entryMode === 'day_total' ? 'single' : shiftMode);
 
 /** Права на смену точки: управляющий своей точки и учредитель (в том числе «за точку»). */
