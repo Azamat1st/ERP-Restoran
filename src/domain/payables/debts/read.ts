@@ -28,6 +28,12 @@ async function visibleTo(tx: Tx, ctx: Ctx, inv: InvoiceState, cache: Map<Id, boo
   return !blind;
 }
 
+/** Поставщики, у которых в книге долгов есть хоть одна запись (накладная, оплата, предоплата, претензия, возврат). */
+async function suppliersInBook(tx: Tx, supplierId?: Id): Promise<Id[]> {
+  const res = (await tx.execute(sql`select distinct e.supplier_id from supplier_debt_entries e where ${supplierId ? sql`e.supplier_id = ${supplierId}::uuid` : sql`true`}`)) as unknown as { rows: { supplier_id: Id }[] };
+  return res.rows.map((r) => r.supplier_id);
+}
+
 /** Долги поставщикам: по поставщику и накладным; «к оплате на этой неделе» и «просрочено» считаются по сроку накладной. */
 export async function getSupplierDebts(ctx: Ctx, input: { supplierId?: Id } = {}): Promise<Result<SupplierDebtsView>> {
   if (!can(ctx.actor, 'debts.view', { locationId: ctx.actor.locationId ?? undefined })) return err('FORBIDDEN');
@@ -50,13 +56,14 @@ export async function getSupplierDebts(ctx: Ctx, input: { supplierId?: Id } = {}
       bySupplier.set(inv.supplierId, { ...s, debt: s.debt + inv.remaining, overdue: s.overdue + (overdue ? inv.remaining : 0), dueThisWeek: s.dueThisWeek + (dueThisWeek ? inv.remaining : 0),
         invoices: [...s.invoices, row] });
     }
-    if (!scoped) for (const id of new Set(states.map((s) => s.supplierId))) {
+    // Свободная предоплата — у каждого поставщика с записями в книге: и без открытой накладной (переплата, оплата вперёд) он остаётся в списке.
+    if (!scoped) for (const id of await suppliersInBook(tx, input.supplierId)) {
       const credit = (await freeCredits(tx, id)).reduce((sum, c) => sum + c.free, 0);
-      const s = bySupplier.get(id);
+      const s = bySupplier.get(id) ?? (credit > 0 ? { supplierId: id, supplierName: names.get(id) ?? '', debt: 0, overdue: 0, dueThisWeek: 0, credit: 0, invoices: [] } : null);
       if (s) bySupplier.set(id, { ...s, credit });
     }
     const list = [...bySupplier.values()].sort((a, b) => b.debt - a.debt);
     const sum = (f: (s: SupplierDebtSummary) => number) => list.reduce((t, s) => t + f(s), 0);
-    return ok({ suppliers: list, totals: { debt: sum((s) => s.debt), overdue: sum((s) => s.overdue), dueThisWeek: sum((s) => s.dueThisWeek) } });
+    return ok({ suppliers: list, totals: { debt: sum((s) => s.debt), overdue: sum((s) => s.overdue), dueThisWeek: sum((s) => s.dueThisWeek), credit: sum((s) => s.credit) } });
   }));
 }

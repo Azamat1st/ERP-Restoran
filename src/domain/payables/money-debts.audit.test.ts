@@ -6,10 +6,12 @@ import { getDb } from '@/db/client';
 import { closeBankWeek } from '@/domain/bank';
 import { countShiftClose, openShift, submitShift, type ShiftLineInput } from '@/domain/cash';
 import { postOpeningBalance, upsertExpenseArticle } from '@/domain/money';
+import { withTx } from '@/domain/platform';
 import { cancelPurchase, submitPurchase } from '@/domain/purchasing';
+import { getFoundersDashboard, runReport } from '@/domain/reports';
 import { MONEY_WORLD_LEGAL_ENTITY_IDS as LE, REST_WORKER_PIN } from '@/testkit/moneyWorld';
 import { fakePhoto, makeWorld, resetDb, type World } from '@/testkit';
-import { checkAdvance, confirmAdvanceReceived, confirmAdvanceReturn, getMyAdvance, getSupplierDebts, issueAdvance, paySupplierFromMainCash, postOpeningSupplierDebt, returnAdvanceRemainder } from './index';
+import { applyBankPayment, checkAdvance, confirmAdvanceReceived, confirmAdvanceReturn, getMyAdvance, getSupplierDebts, issueAdvance, paySupplierFromMainCash, postOpeningSupplierDebt, returnAdvanceRemainder } from './index';
 
 let w: World;
 const key = () => randomUUID();
@@ -105,13 +107,51 @@ describe('MONEY-2 (явный план): платёж больше отмече�
 });
 
 describe('MONEY-10: предоплата поставщику без открытых накладных', () => {
-  it('видна на экране долгов', async () => {
-    await payFromMainCash(40_000);
+  /** Путь, достижимый с экрана (вторая проверка): долг 1 000 ₽, формой «Оплатить» заплатили 1 300 ₽ одной суммой. */
+  const overpay = async () => {
+    must(await postOpeningSupplierDebt(w.ctx.chief, { idempotencyKey: key(), supplierId: w.suppliers.meatYard, legalEntityId: LE.ip1, amount: 100_000, dueDate: '2026-12-05' }));
+    return await payFromMainCash(130_000) as { allocated: number; prepayment: number };
+  };
+
+  it('переплата формой «Оплатить»: накладная погашена, поставщик с предоплатой остаётся на экране долгов', async () => {
+    const paid = await overpay();
 
     const view = must(await getSupplierDebts(w.ctx.chief));
 
-    expect((await rows<{ book: string }>(sql`select sum(amount_delta)::bigint as book from supplier_debt_entries`))[0].book).toBe('-40000');
-    expect(view.suppliers.map((s) => ({ debt: s.debt, credit: s.credit }))).toEqual([{ debt: 0, credit: 40_000 }]);
+    expect({ allocated: paid.allocated, prepayment: paid.prepayment, shown: view.suppliers.map((s) => ({ debt: s.debt, credit: s.credit })), totals: view.totals })
+      .toEqual({ allocated: 100_000, prepayment: 30_000, shown: [{ debt: 0, credit: 30_000 }], totals: { debt: 0, overdue: 0, dueThisWeek: 0, credit: 30_000 } });
+  });
+
+  it('предоплата по строке выписки поставщику, у которого не было ни одной накладной, тоже видна', async () => {
+    const paid = await withTx(async (tx) => ({ ok: true as const,
+      data: await applyBankPayment(tx, w.ctx.chief, { lineId: randomUUID(), supplierId: w.suppliers.dairy, legalEntityId: LE.ip1, amount: 40_000 }) }));
+
+    const view = must(await getSupplierDebts(w.ctx.chief));
+
+    expect({ prepayment: must(paid).prepayment, shown: view.suppliers.map((s) => ({ supplierId: s.supplierId, debt: s.debt, credit: s.credit })) })
+      .toEqual({ prepayment: 40_000, shown: [{ supplierId: w.suppliers.dairy, debt: 0, credit: 40_000 }] });
+    expect(must(await getSupplierDebts(w.ctx.chief, { supplierId: w.suppliers.meatYard })).suppliers).toEqual([]);
+  });
+
+  it('отчёт «Долги поставщикам» показывает предоплату строкой поставщика, плитка учредителя — тем же числом, что итог отчёта', async () => {
+    await overpay();
+
+    const report = must(await runReport(w.ctx.admin, { reportId: 'supplier_debts', filters: {} }));
+    const { tiles } = must(await getFoundersDashboard(w.ctx.admin));
+
+    expect({ rows: report.rows.map((r) => ({ supplier: r.supplier, remaining: r.remaining, credit: r.credit })), totals: report.totals, tile: tiles.debts })
+      .toEqual({ rows: [{ supplier: 'Мясной двор', remaining: null, credit: 30_000 }], totals: { amount: 0, paid: 0, remaining: 0, credit: 30_000 },
+        tile: { supplier: 0, overdue: 0, red: false, prepaid: 30_000 } });
+    expect(must(await runReport(w.ctx.admin, { reportId: 'supplier_debts', filters: { overdue: true } })).rows).toEqual([]);
+  });
+
+  it('закупщику и управляющему чужая предоплата не показывается', async () => {
+    await overpay();
+
+    for (const ctx of [w.ctx.purchaser, w.ctx.rest1]) {
+      expect(must(await getSupplierDebts(ctx)), ctx.actor.fullName).toEqual({ suppliers: [], totals: { debt: 0, overdue: 0, dueThisWeek: 0, credit: 0 } });
+      expect(must(await runReport(ctx, { reportId: 'supplier_debts', filters: {} })).rows, ctx.actor.fullName).toEqual([]);
+    }
   });
 });
 

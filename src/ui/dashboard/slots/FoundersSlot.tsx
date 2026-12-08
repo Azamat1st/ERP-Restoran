@@ -20,7 +20,7 @@ export async function FoundersSlot({ ctx, data }: { ctx: Ctx; data?: FoundersDas
   const money = moneyFormatter(localeRaw as Locale, settings.currencySymbol);
   const { fot, cash, accounts, debts } = dash.tiles;
   const red = (on: boolean) => (on ? <span className="text-small font-semibold text-red-text">{t('red')}</span> : undefined);
-  const sub = (text: string, on: boolean) => <span className="flex flex-col items-end gap-0.5 text-small"><span>{text}</span>{red(on)}</span>;
+  const sub = (text: string, on: boolean, extra?: string) => <span className="flex flex-col items-end gap-0.5 text-small"><span>{text}</span>{extra && <span>{extra}</span>}{red(on)}</span>;
   return (
     <section className="grid grid-cols-1 gap-3 sm:grid-cols-2" data-testid="founders-slot">
       <KpiCard label={t('fot')} value={fot.pct === null ? t('fotNone') : t('fotValue', { pct: fot.pct })} href={`${FOUNDERS_TILE_LINKS.fot}?month=${fot.month}`}
@@ -28,7 +28,7 @@ export async function FoundersSlot({ ctx, data }: { ctx: Ctx; data?: FoundersDas
       <KpiCard label={t('cash')} value={money(cash.total)} href={FOUNDERS_TILE_LINKS.cash} testId="tile-cash" tourId="tile-cash" aside={sub(t('cashSub', { amount: money(cash.managerHeld) }), cash.red)} />
       <KpiCard label={t('accounts')} value={money(accounts.total)} href={FOUNDERS_TILE_LINKS.accounts} testId="tile-accounts" tourId="tile-accounts"
         aside={sub(accounts.lastStatement ? t('accountsSub', { date: dayMonth(accounts.lastStatement) }) : t('accountsNone'), accounts.red)} />
-      <KpiCard label={t('debts')} value={money(debts.supplier)} href={FOUNDERS_TILE_LINKS.debts} testId="tile-debts" tourId="tile-debts" aside={sub(t('debtsSub', { amount: money(debts.overdue) }), debts.red)} />
+      <KpiCard label={t('debts')} value={money(debts.supplier)} href={FOUNDERS_TILE_LINKS.debts} testId="tile-debts" tourId="tile-debts" aside={sub(t('debtsSub', { amount: money(debts.overdue) }), debts.red, debts.prepaid > 0 ? t('debtsPrepaid', { amount: money(debts.prepaid) }) : undefined)} />
     </section>
   );
 }

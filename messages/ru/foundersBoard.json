@@ -19,6 +19,7 @@
     "accountsNone": "выписок ещё нет",
     "debts": "Долги поставщикам",
     "debtsSub": "просрочено {amount}",
+    "debtsPrepaid": "предоплата {amount}",
     "red": "требует внимания"
   },
   "pending": {

@@ -14,7 +14,8 @@ export type RevenueBlock = {
 export type FotTile = { month: string; accrued: Money; revenue: Money; pct: number | null; red: boolean };
 export type CashTile = { total: Money; managerHeld: Money; red: boolean };
 export type AccountsTile = { total: Money; lastStatement: LocalDate | null; red: boolean };
-export type DebtsTile = { supplier: Money; overdue: Money; red: boolean };
+/** `prepaid` — свободная предоплата поставщикам («поставщик должен нам»), итог колонки «Предоплата» отчёта по ссылке плитки. */
+export type DebtsTile = { supplier: Money; overdue: Money; red: boolean; prepaid: Money };
 export type FoundersTiles = { fot: FotTile; cash: CashTile; accounts: AccountsTile; debts: DebtsTile };
 export type DayRevenue = { date: LocalDate; revenue: Money; plan: Money | null };
 export type PlanFactRow = { locationId: Id; name: string; plan: Money | null; fact: Money };

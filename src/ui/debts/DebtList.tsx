@@ -17,6 +17,8 @@ const showDate = (iso: string | null) => (iso ? iso.split('-').reverse().join('.
 export async function DebtList({ view, showCredit, canChangeDue = false }: { view: SupplierDebtsView; showCredit: boolean; canChangeDue?: boolean }) {
   const [t, locale, settings] = await Promise.all([getTranslations('debts.ui'), getLocale() as Promise<Locale>, getSettings()]);
   const money = (v: number) => formatMoney(v, { locale, symbol: settings.currencySymbol });
+  // Поставщик без открытых накладных попадает в список только предоплатой: где её не показывают, показывать у него нечего.
+  const suppliers = view.suppliers.filter((s) => s.invoices.length > 0 || (showCredit && s.credit > 0));
   return (
     <div className="flex flex-col gap-4" data-testid="debt-list">
       <section className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -24,8 +26,8 @@ export async function DebtList({ view, showCredit, canChangeDue = false }: { vie
         <KpiCard label={t('totalWeek')} value={money(view.totals.dueThisWeek)} testId="debt-week" />
         <KpiCard label={t('totalOverdue')} value={money(view.totals.overdue)} testId="debt-overdue" />
       </section>
-      {view.suppliers.length === 0 && <p className="text-body text-ink-muted" data-testid="debt-empty">{t('empty')}</p>}
-      {view.suppliers.map((s) => (
+      {suppliers.length === 0 && <p className="text-body text-ink-muted" data-testid="debt-empty">{t('empty')}</p>}
+      {suppliers.map((s) => (
         <section key={s.supplierId} className="flex flex-col gap-2" data-testid="debt-supplier">
           <h2 className="text-h2">{s.supplierName} · {money(s.debt)}</h2>
           {showCredit && s.credit > 0 && <p className="text-small text-ink-muted">{t('credit', { amount: money(s.credit) })}</p>}

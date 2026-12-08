@@ -50,9 +50,9 @@ async function moneyTiles(ctx: Ctx, today: LocalDate, limit: number, staleDays: 
 
 async function debtsTile(ctx: Ctx): Promise<DebtsTile> {
   const debts = await getSupplierDebts(ctx);
-  const totals = debts.ok ? debts.data.totals : { debt: 0, overdue: 0 };
+  const totals = debts.ok ? debts.data.totals : { debt: 0, overdue: 0, credit: 0 };
   // «САЛОМ нам» не подключён (М-88), поэтому красным плитку делает только своя просрочка поставщикам.
-  return { supplier: totals.debt, overdue: totals.overdue, red: totals.overdue > 0 };
+  return { supplier: totals.debt, overdue: totals.overdue, red: totals.overdue > 0, prepaid: totals.credit };
 }
 
 function planFactOf(month: string, points: { id: Id; name: string }[], plans: Map<string, Money>, rows: RevenueRow[]): PlanFact {

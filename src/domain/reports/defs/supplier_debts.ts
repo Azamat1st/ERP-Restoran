@@ -15,11 +15,18 @@ async function allRows(args: QueryArgs): Promise<Keyed[]> {
   if (!debts.ok) return [];
   const names = new Map((await getDb().select({ id: legalEntities.id, name: legalEntities.name }).from(legalEntities)).map((e) => [e.id, e.name]));
   const overdueOnly = args.filters.overdue === true;
-  return debts.data.suppliers.flatMap((s) => s.invoices).filter((i) => !overdueOnly || i.overdue).map((i): Keyed => ({
+  const invoices = debts.data.suppliers.flatMap((s) => s.invoices).filter((i) => !overdueOnly || i.overdue).map((i): Keyed => ({
     key: [`${i.supplierName}:${i.dueDate ?? '9999-12-31'}`, i.entryId],
     row: { id: i.entryId, supplier: i.supplierName, legalEntity: i.legalEntityId ? (names.get(i.legalEntityId) ?? null) : null, invoiceNumber: i.invoiceNumber ?? null,
-      businessDate: i.businessDate ?? null, dueDate: i.dueDate ?? null, amount: i.amount, paid: i.paid, remaining: i.remaining, overdue: i.overdue },
-  })).sort((a, b) => (a.key[0] === b.key[0] ? a.key[1].localeCompare(b.key[1]) : a.key[0] < b.key[0] ? -1 : 1));
+      businessDate: i.businessDate ?? null, dueDate: i.dueDate ?? null, amount: i.amount, paid: i.paid, remaining: i.remaining, credit: null, overdue: i.overdue },
+  }));
+  // Свободная предоплата поставщика («поставщик должен нам») — своей строкой после его накладных: в долг и в «осталось» она не входит.
+  const credits = overdueOnly ? [] : debts.data.suppliers.filter((s) => s.credit > 0).map((s): Keyed => ({
+    key: [`${s.supplierName}:credit`, s.supplierId],
+    row: { id: `credit:${s.supplierId}`, supplier: s.supplierName, legalEntity: null, invoiceNumber: null, businessDate: null, dueDate: null, amount: null, paid: null,
+      remaining: null, credit: s.credit, overdue: null },
+  }));
+  return [...invoices, ...credits].sort((a, b) => (a.key[0] === b.key[0] ? a.key[1].localeCompare(b.key[1]) : a.key[0] < b.key[0] ? -1 : 1));
 }
 
 const query: ReportQuery = {
@@ -31,7 +38,7 @@ const query: ReportQuery = {
   totals: async (args) => {
     const rows = (await allRows(args)).map((k) => k.row);
     const sum = (field: string) => rows.reduce((t, r) => t + Number(r[field] ?? 0), 0);
-    return { amount: sum('amount'), paid: sum('paid'), remaining: sum('remaining') };
+    return { amount: sum('amount'), paid: sum('paid'), remaining: sum('remaining'), credit: sum('credit') };
   },
 };
 
@@ -41,7 +48,7 @@ export const supplier_debts: ReportDefinition = {
   id: 'supplier_debts', titleKey: title('supplier_debts'), group: 'debts',
   access: (actor) => ['admin', 'chief_accountant', 'purchaser', 'point_manager'].includes(actor.role), scope: moneyReportScope,
   columns: [col('supplier', 'text'), col('legalEntity', 'text', { emptyKey: 'reports.noEntity' }), col('invoiceNumber', 'text', { emptyKey: 'reports.noNumber' }),
-    col('businessDate', 'date'), col('dueDate', 'date'), money('amount', true), money('paid', true), money('remaining', true), bool('overdue')],
+    col('businessDate', 'date'), col('dueDate', 'date'), money('amount', true), money('paid', true), money('remaining', true), money('credit', true), bool('overdue')],
   filters: [SUPPLIER, filter('overdue', 'flag')],
   query,
 };

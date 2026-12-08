@@ -19,6 +19,7 @@
     "accountsNone": "koʻchirma hali yoʻq",
     "debts": "Yetkazuvchilar qarzi",
     "debtsSub": "muddati oʻtgan {amount}",
+    "debtsPrepaid": "oldindan toʻlov {amount}",
     "red": "eʼtibor kerak"
   },
   "pending": {
