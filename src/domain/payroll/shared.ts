@@ -44,6 +44,12 @@ export function previousMonth(month: string): string {
 }
 export const isMonth = (v: string): boolean => /^\d{4}-(0[1-9]|1[0-2])$/.test(v);
 
+/**
+ * Ключ долга «переплата», который пишет «Удержать» у тревоги «аванс выше порога»: один на сотрудника и месяц. Превышение уходит в этот долг,
+ * поэтому ведомость того же месяца вычитает аванс без него (`loadFullRows`) — иначе превышение удержалось бы дважды.
+ */
+export const advanceOverLimitDebtKey = (employeeId: Id, month: string): string => `advance_over_limit:${employeeId}:${month}`;
+
 /** Сегодня по поясу бизнеса. */
 export async function businessToday(now: Date): Promise<LocalDate> {
   return localDateIn(now, (await getSettings()).timezone);

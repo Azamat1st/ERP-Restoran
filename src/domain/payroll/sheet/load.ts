@@ -8,7 +8,7 @@ import { revenueSql } from '@/domain/cash/sql';
 import type { Tx } from '@/domain/platform';
 import { dayStartSql } from '@/domain/platform/businessDaySql';
 import type { Id } from '@/domain/platform/types';
-import { assignmentAt, assignmentsOf, monthEnd, monthStart } from '../shared';
+import { advanceOverLimitDebtKey, assignmentAt, assignmentsOf, monthEnd, monthStart } from '../shared';
 import type { RateInfo } from '../types';
 import { cardPlannedByEmployee } from '../official/plan';
 import { calcPayrollLine, type RateSegment } from './calc';
@@ -40,7 +40,7 @@ export async function loadFullRows(tx: Tx, month: string, scope: RowScope = {}):
   if (placed.length === 0) return [];
   const ids = placed.map((x) => x.p.id);
   const start = monthStart(month); const end = monthEnd(month);
-  const [rateRows, sheetRows, advRows, payRows, adjRows, debtStartRows, newDebtRows] = await Promise.all([
+  const [rateRows, sheetRows, advRows, payRows, adjRows, debtStartRows, newDebtRows, heldAdvanceRows] = await Promise.all([
     tx.select().from(employeeRates).where(inArray(employeeRates.employeeId, ids)),
     tx.select().from(timesheetEntries).where(and(inArray(timesheetEntries.employeeId, ids), gte(timesheetEntries.workDate, start), lte(timesheetEntries.workDate, end))).orderBy(timesheetEntries.id),
     tx.select({ employeeId: moneyMovements.employeeId, kind: moneyPlaces.kind, total: sql<string>`sum(-${moneyMovements.amountDelta})` }).from(moneyMovements)
@@ -56,6 +56,9 @@ export async function loadFullRows(tx: Tx, month: string, scope: RowScope = {}):
       .where(and(inArray(employeeDebtEntries.employeeId, ids), sql`${employeeDebtEntries.amountDelta} > 0`,
         sql`${employeeDebtEntries.createdAt} >= ${dayStartSql(start, settings.timezone)}`, sql`${employeeDebtEntries.createdAt} < ${dayStartSql(monthEnd(month), settings.timezone)} + interval '1 day'`))
       .groupBy(employeeDebtEntries.employeeId),
+    // превышение аванса, которое «Удержать» уже перенесло в долг «переплата»: из аванса месяца оно не вычитается второй раз
+    tx.select({ employeeId: employeeDebtEntries.employeeId, total: sql<string>`sum(${employeeDebtEntries.amountDelta})` }).from(employeeDebtEntries)
+      .where(inArray(employeeDebtEntries.idempotencyKey, ids.map((id) => advanceOverLimitDebtKey(id, month)))).groupBy(employeeDebtEntries.employeeId),
   ]);
   const cardPlan = await cardPlannedByEmployee(tx, month, ids);
   const ratesBy = new Map<Id, (RateInfo & { createdAt: Date })[]>();
@@ -65,7 +68,7 @@ export async function loadFullRows(tx: Tx, month: string, scope: RowScope = {}):
   }
   const lastEntry = new Map<string, (typeof sheetRows)[number]>();
   for (const e of sheetRows) lastEntry.set(`${e.employeeId}|${e.workDate}`, e);
-  const debtStart = sumByEmployee(debtStartRows); const newDebts = sumByEmployee(newDebtRows);
+  const debtStart = sumByEmployee(debtStartRows); const newDebts = sumByEmployee(newDebtRows); const heldAdvance = sumByEmployee(heldAdvanceRows);
   const revenue = new Map<Id, number>();
   const rows: FullSheetRow[] = [];
   for (const { p, at } of placed) {
@@ -90,7 +93,7 @@ export async function loadFullRows(tx: Tx, month: string, scope: RowScope = {}):
     const adjustments: AdjustmentLine[] = adjRows.filter((a) => a.employeeId === p.id).map((a) => ({ id: a.id, kind: a.kind, amount: a.amount, reason: a.reason }));
     const advances = advRows.filter((a) => a.employeeId === p.id);
     const advancesCard = advances.filter((a) => a.kind === 'bank_account').reduce((s, a) => s + Number(a.total), 0);
-    const advancesAll = advances.reduce((s, a) => s + Number(a.total), 0);
+    const advancesAll = advances.reduce((s, a) => s + Number(a.total), 0) - (heldAdvance.get(p.id) ?? 0);
     const pays = payRows.filter((x) => x.employeeId === p.id);
     const cashPaid = pays.filter((x) => x.channel === 'cash').reduce((s, x) => s + x.amount, 0);
     const cardPaid = pays.filter((x) => x.channel === 'card').reduce((s, x) => s + x.amount, 0);

@@ -8,7 +8,7 @@ import type { Tx } from '@/domain/platform';
 import type { Ctx, Id, Money } from '@/domain/platform/types';
 import { addEmployeeDebtInternal } from '../debts';
 import { expectedSalary } from '../expected';
-import { isMonth, locationOfEmployee } from '../shared';
+import { advanceOverLimitDebtKey, isMonth, locationOfEmployee } from '../shared';
 import { assertPayrollMonthOpen } from '../sheet/status';
 
 /** Точка (или `null` — «Офис»), на ведомость которой ложится зарплатный аванс сотрудника за месяц. */
@@ -68,7 +68,10 @@ export async function raiseAdvanceOverLimit(tx: Tx, ctx: Ctx, a: { employeeId: I
       limit: a.over.limit, expected: a.over.expected, overAmount: a.over.total - a.over.limit } });
 }
 
-/** Кнопка «Удержать»: превышение за месяц считается по проведённому на сейчас и пишется долгом «переплата» один раз на сотрудника и месяц. */
+/**
+ * Кнопка «Удержать»: превышение за месяц считается по проведённому на сейчас и пишется долгом «переплата» один раз на сотрудника и месяц.
+ * Ведомость этого месяца вычитает аванс уже без превышения (`advanceOverLimitDebtKey`): оно удерживается долгом из следующей зарплаты.
+ */
 export async function deductAdvanceOverLimit(tx: Tx, ctx: Ctx, data: Record<string, unknown>): Promise<void> {
   const employeeId = data.employeeId as string | undefined;
   const month = data.month as string | undefined;
@@ -76,5 +79,5 @@ export async function deductAdvanceOverLimit(tx: Tx, ctx: Ctx, data: Record<stri
   if (!employeeId || !month || typeof limit !== 'number') return;
   const over = (await monthAdvanceTotal(tx, employeeId, month)) - limit;
   if (over <= 0) return;
-  await addEmployeeDebtInternal(tx, ctx, { employeeId, kind: 'overpayment', amount: over, idempotencyKey: `advance_over_limit:${employeeId}:${month}`, comment: null });
+  await addEmployeeDebtInternal(tx, ctx, { employeeId, kind: 'overpayment', amount: over, idempotencyKey: advanceOverLimitDebtKey(employeeId, month), comment: null });
 }
