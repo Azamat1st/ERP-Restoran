@@ -8,6 +8,7 @@ import { can } from '@/domain/identity/permissions';
 import { catchFailure, fail, lockDocument, reviseDocument } from '@/domain/ledger';
 import { ok, validationError, withTx, type Result, type Tx } from '@/domain/platform';
 import type { Ctx, Id } from '@/domain/platform/types';
+import { ensureMinStockTask } from '@/domain/purchasing/minStock';
 import { correctionReplay, STALE_REVISION } from './correctionKey';
 import { buildLines } from './lines';
 import { canReceive, currentLines, type DocRow, latestReceiptFor, localDate, mustDoc, productsByIds, recountKey, toLineInput } from './queries';
@@ -30,6 +31,14 @@ async function lockReceipt(tx: Tx, receiptId: Id): Promise<{ receipt: DocRow; in
   await lockDocument(tx, first.sourceDocumentId);
   await lockDocument(tx, receiptId);
   return { receipt: await mustDoc(tx, receiptId), incoming: await mustDoc(tx, first.sourceDocumentId) };
+}
+
+/**
+ * Пересчёт и исправление могут уменьшить принятое, а с ним остаток точки — как любая запись, уменьшающая остаток (история 76).
+ * Зовётся после сверки: задача, которую вернула в работу недостача, к этому времени уже открыта, и второй на товар и точку не будет.
+ */
+async function ensureMinStock(tx: Tx, ctx: Ctx, locationId: Id, productIds: Id[]): Promise<void> {
+  for (const productId of new Set(productIds)) await ensureMinStockTask(tx, ctx, { productId, locationId });
 }
 
 /** Команда принимающего: один раз, в тот же день, только строки вне допуска — новая версия приёмки с движениями разницы. */
@@ -56,7 +65,9 @@ export async function recount(ctx: Ctx, input: { idempotencyKey: string; receipt
     const kept = (await currentLines(tx, receipt)).filter((l) => !out.has(l.productId)).map(toLineInput);
     await reviseDocument(tx, ctx, { documentId: receipt.id, lines: [...kept, ...fresh], reason: null,
       eventData: { recount: true, recountKey: p.idempotencyKey } });
-    return ok({ comparison: await reconcile(tx, ctx, { receipt: await mustDoc(tx, receipt.id), mode: 'recount' }) });
+    const comparison = await reconcile(tx, ctx, { receipt: await mustDoc(tx, receipt.id), mode: 'recount' });
+    await ensureMinStock(tx, ctx, receipt.locationId, given);
+    return ok({ comparison });
   }));
 }
 
@@ -87,9 +98,12 @@ export async function correctReceipt(ctx: Ctx, input: { idempotencyKey: string; 
     if (receipt.status !== 'done') fail('CONFLICT', 'receiving.err.invoiceFirst', { status: receipt.status });
     if (receipt.currentRevision !== p.expectedRevision) fail('CONFLICT', STALE_REVISION, { revision: receipt.currentRevision });
     const lines = buildLines(await productsByIds(tx, p.lines.map((l) => l.productId)), p.lines);
+    const before = await currentLines(tx, receipt);
     await reviseDocument(tx, ctx, { documentId: receipt.id, lines, reason: p.reason, eventData: { correctionKey: p.idempotencyKey }, closedEditId: p.closedEditId });
     if (p.invoiceTotal !== undefined) await correctInvoiceTotal(tx, ctx, { receiptId: receipt.id, revision: receipt.currentRevision + 1, invoiceTotal: p.invoiceTotal });
-    return ok({ comparison: await reconcile(tx, ctx, { receipt: await mustDoc(tx, receipt.id), mode: 'correction' }) });
+    const comparison = await reconcile(tx, ctx, { receipt: await mustDoc(tx, receipt.id), mode: 'correction' });
+    await ensureMinStock(tx, ctx, receipt.locationId, [...before, ...lines].map((l) => l.productId));
+    return ok({ comparison });
   }));
 }
 

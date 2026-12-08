@@ -6,6 +6,7 @@ import { notify } from '@/domain/alerts';
 import { recordEntityEvent, type Tx } from '@/domain/platform';
 import type { Ctx, Id, Qty } from '@/domain/platform/types';
 import { allocationTaskIdsEver, readAllocation, roundQty, type TaskAllocation } from './allocation';
+import { isTwinOnReopen, TWIN_TASK_REASON } from './openTask';
 import { lockTasks } from './tasks';
 import { taskLeftQty } from './types';
 
@@ -59,13 +60,20 @@ async function applyShortfall(tx: Tx, ctx: Ctx, t: LockedTask, documentId: Id, q
   // Отменённые и закрытые «Не докупать» заново не открываются — только копят недостачу.
   const frozen = t.status === 'cancelled' || Number(t.waivedQty) > 0;
   const reopen = !frozen && left > 0 && t.status === 'done';
+  const twin = reopen && await isTwinOnReopen(tx, t); // «одна открытая задача на товар и точку»: вторая не открывается, а отменяется
   const close = !frozen && left <= 0 && (t.status === 'open' || t.status === 'in_progress');
-  const status = reopen ? 'open' as const : close ? 'done' as const : t.status;
-  await tx.update(purchaseTasks).set({ shortQty, status, ...(reopen ? { takenBy: null, closedAt: null } : {}), ...(close ? { closedAt: ctx.now } : {}) })
+  const status = twin ? 'cancelled' as const : reopen ? 'open' as const : close ? 'done' as const : t.status;
+  await tx.update(purchaseTasks).set({ shortQty, status, ...(reopen ? { takenBy: null, closedAt: null } : {}), ...(close ? { closedAt: ctx.now } : {}),
+    ...(twin ? { closedAt: ctx.now, cancelReason: TWIN_TASK_REASON } : {}) })
     .where(eq(purchaseTasks.id, t.id));
   await recordEntityEvent(tx, ctx, { entity: 'task', entityId: t.id, kind: 'receipt_shortfall', fromStatus: t.status, toStatus: status,
     data: { documentId, qty, delta } });
   if (!reopen) return;
+  if (twin) {
+    await recordEntityEvent(tx, ctx, { entity: 'task', entityId: t.id, kind: 'cancelled', fromStatus: 'done', toStatus: 'cancelled', reason: TWIN_TASK_REASON,
+      data: { documentId, qty: delta } });
+    return;
+  }
   await recordEntityEvent(tx, ctx, { entity: 'task', entityId: t.id, kind: 'reopened', fromStatus: 'done', toStatus: 'open', reason: 'receipt_shortfall',
     data: { documentId, qty: delta } });
   // Назначение остаётся: уведомление назначенному, иначе всем закупщикам — как у новой задачи (createTasks).

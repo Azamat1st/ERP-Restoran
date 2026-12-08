@@ -5,6 +5,7 @@ import { and, desc, eq, inArray } from 'drizzle-orm';
 import { documentEvents, purchaseTasks } from '@/db/schema';
 import { recordEntityEvent, type Tx } from '@/domain/platform';
 import type { Ctx, Id, Qty } from '@/domain/platform/types';
+import { isTwinOnReopen, TWIN_TASK_REASON } from './openTask';
 import type { lockTasks } from './tasks';
 import { taskLeftQty, type TaskRow } from './types';
 
@@ -77,11 +78,14 @@ export async function applyAllocation(tx: Tx, ctx: Ctx, args: { rows: LockedTask
     const purchased = Math.max(0, roundQty(Number(t.purchasedQty) + delta));
     const done = taskLeftQty({ qty: Number(t.qty), purchasedQty: purchased, shortQty: Number(t.shortQty), waivedQty: Number(t.waivedQty) }) <= 0;
     const reopen = !done && t.status === 'done';
-    const status = done ? 'done' as const : reopen ? 'open' as const : t.status;
+    const twin = reopen && await isTwinOnReopen(tx, t); // «одна открытая задача на товар и точку»: вторая не открывается, а отменяется
+    const status = done ? 'done' as const : twin ? 'cancelled' as const : reopen ? 'open' as const : t.status;
     await tx.update(purchaseTasks).set({ purchasedQty: purchased, status,
-      closedAt: done ? (t.status === 'done' ? t.closedAt : ctx.now) : null, ...(reopen ? { takenBy: null } : {}) })
+      closedAt: done ? (t.status === 'done' ? t.closedAt : ctx.now) : twin ? ctx.now : null, ...(reopen ? { takenBy: null } : {}),
+      ...(twin ? { cancelReason: TWIN_TASK_REASON } : {}) })
       .where(eq(purchaseTasks.id, t.id));
-    await recordEntityEvent(tx, ctx, { entity: 'task', entityId: t.id, kind: reopen ? 'reopened' : delta > 0 ? 'purchased' : 'returned',
-      fromStatus: t.status, toStatus: status, reason: reopen ? args.reopenReason : null, data: { documentId: args.documentId, qty: delta } });
+    await recordEntityEvent(tx, ctx, { entity: 'task', entityId: t.id, kind: twin ? 'cancelled' : reopen ? 'reopened' : delta > 0 ? 'purchased' : 'returned',
+      fromStatus: t.status, toStatus: status, reason: twin ? TWIN_TASK_REASON : reopen ? args.reopenReason : null,
+      data: { documentId: args.documentId, qty: delta } });
   }
 }

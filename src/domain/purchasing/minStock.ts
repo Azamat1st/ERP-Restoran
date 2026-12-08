@@ -1,10 +1,11 @@
 // Минимальный остаток (§10, история 76): после записи, уменьшившей остаток склада или цеха, — одна открытая задача на товар и точку.
-import { and, eq, inArray } from 'drizzle-orm';
-import { locations, minStock, products, purchaseTasks } from '@/db/schema';
+import { and, eq } from 'drizzle-orm';
+import { locations, minStock, products } from '@/db/schema';
 import { MIN_STOCK_LOCATION_TYPES } from '@/domain/catalog/types';
 import { getBalance } from '@/domain/ledger';
 import type { Tx } from '@/domain/platform';
 import type { Ctx, Id, SysCtx } from '@/domain/platform/types';
+import { hasOpenTask } from './openTask';
 import { createTasks } from './tasks';
 
 const EPS = 0.0005;
@@ -24,9 +25,7 @@ export async function ensureMinStockTask(tx: Tx, sys: Ctx | SysCtx, args: { prod
   if (!min) return;
   const { qty } = await getBalance(tx, args);
   if (qty >= Number(min.qty) - EPS) return;
-  const [open] = await tx.select({ id: purchaseTasks.id }).from(purchaseTasks).where(and(eq(purchaseTasks.productId, args.productId),
-    eq(purchaseTasks.toLocationId, args.locationId), inArray(purchaseTasks.status, ['open', 'in_progress']))).limit(1);
-  if (open) return;
+  if (await hasOpenTask(tx, args)) return;
   const [p] = await tx.select({ packUnits: products.packUnits, baseUnit: products.baseUnit }).from(products).where(eq(products.id, args.productId));
   const need = roundUpToPack(Number(min.qty) - qty, p?.packUnits[0]?.factor ?? null, p?.baseUnit === 'pcs');
   await createTasks(tx, sys, [{ productId: args.productId, qty: need, toLocationId: args.locationId, origin: 'min_stock' }]);
