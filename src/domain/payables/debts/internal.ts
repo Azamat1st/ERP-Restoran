@@ -140,6 +140,10 @@ export async function syncShiftExpensesOnCredit(tx: Tx, ctx: Ctx, a: { shiftId: 
   lines: { id: Id; kind: string; paidBy?: string; supplierId?: Id | null; amount: Money; articleId?: Id | null; legalEntityId: Id | null }[] }): Promise<void> {
   const prior = await tx.select({ id: shiftLines.id }).from(shiftLines).where(and(eq(shiftLines.shiftId, a.shiftId), lt(shiftLines.revision, a.revision), eq(shiftLines.paidBy, 'debt')));
   await reverseExpensesOnCredit(tx, ctx, prior.map((r) => r.id));
+  // Книги поставщиков — по возрастанию id, а не в порядке строк формы (порядок блокировок): две смены с одними и теми же поставщиками
+  // в разном порядке строк иначе ждут друг друга накрест (40P01).
+  const supplierIds = a.lines.flatMap((l) => (l.kind === 'expense' && l.paidBy === 'debt' && l.supplierId ? [l.supplierId] : []));
+  for (const supplierId of [...new Set(supplierIds)].sort()) await lockSupplier(tx, supplierId);
   for (const l of a.lines) {
     if (l.kind === 'expense' && l.paidBy === 'debt' && l.supplierId) {
       await recordExpenseOnCredit(tx, ctx, { shiftLineId: l.id, supplierId: l.supplierId, amount: l.amount, articleId: l.articleId ?? null, locationId: a.locationId, legalEntityId: l.legalEntityId });
