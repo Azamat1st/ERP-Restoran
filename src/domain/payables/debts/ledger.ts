@@ -90,6 +90,13 @@ export async function freeCredits(tx: Tx, supplierId: Id): Promise<Credit[]> {
 
 export type Allocation = { invoiceEntryId: Id; amount: Money };
 
+/**
+ * Чьи деньги гасят накладную без явной раскладки («старые первыми»): своего ИП, а накладную без ИП (расход смены «в долг», закупка
+ * у поставщика без ИП по умолчанию) — любого: плательщик у такого долга не назначен. Одно правило для оплаты, предоплаты и сверки плана.
+ */
+const paysInvoiceOf = (invoiceLegalEntityId: Id | null, payerLegalEntityId: Id | null): boolean =>
+  invoiceLegalEntityId === null || invoiceLegalEntityId === payerLegalEntityId;
+
 /** План распределения суммы: явный (проверяется) или по старым накладным; `preferDocumentId` — накладные этой закупки первыми. */
 export async function planAllocation(tx: Tx, a: { supplierId: Id; legalEntityId: Id | null; amount: Money; explicit?: Allocation[] | null; anyEntity?: boolean;
   preferDocumentId?: Id | null }): Promise<Allocation[]> {
@@ -108,7 +115,7 @@ export async function planAllocation(tx: Tx, a: { supplierId: Id; legalEntityId:
     if (total > a.amount) fail('VALIDATION', 'debts.err.allocationOverPayment');
     return a.explicit;
   }
-  const pool = open.filter((i) => a.anyEntity || i.legalEntityId === a.legalEntityId);
+  const pool = open.filter((i) => a.anyEntity || paysInvoiceOf(i.legalEntityId, a.legalEntityId));
   const ordered = a.preferDocumentId ? [...pool.filter((i) => i.documentId === a.preferDocumentId), ...pool.filter((i) => i.documentId !== a.preferDocumentId)] : pool;
   const plan: Allocation[] = [];
   let left = a.amount;
@@ -167,7 +174,7 @@ export async function applyFreeCredits(tx: Tx, a: { invoiceEntryId: Id; at: Date
   let remaining = inv.remaining;
   for (const credit of await freeCredits(tx, inv.supplierId)) {
     if (remaining <= 0) break;
-    if (credit.legalEntityId !== inv.legalEntityId && credit.kind !== 'claim' && credit.kind !== 'return') continue;
+    if (!paysInvoiceOf(inv.legalEntityId, credit.legalEntityId) && credit.kind !== 'claim' && credit.kind !== 'return') continue;
     const part = Math.min(credit.free, remaining);
     await tx.insert(debtAllocations).values({ paymentEntryId: credit.id, invoiceEntryId: inv.id, amount: part, createdAt: a.at });
     remaining -= part;
@@ -208,7 +215,7 @@ export async function reconcileAllocations(tx: Tx, a: { supplierId: Id; legalEnt
     rest -= part;
   };
   for (const x of a.explicit) take(x.invoiceEntryId, x.amount);
-  for (const inv of open) if (inv.legalEntityId === a.legalEntityId) take(inv.id, rest);
+  for (const inv of open) if (paysInvoiceOf(inv.legalEntityId, a.legalEntityId)) take(inv.id, rest);
   return [...plan].map(([invoiceEntryId, amount]) => ({ invoiceEntryId, amount }));
 }
 
