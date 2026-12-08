@@ -3,12 +3,17 @@ import { MAX_PHOTO_BYTES } from '@/domain/files';
 import { err } from '@/domain/platform/result';
 import { HTTP_STATUS_BY_CODE, type Result } from '@/domain/platform/types';
 import { submitPurchaseWithPhotos, type PurchaseInput, type PurchasePhotoUpload } from '@/domain/purchasing';
+import { readBodyUpTo } from '@/app/api/read-body';
 import { purchaserAccess } from '@/app/p/access';
 import { OWNER_HEADER } from '@/offline/post';
 
 export const dynamic = 'force-dynamic';
 
 const MAX_PHOTOS = 10;
+/** Тело больше этого не читаем вовсе: прокси Next всё равно режет его на ~10 МБ, а закупка (до 10 фото после сжатия до 1600 px, JPEG 0,8) — единицы мегабайт. */
+const MAX_BODY_BYTES = MAX_PHOTO_BYTES + 256 * 1024;
+/** Прокси обрезает тело на 10 МБ (оборванный multipart не разбирается): тело, дошедшее почти до предела, — слишком большое. */
+const PROXY_CUTOFF_BYTES = MAX_PHOTO_BYTES - 64 * 1024;
 const PHOTO_FIELD = /^photo_(\d{1,2})$/;
 const metaSchema = z.object({
   role: z.enum(['receipt', 'invoice', 'goods']),
@@ -54,7 +59,9 @@ export async function POST(request: Request): Promise<Response> {
   if (!access.ok) return reply(access);
   // Закупка из очереди телефона — только под сессией её владельца; чужая сессия — ответ как без входа, элемент ждёт владельца (§15).
   if (request.headers.get(OWNER_HEADER) !== access.data.actor.userId) return reply(err('UNAUTHENTICATED'));
-  const form = await request.formData().catch(() => null);
+  const body = await readBodyUpTo(request, MAX_BODY_BYTES);
+  if (body.isTooLarge || body.bytes.length >= PROXY_CUTOFF_BYTES) return invalid('photos', 'files.tooLarge');
+  const form = await new Response(body.bytes, { headers: { 'content-type': request.headers.get('content-type') ?? '' } }).formData().catch(() => null);
   if (!form) return invalid('payload');
   const payload = parseJson(form.get('payload'));
   if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) return invalid('payload');
