@@ -70,7 +70,7 @@ describe('аудит: зарплата', () => {
     expect(ADVANCE + paidDec + jan.toPay).toBe(dec.accrued + jan.accrued);
   });
 
-  it.skip('PAYBANK-8 выплата → отмена выплаты → повторная выплата: «к переносу» равно остатку долга сотрудника (нулю)', async () => {
+  it('PAYBANK-8 выплата → отмена выплаты → повторная выплата: «к переносу» равно остатку долга сотрудника (нулю)', async () => {
     const id = await hire('day', 1_500_00, 'Иван Петров', '+7 900 111-00-01');
     w.setNow(new Date('2026-11-25T09:00:00Z'));
     must(await addEmployeeDebt(w.ctx.chief, { idempotencyKey: key(), employeeId: id, kind: 'broken_dishes', amount: 1_000_00, comment: 'посуда' }));

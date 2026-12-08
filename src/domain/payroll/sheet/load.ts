@@ -1,5 +1,5 @@
 // Загрузка исходных данных ведомости и сборка полных строк (до проекции по роли). Читает таблицы владельцев SQL-ом.
-import { and, eq, gte, inArray, isNull, lt, lte, or, sql } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNull, lt, lte, notInArray, or, sql } from 'drizzle-orm';
 import {
   employeeDebtEntries, employeeRates, employees, moneyMovements, moneyPlaces, payrollAdjustments, payrollPayouts, timesheetEntries,
 } from '@/db/schema';
@@ -9,7 +9,7 @@ import type { Tx } from '@/domain/platform';
 import { dayStartSql } from '@/domain/platform/businessDaySql';
 import type { Id } from '@/domain/platform/types';
 import { advanceOverLimitDebtKey, assignmentAt, assignmentsOf, monthEnd, monthStart } from '../shared';
-import type { RateInfo } from '../types';
+import { DEBT_REDUCING_KINDS, type RateInfo } from '../types';
 import { cardPlannedByEmployee } from '../official/plan';
 import { calcPayrollLine, type RateSegment } from './calc';
 import type { AdjustmentLine, FullSheetRow } from './types';
@@ -53,7 +53,8 @@ export async function loadFullRows(tx: Tx, month: string, scope: RowScope = {}):
       .where(and(inArray(employeeDebtEntries.employeeId, ids), or(and(isNull(employeeDebtEntries.effectiveMonth), sql`${employeeDebtEntries.createdAt} < ${dayStartSql(start, settings.timezone)}`),
         lt(employeeDebtEntries.effectiveMonth, month)))).groupBy(employeeDebtEntries.employeeId),
     tx.select({ employeeId: employeeDebtEntries.employeeId, total: sql<string>`sum(${employeeDebtEntries.amountDelta})` }).from(employeeDebtEntries)
-      .where(and(inArray(employeeDebtEntries.employeeId, ids), sql`${employeeDebtEntries.amountDelta} > 0`,
+      // обратная запись зачёта (отмена выплаты) — тоже плюс, но это не новый долг: гасящие виды сюда не входят
+      .where(and(inArray(employeeDebtEntries.employeeId, ids), sql`${employeeDebtEntries.amountDelta} > 0`, notInArray(employeeDebtEntries.kind, [...DEBT_REDUCING_KINDS]),
         sql`${employeeDebtEntries.createdAt} >= ${dayStartSql(start, settings.timezone)}`, sql`${employeeDebtEntries.createdAt} < ${dayStartSql(monthEnd(month), settings.timezone)} + interval '1 day'`))
       .groupBy(employeeDebtEntries.employeeId),
     // превышение аванса, которое «Удержать» уже перенесло в долг «переплата»: из аванса месяца оно не вычитается второй раз
