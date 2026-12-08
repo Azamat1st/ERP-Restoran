@@ -12,7 +12,7 @@ import { APPROVAL_DECISIONS, APPROVAL_STEPS } from '@/domain/money/types';
 import { err, ok, recordEntityEvent, validationError, withTx, type Tx } from '@/domain/platform';
 import type { Ctx, Id, Result } from '@/domain/platform/types';
 import { advanceBalanceOf, advanceLimitOf, advancePlace } from './balance';
-import { linkAdvance } from './links';
+import { actingAdvanceOf, linkAdvance } from './links';
 
 const uuid = z.uuid('errors.field.invalid');
 const key = z.string().min(8, 'errors.field.invalid').max(80, 'errors.field.invalid');
@@ -171,7 +171,9 @@ export async function returnAdvanceRemainder(ctx: Ctx, input: z.input<typeof ret
       const [again] = await tx.select({ id: moneyDocs.id }).from(moneyDocs).where(eq(moneyDocs.idempotencyKey, a.idempotencyKey));
       if (again && again.id === row.returnDocId) return ok<ReturnResult>({ advanceId: row.id, status: row.status, docId: again.id, replayed: true });
     }
-    if (row.status !== 'received') return err('CONFLICT', 'advances.err.notReceived');
+    // Закрытая выдача с деньгами на руках (закупку из неё отменили после закрытия): остаток возвращают по ней же, выдача остаётся закрытой.
+    const closedWithMoney = row.status === 'closed' && a.amount > 0 && (await actingAdvanceOf(tx, row.purchaserUserId))?.id === row.id;
+    if (row.status !== 'received' && !closedWithMoney) return err('CONFLICT', 'advances.err.notReceived');
     const balance = await advanceBalanceOf(tx, row.purchaserUserId);
     if (a.amount === 0) {
       if (balance > 0) return err('VALIDATION', 'advances.err.remainderLeft', { meta: { balance } });
@@ -203,7 +205,7 @@ export async function confirmAdvanceReturn(ctx: Ctx, input: z.input<typeof idSch
     const row = await lockAdvance(tx, parsed.data.advanceId);
     if (!row.returnDocId) return err('CONFLICT', 'advances.err.noReturn');
     await confirmMoneyDoc(tx, ctx, { docId: row.returnDocId });
-    if ((await advanceBalanceOf(tx, row.purchaserUserId)) > 0) return ok({ advanceId: row.id, status: row.status });
+    if (row.status === 'closed' || (await advanceBalanceOf(tx, row.purchaserUserId)) > 0) return ok({ advanceId: row.id, status: row.status });
     await setStatus(tx, ctx, row, 'reported', { reportedAt: ctx.now });
     return ok({ advanceId: row.id, status: 'reported' });
   }));

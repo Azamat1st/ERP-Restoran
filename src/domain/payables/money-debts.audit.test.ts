@@ -11,7 +11,7 @@ import { cancelPurchase, submitPurchase } from '@/domain/purchasing';
 import { getFoundersDashboard, runReport } from '@/domain/reports';
 import { MONEY_WORLD_LEGAL_ENTITY_IDS as LE, REST_WORKER_PIN } from '@/testkit/moneyWorld';
 import { fakePhoto, makeWorld, resetDb, type World } from '@/testkit';
-import { applyBankPayment, checkAdvance, confirmAdvanceReceived, confirmAdvanceReturn, getMyAdvance, getSupplierDebts, issueAdvance, paySupplierFromMainCash, postOpeningSupplierDebt, returnAdvanceRemainder } from './index';
+import { advanceSnapshotIn, applyBankPayment, checkAdvance, confirmAdvanceReceived, confirmAdvanceReturn, getMyAdvance, getSupplierDebts, issueAdvance, listAdvances, paySupplierFromMainCash, postOpeningSupplierDebt, returnAdvanceRemainder } from './index';
 
 let w: World;
 const key = () => randomUUID();
@@ -171,21 +171,69 @@ describe('MONEY-7: закупка из подотчёта после закры�
 });
 
 describe('MONEY-8: закупку отменили после того, как выдачу подотчёта закрыли', () => {
-  it('деньги на подотчёте закупщика остаются видны ему как остаток к возврату', async () => {
-    // Arrange: выдано 5 000 ₽, куплено на 1 200 ₽, возвращено 3 800 ₽, выдача проверена и закрыта
+  /** Выдано 5 000 ₽, куплено на 1 200 ₽, возвращено 3 800 ₽, выдача проверена и закрыта; потом закупщик отменяет закупку (её ещё не приняли). */
+  async function closedAdvanceWithCancelledPurchase(): Promise<string> {
     const advanceId = await receivedAdvance(500_000);
     const purchase = await purchaseFromAdvance(120_000);
     must(await returnAdvanceRemainder(w.ctx.purchaser, { idempotencyKey: key(), advanceId, amount: 380_000 }));
     must(await confirmAdvanceReturn(w.ctx.chief, { advanceId }));
     must(await checkAdvance(w.ctx.chief, { advanceId }));
     expect(await bookOf('advance')).toBe(0);
+    must(await cancelPurchase(w.ctx.purchaser, { documentId: purchase.documentId, reason: 'не купил' }));
+    return advanceId;
+  }
+  const chiefList = async () => must(await listAdvances(w.ctx.chief)).map((r) => ({ advanceId: r.advanceId, status: r.status, returnPending: r.returnPending }));
 
-    // Act: закупщик отменяет закупку (её ещё не приняли)
-    const cancelled = await cancelPurchase(w.ctx.purchaser, { documentId: purchase.documentId, reason: 'не купил' });
+  it('деньги на подотчёте закупщика видны ему в «Моём подотчёте» и в остатке для закупки без сети', async () => {
+    const advanceId = await closedAdvanceWithCancelledPurchase();
 
-    // Assert: либо отмена запрещена, либо то, что числится за закупщиком, он видит в «Моём подотчёте»
-    if (!cancelled.ok) return;
-    const mine = must(await getMyAdvance(w.ctx.purchaser)) as { balance: number } | null;
-    expect({ book: await bookOf('advance'), shownToPurchaser: mine?.balance ?? 0 }).toEqual({ book: 120_000, shownToPurchaser: 120_000 });
+    const mine = must(await getMyAdvance(w.ctx.purchaser));
+    const offline = await withTx(async (tx) => ({ ok: true as const, data: await advanceSnapshotIn(tx, w.ctx.purchaser) }));
+
+    expect({ book: await bookOf('advance'), card: mine && { advanceId: mine.advanceId, status: mine.status, balance: mine.balance, returnPending: mine.returnPending, dueAt: mine.dueAt },
+      offline: must(offline)?.balance })
+      .toEqual({ book: 120_000, card: { advanceId, status: 'closed', balance: 120_000, returnPending: false, dueAt: null }, offline: 120_000 });
+  });
+
+  it('закупщик возвращает этот остаток по закрытой выдаче, гл. бухгалтер принимает — книга в нуле, выдача остаётся закрытой', async () => {
+    const advanceId = await closedAdvanceWithCancelledPurchase();
+    const mainBefore = await bookOf('main_cash');
+
+    // Act
+    const foreign = await returnAdvanceRemainder(w.ctx.purchaser2, { idempotencyKey: key(), advanceId, amount: 120_000 });
+    const tooMuch = await returnAdvanceRemainder(w.ctx.purchaser, { idempotencyKey: key(), advanceId, amount: 120_001 });
+    const reportOnly = await returnAdvanceRemainder(w.ctx.purchaser, { idempotencyKey: key(), advanceId, amount: 0 });
+    must(await returnAdvanceRemainder(w.ctx.purchaser, { idempotencyKey: key(), advanceId, amount: 120_000 }));
+    const waiting = { card: must(await getMyAdvance(w.ctx.purchaser))?.returnPending, chief: await chiefList() };
+    must(await confirmAdvanceReturn(w.ctx.chief, { advanceId }));
+
+    // Assert
+    const [row] = await rows<{ status: string }>(sql`select status from advances where id = ${advanceId}::uuid`);
+    expect({ foreign: outcome(foreign), tooMuch: outcome(tooMuch), reportOnly: outcome(reportOnly), waiting, book: await bookOf('advance'), mainGot: (await bookOf('main_cash')) - mainBefore,
+      status: row.status, card: must(await getMyAdvance(w.ctx.purchaser)), chief: await chiefList() })
+      .toEqual({ foreign: 'FORBIDDEN errors.forbidden', tooMuch: 'VALIDATION advances.err.returnTooMuch', reportOnly: 'CONFLICT advances.err.notReceived',
+        waiting: { card: true, chief: [{ advanceId, status: 'closed', returnPending: true }] }, book: 0, mainGot: 120_000, status: 'closed', card: null, chief: [] });
+  });
+
+  it('закрытая выдача без денег на руках не открывается: карточки нет, возврат по ней — отказ', async () => {
+    const advanceId = await receivedAdvance(500_000);
+    must(await returnAdvanceRemainder(w.ctx.purchaser, { idempotencyKey: key(), advanceId, amount: 500_000 }));
+    must(await confirmAdvanceReturn(w.ctx.chief, { advanceId }));
+    must(await checkAdvance(w.ctx.chief, { advanceId }));
+
+    const again = await returnAdvanceRemainder(w.ctx.purchaser, { idempotencyKey: key(), advanceId, amount: 1_000 });
+
+    expect({ card: must(await getMyAdvance(w.ctx.purchaser)), again: outcome(again), chief: await chiefList() }).toEqual({ card: null, again: 'CONFLICT advances.err.notReceived', chief: [] });
+  });
+
+  it('после новой выдачи остаток числится за ней: по старой закрытой выдаче возврат — отказ', async () => {
+    const closedId = await closedAdvanceWithCancelledPurchase();
+    const openId = await receivedAdvance(100_000);
+
+    const viaClosed = await returnAdvanceRemainder(w.ctx.purchaser, { idempotencyKey: key(), advanceId: closedId, amount: 120_000 });
+    const mine = must(await getMyAdvance(w.ctx.purchaser));
+
+    expect({ viaClosed: outcome(viaClosed), card: mine && { advanceId: mine.advanceId, status: mine.status, balance: mine.balance } })
+      .toEqual({ viaClosed: 'CONFLICT advances.err.notReceived', card: { advanceId: openId, status: 'received', balance: 220_000 } });
   });
 });

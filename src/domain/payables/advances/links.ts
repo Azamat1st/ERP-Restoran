@@ -1,9 +1,10 @@
 // Связи подотчёта с выдачей (решение 6 части C): закупка, оплата поставщику и возврат помнят, из какой выдачи они.
 // Таблица `advance_links` — только вставка; связь ставится в транзакции причины, повтор ничего не пишет.
-import { and, asc, desc, eq, gt, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, isNotNull, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
 import { advanceLinks, advances, documents, type AdvanceLinkKind } from '@/db/schema';
 import type { Tx } from '@/domain/platform';
 import type { Id, Money } from '@/domain/platform/types';
+import { advanceBalanceOf } from './balance';
 
 /** Сводка по одной выдаче: выдано, потрачено, возвращено, осталось и сколько закупок к ней привязано. */
 export type AdvanceTotals = { issued: Money; spent: Money; returned: Money; remaining: Money; purchases: number };
@@ -20,6 +21,19 @@ export async function openAdvanceOf(tx: Tx, userId: Id): Promise<Id | null> {
   const [row] = await tx.select({ id: advances.id }).from(advances)
     .where(and(eq(advances.purchaserUserId, userId), ne(advances.status, 'closed'))).orderBy(desc(advances.issuedAt)).limit(1);
   return row?.id ?? null;
+}
+
+/**
+ * Выдача, по которой закупщик действует сейчас: незакрытая; если её нет, а на месте «подотчёт» остались деньги (закупку из закрытой
+ * выдачи отменили — её сумма вернулась закупщику), — последняя закрытая из полученных: остаток виден и возвращается по ней.
+ * Одно правило для карточки «В подотчёте», остатка без сети и возврата.
+ */
+export async function actingAdvanceOf(tx: Tx, userId: Id): Promise<typeof advances.$inferSelect | null> {
+  const [open] = await tx.select().from(advances).where(and(eq(advances.purchaserUserId, userId), ne(advances.status, 'closed'))).orderBy(desc(advances.issuedAt)).limit(1);
+  if (open) return open;
+  if ((await advanceBalanceOf(tx, userId)) <= 0) return null;
+  const [closed] = await tx.select().from(advances).where(and(eq(advances.purchaserUserId, userId), isNotNull(advances.receivedAt))).orderBy(desc(advances.issuedAt)).limit(1);
+  return closed ?? null;
 }
 
 /**

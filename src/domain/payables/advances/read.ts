@@ -1,5 +1,5 @@
 // Чтение подотчёта: «В подотчёте» закупщика и его снимок для работы без сети.
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, eq, exists, inArray, ne, or } from 'drizzle-orm';
 import { advances, bankAccounts, documents, moneyDocs, moneyPlaces, users } from '@/db/schema';
 import { getSettings } from '@/domain/catalog';
 import { can } from '@/domain/identity/permissions';
@@ -8,29 +8,27 @@ import { z } from 'zod';
 import { err, ok, validationError, withTx, type Tx } from '@/domain/platform';
 import type { Ctx, Id, IsoDateTime, Money, Result } from '@/domain/platform/types';
 import { advanceBalanceOf, advanceLimitOf } from './balance';
-import { advanceOfPurchase, advanceTotalsOf } from './links';
+import { actingAdvanceOf, advanceOfPurchase, advanceTotalsOf } from './links';
 import type { AdvanceReturnTo, AdvanceSnapshot, AdvanceStatus, MyAdvance, PurchaseAdvance } from './types';
 
 const HOUR_MS = 3_600_000;
 const DOC_ID = z.object({ documentId: z.uuid('errors.field.invalid') });
-const OPEN = ['issued', 'received', 'reported', 'checked'] as const;
 
-/** Незакрытый подотчёт закупщика или null. Чужой не виден: читается только свой. */
+/** Подотчёт закупщика: незакрытый или закрытый с деньгами на руках (`actingAdvanceOf`); иначе null. Чужой не виден: читается только свой. */
 export async function getMyAdvance(ctx: Ctx): Promise<Result<MyAdvance | null>> {
   if (!can(ctx.actor, 'advance.receive', { authorUserId: ctx.actor.userId })) return err('FORBIDDEN');
   return withTx(async (tx) => ok(await myAdvanceIn(tx, ctx)));
 }
 
 async function myAdvanceIn(tx: Tx, ctx: Ctx): Promise<MyAdvance | null> {
-  const [row] = await tx.select().from(advances).where(and(inArray(advances.status, [...OPEN]), eq(advances.purchaserUserId, ctx.actor.userId)))
-    .orderBy(desc(advances.issuedAt)).limit(1);
-  if (!row || row.purchaserUserId !== ctx.actor.userId) return null;
+  const row = await actingAdvanceOf(tx, ctx.actor.userId);
+  if (!row) return null;
   const [doc] = await tx.select({ status: moneyDocs.status, fromPlaceId: moneyDocs.fromPlaceId }).from(moneyDocs).where(eq(moneyDocs.id, row.moneyDocId));
   const totals = (await advanceTotalsOf(tx, [row.id])).get(row.id);
   const hours = (await getSettings()).thresholds.advanceReportHours;
   return { advanceId: row.id, status: row.status, amount: row.amount, issued: 0, spent: 0, returned: 0, remaining: 0, purchases: 0, ...totals,
     returnTo: await returnToOf(tx, doc?.fromPlaceId ?? null), balance: await advanceBalanceOf(tx, row.purchaserUserId), limit: await advanceLimitOf(tx, row.purchaserUserId),
-    dueAt: row.receivedAt ? new Date(row.receivedAt.getTime() + hours * HOUR_MS).toISOString() : null, asOf: ctx.now.toISOString(),
+    dueAt: row.receivedAt && row.status !== 'closed' ? new Date(row.receivedAt.getTime() + hours * HOUR_MS).toISOString() : null, asOf: ctx.now.toISOString(),
     awaitingReceive: row.status === 'issued' && doc?.status === 'approved', returnPending: await returnPendingIn(tx, row.returnDocId) };
 }
 
@@ -51,8 +49,8 @@ async function returnPendingIn(tx: Tx, returnDocId: Id | null): Promise<boolean>
 
 /** Остаток для офлайн-кэша закупки: без подотчёта на руках — null (форма не показывает «останется»). */
 export async function advanceSnapshotIn(tx: Tx, ctx: Ctx): Promise<AdvanceSnapshot> {
-  const [row] = await tx.select({ status: advances.status }).from(advances).where(eq(advances.purchaserUserId, ctx.actor.userId)).orderBy(desc(advances.issuedAt)).limit(1);
-  if (!row || row.status === 'issued' || row.status === 'closed') return null;
+  const row = await actingAdvanceOf(tx, ctx.actor.userId);
+  if (!row || row.status === 'issued') return null;
   return { balance: await advanceBalanceOf(tx, ctx.actor.userId), limit: await advanceLimitOf(tx, ctx.actor.userId), asOf: ctx.now.toISOString() };
 }
 
@@ -66,13 +64,14 @@ export type AdvanceRow = { advanceId: Id; purchaserUserId: Id; purchaserName: st
   /** Закупщик вернул деньги, гл. бухгалтер ещё не принял. */
   returnPending: boolean };
 
-/** Незакрытые подотчёты для гл. бухгалтера и учредителя (M-39 – M-43). Остальным — FORBIDDEN. */
+/** Незакрытые подотчёты для гл. бухгалтера и учредителя (M-39 – M-43) и закрытые, по которым возврат ждёт приёма. Остальным — FORBIDDEN. */
 export async function listAdvances(ctx: Ctx): Promise<Result<AdvanceRow[]>> {
   if (!can(ctx.actor, 'advance.check')) return err('FORBIDDEN');
   const hours = (await getSettings()).thresholds.advanceReportHours;
   return withTx(async (tx) => {
     const rows = await tx.select({ a: advances, name: users.fullName }).from(advances).innerJoin(users, eq(users.id, advances.purchaserUserId))
-      .where(inArray(advances.status, [...OPEN, 'issued'])).orderBy(advances.issuedAt);
+      .where(or(ne(advances.status, 'closed'), exists(tx.select({ id: moneyDocs.id }).from(moneyDocs)
+        .where(and(eq(moneyDocs.id, advances.returnDocId), eq(moneyDocs.status, 'awaiting_counterparty')))))).orderBy(advances.issuedAt);
     const sums = await advanceTotalsOf(tx, rows.map((r) => r.a.id));
     const out: AdvanceRow[] = [];
     for (const { a, name } of rows) {
@@ -84,7 +83,7 @@ export async function listAdvances(ctx: Ctx): Promise<Result<AdvanceRow[]>> {
       out.push({ advanceId: a.id, purchaserUserId: a.purchaserUserId, purchaserName: name, status: a.status, amount: a.amount,
         issued: t?.issued ?? 0, spent: t?.spent ?? 0, returned: t?.returned ?? 0, purchases: t?.purchases ?? 0,
         balance: await advanceBalanceOf(tx, a.purchaserUserId), limit: await advanceLimitOf(tx, a.purchaserUserId), issuedAt: a.issuedAt.toISOString(),
-        dueAt: a.receivedAt ? new Date(a.receivedAt.getTime() + hours * HOUR_MS).toISOString() : null,
+        dueAt: a.receivedAt && a.status !== 'closed' ? new Date(a.receivedAt.getTime() + hours * HOUR_MS).toISOString() : null,
         approval: pending && step ? { docId: pending.id, step } : null,
         returnPending: !!a.returnDocId && docs.some((d) => d.id === a.returnDocId && d.status === 'awaiting_counterparty') });
     }

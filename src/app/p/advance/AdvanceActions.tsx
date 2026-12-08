@@ -30,7 +30,8 @@ export function AdvanceActions({ advanceId, status, awaitingReceive, balance, re
       </div>
     ) : null;
   }
-  if (status !== 'received') return null;
+  // «closed» сюда приходит только с деньгами на руках (закупку из закрытой выдачи отменили): остаток возвращают той же формой.
+  if (status !== 'received' && status !== 'closed') return null;
   return (
     <div className="space-y-4">
       {returnPending && <p className="text-body text-ink-muted" data-testid="advance-return-waiting">{t('returnWaiting')}</p>}
