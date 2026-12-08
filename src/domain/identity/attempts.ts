@@ -10,6 +10,20 @@ export const LOGIN_FAILS_PER_LOGIN = 5;
 export const LOGIN_FAILS_PER_IP = 30;
 export const PIN_FAILS = 5;
 
+/** Пространство advisory-блокировок попыток входа и PIN (7001–7007 заняты остатком, деньгами, утверждениями, банком). */
+const ATTEMPT_LOCK_NAMESPACE = 7008;
+
+/**
+ * Делает проверку лимита и запись попытки неразрывными для ключей (`login:<логин>`, `ip:<адрес>`, `pin:<сотрудник>`): без неё пачка
+ * одновременных запросов проходит проверку раньше, чем записана первая неудача. Блокировки берутся одним запросом по возрастанию ключа
+ * и держатся до конца транзакции — вызывающий проверяет лимит и пишет попытку в ней же.
+ */
+export async function lockAttempts(tx: Tx, keys: readonly string[]): Promise<void> {
+  const list = sql.join(keys.map((key) => sql`${key}`), sql`, `);
+  await tx.execute(sql`select pg_advisory_xact_lock(${ATTEMPT_LOCK_NAMESPACE}, s.k)
+    from (select distinct hashtext(v) as k from unnest(array[${list}]::text[]) as v order by k) s`);
+}
+
 type Where = ReturnType<typeof eq>;
 
 /** Время, когда закончится блокировка, или null — если неудач в окне меньше limit. */

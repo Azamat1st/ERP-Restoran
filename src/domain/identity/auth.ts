@@ -5,7 +5,7 @@ import { users } from '@/db/schema';
 import { recordChange } from '@/domain/catalog/internal';
 import { err, ok, validationError, withTx } from '@/domain/platform';
 import type { Ctx, Locale, Result, Role } from '@/domain/platform/types';
-import { loginLockedUntil, recordAttempt } from './attempts';
+import { lockAttempts, loginLockedUntil, recordAttempt } from './attempts';
 import { localeSchema, passwordEqualsLogin, passwordSchema } from './rules';
 import { hashSecret, verifySecret } from './secrets';
 import { createSession, revokeUserSessions } from './sessions';
@@ -13,6 +13,7 @@ import type { DeviceInfo } from './types';
 
 const INVALID_CREDENTIALS = 'identity.login.invalid';
 const LOGIN_INPUT_MAX = 200;
+const rateLimited = (retryAt: Date) => err('RATE_LIMITED', 'identity.login.rateLimited', { meta: { retryAt: retryAt.toISOString() } });
 
 /** Вход (§5): ошибка всегда «Неверный логин или пароль»; 5 неудач по логину или 30 с IP за 15 минут — RATE_LIMITED. */
 export async function login(input: { login: string; password: string; device: DeviceInfo; now: Date }):
@@ -22,12 +23,17 @@ export async function login(input: { login: string; password: string; device: De
   const { device, now } = input;
 
   const retryAt = await loginLockedUntil(getDb(), { login: loginName, ip: device.ip, now });
-  if (retryAt) return err('RATE_LIMITED', 'identity.login.rateLimited', { meta: { retryAt: retryAt.toISOString() } });
+  if (retryAt) return rateLimited(retryAt);
 
   const [user] = loginName ? await getDb().select().from(users).where(eq(users.login, loginName)) : [];
   const valid = await verifySecret(user?.passwordHash ?? null, password);
 
   return withTx(async (tx) => {
+    // Лимит проверяется ещё раз под блокировкой логина и адреса, в одной транзакции с записью попытки: пачка одновременных запросов
+    // проходит проверку выше раньше первой записанной неудачи. Отказ возвращается, а не бросается.
+    await lockAttempts(tx, [`login:${loginName}`, ...(device.ip ? [`ip:${device.ip}`] : [])]);
+    const lockedAt = await loginLockedUntil(tx, { login: loginName, ip: device.ip, now });
+    if (lockedAt) return rateLimited(lockedAt);
     const success = Boolean(user && user.isActive && valid);
     await recordAttempt(tx, { kind: 'login', subject: loginName, ip: device.ip, actorUserId: null, deviceId: device.deviceId, success, at: now });
     if (!user || !success) return err('UNAUTHENTICATED', INVALID_CREDENTIALS);
