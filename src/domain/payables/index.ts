@@ -16,4 +16,4 @@ export { checkSupplierDebts } from './debts/register';
 export * from './requests/types';
 export { cancelPaymentRequest, createPaymentRequest, decidePaymentRequest, markRequestSent, settleRequestByBankLine, type CreatePaymentRequestInput } from './requests/commands';
 export { canSeeRequestFile, getPaymentCalendar, listPaymentRequests, listRequestArticles, listRequestEntities } from './requests/read';
-export { reversePaymentBySource } from './debts/ledger';
+export { expenseOnCreditSql, reversePaymentBySource } from './debts/ledger';

@@ -6,6 +6,7 @@
 // по выручке нечего (месяц без выручки). Строки точек от этого не меняются. Тот же итог — `pnlTotal`.
 import { type SQL, sql } from 'drizzle-orm';
 import { ddsSectionSql } from '@/domain/money/flow';
+import { expenseOnCreditSql } from '@/domain/payables';
 import { valuationPriceSql } from '@/domain/purchasing/prices';
 import { inLocalDaysSql } from '@/domain/platform/businessDaySql';
 import { getDb } from '@/db/client';
@@ -35,6 +36,13 @@ function moneyLines(args: QueryArgs, timezone: string): SQL {
       period && sql`${day} >= ${period.from}::date AND ${day} <= ${period.to}::date`])}`;
 }
 
+/** Расходы смен «в долг»: расход месяца возникновения долга, а не оплаты (правило и сумма — `payables.expenseOnCreditSql`); статья и точка — как у расхода из кассы. */
+function creditLines(args: QueryArgs): SQL {
+  const period = args.filters.period as Period | null;
+  return sql`SELECT ec.location_id::text AS location_id, 'expense' AS kind, ec.article_id::text AS article_id, -ec.amount AS value
+    FROM (${expenseOnCreditSql()}) ec ${where([period && sql`ec.day >= ${period.from}::date AND ec.day <= ${period.to}::date`])}`;
+}
+
 /** Приёмка закупки (товар вошёл в сеть), а не перемещения между точками сети. Алиасы — `gl_`. */
 const PURCHASE_RECEIPT = sql`EXISTS (SELECT 1 FROM documents gl_src WHERE gl_src.id = r.source_document_id AND gl_src.type = 'purchase')`;
 
@@ -54,7 +62,7 @@ export type Alloc = { location_id: string; kind: string; article_id: string | nu
 
 /** Общие расходы (без точки) делит готовая функция владельца `allocateByRevenue` (остаток копеек — точке с наибольшей выручкой): строки долей. */
 export async function sharedShares(args: QueryArgs, timezone: string): Promise<Alloc[]> {
-  const s = sql`WITH s AS (${moneyLines(args, timezone)} UNION ALL ${goodsLines(args, timezone)})`;
+  const s = sql`WITH s AS (${moneyLines(args, timezone)} UNION ALL ${creditLines(args)} UNION ALL ${goodsLines(args, timezone)})`;
   const db = getDb();
   const rev = await db.execute(sql`${s} SELECT location_id, sum(value)::text AS v FROM s WHERE kind = 'revenue' AND location_id IS NOT NULL GROUP BY location_id`);
   const shared = await db.execute(sql`${s} SELECT kind, article_id, sum(value)::text AS v FROM s WHERE location_id IS NULL AND kind <> 'revenue' GROUP BY kind, article_id`);
@@ -77,7 +85,7 @@ const SHARED_WHOLE = sql`SELECT s.location_id, s.kind, s.article_id, s.value FRO
 export function pnlBase(args: QueryArgs, timezone: string, shares: Alloc[], opts: { network?: boolean } = {}): SQL {
   const picked = str(args.filters.location);
   const scopeIds = args.scope?.locationIds;
-  return sql`WITH s AS (${moneyLines(args, timezone)} UNION ALL ${goodsLines(args, timezone, opts.network)}),
+  return sql`WITH s AS (${moneyLines(args, timezone)} UNION ALL ${creditLines(args)} UNION ALL ${goodsLines(args, timezone, opts.network)}),
       lines AS (
         SELECT s.location_id, s.kind, s.article_id, s.value, false AS is_shared FROM s WHERE s.location_id IS NOT NULL
         UNION ALL

@@ -55,6 +55,15 @@ const mapInvoice = (r: Record<string, unknown>): InvoiceState => ({ id: r.id as 
 /** Сумма накладной-записи `alias` с поправками — одна арифметика для `invoiceStates` и журнала закупок. Алиасы — `ia_`. */
 export const invoiceAmountSql = (alias: string): SQL => sql.raw(`(${alias}.amount_delta + coalesce((select sum(ia_c.amount_delta) from supplier_debt_entries ia_c
   where ia_c.kind = 'correction' and ia_c.invoice_entry_id = ${alias}.id), 0))`);
+/**
+ * Расходы смен «в долг» для ОПиУ: расход признаётся при возникновении долга, его оплата (`debt_payment`) в ОПиУ не входит (ADR 0013).
+ * Сумма — запись `expense_on_credit` с поправками (откат прошлой ревизии смены обнуляет её), точка — точка записи, статья и день —
+ * из строки смены, как у расхода из кассы. Колонки: `location_id`, `article_id`, `day`, `amount`. Алиасы — `ec_`.
+ */
+export const expenseOnCreditSql = (): SQL => sql`SELECT ec_e.location_id, ec_l.article_id, ec_r.business_date AS day, ${invoiceAmountSql('ec_e')} AS amount
+  FROM supplier_debt_entries ec_e JOIN shift_lines ec_l ON ec_l.id::text = ec_e.source_id
+  JOIN shifts ec_s ON ec_s.id = ec_l.shift_id JOIN daily_reports ec_r ON ec_r.id = ec_s.report_id
+  WHERE ec_e.kind = 'expense_on_credit' AND ec_e.source_kind = 'shift_line'`;
 /** Распределено на накладную-запись `alias`: оплаты, претензии, возвраты, предоплата. */
 export const invoicePaidSql = (alias: string): SQL => sql.raw(`coalesce((select sum(ia_a.amount) from debt_allocations ia_a where ia_a.invoice_entry_id = ${alias}.id), 0)`);
 
