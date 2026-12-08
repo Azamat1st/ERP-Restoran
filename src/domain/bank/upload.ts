@@ -126,12 +126,17 @@ export async function buildEnv(tx: Tx): Promise<Env> {
 }
 
 async function storeOne(tx: Tx, ctx: Ctx, p: ParsedStatement, acc: { id: Id; legalEntityId: Id }, format: StatementFormat, sha: string, fileName: string | null, env: Env, tableMeta: TableMeta | null): Promise<StatementUpload> {
-  const [existing] = await tx.select({ id: bankStatements.id }).from(bankStatements).where(and(eq(bankStatements.bankAccountId, acc.id), eq(bankStatements.fileSha, sha)));
-  if (existing) return { statementId: existing.id, added: 0, skipped: p.lines.length, gaps: [], replayed: true, balanceDiff: null };
+  const sameFile = () => tx.select({ id: bankStatements.id }).from(bankStatements).where(and(eq(bankStatements.bankAccountId, acc.id), eq(bankStatements.fileSha, sha)));
+  const replay = (statementId: Id): StatementUpload => ({ statementId, added: 0, skipped: p.lines.length, gaps: [], replayed: true, balanceDiff: null });
+  const [existing] = await sameFile();
+  if (existing) return replay(existing.id);
   const [prevEnd] = await tx.select({ to: max(bankStatements.periodTo) }).from(bankStatements).where(and(eq(bankStatements.bankAccountId, acc.id), lt(bankStatements.periodTo, p.periodFrom)));
   const gaps = prevEnd?.to && dayNum(p.periodFrom) - dayNum(prevEnd.to) > 1 ? [{ from: isoOf(dayNum(prevEnd.to) + 1), to: isoOf(dayNum(p.periodFrom) - 1) }] : [];
   const [st] = await tx.insert(bankStatements).values({ bankAccountId: acc.id, legalEntityId: acc.legalEntityId, periodFrom: p.periodFrom, periodTo: p.periodTo, opening: p.opening, totalIn: p.totalIn,
-    totalOut: p.totalOut, closing: p.closing, format, fileSha: sha, fileName, tableMeta, uploadedBy: ctx.actor.userId, createdAt: ctx.now }).returning();
+    totalOut: p.totalOut, closing: p.closing, format, fileSha: sha, fileName, tableMeta, uploadedBy: ctx.actor.userId, createdAt: ctx.now })
+    .onConflictDoNothing({ target: [bankStatements.bankAccountId, bankStatements.fileSha] }).returning();
+  // двойное нажатие: тот же файл записал соседний запрос, пока этот ждал его коммита, — тот же ответ, что у повтора
+  if (!st) return replay((await sameFile())[0].id);
   const fresh = p.lines.length === 0 ? [] : await tx.insert(bankLines).values(withOrdinals(p.lines).map(({ line: l, ordinal }) => ({ statementId: st.id, bankAccountId: acc.id, legalEntityId: acc.legalEntityId, lineHash: lineHashOf(p.accountNumber, l, ordinal),
     date: l.date, docNumber: l.docNumber, direction: l.direction, amount: l.amount, counterpartyName: l.name, counterpartyInn: l.inn, counterpartyAccount: l.account, purpose: l.purpose, createdAt: ctx.now })))
     .onConflictDoNothing({ target: bankLines.lineHash }).returning();

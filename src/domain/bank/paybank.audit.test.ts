@@ -106,7 +106,7 @@ describe('аудит: банк', () => {
     expect(read('Дата;Сумма;Контрагент\r\n01.02.2026;1234,56;ООО Заготовка;\r\n')).toEqual({ lines: [[123_456, 'ООО Заготовка']] });
   });
 
-  it.skip('PAYBANK-10 одна выписка двумя запросами сразу (двойное нажатие): оба ответа — Result, второй — повтор, а не исключение', async () => {
+  it('PAYBANK-10 одна выписка двумя запросами сразу (двойное нажатие): оба ответа — Result, второй — повтор, а не исключение', async () => {
     const bytes = statement(acc1.number, [{ n: '1', date: '03.12.2026', amount: '100.00', name: 'ООО Заготовка', inn: '7700000041' }]);
     const settled = await Promise.allSettled([1, 2, 3].map(() => uploadStatement(w.ctx.chief, { format: '1c', bytes })));
     const outcome = settled.map((s) => (s.status === 'fulfilled' ? code(s.value) : `исключение: ${String(((s.reason as Error).cause as Error | undefined)?.message ?? (s.reason as Error).message).slice(0, 90)}`));
