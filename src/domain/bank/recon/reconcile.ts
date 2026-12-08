@@ -2,7 +2,7 @@
 // переносят деньги «в пути» на счёт, так что остаток «в пути» после сверки — только расхождение.
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { bankAccounts, bankLines, cardReconciliations, cardTerminals, deliveryAggregators, legalEntities, locations } from '@/db/schema';
+import { bankLines, cardReconciliations, cardTerminals, deliveryAggregators, legalEntities, locations } from '@/db/schema';
 import { autoClose, raise } from '@/domain/alerts';
 import { getSettings } from '@/domain/catalog';
 import { can } from '@/domain/identity/permissions';
@@ -31,34 +31,28 @@ export type ReconcileInput = z.input<typeof reconcileSchema>;
 export type ReconcileSubjectInput = z.input<typeof subjectSchema>;
 export type ReconcileResult = { id: Id; revision: number; expectedGross: number; commission: number; received: number; diff: number; withinTolerance: boolean; replayed: boolean };
 
-type Resolved = { key: string; ref: ReconSubject; legalEntityId: Id; locationId: Id | null; label: string; accountId: Id | null; matchWords: string[]; place: PlaceRef };
+type Resolved = { key: string; ref: ReconSubject; legalEntityId: Id; locationId: Id | null; label: string; matchWords: string[]; place: PlaceRef };
 
-/** Объект сверки по вводу: терминал, агрегатор или инкассация точки; ИП и счёт зачисления. */
+/** Объект сверки по вводу: терминал, агрегатор или инкассация точки; его ИП. */
 async function resolveSubject(tx: Tx, s: z.output<typeof subjectSchema>): Promise<Resolved> {
   if (s.kind === 'terminal') {
     const [t] = await tx.select({ t: cardTerminals, loc: locations.name }).from(cardTerminals).innerJoin(locations, eq(locations.id, cardTerminals.locationId)).where(eq(cardTerminals.id, s.terminalId));
     if (!t) return fail('NOT_FOUND');
     return { key: `terminal:${t.t.id}`, ref: { kind: 'terminal', refId: t.t.id }, legalEntityId: t.t.legalEntityId, locationId: t.t.locationId, label: `${t.loc} · ${t.t.reconCode ?? ''}`.trim(),
-      accountId: t.t.bankAccountId, matchWords: t.t.reconCode ? [t.t.reconCode] : [], place: { kind: 'transit_terminal', refId: t.t.id } };
+      matchWords: t.t.reconCode ? [t.t.reconCode] : [], place: { kind: 'transit_terminal', refId: t.t.id } };
   }
   const [le] = await tx.select({ id: legalEntities.id }).from(legalEntities).where(eq(legalEntities.id, s.legalEntityId));
   if (!le) return fail('NOT_FOUND');
   if (s.kind === 'aggregator') {
     const [a] = await tx.select().from(deliveryAggregators).where(eq(deliveryAggregators.id, s.aggregatorId));
     if (!a) return fail('NOT_FOUND');
-    return { key: `aggregator:${a.id}`, ref: { kind: 'aggregator', refId: a.id }, legalEntityId: le.id, locationId: null, label: a.name, accountId: null,
+    return { key: `aggregator:${a.id}`, ref: { kind: 'aggregator', refId: a.id }, legalEntityId: le.id, locationId: null, label: a.name,
       matchWords: [a.payeeMatch ?? a.name], place: { kind: 'transit_aggregator', refId: a.id } };
   }
   const [loc] = await tx.select({ id: locations.id, name: locations.name }).from(locations).where(eq(locations.id, s.locationId));
   if (!loc) return fail('NOT_FOUND');
-  return { key: `encashment:${loc.id}`, ref: { kind: 'encashment', locationId: loc.id }, legalEntityId: le.id, locationId: loc.id, label: loc.name, accountId: null,
+  return { key: `encashment:${loc.id}`, ref: { kind: 'encashment', locationId: loc.id }, legalEntityId: le.id, locationId: loc.id, label: loc.name,
     matchWords: ['инкасс'], place: { kind: 'transit_encashment', locationId: loc.id } };
-}
-
-async function accountFor(tx: Tx, r: Resolved): Promise<Id> {
-  if (r.accountId) return r.accountId;
-  const [a] = await tx.select({ id: bankAccounts.id }).from(bankAccounts).where(and(eq(bankAccounts.legalEntityId, r.legalEntityId), eq(bankAccounts.isActive, true))).orderBy(bankAccounts.createdAt).limit(1);
-  return a ? a.id : fail('VALIDATION', 'bank.err.recon.noAccount');
 }
 
 const lastReconSql = (key: string, week: string) => and(eq(cardReconciliations.subjectKey, key), eq(cardReconciliations.weekStart, week));
@@ -98,11 +92,9 @@ export async function reconcileWeek(ctx: Ctx, input: ReconcileInput): Promise<Re
     const r = await resolveSubject(tx, a.subject);
     await assertPeriodOpen(tx, 'bank_week', 'all', a.weekStart);
     const prev = await lastRevision(tx, r.key, a.weekStart);
-    const accountId = await accountFor(tx, r);
     const settings = await getSettings();
     const searchTo = new Date(`${weekEndOf(a.weekStart)}T00:00:00Z`); searchTo.setUTCDate(searchTo.getUTCDate() + settings.thresholds.cardReconSearchDays);
     const placeId = await ensurePlace(tx, r.place, ctx.now);
-    const bankPlace = await ensurePlace(tx, { kind: 'bank_account', refId: accountId, legalEntityId: r.legalEntityId }, ctx.now);
     let added = 0;
     const touched = new Set<Id>();
     for (const lineId of new Set(a.lineIds)) {
@@ -111,6 +103,8 @@ export async function reconcileWeek(ctx: Ctx, input: ReconcileInput): Promise<Re
       if (!line || line.legalEntityId !== r.legalEntityId || line.direction !== 'in' || line.date < a.weekStart || line.date > searchTo.toISOString().slice(0, 10)
         || !last || !OPEN_STATUSES.includes(last.status)) return err('VALIDATION', 'bank.err.recon.line', { meta: { lineId } });
       await writeDecision(tx, ctx, line, { status: 'excluded', links: { noPost: true }, note: `cardRecon:${r.key}:${a.weekStart}` });
+      // Приход — на счёт самой строки выписки: остаток счёта в ERP обязан сходиться с банком (M-59), даже если у терминала записан другой счёт.
+      const bankPlace = await ensurePlace(tx, { kind: 'bank_account', refId: line.bankAccountId, legalEntityId: r.legalEntityId }, ctx.now);
       await postMoneyMovements(tx, { now: ctx.now }, { source: { kind: 'bank_line', id: line.id }, revision: 1, allowOverdraft: true, lines: [
         { placeId, amountDelta: -line.amount, flow: 'transfer', legalEntityId: r.legalEntityId }, { placeId: bankPlace, amountDelta: line.amount, flow: 'transfer', legalEntityId: r.legalEntityId }] });
       added += line.amount; touched.add(line.bankAccountId);
