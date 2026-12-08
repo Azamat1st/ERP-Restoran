@@ -227,7 +227,8 @@ async function requestOf(tx: Tx, lineIds: Id[]): Promise<Id | null> {
   return row?.requestId ?? null;
 }
 
-const correctSchema = z.object({ idempotencyKey: uuid, documentId: uuid, expectedRevision: z.number().int().positive(), lines: z.array(qtyLineSchema).min(1, 'movement.err.noLines').max(REQUEST_LINES_MAX), reason: optionalText,
+const correctSchema = z.object({ idempotencyKey: uuid, documentId: uuid, expectedRevision: z.number().int().positive(),
+  lines: z.array(qtyLineSchema.extend({ requestLineId: uuid.nullish() })).min(1, 'movement.err.noLines').max(REQUEST_LINES_MAX), reason: optionalText,
   /** Разрешение учредителя на правку закрытого месяца (`movement.requestStockEdit`); проверяет ledger. */
   closedEditId: uuid.nullish() });
 
@@ -250,11 +251,18 @@ export async function correctTransfer(ctx: Ctx, input: { idempotencyKey: string;
     if (doc.revision !== c.expectedRevision) return err('CONFLICT', STALE_REVISION, { meta: { revision: doc.revision } });
     const prods = await loadProducts(tx, c.lines.map((l) => l.productId));
     const fields: Record<string, string> = {};
+    const taken = new Set<number>();
     const lines = c.lines.map((l, i) => {
       const p = prods.get(l.productId);
       const q = p ? baseQty(p, l) : { ok: false as const, key: 'errors.field.invalid' };
       if (!q.ok) { fields[`lines.${i}.qty`] = q.key; return null; }
-      const old = doc.lines.find((x) => x.productId === l.productId);
+      // Своя прежняя строка: товар может стоять в отгрузке несколькими строками заявки. Новая строка берёт ещё не занятую прежнюю —
+      // названную `requestLineId` (её шлёт форма), иначе по порядку; первая попавшаяся с этим товаром собрала бы «отгружено» всех строк.
+      const mine = (x: (typeof doc.lines)[number]) => x.productId === l.productId && (!l.requestLineId || x.requestLineId === l.requestLineId);
+      const at = doc.lines.findIndex((x, j) => !taken.has(j) && mine(x));
+      const old = at >= 0 ? doc.lines[at] : doc.lines.find(mine);
+      if (l.requestLineId && !old) { fields[`lines.${i}.requestLineId`] = 'errors.field.invalid'; return null; }
+      taken.add(at);
       return { productId: l.productId, qty: q.qty, enteredQty: l.qty, enteredUnit: l.unit ?? null, pieces: l.pieces ?? null,
         pieceWeights: l.pieceWeights ?? null, requestLineId: old?.requestLineId ?? null } satisfies DocLine;
     });

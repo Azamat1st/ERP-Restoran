@@ -57,11 +57,13 @@ function receiptLines(doc: DocumentView, input: CorrectionInput): ReceiptLineInp
 /** Строки формы → строки отгрузки в базовой единице; 0 — убрать строку. Ошибки домена по строкам возвращаются к номерам строк формы. */
 async function correctTransferLines(ctx: Ctx, doc: DocumentView, input: CorrectionInput): Promise<Result<void>> {
   const products = new Map(doc.lines.map((l) => [l.id, l.productId]));
+  const requestLines = new Map(doc.lines.map((l) => [l.id, l.requestLineId ?? null]));
   const bad = input.lines.flatMap((l, i) => (l.qty === null || l.qty < 0 || !products.has(l.lineId) ? [i] : []));
   if (bad.length > 0) return err('VALIDATION', undefined, { fields: Object.fromEntries(bad.map((i) => [`lines.${i}.qty`, 'errors.field.invalid'])) });
   const kept = input.lines.flatMap((l, i) => (l.qty ? [i] : []));
-  const lines: QtyLine[] = kept.map((i) => ({ productId: products.get(input.lines[i].lineId)!, qty: input.lines[i].qty!, unit: null,
-    pieces: input.lines[i].pieces }));
+  // Строка заявки едет со строкой формы: у двух строк одного товара домен иначе не узнает, какую из них убрали.
+  const lines: (QtyLine & { requestLineId: Id | null })[] = kept.map((i) => ({ productId: products.get(input.lines[i].lineId)!, qty: input.lines[i].qty!,
+    unit: null, pieces: input.lines[i].pieces, requestLineId: requestLines.get(input.lines[i].lineId) ?? null }));
   const r = await correctTransfer(ctx, { idempotencyKey: input.idempotencyKey, documentId: doc.id, expectedRevision: input.expectedRevision, lines,
     reason: input.reason.trim() || null, closedEditId: input.closedEditId ?? null });
   if (r.ok || r.error.code !== 'VALIDATION' || !r.error.fields) return r.ok ? ok(undefined) : r;
