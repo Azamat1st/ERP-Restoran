@@ -1,7 +1,7 @@
 // Чтение для экранов: форма смены точки на день и карточка отчёта дня.
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { z } from 'zod';
-import { cardTerminals, cashRegisters, cashShortages, dailyReports, deliveryAggregators, employees, expenseArticles, expenseTemplates, incomeArticles, shiftDrafts, shiftLines, shifts, suppliers, zReports } from '@/db/schema';
+import { cardTerminals, cashRegisters, cashShortages, dailyReports, deliveryAggregators, employees, expenseArticles, expenseTemplates, incomeArticles, shiftDrafts, shiftLines, shiftPinConfirmations, shifts, suppliers, zReports } from '@/db/schema';
 import { getSettings } from '@/domain/catalog';
 import { fileKindsOf, type FileKind } from '@/domain/files';
 import { catchFailure } from '@/domain/ledger/failure';
@@ -71,6 +71,9 @@ export async function getShiftForm(ctx: Ctx, input: z.input<typeof formSchema>):
     const [report] = await tx.select().from(dailyReports).where(reportKey(point.id, businessDate));
     const rows = report ? await tx.select().from(shifts).where(eq(shifts.reportId, report.id)) : [];
     const drafts = rows.length ? await tx.select().from(shiftDrafts).where(inArray(shiftDrafts.shiftId, rows.map((r) => r.id))) : [];
+    // подтверждения PIN авансов: форма, собранная заново из черновика, показывает аванс подтверждённым, как его запишет сдача (checkAdvances)
+    const pinned = rows.length ? await tx.select({ shiftId: shiftPinConfirmations.shiftId, employeeId: shiftPinConfirmations.employeeId }).from(shiftPinConfirmations)
+      .where(inArray(shiftPinConfirmations.shiftId, rows.map((r) => r.id))) : [];
     const totalIds = rows.filter((r) => r.entryMode === 'day_total').map((r) => r.id);
     const totalLines = totalIds.length ? await tx.select().from(shiftLines).where(inArray(shiftLines.shiftId, totalIds)) : [];
     const registers = await tx.select({ id: cashRegisters.id, name: cashRegisters.name }).from(cashRegisters).where(and(eq(cashRegisters.locationId, point.id), eq(cashRegisters.isActive, true))).orderBy(asc(cashRegisters.name));
@@ -88,7 +91,7 @@ export async function getShiftForm(ctx: Ctx, input: z.input<typeof formSchema>):
       return { id: r.id, kind: r.kind, status: r.status, openedCount: r.openedCount, handedOver: r.openedCount === null ? null : r.handedOver, closingCount: r.closingCount,
         expected: counted ? r.expectedClosing : null, diff: counted ? r.diff : null, pickedUp: pickedUp.get(r.id) ?? 0, signed: Boolean(r.secondSignerWorkerId || r.secondSignerUserId), notWorkedReason: r.notWorkedReason,
         entryMode: r.entryMode, dayTotal: totalOf(r, totalLines),
-        lines: draftLines, gaps: r.status !== 'open' ? [] : computeGaps({ registers: point.hasCashRegister ? registers : [], terminals, aggregators, lines: draftLines, openedCount: r.openedCount,
+        lines: draftLines.map((l) => (l.kind === 'advance' && pinned.some((p) => p.shiftId === r.id && p.employeeId === l.employeeId) ? { ...l, pinConfirmed: true } : l)), gaps: r.status !== 'open' ? [] : computeGaps({ registers: point.hasCashRegister ? registers : [], terminals, aggregators, lines: draftLines, openedCount: r.openedCount,
           closingCount: r.closingCount, signed: Boolean(r.secondSignerWorkerId || r.secondSignerUserId), timesheet, pendingShifts: pending }) };
     });
     const month = businessDate.slice(0, 7);

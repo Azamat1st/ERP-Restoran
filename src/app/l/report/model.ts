@@ -96,7 +96,8 @@ export function fromLines(lines: readonly unknown[]): FormState {
       case 'refund': refunds.push({ key: newKey(), method: raw.method, terminalId: raw.terminalId ?? null, amount: raw.amount, reason: raw.reason }); break;
       case 'discount': discounts.push({ key: newKey(), amount: raw.amount, reason: raw.reason }); break;
       case 'expense': expenses.push({ key: newKey(), articleId: raw.articleId, payee: raw.payee, amount: raw.amount, paidBy: raw.paidBy, supplierId: raw.supplierId ?? null, photoFileId: raw.photoFileId ?? null }); break;
-      case 'advance': advances.push({ key: newKey(), employeeId: raw.employeeId, month: raw.month, amount: raw.amount, acknowledged: raw.acknowledged === true, pinConfirmed: false }); break;
+      case 'advance': advances.push({ key: newKey(), employeeId: raw.employeeId, month: raw.month, amount: raw.amount, acknowledged: raw.acknowledged === true,
+        pinConfirmed: (raw as { pinConfirmed?: unknown }).pinConfirmed === true }); break;
       case 'cash_move': moves.push({ key: newKey(), moveKind: raw.moveKind, amount: raw.amount, comment: raw.comment ?? '', incomeArticleId: raw.incomeArticleId ?? null }); break;
     }
   }
