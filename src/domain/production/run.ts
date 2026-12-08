@@ -79,6 +79,7 @@ async function write(tx: Tx, ctx: Ctx, loc: Location, s: Parsed): Promise<Result
     workerId: s.workerId };
   const doc = await createDocument(tx, ctx, { type: 'production', kind: null, status: 'posted', locationId: loc.id, lines: [outLine, ...rawLines],
     idempotencyKey: s.idempotencyKey, clientCreatedAt: s.clientCreatedAt, eventData: { production: snapshot } });
+  if (doc.replayed) return { ok: true as const, data: { documentId: doc.id, number: doc.number }, replayed: true };
   await postMovements(tx, { documentId: doc.id });
   await afterDecrease(tx, ctx, loc.id, s.consumption.map((l) => l.productId));
   return ok({ documentId: doc.id, number: doc.number });

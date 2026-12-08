@@ -94,8 +94,12 @@ export async function receiveUnplanned(ctx: Ctx, input: { idempotencyKey: string
   if (!parsed.success) return validationError(parsed.error);
   const p = parsed.data as typeof parsed.data & { lines: ReceiptLineInput[] };
   return catchFailure(() => withTx(async (tx) => {
-    const replayed = await replay(tx, ctx, p.idempotencyKey, null);
-    if (replayed?.ok) return { ok: true as const, data: { receiptId: replayed.data.receiptId, purchaseId: (await mustDoc(tx, replayed.data.receiptId)).sourceDocumentId!, next: 'invoice' as const }, replayed: true };
+    const prior = async () => {
+      const replayed = await replay(tx, ctx, p.idempotencyKey, null);
+      return replayed?.ok ? { ok: true as const, data: { receiptId: replayed.data.receiptId, purchaseId: (await mustDoc(tx, replayed.data.receiptId)).sourceDocumentId!, next: 'invoice' as const }, replayed: true } : null;
+    };
+    const replayed = await prior();
+    if (replayed) return replayed;
     const [supplier] = await tx.select({ id: suppliers.id, name: suppliers.name }).from(suppliers).where(eq(suppliers.id, p.supplierId));
     if (!supplier) fail('VALIDATION', 'errors.validation', { fields: { supplierId: 'errors.field.invalid' } });
     if (p.lines.some((l) => l.lineId !== null)) fail('VALIDATION', 'errors.validation', { fields: { lines: 'errors.field.invalid' } });
@@ -104,6 +108,8 @@ export async function receiveUnplanned(ctx: Ctx, input: { idempotencyKey: string
     const purchase = await createDocument(tx, ctx, { type: 'purchase', kind: 'unplanned', status: 'received', locationId: loc, toLocationId: loc,
       supplierId: supplier.id, lines: lines.map((l) => ({ productId: l.productId, qty: l.qty, pieces: l.pieces, pricePerUnit: null })),
       idempotencyKey: `${p.idempotencyKey}:unplanned`, clientCreatedAt: p.clientCreatedAt });
+    // Дубль запроса: второй ждал на ключе закупки, пока первый записывал её и приёмку, — это повтор, второй раз товар не приходуется.
+    if (purchase.replayed) return (await prior()) ?? fail('CONFLICT', 'ledger.idempotencyKeyTaken');
     const { receipt } = await createReceipt(tx, ctx, { incoming: await mustDoc(tx, purchase.id), locationId: loc, lines, key: p.idempotencyKey,
       clientCreatedAt: p.clientCreatedAt, photos });
     await raise(tx, { type: 'unplanned_delivery', dedupeKey: `unplanned_delivery:${purchase.id}`, at: ctx.now, locationId: loc, documentId: purchase.id,

@@ -59,9 +59,8 @@ async function lockReceipt(tx: Tx, receiptId: Id): Promise<DocumentView | null> 
 }
 
 /** Цена сырья: партия — её цена (проверка остатка партии без потолка); «без партии» — цена оценки на сейчас. */
-async function rawPriceOf(tx: Tx, ctx: Ctx, at: Id, s: Parsed): Promise<Result<Money | null>> {
+async function rawPriceOf(tx: Tx, ctx: Ctx, at: Id, s: Parsed, receipt: DocumentView | null): Promise<Result<Money | null>> {
   if (s.receiptId === null) return ok(await getValuationPrice(tx, { productId: s.rawProductId, at: ctx.now }));
-  const receipt = await lockReceipt(tx, s.receiptId); // источник первым (порядок блокировок)
   const batch = receipt && receipt.location.id === at ? await batchOf(tx, at, s.receiptId, s.rawProductId) : null;
   if (!batch) return invalid({ receiptId: 'production.cutting.err.batch' });
   if (s.rawQty > batch.remaining + EPS) return invalid({ rawQty: 'production.cutting.err.overBatch' }, { remaining: batch.remaining });
@@ -73,7 +72,11 @@ async function write(tx: Tx, ctx: Ctx, loc: Location, s: Parsed): Promise<Result
   const prods = await loadProducts(tx, [s.rawProductId, ...s.parts.map((p) => p.productId)]);
   const shape = shapeRefusal(s, prods);
   if (shape) return shape;
-  const price = await rawPriceOf(tx, ctx, at, s);
+  const receipt = s.receiptId === null ? null : await lockReceipt(tx, s.receiptId); // источник первым (порядок блокировок)
+  // Дубль запроса ждал блокировку партии, пока первый записывал разделку с тем же ключом, — это повтор, а не «больше остатка партии».
+  const replayed = receipt ? await replayPosted(tx, ctx, s.idempotencyKey) : null;
+  if (replayed) return replayed;
+  const price = await rawPriceOf(tx, ctx, at, s, receipt);
   if (!price.ok) return price;
   const rawLine: LineInput = { productId: s.rawProductId, qty: s.rawQty, enteredQty: s.rawQty, direction: -1, pricePerUnit: price.data };
   const over = await overdraftRefusal(tx, ctx, loc, [rawLine], prods, s.overdraftConfirmed);
@@ -88,6 +91,7 @@ async function write(tx: Tx, ctx: Ctx, loc: Location, s: Parsed): Promise<Result
   const lines: LineInput[] = [rawLine, ...s.parts.map((p, i): LineInput => ({ productId: p.productId, qty: p.qty, enteredQty: p.qty, direction: 1, pricePerUnit: partCosts[i] }))];
   const doc = await createDocument(tx, ctx, { type: 'cutting', kind: null, status: 'posted', locationId: at, sourceDocumentId: s.receiptId,
     lines, idempotencyKey: s.idempotencyKey, clientCreatedAt: s.clientCreatedAt, eventData: { cutting: snapshot } });
+  if (doc.replayed) return { ok: true as const, data: { documentId: doc.id, number: doc.number }, replayed: true };
   await postMovements(tx, { documentId: doc.id });
   await afterDecrease(tx, ctx, at, [s.rawProductId]);
   if (figures.deviation !== null && figures.normWastePct !== null && figures.deviation > thresholds.cuttingWasteTolerancePct) {
