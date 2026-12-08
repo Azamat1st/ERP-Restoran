@@ -1,6 +1,7 @@
-// Выход и вход (§15, деньги): с устройства стираются справочные данные с ценами и страницы с данными пользователя из кэша
+// Выход и вход (§15, деньги): с устройства стираются справочные данные с ценами, черновики форм и страницы с данными пользователя из кэша
 // service worker. Очередь отправки остаётся — её элементы уходят только под сессией владельца.
 import type { Id, Result } from '@/domain/platform/types';
+import { drafts } from '@/ui/kit/drafts';
 import { deviceUser, WHOAMI_URL } from './device-user';
 import { offlineDb, warnOffline } from './idb';
 import { forgetShiftSecrets } from './shift-secrets';
@@ -19,6 +20,11 @@ async function purgeUserPages(): Promise<void> {
 /** Зовут выход и успешный вход. Никогда не бросает: сбой пишется в консоль, а владелец уже сброшен — чужая форма не откроется. */
 export async function forgetOfflineUser(): Promise<void> {
   deviceUser.clear();
+  try {
+    drafts.clearAll(); // черновики форм точки (кит, localStorage) — без человека в ключе
+  } catch (e) {
+    warnOffline('forget drafts', e);
+  }
   const results = await Promise.allSettled([offlineDb().then((db) => db.clear('bootstrap')), purgeUserPages(), forgetShiftSecrets()]);
   for (const r of results) if (r.status === 'rejected') warnOffline('forget user', r.reason);
 }

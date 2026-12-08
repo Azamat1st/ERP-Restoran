@@ -33,4 +33,11 @@ export const drafts = {
   clear(key: string): void {
     storage()?.removeItem(PREFIX + key);
   },
+  /** Все черновики устройства: ключ не несёт человека, поэтому выход и вход (forgetOfflineUser) стирают их целиком. */
+  clearAll(): void {
+    const store = storage();
+    if (!store) return;
+    const keys = Array.from({ length: store.length }, (_, i) => store.key(i)).filter((k): k is string => k?.startsWith(PREFIX) ?? false);
+    for (const k of keys) store.removeItem(k);
+  },
 };
