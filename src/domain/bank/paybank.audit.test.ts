@@ -69,7 +69,7 @@ describe('аудит: банк', () => {
     expect(await balanceOf(acc1.id, LE.ip1)).toBe(-15_000);
   });
 
-  it.skip('PAYBANK-4 неделя банка закрыта окончательно: отмена оплаченной заявки не меняет ни строку выписки, ни долг поставщику', async () => {
+  it('PAYBANK-4 неделя банка закрыта окончательно: отмена оплаченной заявки не меняет ни строку выписки, ни долг поставщику', async () => {
     w.setNow(new Date('2026-12-03T08:00:00Z'));
     const supplierId = w.suppliers.meatYard;
     must(await postOpeningSupplierDebt(w.ctx.chief, { idempotencyKey: k(), supplierId, legalEntityId: LE.ip1, amount: 500_000, invoiceNumber: 'Н-1', dueDate: '2026-12-05' }));
