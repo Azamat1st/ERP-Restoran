@@ -19,10 +19,14 @@ export function plusDays(date: LocalDate, days: number): LocalDate {
   return at.toISOString().slice(0, 10);
 }
 
-/** Строка покупателя под блокировкой (порядок: документ → точки → покупатель; банк: строка выписки → покупатель). */
+/**
+ * Строка покупателя под блокировкой (порядок: документ → точки → покупатель; банк: строка выписки → покупатель). `FOR NO KEY UPDATE`: книгу
+ * долга она закрывает так же, но не спорит с `FOR KEY SHARE`, который вставка отгрузки со ссылкой на покупателя (FK) ставит ещё до точек, —
+ * приёмка покупателем и новая отгрузка ему же с `FOR UPDATE` ждали друг друга накрест (40P01).
+ */
 export async function lockCustomer(tx: Tx, customerId: Id): Promise<{ id: Id; paymentDays: number }> {
   const [row] = await tx.select({ id: customers.id, paymentDays: customers.paymentDays }).from(customers)
-    .where(eq(customers.id, customerId)).for('update');
+    .where(eq(customers.id, customerId)).for('no key update');
   if (!row) fail('NOT_FOUND');
   return row;
 }

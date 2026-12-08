@@ -20,9 +20,13 @@ export type InvoiceState = { id: Id; supplierId: Id; legalEntityId: Id | null; l
 type Rows = { rows: Record<string, unknown>[] };
 const num = (v: unknown): number => Number(v ?? 0);
 
-/** Блокировка поставщика: распределения одного поставщика идут по очереди. */
+/**
+ * Блокировка поставщика: распределения одного поставщика идут по очереди. `FOR NO KEY UPDATE`: книгу друг от друга она закрывает так же,
+ * но не спорит с `FOR KEY SHARE`, который вставка документа со ссылкой на поставщика (FK) ставит раньше, — две записи с одним поставщиком
+ * с `FOR UPDATE` ждали друг друга накрест (40P01). Порядок: источник → точки товара → места денег → книга контрагента.
+ */
 export async function lockSupplier(tx: Tx, supplierId: Id): Promise<{ paymentDelayDays: number | null; name: string; defaultLegalEntityId: Id | null }> {
-  const [s] = await tx.select({ days: suppliers.paymentDelayDays, name: suppliers.name, le: suppliers.defaultLegalEntityId }).from(suppliers).where(eq(suppliers.id, supplierId)).for('update');
+  const [s] = await tx.select({ days: suppliers.paymentDelayDays, name: suppliers.name, le: suppliers.defaultLegalEntityId }).from(suppliers).where(eq(suppliers.id, supplierId)).for('no key update');
   if (!s) fail('NOT_FOUND', 'debts.err.supplierNotFound');
   return { paymentDelayDays: s.days, name: s.name, defaultLegalEntityId: s.le };
 }
