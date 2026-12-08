@@ -49,6 +49,27 @@ function stored(row: typeof files.$inferSelect): StoredPhoto {
 
 const isPdfPurpose = (purpose: PhotoPurpose) => (PDF_PHOTO_PURPOSES as readonly string[]).includes(purpose);
 
+/** Файлы, записанные на диск в ещё не завершённой транзакции withFilesTx: при откате их строк нет, файлы надо убрать. */
+const uncommittedFiles = new WeakMap<Tx, string[]>();
+
+/**
+ * Транзакция, в которой пишутся фото и дальше возможен отказ (POST /api/purchases): если она откатилась, файлы, записанные
+ * в ней storePhotoInTx, удаляются с диска — иначе остаются без строки в files, и чистка сирот их не найдёт.
+ */
+export async function withFilesTx<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
+  const written: string[] = [];
+  try {
+    return await withTx(async (tx) => {
+      uncommittedFiles.set(tx, written);
+      return fn(tx);
+    });
+  } catch (error) {
+    const removed = await Promise.allSettled(written.map((relPath) => rm(path.join(config.uploadDir, relPath), { force: true })));
+    for (const r of removed) if (r.status === 'rejected') logger.warn('files.rollback_cleanup_failed', { error: r.reason });
+    throw error;
+  }
+}
+
 /**
  * Внутренняя: фото в транзакции вызывающего (POST /api/purchases — фото и документ одной транзакцией). PDF (сигнатура `%PDF-`)
  * принимается, только если вызывающий явно разрешил (`allowPdf`, R48), и у кадровых файлов; закупка не разрешает.
@@ -81,6 +102,7 @@ export async function storePhotoInTx(tx: Tx, ctx: Ctx, input: StorePhotoInput, o
   await mkdir(path.join(config.uploadDir, month), { recursive: true });
   // Кадровые файлы — на диск зашифрованными (R53); size — открытого содержимого, sha256 — HMAC открытого содержимого с ключом.
   const isEncrypted = data.purpose === 'hr_document';
+  uncommittedFiles.get(tx)?.push(relPath);
   await writeFile(path.join(config.uploadDir, relPath), isEncrypted ? encryptFile(data.bytes, relPath) : data.bytes);
   const [row] = await tx.insert(files).values({
     path: relPath, mime: type.mime, size: data.bytes.length,

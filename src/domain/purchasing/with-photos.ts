@@ -1,10 +1,10 @@
 // POST /api/purchases (§15, «Границы»): фото и закупка одной транзакцией, идемпотентно по ключу закупки,
-// фото — по "<key>:<n>". Отказ закупки откатывает и фото: ни документа, ни строк files.
+// фото — по "<key>:<n>". Отказ закупки откатывает и фото: ни документа, ни строк files, ни файлов на диске (withFilesTx).
 import { randomUUID } from 'node:crypto';
 import { catchFailure } from '@/domain/ledger';
-import { storePhotoInTx } from '@/domain/files';
+import { storePhotoInTx, withFilesTx } from '@/domain/files';
 import { can } from '@/domain/identity/permissions';
-import { err, withTx } from '@/domain/platform';
+import { err } from '@/domain/platform';
 import type { Ctx, Id, IsoDateTime, Result } from '@/domain/platform/types';
 import { preparePurchase, replayPurchase, submitInTx } from './purchases';
 import type { PurchaseInput, SubmitPurchaseResult } from './types';
@@ -36,7 +36,7 @@ export async function submitPurchaseWithPhotos(ctx: Ctx, input: { payload: Purch
   const prep = await preparePurchase(ctx, { ...input.payload, photos });
   if (!prep.ok) return prep;
   try {
-    return await catchFailure(() => withTx(async (tx) => {
+    return await catchFailure(() => withFilesTx(async (tx) => {
       const stored = new Map<string, Id>();
       for (const ph of input.photos) {
         const saved = await storePhotoInTx(tx, ctx, { idempotencyKey: `${key}:${ph.n}`, bytes: ph.bytes, mimeType: ph.mimeType,
