@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from '@/db/client';
 import { bankAccounts, bankLines, cardTerminals, cashRegisters, deliveryAggregators, expenseArticles, locations } from '@/db/schema';
 import { decideBankLine, uploadStatement } from '@/domain/bank';
-import { countShiftClose, openShift, submitShift, type ShiftLineInput } from '@/domain/cash';
+import { countShiftClose, issueFromMainCash, openShift, submitShift, type ShiftLineInput } from '@/domain/cash';
 import { postOpeningBalance, upsertExpenseArticle } from '@/domain/money';
 import { importOfficialPay, recordTimesheet } from '@/domain/payroll';
 import { fakePhoto, makeWorld, resetDb, type World } from '@/testkit';
@@ -72,7 +72,7 @@ describe('аудит: итог ОПиУ сети и прибыль учреди�
     expect(report.totals).toMatchObject({ amount: 140_000_00 });
   });
 
-  it.skip('PAYBANK-12 ФОТ в ОПиУ = начислено + НДФЛ и взносы из файла 1С (а не выплаты месяца); уплата налогов банком числа не меняет', async () => {
+  it('PAYBANK-12 ФОТ в ОПиУ = начислено + НДФЛ и взносы из файла 1С (а не выплаты месяца); уплата налогов банком числа не меняет', async () => {
     const wb = new ExcelJS.Workbook(); const ws = wb.addWorksheet('1С');
     ws.addRow(['ФИО', 'ИНН сотрудника', 'На карту', 'НДФЛ', 'Взносы']); ws.addRow(['[демо] Сотрудник официальный', '', '8000,00', '1200,00', '2400,00']);
     must(await importOfficialPay(w.ctx.ipacc, { bytes: new Uint8Array(await wb.xlsx.writeBuffer()), legalEntityId: LE.ip1, month: '2026-12', fileName: 'zp.xlsx' }));
@@ -90,7 +90,19 @@ describe('аудит: итог ОПиУ сети и прибыль учреди�
     const [line] = await getDb().select().from(bankLines);
     must(await decideBankLine(w.ctx.ipacc, { lineId: line.id, decision: 'post', flow: 'tax_payroll' }));
 
+    // аванс из главной кассы — выплата, а не начисление: прибыль от него не меняется
+    must(await postOpeningBalance(w.ctx.chief, { idempotencyKey: key(), place: { kind: 'main_cash' }, amount: 10_000_000 }));
+    must(await issueFromMainCash(w.ctx.chief, { idempotencyKey: key(), purpose: 'salary_advance', amount: 100_000, employeeId: pw.official, month: '2026-12', acknowledged: true }));
+
     expect(accrued).toBe(1_090_909);
     expect(await pnlTotal(w.ctx.admin, DEC)).toBe(-(accrued + TAXES));
+    expect(must(await getProfitDistribution(w.ctx.admin, { month: '2026-12' })).profit).toBe(-(accrued + TAXES));
+    // строки: начисление — у точки сотрудника, налоги с ФОТ — общий расход без точки; итог отчёта без точки = итог сети
+    const report = must(await runReport(w.ctx.chief, { reportId: 'pnl', filters: { period: DEC } }));
+    expect(report.rows.map((r) => [r.location, r.kind, r.amount])).toEqual([['Ресторан 1', 'staff', -accrued]]);
+    expect(report.totals).toMatchObject({ amount: -(accrued + TAXES) });
+    // месяц начисления относится к своему последнему дню: период без 31.12 декабрьского ФОТ не несёт, сумма соседних периодов = месяц
+    expect(await pnlTotal(w.ctx.admin, { from: '2026-12-01', to: '2026-12-15' })).toBe(0);
+    expect(await pnlTotal(w.ctx.admin, { from: '2026-12-16', to: '2026-12-31' })).toBe(-(accrued + TAXES));
   });
 });

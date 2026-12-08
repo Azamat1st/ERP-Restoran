@@ -9,7 +9,7 @@ import type { QueryArgs, ReportDefinition, ReportQuery, Row } from '../types';
 import { adminOnly, col, LOCATION, noScope, PERIOD, title } from './common';
 import { LIVE_ROW, pnlValueSql, rowDateSql } from './incomeExpenseSql';
 import { receivedUnitPriceSql } from '@/domain/purchasing/prices';
-import { pnlBase, sharedShares, type Alloc } from './pnl';
+import { pnlBase, pnlParts, type PnlParts } from './pnl';
 import { fotAccrued, fotPercent, monthPlans, monthsOfPeriod, percentOfPlan, periodPlan } from '../revenuePlan';
 import { revenueRows } from '../founders/queries';
 import type { Money } from '@/domain/platform/types';
@@ -31,7 +31,7 @@ const share = (part: number, whole: number): number | null => (whole > 0 ? Math.
  * План и ФОТ % — общие правила `revenuePlan.ts` (те же, что у экрана учредителей); чеки — из Z-отчётов смен; расхождения кассы — денежные,
  * как в отчёте cash_discrepancies. Нет данных за период — пусто, не ноль.
  */
-function base(args: QueryArgs, s: Settings, shares: Alloc[], ext: Map<string, Ext>): SQL {
+function base(args: QueryArgs, s: Settings, shares: PnlParts, ext: Map<string, Ext>): SQL {
   const { filters: f } = args;
   const period = range(f.period);
   const where_ = str(f.location);
@@ -80,9 +80,9 @@ function base(args: QueryArgs, s: Settings, shares: Alloc[], ext: Map<string, Ex
 }
 
 /** Общие расходы, план и ФОТ % периода: считаются готовыми функциями владельцев до запроса и подставляются в него значениями. */
-async function prepare(args: QueryArgs, s: Settings): Promise<{ shares: Alloc[]; ext: Map<string, Ext> }> {
+async function prepare(args: QueryArgs, s: Settings): Promise<{ shares: PnlParts; ext: Map<string, Ext> }> {
   const period = range(args.filters.period) as Period | null;
-  const shares = await sharedShares(args, s.timezone);
+  const shares = await pnlParts(args, s.timezone);
   if (!period) return { shares, ext: new Map() };
   const months = monthsOfPeriod(period.from, period.to);
   const [plans, ids, revenue] = await Promise.all([monthPlans(months),
