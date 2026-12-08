@@ -93,13 +93,17 @@ describe('аудит: банк', () => {
     expect(after).toEqual({ cancel: 'CONFLICT money.err.periodClosed', line: 'posted', debt: 0 });
   });
 
-  it.skip('PAYBANK-9 CSV с запятой-разделителем и суммой «1234,56» без кавычек: файл отклонён или сумма 1 234,56, но не 1 234,00', () => {
-    const file = readTable(new TextEncoder().encode('Дата,Сумма,Контрагент\r\n01.02.2026,1234,56,ООО Заготовка\r\n02.02.2026,-200,ООО Заготовка\r\n'));
-    if (!file.ok) return; // отказ файла — правильный исход
-    const parsed = parseTableRows(file.data.rows, acc1.number, suggestMapping(file.data.headers, file.data.headerRow));
-    if (!parsed.ok) return; // отказ с номером строки — правильный исход
-    const first = parsed.data.statement.lines[0];
-    expect({ amount: first.amount, name: first.name }).toEqual({ amount: 123_456, name: 'ООО Заготовка' });
+  it('PAYBANK-9 CSV с запятой-разделителем и суммой «1234,56» без кавычек: в строке больше ячеек, чем колонок, — отказ файла с номером строки', () => {
+    const read = (text: string) => {
+      const file = readTable(new TextEncoder().encode(text));
+      if (!file.ok) return { error: file.error.messageKey };
+      const parsed = parseTableRows(file.data.rows, acc1.number, suggestMapping(file.data.headers, file.data.headerRow));
+      return parsed.ok ? { lines: parsed.data.statement.lines.map((l) => [l.amount, l.name]) } : { error: parsed.error.messageKey, row: parsed.error.meta?.row };
+    };
+    // было: сумма 1 234,00 и контрагент «56» — без отказа
+    expect(read('Дата,Сумма,Контрагент\r\n02.02.2026,-200,ООО Заготовка\r\n01.02.2026,1234,56,ООО Заготовка\r\n')).toEqual({ error: 'bank.err.tooManyCells', row: 3 });
+    // хвостовой разделитель (пустая лишняя ячейка) — обычный файл банка, он читается
+    expect(read('Дата;Сумма;Контрагент\r\n01.02.2026;1234,56;ООО Заготовка;\r\n')).toEqual({ lines: [[123_456, 'ООО Заготовка']] });
   });
 
   it.skip('PAYBANK-10 одна выписка двумя запросами сразу (двойное нажатие): оба ответа — Result, второй — повтор, а не исключение', async () => {

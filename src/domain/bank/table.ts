@@ -234,10 +234,12 @@ const monthFirstAt = (data: string[][], mapping: TableMapping) =>
 
 /**
  * Строки после заголовка → строки выписки. Пропуск (`skipped`) — строка без цифр в дате («Итого») или с нулевыми суммами;
- * ошибка — с номером строки файла (`meta.row`): `bank.err.badDate`, `badRow`, `incomeNegative`, `dateMonthFirst` (даты «месяц/день» — отказ всего файла).
+ * ошибка — с номером строки файла (`meta.row`): `bank.err.badDate`, `badRow`, `incomeNegative`, `dateMonthFirst` (даты «месяц/день» — отказ всего файла),
+ * `tooManyCells` — в строке есть непустая ячейка правее последней колонки заголовка: колонки сдвинуты (десятичная запятая при разделителе-запятой), не угадываем.
  */
 export function parseTableRows(rows: string[][], accountNumber: string, mapping: TableMapping): Result<{ statement: ParsedStatement; skipped: number }> {
-  if (!mappingComplete(mapping, rows[mapping.headerRow]?.length ?? 0)) return err('VALIDATION', 'bank.err.mappingRequired');
+  const width = rows[mapping.headerRow]?.length ?? 0;
+  if (!mappingComplete(mapping, width)) return err('VALIDATION', 'bank.err.mappingRequired');
   const data = rows.slice(mapping.headerRow + 1);
   if (data.length > MAX_STATEMENT_ROWS) return err('VALIDATION', 'bank.err.tooManyRows', { meta: { max: MAX_STATEMENT_ROWS } });
   const fileRow = (n: number) => mapping.headerRow + n + 2;
@@ -247,6 +249,7 @@ export function parseTableRows(rows: string[][], accountNumber: string, mapping:
   let skipped = 0;
   for (const [n, row] of data.entries()) {
     if (row.every((c) => c.trim() === '')) continue;
+    if (row.slice(width).some((c) => c.trim() !== '')) return err('VALIDATION', 'bank.err.tooManyCells', { meta: { row: fileRow(n) } });
     const r = rowOf(row, mapping);
     if ('error' in r) return err('VALIDATION', r.error, { meta: { row: fileRow(n) } });
     if ('skip' in r) skipped += 1; else lines.push(r.line);

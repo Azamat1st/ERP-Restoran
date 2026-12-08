@@ -49,7 +49,8 @@
     },
     "incomeNegative": "{row}-qator: kirim ustunida minusli summa (storno) — fayldagi qatorni tuzating",
     "preview": "Birinchi qatorlar",
-    "skipped": "Oʻtkazib yuborilgan qatorlar (jami va boʻsh): {count}"
+    "skipped": "Oʻtkazib yuborilgan qatorlar (jami va boʻsh): {count}",
+    "tooManyCells": "{row}-qator: kataklar sarlavhadagi ustunlardan koʻp — ajratgich va qoʻshtirnoqlarni tekshiring"
   },
   "statements": {
     "empty": "Hozircha koʻchirmalar yoʻq"
@@ -164,6 +165,7 @@
     "incomeNegative": "Kirim ustunida minusli summa (storno) — fayldagi qatorni tuzating",
     "mappingRequired": "Sana va summa ustunlarini tanlang",
     "tableNotRecognized": "Jadval aniqlanmadi: ustunlar «;», «,» yoki tabulyatsiya bilan ajratilishi kerak",
+    "tooManyCells": "Qatorda kataklar sarlavhadagi ustunlardan koʻp — ajratgich va qoʻshtirnoqlarni tekshiring",
     "recordedGone": "Bu harakat boshqa qatorda belgilangan yoki bekor qilingan — sahifani yangilang",
     "notReopenable": "Saralashga faqat «ERPda allaqachon kiritilgan» qatorini qaytarish mumkin"
   },

@@ -39,7 +39,7 @@ export function useTableStatement(accounts: { id: string }[], saved: Record<stri
 }
 
 /** Ошибки строки файла: на экране — с номером строки (`bank.upload.<имя>`), в общем виде — `bank.err.<имя>`. */
-const ROW_ERRORS = ['badRow', 'badDate', 'incomeNegative', 'dateMonthFirst'];
+const ROW_ERRORS = ['badRow', 'badDate', 'incomeNegative', 'dateMonthFirst', 'tooManyCells'];
 
 function errorText(t: ReturnType<typeof useTranslations>, error: DomainError): string {
   const name = error.messageKey.replace(/^bank\.err\./, '');
