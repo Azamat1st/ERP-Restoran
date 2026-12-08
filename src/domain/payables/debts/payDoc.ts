@@ -1,7 +1,7 @@
 // Оплата долга поставщику через денежный документ: из главной кассы (с утверждением выдачи) и из подотчёта закупщика.
 import { and, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { approvals, moneyDocs, users } from '@/db/schema';
+import { approvals, moneyDocs, suppliers, users } from '@/db/schema';
 import { settleMainCashIssue } from '@/domain/cash/transfers/mainCash';
 import { can } from '@/domain/identity/permissions';
 import { catchFailure, fail } from '@/domain/ledger/failure';
@@ -36,7 +36,10 @@ export async function paySupplierFromMainCash(ctx: Ctx, input: PayFromCashInput)
   const invoiceFileId = a.invoiceFileId;
   if (!invoiceFileId) return err('VALIDATION', 'debts.err.invoicePhotoRequired');
   return catchFailure(() => withTx(async (tx) => {
-    const supplier = await lockSupplier(tx, a.supplierId);
+    // Поставщик здесь только читается (имя в документ): его книгу блокирует `applyPayment` — после места денег (порядок блокировок). Взятая заранее,
+    // она встречалась накрест с «проверил» по прежней оплате тому же поставщику (главная касса → поставщик) — 40P01.
+    const [supplier] = await tx.select({ name: suppliers.name }).from(suppliers).where(eq(suppliers.id, a.supplierId));
+    if (!supplier) fail('NOT_FOUND', 'debts.err.supplierNotFound');
     const from = await ensurePlace(tx, { kind: 'main_cash' }, ctx.now);
     const doc = await createMoneyDoc(tx, ctx, { type: 'main_cash_issue', status: 'awaiting_approval', flow: 'debt_payment', fromPlaceId: from, amount: a.amount,
       legalEntityId: a.legalEntityId, counterparty: supplier.name, reason: 'supplier_debt', idempotencyKey: a.idempotencyKey,
