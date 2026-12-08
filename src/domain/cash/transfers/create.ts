@@ -16,17 +16,22 @@ export type BlindResult = CreatedTransfer & { counted: Money; expected: Money; d
 
 const pickupSchema = z.object({ idempotencyKey: key, locationId: uuid, counted: kopecks, leftForChange: z.number().int().min(0).max(100_000_000_000).nullish() });
 
-/** Снятие кассы: менеджер кассы насчитал наличные в кассе точки (книги не видел), управляющий точки подтвердит. Деньги — при подтверждении. */
+/**
+ * Снятие кассы: менеджер кассы насчитал наличные в кассе точки (книги не видел), управляющий точки подтвердит. Деньги — при подтверждении.
+ * «Насчитано» — вся касса: с книгой сверяется она. Уносится «насчитано − оставлено на размен»: это сумма документа, размен остаётся в кассе точки.
+ */
 export async function createCashPickup(ctx: Ctx, input: z.input<typeof pickupSchema>): Promise<Result<BlindResult>> {
   const parsed = pickupSchema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
   const a = parsed.data;
+  const picked = a.counted - (a.leftForChange ?? 0);
   return catchFailure(() => withTx(async (tx) => {
     if (!can(ctx.actor, 'cash.pickup.create', { locationId: a.locationId })) return err('FORBIDDEN');
     const again = await transferByDocKey(tx, ctx, a.idempotencyKey);
     if (again) return ok<BlindResult>({ docId: again.docId, number: again.number, replayed: true, counted: again.row.countedBySender ?? 0, expected: again.row.expectedBook ?? 0, diff: again.row.diff ?? 0 });
     const point = await loadPoint(tx, a.locationId);
     if (!point) return err('NOT_FOUND', 'cash.err.pointNotFound');
+    if (picked <= 0) return err('VALIDATION', 'transfers.err.changeOverCounted');
     // касса точки под блокировкой: книга читается после чужого снятия, а второе снятие, пока первое не подтверждено, не создаётся
     const till = await lockTill(tx, a.locationId, ctx.now);
     if (await openPickupFrom(tx, till)) return err('CONFLICT', 'transfers.err.pickupOpen');
@@ -34,7 +39,7 @@ export async function createCashPickup(ctx: Ctx, input: z.input<typeof pickupSch
     const diff = a.counted - expected;
     const created = await createMoneyDoc(tx, ctx, { type: 'cash_pickup', status: 'awaiting_counterparty', locationId: a.locationId,
       fromPlaceId: till, toPlaceId: await managerPlace(tx, ctx.actor.userId, ctx.now),
-      amount: a.counted, idempotencyKey: a.idempotencyKey });
+      amount: picked, idempotencyKey: a.idempotencyKey });
     if (created.replayed) fail('CONFLICT', 'ledger.idempotencyKeyTaken');
     await tx.insert(cashTransfers).values({ moneyDocId: created.id, kind: 'pickup', countedBySender: a.counted, expectedBook: expected, diff,
       leftForChange: a.leftForChange ?? null, createdAt: ctx.now });

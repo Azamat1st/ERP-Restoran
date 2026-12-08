@@ -15,6 +15,8 @@ export type TransferAct = {
   employeeName: string | null; payrollMonth: string | null;
   createdAt: Date; confirmedAt: Date | null; authorName: string; counterpartName: string | null; locationName: string | null;
   countedBySender: Money | null; countedByReceiver: Money | null;
+  /** Снятие кассы: оставлено на размен; `amount` — снятое («насчитано − размен»). */
+  leftForChange: Money | null;
   /** Книга и разница — только отправителю и сети; подтверждающий точки до подтверждения их не видит (слепота). */
   expectedBook: Money | null; diff: Money | null; shortageAmount: Money | null;
   period: { from: string | null; to: string | null } | null; perLocation: { name: string; amount: Money }[];
@@ -45,7 +47,7 @@ export async function getTransferAct(ctx: Ctx, input: { docId: string }): Promis
       docId: doc.id, number: doc.number, type: doc.type, status: doc.status, amount: doc.amount, flow: doc.flow, reason: doc.reason,
       employeeName: row.employeeName, payrollMonth: doc.payrollMonth,
       createdAt: doc.createdAt, confirmedAt: doc.confirmedAt, authorName: row.authorName, counterpartName: row.otherName, locationName: row.locationName,
-      countedBySender: t?.countedBySender ?? null, countedByReceiver: t?.countedByReceiver ?? null,
+      countedBySender: t?.countedBySender ?? null, countedByReceiver: t?.countedByReceiver ?? null, leftForChange: t?.leftForChange ?? null,
       expectedBook: sees ? t?.expectedBook ?? null : null, diff: sees ? t?.diff ?? null : null, shortageAmount: sees ? t?.shortageAmount ?? null : null,
       period: per ? { from: per.from, to: per.to } : null, perLocation: per?.locations ?? [],
     });

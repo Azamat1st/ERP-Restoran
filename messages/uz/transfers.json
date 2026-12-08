@@ -9,6 +9,7 @@
     "payeeRequired": "Oluvchini tanlang",
     "countRequired": "Necha pul sanaganingizni kiriting",
     "pickupOpen": "Bu kassadan yechish allaqachon tasdiqlanishini kutmoqda — tasdiqlanishini yoki bekor qilinishini kuting",
+    "changeOverCounted": "Maydalash uchun sanalgandan kam qoldirilmagan — olinadigan pul yoʻq",
     "overHand": "Qoʻlingizda bu summadan kam pul bor",
     "expenseDisabled": "Bu kassadan xarajat hozir mavjud emas"
   },
@@ -181,6 +182,7 @@
     "purpose": "Asos",
     "countedBySender": "Yuboruvchi sanadi",
     "countedByReceiver": "Oluvchi sanadi",
+    "picked": "Olingan",
     "book": "Kitob boʻyicha",
     "diff": "Farq",
     "shortage": "Kamomad",

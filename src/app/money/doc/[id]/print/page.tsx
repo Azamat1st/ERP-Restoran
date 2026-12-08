@@ -43,6 +43,7 @@ export default async function TransferActPrintPage({ params }: { params: Promise
   meta.push({ label: t('status'), value: tt(`status.${act.status}`) });
   if (act.reason) meta.push({ label: t('purpose'), value: act.reason });
   if (act.countedBySender !== null) meta.push({ label: t('countedBySender'), value: money(act.countedBySender) });
+  if (act.leftForChange) meta.push({ label: tt('ui.leftForChange'), value: money(act.leftForChange) }, { label: t('picked'), value: money(act.amount) });
   if (act.countedByReceiver !== null) meta.push({ label: t('countedByReceiver'), value: money(act.countedByReceiver) });
   if (act.expectedBook !== null) meta.push({ label: t('book'), value: money(act.expectedBook) });
   if (act.diff !== null) meta.push({ label: t('diff'), value: money(act.diff) });
