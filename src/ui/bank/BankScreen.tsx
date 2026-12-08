@@ -1,10 +1,10 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 import { articleLabel } from '@/ui/money/articleName';
-import { countBankLines, listBankRules, listBankLines, listStatementGaps, listStatements, listTableMappings, type BankLineStatus, type RecordedCandidate } from '@/domain/bank';
+import { countBankLines, listBankArticles, listBankRules, listBankLines, listStatementGaps, listStatements, listTableMappings, type BankLineStatus, type RecordedCandidate } from '@/domain/bank';
 import { listEmployees } from '@/domain/payroll';
 import { listCustomerOptions } from '@/domain/sales';
 import { getSettings } from '@/domain/catalog';
-import { listBankAccounts, listExpenseArticles, listIncomeArticles } from '@/domain/money';
+import { listBankAccounts } from '@/domain/money';
 import type { Ctx, Locale } from '@/domain/platform/types';
 import { formatDate, formatMoney } from '@/i18n/format';
 import { EmptyState } from '@/ui/kit/EmptyState';
@@ -27,9 +27,9 @@ const OPEN_STATUSES: BankLineStatus[] = ['suggested', 'to_sort', 'possible_dupli
 export async function BankBody({ ctx, tab, filter = 'open', basePath }: { ctx: Ctx; tab: BankTab; filter?: LineFilter; basePath: string }) {
   const [t, tAll, locale, settings] = await Promise.all([getTranslations('bank'), getTranslations(), getLocale(), getSettings()]);
   const money = (v: number | null) => (v === null ? '—' : formatMoney(v, { locale: locale as Locale, symbol: settings.currencySymbol }));
-  const [accounts, articles, incomes] = await Promise.all([listBankAccounts(ctx, { activeOnly: true }), listExpenseArticles(ctx), listIncomeArticles(ctx, { activeOnly: true })]);
-  const articleOptions = articles.ok ? articles.data.filter((a) => a.isActive !== false).map((a) => ({ id: a.id, label: articleLabel(tAll, a) })) : [];
-  const incomeOptions = incomes.ok ? incomes.data.map((a) => ({ id: a.id, label: articleLabel(tAll, a) })) : [];
+  const [accounts, articles] = await Promise.all([listBankAccounts(ctx, { activeOnly: true }), listBankArticles(ctx)]);
+  const articleOptions = articles.ok ? articles.data.expense.map((a) => ({ id: a.id, label: articleLabel(tAll, a) })) : [];
+  const incomeOptions = articles.ok ? articles.data.income.map((a) => ({ id: a.id, label: articleLabel(tAll, a) })) : [];
   if (tab === 'statements') {
     const [st, gaps, mappings] = await Promise.all([listStatements(ctx), listStatementGaps(ctx), listTableMappings(ctx)]);
     if (!st.ok || !accounts.ok) return <NoAccess />;

@@ -5,7 +5,7 @@ export { canWorkBank } from './access';
 export { matchRule, listBankRules, upsertBankRule, type BankRule, type BankRuleInput } from './rules';
 export { uploadStatement, type UploadResult } from './upload';
 export { applyRules, decideBankLine, type DecideBankLineInput } from './decide';
-export { listBankLines, listStatements, countBankLines, listStatementGaps, listTableMappings, type BankLineView, type StatementView, type StatementGap } from './read';
+export { listBankArticles, listBankLines, listStatements, countBankLines, listStatementGaps, listTableMappings, type BankArticleOption, type BankLineView, type StatementView, type StatementGap } from './read';
 export { releaseBankLine } from './release';
 export { RECORDED_MATCH_DAYS, RECORDED_REVERSED_SOURCE, type RecordedCandidate, type RecordedSource } from './recorded';
 export * from './types';

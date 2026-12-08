@@ -1,7 +1,7 @@
 // Чтение банка: строки со статусом (последнее решение), выписки. Область — свои ИП: `can('bank.work', { legalEntityId })`.
-import { and, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import { getDb } from '@/db/client';
-import { bankAccounts, bankLineDecisions, bankLines, bankStatements, paymentRequests, suppliers, type BankLineStatus } from '@/db/schema';
+import { bankAccounts, bankLineDecisions, bankLines, bankStatements, expenseArticles, incomeArticles, paymentRequests, suppliers, type BankLineStatus } from '@/db/schema';
 import { bankScopeIds, canWorkBank } from './access';
 import { err, ok } from '@/domain/platform';
 import type { Ctx, Id, Result } from '@/domain/platform/types';
@@ -117,4 +117,23 @@ export async function listTableMappings(ctx: Ctx): Promise<Result<Map<Id, SavedT
     if (meta.success && canWorkBank(ctx.actor, r.legalEntityId)) saved.set(r.accountId, { headers: meta.data.headers, mapping: meta.data.mapping });
   }
   return ok(saved);
+}
+
+export type BankArticleOption = { id: Id; name: string; systemCode: string | null };
+
+/**
+ * Статьи для разноса строк и правил разноса (A11): расходы — все действующие; доходы — действующие, у бух. по ИП — без статей чужих ИП.
+ * Справочник денег (`money.articles.view`) бухгалтеру по ИП закрыт, поэтому список открыт тому же кругу, что работает с банком (как `listRequestArticles`).
+ */
+export async function listBankArticles(ctx: Ctx): Promise<Result<{ expense: BankArticleOption[]; income: BankArticleOption[] }>> {
+  if (!canWorkBank(ctx.actor)) return err('FORBIDDEN');
+  const scope = bankScopeIds(ctx.actor);
+  const ownIncome = scope ? (scope.length ? or(isNull(incomeArticles.legalEntityId), inArray(incomeArticles.legalEntityId, [...scope])) : isNull(incomeArticles.legalEntityId)) : undefined;
+  const [expense, income] = await Promise.all([
+    getDb().select({ id: expenseArticles.id, name: expenseArticles.name, systemCode: expenseArticles.systemCode }).from(expenseArticles)
+      .where(eq(expenseArticles.isActive, true)).orderBy(asc(expenseArticles.name)),
+    getDb().select({ id: incomeArticles.id, name: incomeArticles.name, systemCode: incomeArticles.systemCode }).from(incomeArticles)
+      .where(and(eq(incomeArticles.isActive, true), ownIncome)).orderBy(asc(incomeArticles.name)),
+  ]);
+  return ok({ expense, income });
 }
