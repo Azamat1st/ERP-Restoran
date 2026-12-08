@@ -122,18 +122,37 @@ describe('MONEY-1: менеджер кассы снял деньги при от
 });
 
 describe('MONEY-5: решение по недостаче после закрытия недели', () => {
-  it('недостачу смены можно списать и после того, как неделю закрыли', async () => {
+  it('недостачу смены после закрытия недели списывают по разрешению учредителя', async () => {
+    const [{ id: terminalId }] = await rows<{ id: string }>(sql`select id from card_terminals where location_id = ${w.loc.rest1}`);
     const day = await shift(w.ctx.rest1, 0, 50_000, [{ kind: 'revenue_cash', amount: 100_000 }], { diffComment: 'не хватает 500' });
     expect((await rows<{ status: string }>(sql`select status from cash_shortages`))[0]).toEqual({ status: 'pending' });
     at('2026-12-08T04:00:00Z');
     await closeWeek();
 
-    const decided = await decideShortage(w.ctx.chief, { shiftId: day.shiftId, decision: 'write_off' });
+    // без разрешения закрытая неделя списание не принимает; просьба, которую учредитель ещё не разрешил, — тоже
+    const refused = await decideShortage(w.ctx.chief, { shiftId: day.shiftId, decision: 'write_off' });
+    const asked = must(await requestReportEdit(w.ctx.chief, { idempotencyKey: key(), reportId: day.reportId, reason: 'недостача не решена до закрытия недели' })) as { requestId: string };
+    const early = await decideShortage(w.ctx.chief, { shiftId: day.shiftId, decision: 'write_off', closedEditId: asked.requestId });
 
-    expect(outcome(decided)).toBe('OK');
+    // Act: учредитель разрешил — «Списать» идёт с его разрешением
+    must(await decideClosedEdit(w.ctx.admin, { requestId: asked.requestId, decision: 'approved' }));
+    const decided = await decideShortage(w.ctx.chief, { shiftId: day.shiftId, decision: 'write_off', closedEditId: asked.requestId });
+
+    // Assert: расход «Недостача кассы» записан днём отчёта под этим разрешением, недостача решена
+    const expense = await rows<{ amount: string; day: string; permit: string | null }>(sql`
+      select amount_delta::bigint as amount, business_date::text as day, closed_edit_id as permit from money_movements where flow = 'shortage_write_off'`);
+    expect({ refused: outcome(refused), early: outcome(early), decided: outcome(decided), shortage: (await rows<{ status: string }>(sql`select status from cash_shortages`))[0].status,
+      expense: expense.map((e) => ({ ...e, amount: Number(e.amount) })) })
+      .toEqual({ refused: 'CONFLICT money.err.periodClosed', early: 'CONFLICT money.err.closedEditNotApproved', decided: 'OK', shortage: 'write_off',
+        expense: [{ amount: -50_000, day: '2026-12-01', permit: asked.requestId }] });
+
+    // разрешение потрачено списанием: править отчёт по нему же нельзя
+    const reuse = await reviseReport(w.ctx.rest1, { idempotencyKey: key(), shiftId: day.shiftId, reason: 'забыли выручку по карте', closedEditId: asked.requestId,
+      lines: [{ kind: 'revenue_cash', amount: 100_000 }, { kind: 'revenue_card', terminalId, amount: 5_000 }] });
+    expect(outcome(reuse)).toBe('CONFLICT money.err.closedEditUsed');
   });
 
-  it('недостачу по акту приёма в главную кассу можно списать и после закрытия недели', async () => {
+  it('недостачу по акту приёма в главную кассу после закрытия недели списывают по разрешению учредителя на эту неделю', async () => {
     must(await postOpeningBalance(w.ctx.chief, { idempotencyKey: key(), place: { kind: 'point_till', locationId: w.loc.rest1 }, amount: 100_000 }));
     const pickup = must(await createCashPickup(w.ctx.cashman, { idempotencyKey: key(), locationId: w.loc.rest1, counted: 100_000 })) as { docId: string };
     must(await confirmCashTransfer(w.ctx.rest1, { docId: pickup.docId }));
@@ -143,7 +162,11 @@ describe('MONEY-5: решение по недостаче после закры�
     await closeWeek();
     const [{ id: transferId }] = await rows<{ id: string }>(sql`select id from cash_transfers where kind = 'handover'`);
 
-    const decided = await decideTransferShortage(w.ctx.admin, { transferId, decision: 'write_off' });
+    // у строки списания нет точки — разрешение нужно на неделю банка; решает только учредитель, его просьба разрешена сразу.
+    // Команда разрешения пока не принимает: на экране главной кассы негде указать причину (вопрос пользователю) — тест остаётся красным.
+    const permit = must(await requestClosedEdit(w.ctx.admin, { idempotencyKey: key(), kind: 'bank_week', scopeKey: 'all', periodKey: WEEK,
+      reason: 'недостача по акту не решена до закрытия недели' })) as { requestId: string };
+    const decided = await decideTransferShortage(w.ctx.admin, { transferId, decision: 'write_off', closedEditId: permit.requestId } as Parameters<typeof decideTransferShortage>[1]);
 
     // в главной кассе пересчитано 900 ₽, по журналу после списания должно стать столько же
     expect({ decided: outcome(decided), mainCash: await bookOf('main_cash') }).toEqual({ decided: 'OK', mainCash: 90_000 });

@@ -106,7 +106,8 @@ export default async function DailyReportPage({ params }: { params: Promise<{ id
             )}
             {canRevise && s.status === 'submitted' && s.entryMode !== 'day_total' && <ReviseForm shiftId={s.id} shiftLabel={t(`shiftKind.${s.kind}`)} lines={linesAsInput(s.lines, s.zReports)}
               currencySymbol={settings.currencySymbol} closedEditId={closedEditId} />}
-            {s.shortage?.status === 'pending' && canDecide && <ShortageDecision shiftId={s.id} amountLabel={money(s.shortage.amount)} employees={employees} />}
+            {s.shortage?.status === 'pending' && canDecide && <ShortageDecision shiftId={s.id} amountLabel={money(s.shortage.amount)} employees={employees}
+              closedEditId={closedEdit?.state === 'approved' ? closedEditId : null} />}
             {s.shortage?.status === 'pending' && !canDecide && <Tag tone="warn">{t('shortageWaiting', { amount: money(s.shortage.amount) })}</Tag>}
             {s.shortage && s.shortage.status !== 'pending' && <Tag tone="neutral">{t(`shortage.${s.shortage.status}`, { amount: money(s.shortage.amount) })}</Tag>}
           </section>

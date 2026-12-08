@@ -11,17 +11,19 @@ import { type SubmitState, useSubmit } from '@/ui/kit/submit';
 import { INPUT, PRIMARY_BUTTON, SECONDARY_BUTTON } from '@/ui/kit/tone';
 import { decideShortageAction } from './actions';
 
-type Props = { shiftId: Id; amountLabel: string; employees: { id: Id; fullName: string }[] };
+type Props = { shiftId: Id; amountLabel: string; employees: { id: Id; fullName: string }[];
+  /** Разрешение учредителя на правку закрытого отчёта: с ним «Списать» проходит и после закрытия недели. */
+  closedEditId?: Id | null };
 
 /** Недостача выше порога ждёт решения: «Списать» — расход «Недостача кассы», «Удержать» — долг сотрудника со ссылкой на смену. */
-export function ShortageDecision({ shiftId, amountLabel, employees }: Props) {
+export function ShortageDecision({ shiftId, amountLabel, employees, closedEditId }: Props) {
   const t = useTranslations('cash.card');
   const router = useRouter();
   const [pending, setPending] = useState<Decision | null>(null);
   const [employeeId, setEmployeeId] = useState('');
   const [comment, setComment] = useState('');
   const decide = useSubmit<{ status: Decision }>(() => decideShortageAction({ shiftId, decision: pending ?? 'write_off',
-    employeeId: pending === 'deduct' && employeeId ? employeeId : null, comment: comment.trim() || null }), { onDone: () => { setPending(null); router.refresh(); } });
+    employeeId: pending === 'deduct' && employeeId ? employeeId : null, comment: comment.trim() || null, closedEditId }), { onDone: () => { setPending(null); router.refresh(); } });
   const state: SubmitState<unknown> = decide.state;
   return (
     <div className="space-y-3 rounded-control border border-line p-3" data-testid="shortage-decision">
