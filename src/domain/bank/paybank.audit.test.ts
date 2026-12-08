@@ -1,4 +1,4 @@
-// Аудит 2026-12 (paybank): находки по банку. Каждый тест утверждает правильное поведение; `it.skip` — находка ещё не исправлена.
+// Аудит 2026-12 (paybank): исправленные находки по банку. Находки, которые ждут решения пользователя, — в paybank-open.audit.test.ts.
 // Запуск: DATABASE_URL_TEST=postgresql://localhost:5432/erp_audpay_test npx vitest run src/domain/bank/paybank.audit.test.ts
 import { randomUUID } from 'node:crypto';
 import { eq, sql } from 'drizzle-orm';
@@ -11,7 +11,7 @@ import { withTx } from '@/domain/platform';
 import type { Id } from '@/domain/platform/types';
 import { makeWorld, resetDb, type World } from '@/testkit';
 import { MONEY_WORLD_LEGAL_ENTITY_IDS as LE } from '@/testkit/moneyWorld';
-import { closeBankWeek, decideBankLine, uploadStatement, upsertBankRule } from './index';
+import { closeBankWeek, decideBankLine, uploadStatement } from './index';
 import { parseTableRows, readTable, suggestMapping } from './table';
 
 const NOW = new Date('2026-12-07T08:00:00Z');
@@ -58,15 +58,6 @@ describe('аудит: банк', () => {
     const post = await decideBankLine(w.ctx.chief, { lineId: line.id, decision: 'post', flow: 'founder_payout' });
     // банк: 100 000 − 30 000 = 70 000; строка ждёт бухгалтера, а не исключается молча без проводки
     expect({ uploaded: `${uploaded.status}/${uploaded.note ?? ''}`, post: code(post), balance: await balanceOf(acc1.id, LE.ip1) }).toEqual({ uploaded: 'to_sort/', post: 'OK', balance: 7_000_000 });
-  });
-
-  it.skip('PAYBANK-5 три разные комиссии одной выписки (разные номера документов) правило проводит все, «возможным дублем» они не считаются', async () => {
-    must(await upsertBankRule(w.ctx.chief, { idempotencyKey: k(), matchInn: '7700000099', flow: 'bank_fee' }));
-    must(await uploadStatement(w.ctx.chief, { format: '1c', bytes: statement(acc1.number, ['11', '12', '13'].map((n) => ({ n, date: '03.12.2026', amount: '50.00', name: 'Банк', inn: '7700000099' }))) }));
-    const statuses: string[] = [];
-    for (const l of await allLines()) statuses.push(`${l.docNumber}:${(await lastDecision(l.id)).status}`);
-    expect(statuses).toEqual(['11:posted', '12:posted', '13:posted']);
-    expect(await balanceOf(acc1.id, LE.ip1)).toBe(-15_000);
   });
 
   it('PAYBANK-4 неделя банка закрыта окончательно: отмена оплаченной заявки не меняет ни строку выписки, ни долг поставщику', async () => {
