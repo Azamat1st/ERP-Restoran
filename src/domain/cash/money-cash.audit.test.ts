@@ -180,20 +180,27 @@ describe('MONEY-6: закрытый отчёт дня после первой п
     at('2026-12-08T04:00:00Z');
     await closeWeek();
     const withCard = (amount: number): ShiftLineInput[] => [{ kind: 'revenue_cash', amount: 100_000 }, { kind: 'revenue_card', terminalId, amount }];
+    const statusOf = async () => (await rows<{ status: string }>(sql`select status from daily_reports where id = ${day.reportId}`))[0].status;
     const first = must(await requestReportEdit(w.ctx.rest1, { idempotencyKey: key(), reportId: day.reportId, reason: 'забыли выручку по карте' })) as { requestId: string };
     must(await decideClosedEdit(w.ctx.admin, { requestId: first.requestId, decision: 'approved' }));
     must(await reviseReport(w.ctx.rest1, { idempotencyKey: key(), shiftId: day.shiftId, reason: 'забыли выручку по карте', closedEditId: first.requestId, lines: withCard(5_000) }));
+    const afterFirst = await statusOf();
 
-    // Act: в исправленном отчёте снова опечатка — управляющий просит второе разрешение (кнопкой отчёта, а если она отказала — общей просьбой о закрытом дне)
-    const viaReport = await requestReportEdit(w.ctx.rest1, { idempotencyKey: key(), reportId: day.reportId, reason: 'опечатка в сумме по карте' });
-    const viaPeriod = viaReport.ok ? viaReport : await requestClosedEdit(w.ctx.rest1, { idempotencyKey: key(), kind: 'day', scopeKey: w.loc.rest1, periodKey: '2026-12-01', reason: 'опечатка в сумме по карте' });
-    const permit = viaPeriod.ok ? (viaPeriod.data as { requestId: string }).requestId : null;
+    // одно разрешение — одна ревизия: по первому разрешению вторую правку не сделать
+    const reuse = await reviseReport(w.ctx.rest1, { idempotencyKey: key(), shiftId: day.shiftId, reason: 'опечатка в сумме по карте', closedEditId: first.requestId, lines: withCard(6_000) });
+
+    // Act: в исправленном отчёте снова опечатка — управляющий просит второе разрешение той же кнопкой отчёта, учредитель разрешает
+    const asked = await requestReportEdit(w.ctx.rest1, { idempotencyKey: key(), reportId: day.reportId, reason: 'опечатка в сумме по карте' });
+    const permit = asked.ok ? asked.data.requestId : null;
     if (permit) must(await decideClosedEdit(w.ctx.admin, { requestId: permit, decision: 'approved' }));
     const second = permit
       ? await reviseReport(w.ctx.rest1, { idempotencyKey: key(), shiftId: day.shiftId, reason: 'опечатка в сумме по карте', closedEditId: permit, lines: withCard(6_000) })
-      : viaPeriod;
+      : asked;
 
-    expect({ askByReport: outcome(viaReport), askByPeriod: outcome(viaPeriod), secondRevision: outcome(second) }).toMatchObject({ secondRevision: 'OK' });
+    // Assert: отчёт в закрытой неделе остаётся «закрыт», выручка по карте — по последней правке
+    const [{ card }] = await rows<{ card: string }>(sql`select coalesce(sum(amount_delta), 0)::bigint as card from money_movements where flow = 'revenue_card'`);
+    expect({ afterFirst, reuse: outcome(reuse), askByReport: outcome(asked), secondRevision: outcome(second), status: await statusOf(), card: Number(card) })
+      .toEqual({ afterFirst: 'closed', reuse: 'CONFLICT money.err.closedEditUsed', askByReport: 'OK', secondRevision: 'OK', status: 'closed', card: 6_000 });
   });
 });
 

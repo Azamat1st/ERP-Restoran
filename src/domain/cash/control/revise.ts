@@ -1,5 +1,5 @@
 // Правка сданного отчёта (M-21): новая ревизия смены с причиной, прежние суммы — в событии `revised`, деньги — обратными и новыми движениями.
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { dailyReportEvents, dailyReports, shiftLines, shifts, zReports } from '@/db/schema';
 import { syncShiftExpensesOnCredit } from '@/domain/payables';
@@ -59,7 +59,8 @@ export async function currentLinesAsInput(tx: Tx, shiftId: Id, revision: number)
 
 /**
  * Правит сданную смену: ревизия +1, строки и Z новой ревизии, обратные движения прежней и новые. «Проверен» снимается (отчёт снова `submitted`).
- * Закрытый отчёт — только с `closedEditId`. Правка не должна менять недостачу смены: её решение уже принято или ждёт — для этого есть корректировка.
+ * Закрытый отчёт — только с `closedEditId` и остаётся закрытым (M.3.4): одно разрешение — одна ревизия, следующая правка — по новому разрешению.
+ * Правка не должна менять недостачу смены: её решение уже принято или ждёт — для этого есть корректировка.
  */
 export async function reviseReport(ctx: Ctx, input: z.input<typeof reviseSchema>): Promise<Result<ReviseResult>> {
   const parsed = reviseSchema.safeParse(input);
@@ -83,6 +84,13 @@ async function replayOf(tx: Tx, ctx: Ctx, key: Id): Promise<Result<ReviseResult>
   return { ok: true as const, replayed: true, data: { shiftId: shift.id, revision: again.revision ?? shift.currentRevision, expected: shift.expectedClosing ?? 0, diff: shift.diff ?? 0 } };
 }
 
+/** Разрешение учредителя уже потрачено правкой этого отчёта: его id лежит в событии `revised`. */
+async function permitSpent(tx: Tx, reportId: Id, closedEditId: Id): Promise<boolean> {
+  const [used] = await tx.select({ id: dailyReportEvents.id }).from(dailyReportEvents)
+    .where(and(eq(dailyReportEvents.reportId, reportId), eq(dailyReportEvents.kind, 'revised'), sql`${dailyReportEvents.data}->>'closedEditId' = ${closedEditId}`)).limit(1);
+  return Boolean(used);
+}
+
 /** Тело правки внутри транзакции команды: `reviseReport` (строки формы) и `cash.reviseDayTotal` (две суммы итога). */
 export async function reviseShiftTx(tx: Tx, ctx: Ctx, s: ReviseArgs, from: ReviseSource): Promise<Result<ReviseResult>> {
   const shift = await lockShift(tx, s.shiftId);
@@ -104,6 +112,8 @@ export async function reviseShiftTx(tx: Tx, ctx: Ctx, s: ReviseArgs, from: Revis
   if (report.status === 'closed' && !s.closedEditId) return err('CONFLICT', 'cashctl.err.closedNeedsPermit');
   // разрешение учредителя проверяется явно: у смены без движений движения его не проверят
   if (report.status === 'closed' && s.closedEditId) await assertClosedEditPermit(tx, s.closedEditId, { scopeKey: report.locationId, periodKey: report.businessDate }, { kind: 'shift', id: shift.id });
+  // одно разрешение — одна ревизия: ядро денег пускает тот же источник повторно (ревизия = обратные + новые движения), прежнюю правку помнит событие отчёта
+  if (report.status === 'closed' && s.closedEditId && (await permitSpent(tx, report.id, s.closedEditId))) return err('CONFLICT', 'money.err.closedEditUsed');
   if (report.status !== 'closed') await assertPeriodOpen(tx, 'day', report.locationId, report.businessDate);
   const point = await loadPoint(tx, report.locationId);
   if (!point) return err('NOT_FOUND', 'cash.err.pointNotFound');
@@ -134,7 +144,8 @@ export async function reviseShiftTx(tx: Tx, ctx: Ctx, s: ReviseArgs, from: Revis
   if (movements.length > 0) await postMoneyMovements(tx, ctx, { source, revision, lines: movements, allowOverdraft: true, closedEditId: permit });
   await tx.insert(dailyReportEvents).values({ reportId: report.id, shiftId: shift.id, kind: 'revised', revision, reason: s.reason, data: { before, closedEditId: permit ?? null },
     actorUserId: ctx.actor.userId, idempotencyKey: s.idempotencyKey, at: ctx.now });
-  if (report.status !== 'submitted') await tx.update(dailyReports).set({ status: 'submitted', checkedAt: null, checkedBy: null }).where(eq(dailyReports.id, report.id));
+  // закрытый отчёт остаётся закрытым: день закрыт, и вторая правка идёт тем же путём — просьба и новое разрешение
+  if (report.status !== 'submitted' && report.status !== 'closed') await tx.update(dailyReports).set({ status: 'submitted', checkedAt: null, checkedBy: null }).where(eq(dailyReports.id, report.id));
   await scanZGaps(tx, ctx, shift.id);
   return ok({ shiftId: shift.id, revision, expected: expected ?? 0, diff: diff ?? 0 });
 }

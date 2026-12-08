@@ -147,7 +147,8 @@ describe('правка сданного отчёта новой ревизией
     expect(must(await getClosedEditRequest(w.ctx.rest1, { reportId }))).toMatchObject({ requestId: asked.requestId, state: 'approved' });
     const done = must(await reviseReport(w.ctx.rest1, { idempotencyKey: key(), shiftId, reason: 'правка закрытого', lines: revenue(41, 90_000_00), closedEditId: asked.requestId }));
     expect(done.revision).toBe(2);
-    expect((await db().select().from(dailyReports).where(eq(dailyReports.id, reportId)))[0].status).toBe('submitted');
+    // M.3.4: закрытый отчёт после правки по разрешению остаётся закрытым — день закрыт, следующая правка — по новому разрешению
+    expect((await db().select().from(dailyReports).where(eq(dailyReports.id, reportId)))[0].status).toBe('closed');
   });
 });
 
