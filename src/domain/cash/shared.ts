@@ -1,6 +1,6 @@
 // Общее для команд смены: точка, обязательные смены дня, остаток кассы точки, статус отчёта дня.
-import { and, eq, sql } from 'drizzle-orm';
-import { dailyReports, locations, moneyMovements, shifts } from '@/db/schema';
+import { and, eq, gte, lte, sql } from 'drizzle-orm';
+import { dailyReports, locations, moneyDocs, moneyMovements, shifts } from '@/db/schema';
 import { getSettings } from '@/domain/catalog';
 import { can } from '@/domain/identity/permissions';
 import { fail } from '@/domain/ledger/failure';
@@ -43,6 +43,20 @@ export async function tillBalance(tx: Tx, locationId: Id, now: Date): Promise<Mo
   const placeId = await ensurePlace(tx, { kind: 'point_till', locationId }, now);
   const [row] = await tx.select({ sum: sql<string>`coalesce(sum(${moneyMovements.amountDelta}), 0)` }).from(moneyMovements).where(eq(moneyMovements.placeId, placeId));
   return Number(row.sum);
+}
+
+/**
+ * Снято менеджером кассы в эту смену (M.3.5: входит в ожидаемый остаток): подтверждённые снятия кассы точки от открытия смены до
+ * пересчёта закрытия. Смена, пересчитанная без сети, доходит позже — её пересчёт был не позже времени телефона (`countedOfflineAt`),
+ * снятие после него в смену не входит.
+ */
+export async function pickedUpInShift(tx: Tx, locationId: Id, shift: { openedAt: Date; closingCountedAt: Date | null }, now: Date, countedOfflineAt?: Date | null): Promise<Money> {
+  const counted = shift.closingCountedAt ?? now;
+  const until = countedOfflineAt && countedOfflineAt < counted ? countedOfflineAt : counted;
+  const [row] = await tx.select({ sum: sql<string>`coalesce(sum(${moneyMovements.amountDelta}), 0)` }).from(moneyMovements)
+    .innerJoin(moneyDocs, and(eq(moneyMovements.sourceKind, 'doc'), eq(moneyMovements.sourceId, moneyDocs.id), eq(moneyMovements.placeId, moneyDocs.fromPlaceId)))
+    .where(and(eq(moneyDocs.type, 'cash_pickup'), eq(moneyDocs.locationId, locationId), gte(moneyMovements.at, shift.openedAt), lte(moneyMovements.at, until)));
+  return -Number(row.sum);
 }
 
 export async function lockShift(tx: Tx, shiftId: Id) {

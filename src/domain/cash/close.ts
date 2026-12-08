@@ -15,7 +15,7 @@ import { closingDiff, expectedClosing } from './formula';
 import { overdueKey } from './control/overdue';
 import { scanZGaps } from './control/zgaps';
 import { buildMovements, linesSchema, prepareLines, type PreparedLine } from './lines';
-import { canWork, loadPoint, lockShift, refreshReportStatus } from './shared';
+import { canWork, loadPoint, lockShift, pickedUpInShift, refreshReportStatus } from './shared';
 import { postShortageWriteOff } from './shortage';
 import type { ShiftLineInput } from './types';
 
@@ -25,6 +25,8 @@ const countSchema = z.object({
   shiftId: uuid, closingCount: kopecks, lines: linesSchema,
   /** Второй пересчитывает вместе и подтверждает PIN (работник точки). */
   signer: z.object({ workerId: uuid, pin: z.string().min(4).max(8) }),
+  /** Пересчёт сделан без сети и дошёл из очереди телефона: время телефона (снятие кассы после него в смену не входит). */
+  clientCountedAt: z.iso.datetime({ offset: true }).nullish(),
 });
 
 export type CloseCountResult = { closingCount: Money; expected: Money; diff: Money };
@@ -43,7 +45,8 @@ export async function countShiftClose(ctx: Ctx, input: z.input<typeof countSchem
     const [report] = await tx.select().from(dailyReports).where(eq(dailyReports.id, shift.reportId));
     if (!canWork(ctx, report.locationId)) return err('FORBIDDEN');
     if (shift.status !== 'open' || shift.openedCount === null) return err('CONFLICT', 'cash.err.shiftNotOpen');
-    const expected = expectedClosing(shift.openedCount, s.lines as ShiftLineInput[]);
+    const pickedUp = await pickedUpInShift(tx, report.locationId, shift, ctx.now, s.clientCountedAt ? new Date(s.clientCountedAt) : null);
+    const expected = expectedClosing(shift.openedCount, s.lines as ShiftLineInput[], pickedUp);
     const draft = { lines: s.lines };
     await tx.insert(shiftDrafts).values({ shiftId: shift.id, payload: draft, updatedAt: ctx.now })
       .onConflictDoUpdate({ target: shiftDrafts.shiftId, set: { payload: draft, updatedAt: ctx.now } });
@@ -64,6 +67,8 @@ const submitSchema = z.object({
   shiftId: uuid, submitKey: uuid, lines: linesSchema, diffComment: z.string().trim().max(500).nullish(),
   /** Время по телефону: сдано без сети — отчёт честно несёт момент сдачи (ТЗ:90). */
   clientSubmittedAt: z.iso.datetime({ offset: true }).nullish(),
+  /** Пересчёт закрытия этой сдачи сделан без сети (то же, что у `countShiftClose`). */
+  clientCountedAt: z.iso.datetime({ offset: true }).nullish(),
 });
 
 export type SubmitShiftResult = { shiftId: Id; expected: Money; diff: Money; reportStatus: 'draft' | 'submitted'; shortageId: Id | null };
@@ -95,7 +100,8 @@ export async function submitShift(ctx: Ctx, input: z.input<typeof submitSchema>)
     if (shift.closingCount === null || shift.openedCount === null) return err('VALIDATION', 'errors.validation', { fields: { closingCount: 'cash.err.countRequired' } });
     if (!shift.secondSignerWorkerId && !shift.secondSignerUserId) return err('VALIDATION', 'errors.validation', { fields: { signer: 'cash.err.signerRequired' } });
     await assertPeriodOpen(tx, 'day', report.locationId, report.businessDate);
-    const expected = expectedClosing(shift.openedCount, lines);
+    const pickedUp = await pickedUpInShift(tx, report.locationId, shift, ctx.now, s.clientCountedAt ? new Date(s.clientCountedAt) : null);
+    const expected = expectedClosing(shift.openedCount, lines, pickedUp);
     const diff = closingDiff(shift.closingCount, expected);
     const prepared = await prepareLines(tx, ctx, { shiftId: shift.id, locationId: report.locationId, hasCashRegister: point.hasCashRegister, businessDate: report.businessDate, lines, requireZ: true });
     if (!prepared.ok) return prepared;

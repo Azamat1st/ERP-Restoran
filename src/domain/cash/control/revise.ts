@@ -108,14 +108,17 @@ export async function reviseShiftTx(tx: Tx, ctx: Ctx, s: ReviseArgs, from: Revis
   const point = await loadPoint(tx, report.locationId);
   if (!point) return err('NOT_FOUND', 'cash.err.pointNotFound');
   const counts = isTotal ? null : { opened: shift.openedCount as Money, closing: shift.closingCount as Money };
-  const expected = counts ? expectedClosing(counts.opened, lines) : null;
+  const current = await currentLinesAsInput(tx, shift.id, shift.currentRevision);
+  // снятия менеджера кассы, с которыми смена сдана (M.3.5): правка меняет строки, а не пересчёты и не снятия — их сумма берётся из сданного итога
+  const pickedUp = counts && shift.expectedClosing !== null ? expectedClosing(counts.opened, current) - shift.expectedClosing : 0;
+  const expected = counts ? expectedClosing(counts.opened, lines, pickedUp) : null;
   const diff = counts && expected !== null ? closingDiff(counts.closing, expected) : null;
   const oldDiff = shift.diff ?? 0;
   if ((diff ?? 0) !== oldDiff && ((diff ?? 0) < 0 || oldDiff < 0)) return err('VALIDATION', 'errors.validation', { fields: { lines: 'cashctl.err.changesShortage' } });
   if (diff !== null && diff < 0 && !s.diffComment?.trim() && !shift.diffComment) return err('VALIDATION', 'errors.validation', { fields: { diffComment: 'cash.err.diffCommentRequired' } });
   const prepared = await prepareLines(tx, ctx, { shiftId: shift.id, locationId: report.locationId, hasCashRegister: isTotal ? false : point.hasCashRegister, businessDate: report.businessDate, lines, requireZ: !isTotal });
   if (!prepared.ok) return prepared;
-  const before = { revision: shift.currentRevision, expected: shift.expectedClosing, diff: shift.diff, diffComment: shift.diffComment, lines: await currentLinesAsInput(tx, shift.id, shift.currentRevision) };
+  const before = { revision: shift.currentRevision, expected: shift.expectedClosing, diff: shift.diff, diffComment: shift.diffComment, lines: current };
   const revision = shift.currentRevision + 1;
   await tx.update(shifts).set({ currentRevision: revision, expectedClosing: expected, diff, diffComment: s.diffComment?.trim() || shift.diffComment }).where(eq(shifts.id, shift.id));
   const inserted = prepared.data.length === 0 ? [] : await tx.insert(shiftLines).values(prepared.data.map((p) => lineRow(shift.id, revision, p, ctx.now))).returning({ id: shiftLines.id });

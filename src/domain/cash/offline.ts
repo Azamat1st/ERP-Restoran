@@ -50,11 +50,13 @@ export async function submitShiftWithPhotos(ctx: Ctx, input: { payload: ShiftOff
     return typeof ref === 'string' && ref.startsWith(LOCAL_PREFIX) ? { ...line, photoFileId: real.get(ref) ?? ref } : line;
   });
   if (JSON.stringify(lines).includes(`"${LOCAL_PREFIX}`)) return invalid('photos');
+  // пересчёт закрытия сделан без сети: был не позже времени телефона, а не времени, когда очередь дошла
+  const clientCountedAt = p.close ? p.clientSubmittedAt ?? null : null;
   if (p.close) {
-    const counted = await countShiftClose(ctx, { shiftId: p.shiftId, closingCount: p.close.closingCount, lines: lines as never, signer: p.close.signer });
+    const counted = await countShiftClose(ctx, { shiftId: p.shiftId, closingCount: p.close.closingCount, lines: lines as never, signer: p.close.signer, clientCountedAt });
     // смена уже сдана этим же запросом (повтор после обрыва) — пересчёт не нужен, а submitShift ответит прежним итогом
     if (!counted.ok && counted.error.messageKey !== 'cash.err.shiftNotOpen') return counted;
   }
   return submitShift(ctx, { shiftId: p.shiftId, submitKey: p.submitKey, lines: lines as never, diffComment: p.diffComment ?? null,
-    clientSubmittedAt: p.clientSubmittedAt ?? null });
+    clientSubmittedAt: p.clientSubmittedAt ?? null, clientCountedAt });
 }

@@ -18,10 +18,11 @@ export function cashEffect(line: CashLine): Money {
 
 /**
  * Ожидаемый остаток смены = принято при открытии + Σ наличной выручки − Σ наличных возвратов − Σ расходов «касса» − Σ авансов
- * − Σ выдач + Σ внесений. Разница = пересчёт − ожидаемая.
+ * − Σ выдач + Σ внесений. Разница = пересчёт − ожидаемая. Снятие менеджером кассы в эту смену (`pickedUp`) — тоже выдача, но
+ * строкой смены не бывает: это отдельный документ.
  */
-export function expectedClosing(openedCount: Money, lines: readonly CashLine[]): Money {
-  return lines.reduce((sum, line) => sum + cashEffect(line), openedCount);
+export function expectedClosing(openedCount: Money, lines: readonly CashLine[], pickedUp: Money = 0): Money {
+  return lines.reduce((sum, line) => sum + cashEffect(line), openedCount) - pickedUp;
 }
 
 export const closingDiff = (closingCount: Money, expected: Money): Money => closingCount - expected;

@@ -88,7 +88,7 @@ export function ShiftForm({ data, shift, workers, header, onSwitchKind, queueUse
     queuedRef.current = true;
     await outbox.enqueueShift({ userId: queueUserId, payload, photos, localPhotoIds: localIds });
     if (navigator.onLine) void outbox.send(submitKey);
-    const expected = expectedClosing(shift.openedCount ?? 0, lines);
+    const expected = expectedClosing(shift.openedCount ?? 0, lines, shift.pickedUp);
     return { ok: true, data: { shiftId: shift.id, expected, diff: counted ? closingDiff(counted.closingCount, expected) : 0, reportStatus: 'draft', shortageId: null } };
   }
   const submit = useSubmit<SubmitShiftResult>(async (submitKey) => {
@@ -107,8 +107,8 @@ export function ShiftForm({ data, shift, workers, header, onSwitchKind, queueUse
   const overId = submit.state.kind === 'invalid' && submit.state.error.messageKey === 'cash.advance.overLimit' ? submit.state.error.meta?.employeeId : null;
   if (typeof overId === 'string' && !overLimit.has(overId)) setOverLimit(new Set([...overLimit, overId]));
 
-  const shown: Counted | null = counted && { closingCount: counted.closingCount, expected: expectedClosing(shift.openedCount ?? 0, lines),
-    diff: closingDiff(counted.closingCount, expectedClosing(shift.openedCount ?? 0, lines)) };
+  const shown: Counted | null = counted && { closingCount: counted.closingCount, expected: expectedClosing(shift.openedCount ?? 0, lines, shift.pickedUp),
+    diff: closingDiff(counted.closingCount, expectedClosing(shift.openedCount ?? 0, lines, shift.pickedUp)) };
   const gaps = computeGaps({ registers: data.location.hasCashRegister ? data.refs.registers : [], terminals: data.refs.terminals, aggregators: data.refs.aggregators, lines,
     openedCount: shift.openedCount, closingCount: counted?.closingCount ?? null, signed: counted !== null || shift.signed,
     timesheet: shift.gaps.some((g) => g.field === 'timesheet') ? 'empty' : 'filled', pendingShifts: shift.gaps.filter((g) => g.field === 'shift').map((g) => g.ref as ShiftKind) });
@@ -137,7 +137,7 @@ export function ShiftForm({ data, shift, workers, header, onSwitchKind, queueUse
       if (!queueUserId || !isNetworkFailure(error)) throw error;
       // сети нет: пересчёт запоминаем в телефоне; сервер проверит PIN при отправке, а неверный вернёт смену на исправление
       const closingCount = state.closing ?? 0;
-      const expected = expectedClosing(shift.openedCount ?? 0, lines);
+      const expected = expectedClosing(shift.openedCount ?? 0, lines, shift.pickedUp);
       const local = { closingCount, expected, diff: closingDiff(closingCount, expected) };
       setPendingClose({ closingCount, workerId: state.signerId ?? '', pin });
       setCounted(local);

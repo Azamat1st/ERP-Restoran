@@ -10,7 +10,7 @@ import { employeesAssignedAt, timesheetDayStatus } from '@/domain/payroll';
 import { err, ok, validationError, withTx } from '@/domain/platform';
 import type { Ctx, Id, LocalDate, Money, Result } from '@/domain/platform/types';
 import { computeGaps } from './formula';
-import { businessTodayOf, canRead, canWork, dayEntryMode, loadPoint, reportKey, requiredKinds, type Point } from './shared';
+import { businessTodayOf, canRead, canWork, dayEntryMode, loadPoint, pickedUpInShift, reportKey, requiredKinds, type Point } from './shared';
 import type { DayTotal, EntryMode, ReportStatus, ShiftGap, ShiftKind, ShiftLineInput } from './types';
 
 const uuid = z.uuid('errors.field.invalid');
@@ -22,6 +22,8 @@ export type ShiftState = {
   openedCount: Money | null; handedOver: Money | null;
   /** Ожидаемая и разница — только после записи пересчёта закрытия. */
   closingCount: Money | null; expected: Money | null; diff: Money | null;
+  /** Снято менеджером кассы в эту смену: входит в ожидаемый остаток (у сданной смены — 0, её итог уже записан). */
+  pickedUp: Money;
   signed: boolean; notWorkedReason: string | null; lines: unknown[]; gaps: ShiftGap[];
   /** Режим ввода смены и суммы сданного итога дня (у полной смены — `null`). */
   entryMode: EntryMode; dayTotal: DayTotal | null;
@@ -77,12 +79,14 @@ export async function getShiftForm(ctx: Ctx, input: z.input<typeof formSchema>):
     const terminals = await Promise.all(terminalRows.map(async (t, i) => ({ id: t.id, label: t.reconCode ?? String(i + 1), pct: await commissionPctAt(tx, { terminalId: t.id }, businessDate) })));
     const aggregators = await Promise.all(aggregatorRows.map(async (a) => ({ ...a, pct: await commissionPctAt(tx, { aggregatorId: a.id }, businessDate) })));
     const timesheet = (await timesheetDayStatus(tx, { locationId: point.id, date: businessDate })).status;
+    const pickedUp = new Map<Id, Money>();
+    for (const r of rows) if (r.status === 'open' && r.entryMode === 'full') pickedUp.set(r.id, await pickedUpInShift(tx, point.id, r, ctx.now));
     const states = rows.map((r): ShiftState => {
       const draftLines = ((drafts.find((d) => d.shiftId === r.id)?.payload as { lines?: unknown[] } | undefined)?.lines ?? []) as ShiftLineInput[];
       const pending = requiredKinds(point.shiftMode).filter((k) => k !== r.kind && !rows.some((o) => o.kind === k && o.status !== 'open'));
       const counted = r.closingCount !== null;
       return { id: r.id, kind: r.kind, status: r.status, openedCount: r.openedCount, handedOver: r.openedCount === null ? null : r.handedOver, closingCount: r.closingCount,
-        expected: counted ? r.expectedClosing : null, diff: counted ? r.diff : null, signed: Boolean(r.secondSignerWorkerId || r.secondSignerUserId), notWorkedReason: r.notWorkedReason,
+        expected: counted ? r.expectedClosing : null, diff: counted ? r.diff : null, pickedUp: pickedUp.get(r.id) ?? 0, signed: Boolean(r.secondSignerWorkerId || r.secondSignerUserId), notWorkedReason: r.notWorkedReason,
         entryMode: r.entryMode, dayTotal: totalOf(r, totalLines),
         lines: draftLines, gaps: r.status !== 'open' ? [] : computeGaps({ registers: point.hasCashRegister ? registers : [], terminals, aggregators, lines: draftLines, openedCount: r.openedCount,
           closingCount: r.closingCount, signed: Boolean(r.secondSignerWorkerId || r.secondSignerUserId), timesheet, pendingShifts: pending }) };
