@@ -5,7 +5,7 @@ import { workers } from '@/db/schema';
 import { recordChange } from '@/domain/catalog/internal';
 import { err, ok, validationError, withTx, type Tx } from '@/domain/platform';
 import type { Ctx, Id, Result } from '@/domain/platform/types';
-import { PIN_FAILS, pinFailures, pinLocks, recordAttempt } from './attempts';
+import { lockAttempts, PIN_FAILS, pinFailures, pinLocks, recordAttempt } from './attempts';
 import { checkLocationType } from './guards';
 import { idempotentId, uniqueViolation } from './idempotency';
 import { can } from './permissions';
@@ -109,10 +109,13 @@ export async function listWorkers(ctx: Ctx, input: { locationId?: Id; active?: b
 /**
  * Внутренняя: PIN работника в транзакции вызывающей команды. Неудача пишется с учёткой приёмщика и устройством,
  * поэтому команда при ошибке PIN должна вернуть Result, а не бросать исключение — иначе запись откатится.
+ * Счёт неудач и запись попытки идут под блокировкой сотрудника (`lockAttempts`, до конца транзакции вызывающего): одновременные
+ * запросы видят неудачи друг друга, и лимит пачкой не обойти.
  */
 export async function verifyWorkerPin(tx: Tx, ctx: Ctx, args: { workerId: Id; pin: string; locationId: Id }): Promise<Result<{ workerId: Id; fullName: string }>> {
   const [worker] = await tx.select().from(workers).where(eq(workers.id, args.workerId));
   if (!worker || !worker.isActive || worker.locationId !== args.locationId) return err('FORBIDDEN', 'identity.pin.workerUnavailable');
+  await lockAttempts(tx, [`pin:${worker.id}`]);
   const before = await pinFailures(tx, { workerId: worker.id, now: ctx.now });
   if (before.lockedUntil) return err('RATE_LIMITED', 'identity.pin.locked', { meta: { retryAt: before.lockedUntil.toISOString() } });
   const valid = await verifySecret(worker.pinHash, String(args.pin ?? ''));
