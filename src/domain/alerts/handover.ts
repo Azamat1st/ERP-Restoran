@@ -9,6 +9,8 @@ import { alertPolicyOf } from './registry';
 
 const ACTIVE = ['open', 'waiting_explanation'] as const;
 const MS_PER_HOUR = 3_600_000;
+/** Пространство advisory-блокировок прохода фоновой задачи (второй ключ — hashtext имени): два процесса сервера идут по очереди. */
+const JOB_PASS_LOCK_NAMESPACE = 7009;
 
 /** «Отключить и передать»: открытые тревоги, где ушедший ответственный, переходят выбранному человеку. */
 export async function reassignOpenAlerts(tx: Tx, args: { fromUserId: Id; toUserId: Id }): Promise<void> {
@@ -19,8 +21,10 @@ export async function reassignOpenAlerts(tx: Tx, args: { fromUserId: Id; toUserI
 /**
  * Эскалация (задача `alerts.escalate`): открытая дольше `alertEscalationHours` тревога, которой нет у учредителей по audience,
  * уходит им — уведомление и событие `escalated` (повтор безопасен: событие пишется один раз). Возвращает число эскалаций.
+ * Второй одновременный проход (другой процесс сервера) ждёт первого и видит его события — иначе эскалирует ту же тревогу ещё раз.
  */
 export async function escalateAlerts(tx: Tx, sys: SysCtx): Promise<number> {
+  await tx.execute(sql`select pg_advisory_xact_lock(${JOB_PASS_LOCK_NAMESPACE}, hashtext('alerts.escalate'))`);
   const hours = (await getSettings()).thresholds.alertEscalationHours;
   const before = new Date(sys.now.getTime() - hours * MS_PER_HOUR);
   const rows = await tx.select({ id: alerts.id, type: alerts.type }).from(alerts).where(and(
