@@ -6,7 +6,7 @@ import { adminOr, bool, col, LOCATION, ownLocationScope, PRODUCT, qtyCol, SEARCH
 
 /** Колонки с учётом: во время подсчёта инвентаризации их ячейки пустые (D10). */
 const BOOK_FIELDS = ['qty', 'pieces', 'minQty', 'belowMin', 'negative'] as const;
-const blank = (row: Row): Row => ({ ...row, ...Object.fromEntries(BOOK_FIELDS.map((f) => [f, null])) });
+const blank = (row: Row, fields: readonly string[]): Row => ({ ...row, ...Object.fromEntries(fields.map((f) => [f, null])) });
 
 /** Закон «Слепой подсчёт»: у строк каждой точки страницы, где идёт подсчёт (`isBookHidden` по точке), ячейки учёта пусты —
  *  и с фильтром точки, и в общем списке без него (закупщик, гл. бухгалтер); экран и выгрузка. */
@@ -19,12 +19,13 @@ async function hiddenLocations({ ctx }: QueryArgs, rows: readonly Row[]): Promis
     return hidden;
   });
 }
-const blindWhileCounting = (query: ReportQuery): ReportQuery => ({
+/** Ячейки `fields` (по умолчанию — колонки учёта «Остатков») пусты у строк точек, где идёт подсчёт; строке нужен `locationId`. */
+export const blindWhileCounting = (query: ReportQuery, fields: readonly string[] = BOOK_FIELDS): ReportQuery => ({
   ...query,
   async page(args) {
     const page = await query.page(args);
     const hidden = await hiddenLocations(args, page.rows);
-    return hidden.size === 0 ? page : { ...page, rows: page.rows.map((r) => (hidden.has(String(r.locationId)) ? blank(r) : r)) };
+    return hidden.size === 0 ? page : { ...page, rows: page.rows.map((r) => (hidden.has(String(r.locationId)) ? blank(r, fields) : r)) };
   },
 });
 

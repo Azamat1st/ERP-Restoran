@@ -51,7 +51,7 @@ describe('АУДИТ boundary: учёт во время подсчёта не в
   it('BOUNDARY-2: отчёт «Минимальные остатки» (min_stock) не показывает закупщику «сейчас» по точке, где идёт подсчёт', async () => {
     data(await setMinStock(w.ctx.admin, { locationId: w.loc.warehouse, productId: w.products.rice, minQty: 3 }));
     data(await startInventory(w.ctx.warehouse, { idempotencyKey: key() }));
-    const cellOf = async (ctx: Ctx, reportId: 'min_stock' | 'balances', column: 'current' | 'qty') => {
+    const cellOf = async (ctx: Ctx, reportId: 'min_stock' | 'balances', column: 'current' | 'belowMin' | 'qty') => {
       const rows = data(await runReport(ctx, { reportId, filters: {} })).rows.filter((r) => r.locationId === w.loc.warehouse && r.productId === w.products.rice);
       expect(rows).toHaveLength(1);
       return rows[0]![column] ?? null;
@@ -60,5 +60,7 @@ describe('АУДИТ boundary: учёт во время подсчёта не в
     expect({ purchaser: await cellOf(w.ctx.purchaser, 'balances', 'qty'), admin: await cellOf(w.ctx.admin, 'balances', 'qty') }).toEqual({ purchaser: null, admin: BOOK });
     // «Минимальные остатки» тому же закупщику отдают то же число как есть (учредителю — можно).
     expect({ purchaser: await cellOf(w.ctx.purchaser, 'min_stock', 'current'), admin: await cellOf(w.ctx.admin, 'min_stock', 'current') }).toEqual({ purchaser: null, admin: BOOK });
+    // «Ниже минимума» сужает учёт (меньше 3 или нет) — тоже пусто.
+    expect({ purchaser: await cellOf(w.ctx.purchaser, 'min_stock', 'belowMin'), admin: await cellOf(w.ctx.admin, 'min_stock', 'belowMin') }).toEqual({ purchaser: null, admin: false });
   });
 });
