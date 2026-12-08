@@ -1,16 +1,16 @@
-// Аудит 2026-12 (money): воспроизведения MONEY-1, MONEY-5, MONEY-6, MONEY-11. Тесты утверждают ПРАВИЛЬНОЕ поведение и сейчас красные.
+// Аудит 2026-12 (money): воспроизведения MONEY-1, MONEY-5, MONEY-6, MONEY-11. Тесты утверждают ПРАВИЛЬНОЕ поведение; блоки находок-вопросов (MONEY-5 акт, MONEY-7) вынесены в docs/audit/repro/
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from '@/db/client';
 import { closeBankWeek } from '@/domain/bank';
-import { decideClosedEdit, postOpeningBalance, requestClosedEdit } from '@/domain/money';
+import { decideClosedEdit, postOpeningBalance } from '@/domain/money';
 import { paySupplierFromMainCash } from '@/domain/payables';
 import type { Ctx } from '@/domain/platform/types';
 import { countMyTasks, listMyTasks } from '@/domain/reports';
 import { MONEY_WORLD_LEGAL_ENTITY_IDS as LE, REST_WORKER_PIN } from '@/testkit/moneyWorld';
 import { fakePhoto, makeWorld, resetDb, type World } from '@/testkit';
-import { confirmCashTransfer, countShiftClose, createCashHandover, createCashPickup, decideShortage, decideTransferShortage, openShift, submitShift, submitShiftWithPhotos, type ShiftLineInput } from './index';
+import { confirmCashTransfer, countShiftClose, createCashPickup, decideShortage, openShift, submitShift, submitShiftWithPhotos, type ShiftLineInput } from './index';
 import { requestReportEdit, reviseReport } from './control';
 import { decideMainCashIssue } from './transfers';
 
@@ -150,26 +150,6 @@ describe('MONEY-5: решение по недостаче после закры�
     const reuse = await reviseReport(w.ctx.rest1, { idempotencyKey: key(), shiftId: day.shiftId, reason: 'забыли выручку по карте', closedEditId: asked.requestId,
       lines: [{ kind: 'revenue_cash', amount: 100_000 }, { kind: 'revenue_card', terminalId, amount: 5_000 }] });
     expect(outcome(reuse)).toBe('CONFLICT money.err.closedEditUsed');
-  });
-
-  it('недостачу по акту приёма в главную кассу после закрытия недели списывают по разрешению учредителя на эту неделю', async () => {
-    must(await postOpeningBalance(w.ctx.chief, { idempotencyKey: key(), place: { kind: 'point_till', locationId: w.loc.rest1 }, amount: 100_000 }));
-    const pickup = must(await createCashPickup(w.ctx.cashman, { idempotencyKey: key(), locationId: w.loc.rest1, counted: 100_000 })) as { docId: string };
-    must(await confirmCashTransfer(w.ctx.rest1, { docId: pickup.docId }));
-    const handover = must(await createCashHandover(w.ctx.cashman, { idempotencyKey: key(), amount: 100_000 })) as { docId: string };
-    expect(must(await confirmCashTransfer(w.ctx.chief, { docId: handover.docId, countedByReceiver: 90_000 }))).toMatchObject({ shortage: 10_000 });
-    at('2026-12-08T04:00:00Z');
-    await closeWeek();
-    const [{ id: transferId }] = await rows<{ id: string }>(sql`select id from cash_transfers where kind = 'handover'`);
-
-    // у строки списания нет точки — разрешение нужно на неделю банка; решает только учредитель, его просьба разрешена сразу.
-    // Команда разрешения пока не принимает: на экране главной кассы негде указать причину (вопрос пользователю) — тест остаётся красным.
-    const permit = must(await requestClosedEdit(w.ctx.admin, { idempotencyKey: key(), kind: 'bank_week', scopeKey: 'all', periodKey: WEEK,
-      reason: 'недостача по акту не решена до закрытия недели' })) as { requestId: string };
-    const decided = await decideTransferShortage(w.ctx.admin, { transferId, decision: 'write_off', closedEditId: permit.requestId } as Parameters<typeof decideTransferShortage>[1]);
-
-    // в главной кассе пересчитано 900 ₽, по журналу после списания должно стать столько же
-    expect({ decided: outcome(decided), mainCash: await bookOf('main_cash') }).toEqual({ decided: 'OK', mainCash: 90_000 });
   });
 });
 

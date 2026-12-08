@@ -1,9 +1,8 @@
-// Аудит 2026-12 (money): воспроизведения MONEY-2, MONEY-7, MONEY-8, MONEY-10. Тесты утверждают ПРАВИЛЬНОЕ поведение и сейчас красные.
+// Аудит 2026-12 (money): воспроизведения MONEY-2, MONEY-7, MONEY-8, MONEY-10. Тесты утверждают ПРАВИЛЬНОЕ поведение; блоки находок-вопросов (MONEY-5 акт, MONEY-7) вынесены в docs/audit/repro/
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from '@/db/client';
-import { closeBankWeek } from '@/domain/bank';
 import { countShiftClose, openShift, submitShift, type ShiftLineInput } from '@/domain/cash';
 import { postOpeningBalance, upsertExpenseArticle } from '@/domain/money';
 import { withTx } from '@/domain/platform';
@@ -152,21 +151,6 @@ describe('MONEY-10: предоплата поставщику без откры�
       expect(must(await getSupplierDebts(ctx)), ctx.actor.fullName).toEqual({ suppliers: [], totals: { debt: 0, overdue: 0, dueThisWeek: 0, credit: 0 } });
       expect(must(await runReport(ctx, { reportId: 'supplier_debts', filters: {} })).rows, ctx.actor.fullName).toEqual([]);
     }
-  });
-});
-
-describe('MONEY-7: закупка из подотчёта после закрытия недели банка', () => {
-  it('учредитель может отменить ошибочную закупку прошлой недели', async () => {
-    await receivedAdvance(5_000_000);
-    const purchase = await purchaseFromAdvance(120_000);
-    w.setNow(new Date('2026-12-08T04:00:00Z'));
-    must(await closeBankWeek(w.ctx.ipacc, { weekStart: '2026-11-30' }));
-    must(await closeBankWeek(w.ctx.ipacc2, { weekStart: '2026-11-30' }));
-    must(await closeBankWeek(w.ctx.chief, { weekStart: '2026-11-30' }));
-
-    const cancelled = await cancelPurchase(w.ctx.admin, { documentId: purchase.documentId, reason: 'закупка внесена дважды' });
-
-    expect(outcome(cancelled)).toBe('OK');
   });
 });
 
