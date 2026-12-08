@@ -1,0 +1,17 @@
+.git
+.env
+.env.*
+!.env.example
+node_modules
+.next
+.data
+.autopilot
+coverage
+playwright-report
+test-results
+.playwright-mcp
+docs
+image
+prompt_*
+*.png
+*.tsbuildinfo

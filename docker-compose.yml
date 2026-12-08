@@ -1,0 +1,54 @@
+# ERP на одном сервере: PostgreSQL 17 + приложение + Caddy (HTTPS с сертификатом Let's Encrypt).
+# Первый запуск: deploy/init-env.sh <домен или IP сервера>, затем docker compose up -d --build.
+# Значения берутся из файла .env рядом с этим файлом; его создаёт init-env.sh, в git он не попадает.
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: erp
+      POSTGRES_USER: erp
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?запустите deploy/init-env.sh}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U erp -d erp"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://erp:${POSTGRES_PASSWORD}@db:5432/erp
+      APP_URL: https://${ERP_DOMAIN:?запустите deploy/init-env.sh}
+      COOKIE_SECURE: "true"
+      UPLOAD_DIR: /data/uploads
+      LOG_LEVEL: info
+      PAYROLL_HASH_KEY: ${PAYROLL_HASH_KEY:?запустите deploy/init-env.sh}
+      HR_FILES_KEY: ${HR_FILES_KEY:?запустите deploy/init-env.sh}
+    volumes:
+      - uploads:/data/uploads
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+    command: caddy reverse-proxy --from ${ERP_DOMAIN} --to app:3000
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  db:
+  uploads:
+  caddy_data:
+  caddy_config:
