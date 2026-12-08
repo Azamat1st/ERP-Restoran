@@ -50,11 +50,14 @@ const toRow = (r: Record<string, unknown>): Row => ({ id: r.row_id, location: r.
   receivedQty: num(r.received_qty), outputQty: num(r.output_qty), shippedQty: num(r.shipped_qty), writtenOffQty: num(r.written_off_qty),
   otherQty: num(r.other_qty), endQty: num(r.end_qty) });
 
-/** Пока на точке идёт инвентаризация, «на начало» и «на конец» скрыты (`isBookHidden`): сервер их не отдаёт. */
+/** Все количества строки: «на начало» и «на конец» и слагаемые — по слагаемым за период «с начала» учёт восстанавливается. */
+const BOOK_QTY_BLANK = { beginQty: null, receivedQty: null, outputQty: null, shippedQty: null, writtenOffQty: null, otherQty: null, endQty: null };
+
+/** Пока на точке идёт инвентаризация (`isBookHidden`), строка — товар без количеств, как на `/l/stock`: сервер их не отдаёт. */
 async function hideBook(rows: Row[], { ctx }: QueryArgs): Promise<Row[]> {
   const locationIds = [...new Set(rows.map((r) => String(r.id).split(':')[0] ?? ''))];
   const hidden = new Set((await Promise.all(locationIds.map(async (id) => ((await withTx((tx) => isBookHidden(tx, ctx, id))) ? id : null)))).filter(Boolean));
-  return rows.map((r) => (hidden.has(String(r.id).split(':')[0] ?? '') ? { ...r, beginQty: null, endQty: null } : r));
+  return rows.map((r) => (hidden.has(String(r.id).split(':')[0] ?? '') ? { ...r, ...BOOK_QTY_BLANK } : r));
 }
 
 export const location_daily: ReportDefinition = {
