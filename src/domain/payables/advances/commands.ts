@@ -72,17 +72,22 @@ export async function issueAdvance(ctx: Ctx, input: z.input<typeof issueSchema>)
   const a = parsed.data;
   return catchFailure(() => withTx(async (tx) => {
     if (!can(ctx.actor, 'advance.issue')) return err('FORBIDDEN');
-    const [existingDoc] = await tx.select({ id: moneyDocs.id, status: moneyDocs.status, author: moneyDocs.authorUserId }).from(moneyDocs).where(eq(moneyDocs.idempotencyKey, a.idempotencyKey));
-    if (existingDoc) {
+    /** Повтор ключа: та же выдача `replayed`; ключ чужой или занят другим документом — CONFLICT; ключа нет — `null`. */
+    const replay = async (): Promise<Result<AdvanceResult> | null> => {
+      const [existingDoc] = await tx.select({ id: moneyDocs.id, status: moneyDocs.status, author: moneyDocs.authorUserId }).from(moneyDocs).where(eq(moneyDocs.idempotencyKey, a.idempotencyKey));
+      if (!existingDoc) return null;
       if (existingDoc.author !== ctx.actor.userId) return err('CONFLICT', 'ledger.idempotencyKeyTaken');
       const [adv] = await tx.select().from(advances).where(eq(advances.moneyDocId, existingDoc.id));
       if (!adv) return err('CONFLICT', 'ledger.idempotencyKeyTaken'); // ключ занят чужим документом (компенсация перерасхода)
       return ok<AdvanceResult>({ advanceId: adv.id, docId: existingDoc.id, status: adv.status, replayed: true });
-    }
+    };
+    const again = await replay();
+    if (again) return again;
     const [purchaser] = await tx.select({ role: users.role, active: users.isActive }).from(users).where(eq(users.id, a.purchaserUserId));
     if (!purchaser || purchaser.role !== 'purchaser' || !purchaser.active) return err('VALIDATION', 'advances.err.notPurchaser');
     const [open] = await tx.select({ id: advances.id }).from(advances).where(and(eq(advances.purchaserUserId, a.purchaserUserId), inArray(advances.status, ['issued', 'received', 'reported', 'checked']))).limit(1);
-    if (open) return err('CONFLICT', 'advances.err.previousNotClosed');
+    // незакрытую выдачу мог только что записать первый из двух одинаковых запросов: тогда это повтор, а не «прошлый не закрыт»
+    if (open) return (await replay()) ?? err('CONFLICT', 'advances.err.previousNotClosed');
     const limit = await advanceLimitOf(tx, a.purchaserUserId);
     if (a.amount > limit) return err('VALIDATION', 'advances.err.overLimit', { meta: { limit, amount: a.amount } });
     let legalEntityId: Id | null = null;
@@ -97,6 +102,8 @@ export async function issueAdvance(ctx: Ctx, input: z.input<typeof issueSchema>)
       fromPlaceId = await ensurePlace(tx, { kind: 'main_cash' }, ctx.now);
     }
     const proposal = await proposeIssue(tx, ctx, { idempotencyKey: a.idempotencyKey, purchaserUserId: a.purchaserUserId, amount: a.amount, fromPlaceId, legalEntityId, comment: a.comment ?? null });
+    // гонка двух одинаковых запросов: документ уже создан первым (вместе с выдачей) — второй получает её повтором, а не вставляет вторую
+    if (proposal.replayed) return (await replay()) ?? err('CONFLICT', 'ledger.idempotencyKeyTaken');
     const [row] = await tx.insert(advances).values({ purchaserUserId: a.purchaserUserId, moneyDocId: proposal.id, amount: a.amount, source: a.source, status: 'issued', issuedAt: ctx.now }).returning();
     await event(tx, ctx, row, 'issued', 'issued', { amount: a.amount, source: a.source });
     return ok<AdvanceResult>({ advanceId: row.id, docId: proposal.id, status: proposal.approved ? 'approved' : 'awaiting_approval', replayed: false });

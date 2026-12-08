@@ -38,12 +38,16 @@ export async function createPaymentRequest(ctx: Ctx, input: CreatePaymentRequest
   const a = parsed.data;
   if (!can(ctx.actor, 'payment_request.create', { locationId: a.locationId ?? undefined, authorUserId: ctx.actor.userId })) return err('FORBIDDEN');
   return catchFailure(() => withTx(async (tx) => {
-    const [prior] = await tx.select({ id: paymentRequests.id, number: paymentRequests.number, status: paymentRequests.status, author: paymentRequests.authorUserId })
-      .from(paymentRequests).where(eq(paymentRequests.idempotencyKey, a.idempotencyKey));
-    if (prior) {
+    /** Повтор ключа: та же заявка `replayed`; ключ чужого автора — CONFLICT; ключа нет — `null`. */
+    const replay = async () => {
+      const [prior] = await tx.select({ id: paymentRequests.id, number: paymentRequests.number, status: paymentRequests.status, author: paymentRequests.authorUserId })
+        .from(paymentRequests).where(eq(paymentRequests.idempotencyKey, a.idempotencyKey));
+      if (!prior) return null;
       if (prior.author !== ctx.actor.userId) fail('CONFLICT', 'ledger.idempotencyKeyTaken');
       return ok<CreateData>({ id: prior.id, number: prior.number, status: prior.status, replayed: true });
-    }
+    };
+    const again = await replay();
+    if (again) return again;
     let payeeName = a.payeeName ?? '';
     let payeeInn = a.payeeInn ?? null;
     if (a.supplierId) {
@@ -57,7 +61,10 @@ export async function createPaymentRequest(ctx: Ctx, input: CreatePaymentRequest
     const number = `ЗП-${String(await nextNumber(tx, 'payment_request')).padStart(5, '0')}`;
     const [row] = await tx.insert(paymentRequests).values({ number, status: 'submitted', supplierId: a.supplierId ?? null, payeeName, payeeInn, amount: a.amount, legalEntityId: a.legalEntityId,
       locationId: a.locationId ?? null, articleId: a.articleId ?? null, purpose: a.purpose, dueDate: a.dueDate, invoiceFileId: a.invoiceFileId ?? null, allocations: a.allocations ?? null,
-      idempotencyKey: a.idempotencyKey, authorUserId: ctx.actor.userId, createdAt: ctx.now }).returning({ id: paymentRequests.id });
+      idempotencyKey: a.idempotencyKey, authorUserId: ctx.actor.userId, createdAt: ctx.now })
+      .onConflictDoNothing({ target: paymentRequests.idempotencyKey }).returning({ id: paymentRequests.id });
+    // гонка двух одинаковых запросов: заявку уже записал первый — второй получает её повтором
+    if (!row) return (await replay()) ?? fail('CONFLICT', 'ledger.idempotencyKeyTaken');
     const founderMin = (await getSettings()).thresholds.paymentRequestFounderMin;
     const state = await requireApproval(tx, ctx, { subject: 'payment_request', subjectId: row.id, amount: a.amount, founderMin, data: { legalEntityId: a.legalEntityId } });
     // предложение гл. бухгалтера уже проверено им: если шаг один, заявка сразу утверждена

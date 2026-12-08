@@ -32,11 +32,15 @@ export async function openShift(ctx: Ctx, input: z.input<typeof openSchema>): Pr
   const s = parsed.data;
   if (!canWork(ctx, s.locationId)) return err('FORBIDDEN');
   return catchFailure(() => withTx(async (tx) => {
-    const [replay] = await tx.select().from(shifts).where(eq(shifts.idempotencyKey, s.idempotencyKey));
-    if (replay) {
-      if (replay.openedBy !== ctx.actor.userId) fail('CONFLICT', 'ledger.idempotencyKeyTaken');
-      return { ok: true as const, data: { shiftId: replay.id, reportId: replay.reportId, handedOver: replay.handedOver ?? 0, diff: (replay.openedCount ?? 0) - (replay.handedOver ?? 0) }, replayed: true };
-    }
+    /** Повтор ключа: та же смена `replayed`; ключ чужого автора — CONFLICT; ключа нет — `null`. */
+    const replay = async () => {
+      const [again] = await tx.select().from(shifts).where(eq(shifts.idempotencyKey, s.idempotencyKey));
+      if (!again) return null;
+      if (again.openedBy !== ctx.actor.userId) fail('CONFLICT', 'ledger.idempotencyKeyTaken');
+      return { ok: true as const, data: { shiftId: again.id, reportId: again.reportId, handedOver: again.handedOver ?? 0, diff: (again.openedCount ?? 0) - (again.handedOver ?? 0) }, replayed: true };
+    };
+    const again = await replay();
+    if (again) return again;
     const point = await loadPoint(tx, s.locationId);
     if (!point) return err('NOT_FOUND', 'cash.err.pointNotFound');
     // итог дня и полная смена не сдают один день двумя путями (в том числе офлайн-очередью /api/shifts)
@@ -49,7 +53,8 @@ export async function openShift(ctx: Ctx, input: z.input<typeof openSchema>): Pr
     const [report] = await tx.select().from(dailyReports).where(reportKey(s.locationId, businessDate)).for('update');
     if (report.status === 'checked' || report.status === 'closed') return err('CONFLICT', 'cash.err.reportLocked');
     const [existing] = await tx.select({ id: shifts.id }).from(shifts).where(and(eq(shifts.reportId, report.id), eq(shifts.kind, s.kind)));
-    if (existing) return err('CONFLICT', 'cash.err.shiftExists');
+    // второй одинаковый запрос ждал отчёт дня, пока первый открывал смену: ему — та же смена повтором, а не «смена уже есть»
+    if (existing) return (await replay()) ?? err('CONFLICT', 'cash.err.shiftExists');
     if (report.status === 'submitted') await tx.update(dailyReports).set({ status: 'draft', submittedAt: null }).where(eq(dailyReports.id, report.id));
     const handedOver = await tillBalance(tx, s.locationId, ctx.now);
     const [row] = await tx.insert(shifts).values({ reportId: report.id, kind: s.kind, status: 'open', openedCount: s.openedCount, handedOver,
