@@ -8,6 +8,7 @@ import { idempotentId } from '@/domain/identity/idempotency';
 import { err, ok, withTx } from '@/domain/platform';
 import { toKopecks } from '@/domain/platform/kopecks';
 import type { Ctx, Id, Result } from '@/domain/platform/types';
+import { xlsxUnpackGuard } from '@/domain/platform/xlsxGuard';
 import { approveRequestAsFounder, submitEmployee, type HireInput, type RateInput } from './people';
 import { isForeignCitizenship, normalizePhone } from './shared';
 import { RATE_KINDS, type EmploymentKind, type RateKind } from './types';
@@ -38,6 +39,7 @@ function cellText(value: ExcelJS.CellValue): string {
 }
 
 async function readXlsx(bytes: Uint8Array): Promise<string[][] | null> {
+  if ((await xlsxUnpackGuard(bytes)) !== 'ok') return null; // до ExcelJS: он распаковывает весь архив раньше проверки числа строк
   const wb = new ExcelJS.Workbook();
   try { await wb.xlsx.load(Buffer.from(bytes) as unknown as ArrayBuffer); } catch { return null; }
   const sheet = wb.worksheets[0];

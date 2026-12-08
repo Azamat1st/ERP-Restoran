@@ -1,8 +1,9 @@
 // Файл 1С по зарплате (M.3.12): формат заказчика неизвестен — шаблон ERP (xlsx). Образец заказчика заменит только этот адаптер.
 import ExcelJS from 'exceljs';
-import { MAX_XLSX_ROWS, MAX_XLSX_UNPACKED_BYTES, declaredUnpackedBytes } from '@/domain/bank/parseXlsx';
+import { MAX_XLSX_ROWS } from '@/domain/bank/parseXlsx';
 import { toKopecks } from '@/domain/platform/kopecks';
 import { err, ok } from '@/domain/platform/result';
+import { xlsxUnpackGuard } from '@/domain/platform/xlsxGuard';
 import type { Result } from '@/domain/platform/types';
 
 export type OfficialPayFormat = 'erp_template';
@@ -25,8 +26,7 @@ function amountOf(raw: string, row: number, column: string, errors: OfficialRowE
 /** Разбор шаблона: ошибки строк — списком (номер строки листа, колонка, ключ перевода); хотя бы одна ошибка — файл не принимается. */
 export async function parseOfficialPayFile(format: OfficialPayFormat, bytes: Uint8Array): Promise<Result<ParsedOfficialFile>> {
   if (format !== 'erp_template') return err('VALIDATION', 'payroll.official.err.format');
-  const unpacked = declaredUnpackedBytes(bytes);
-  if (unpacked === null || unpacked > MAX_XLSX_UNPACKED_BYTES) return err('VALIDATION', 'payroll.official.err.file');
+  if ((await xlsxUnpackGuard(bytes)) !== 'ok') return err('VALIDATION', 'payroll.official.err.file');
   const wb = new ExcelJS.Workbook();
   try { await wb.xlsx.load(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer); } catch { return err('VALIDATION', 'payroll.official.err.file'); }
   const ws = wb.worksheets[0];

@@ -2,6 +2,7 @@
 import ExcelJS from 'exceljs';
 import { err, ok } from '@/domain/platform';
 import type { Locale, Result } from '@/domain/platform/types';
+import { xlsxUnpackGuard } from '@/domain/platform/xlsxGuard';
 import { translator } from './translate';
 
 export const IMPORT_COLUMNS = ['name', 'group', 'unit', 'packName', 'packFactor', 'isMeat', 'hasPieces', 'supply'] as const;
@@ -23,6 +24,8 @@ function cellText(value: ExcelJS.CellValue): string {
 }
 
 async function readXlsx(bytes: Uint8Array, width: number): Promise<string[][] | null | 'tooMany'> {
+  const guard = await xlsxUnpackGuard(bytes); // до ExcelJS: он распаковывает весь архив раньше проверки числа строк
+  if (guard !== 'ok') return guard === 'tooLarge' ? 'tooMany' : null;
   const wb = new ExcelJS.Workbook();
   try {
     await wb.xlsx.load(Buffer.from(bytes) as unknown as ArrayBuffer);
