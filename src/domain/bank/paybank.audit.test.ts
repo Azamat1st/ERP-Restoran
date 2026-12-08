@@ -114,8 +114,9 @@ describe('аудит: банк', () => {
     expect((await allLines()).length).toBe(1);
   });
 
-  it.skip('PAYBANK-14 выписка 1С с несуществующей датой «31.02.2026»: файл отклонён с номером документа, а не принят строкой, которую нельзя разнести', async () => {
+  it('PAYBANK-14 выписка 1С с несуществующей датой «31.02.2026»: файл отклонён с номером документа, а не принят строкой, которую нельзя разнести', async () => {
     const uploaded = await uploadStatement(w.ctx.chief, { format: '1c', bytes: statement(acc1.number, [{ n: '1', date: '31.02.2026', amount: '700.00', name: 'ООО Прочее', inn: '7700000033' }]) });
-    expect({ upload: code(uploaded), lines: (await allLines()).map((l) => l.date) }).toEqual({ upload: expect.stringContaining('VALIDATION'), lines: [] });
+    expect({ upload: code(uploaded), lines: (await allLines()).map((l) => l.date) }).toEqual({ upload: 'VALIDATION bank.err.badDocument', lines: [] });
+    expect(uploaded.ok ? null : uploaded.error.meta).toEqual({ number: '1' });
   });
 });

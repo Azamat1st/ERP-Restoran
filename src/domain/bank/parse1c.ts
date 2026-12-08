@@ -4,12 +4,15 @@ import type { Result } from '@/domain/platform/types';
 import type { ParsedLine, ParsedStatement } from './types';
 import { toKopecks } from '@/domain/platform/kopecks';
 
-/** «05.12.2026» → «2026-12-05»; уже ISO — как есть; иначе null. */
+/** «05.12.2026» → «2026-12-05»; уже ISO — как есть; не дата или дня нет в календаре («31.02.2026») — null. */
 export function toIsoDate(raw: string | undefined | null): string | null {
   const s = (raw ?? '').trim();
   const dmy = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(s);
-  if (dmy) return `${dmy[3]}-${dmy[2]}-${dmy[1]}`;
-  return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null;
+  const iso = dmy ? `${dmy[3]}-${dmy[2]}-${dmy[1]}` : /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null;
+  if (!iso) return null;
+  const [y, m, d] = iso.split('-').map(Number);
+  const real = new Date(Date.UTC(y, m - 1, d));
+  return real.getUTCFullYear() === y && real.getUTCMonth() === m - 1 && real.getUTCDate() === d ? iso : null;
 }
 
 function decode(bytes: Uint8Array): string {
