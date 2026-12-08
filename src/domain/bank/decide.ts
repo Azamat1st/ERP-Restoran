@@ -126,7 +126,7 @@ export async function applyRules(ctx: Ctx, input?: { legalEntityId?: Id }): Prom
     for (const { id } of ids) {
       const line = await loadLine(tx, id);
       if (!line || !canWorkBank(ctx.actor, line.legalEntityId) || (input?.legalEntityId && line.legalEntityId !== input.legalEntityId)) continue;
-      const draft = await classifyLine(tx, ctx, line, { ...env, ownInns: new Set(), accountByNumber: new Map() }, { skipDuplicate: true });
+      const draft = await classifyLine(tx, ctx, line, { ...env, accountByNumber: new Map() }, { skipDuplicate: true });
       if (draft.status !== 'posted') continue;
       const done = await applyClassified(tx, ctx, line, draft);
       if (done.status === 'posted') { applied += 1; touched.push(line.bankAccountId); }

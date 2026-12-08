@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { and, eq, lt, max, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { bankAccounts, bankLines, bankStatements, legalEntities, paymentRequests, suppliers } from '@/db/schema';
+import { bankAccounts, bankLines, bankStatements, paymentRequests, suppliers } from '@/db/schema';
 import { checkStatementBalance } from './balance';
 import { closeCoveredStatementAlerts } from './due';
 import { canWorkBank } from './access';
@@ -42,7 +42,7 @@ function withOrdinals<T extends { date: string; docNumber: string | null; amount
   });
 }
 
-type Env = { rules: BankRule[]; accountByNumber: Map<string, { id: Id; legalEntityId: Id }>; ownInns: Set<string> };
+type Env = { rules: BankRule[]; accountByNumber: Map<string, { id: Id; legalEntityId: Id }> };
 
 async function pairAlreadyPosted(tx: Tx, line: BankLineRow, pairAccountId: Id): Promise<boolean> {
   const rows = await tx.execute(sql`select 1 from bank_lines l2 where l2.bank_account_id = ${pairAccountId} and l2.direction <> ${line.direction} and l2.amount = ${line.amount}
@@ -76,7 +76,6 @@ export async function classifyLine(tx: Tx, ctx: Ctx, line: BankLineRow, env: Env
     if (transfers.length > 0) return { status: 'suggested', links: { recordedCandidateIds: transfers.map((c) => c.movementId) } };
     return { status: 'excluded', flow: 'transfer', links: { pairAccountId: pair.id, noPost: await pairAlreadyPosted(tx, line, pair.id) }, note: 'pair' };
   }
-  if (line.counterpartyInn && env.ownInns.has(line.counterpartyInn)) return { status: 'excluded', flow: 'transfer', links: { noPost: true }, note: 'ownInn' };
   const rule = matchRule(line, env.rules);
   const ruleDraft = (): DecisionDraft | null => rule && (RULE_FLOWS as readonly string[]).includes(rule.flow)
     ? { status: 'posted', flow: rule.flow as DecisionDraft['flow'], articleId: rule.articleId, incomeArticleId: rule.incomeArticleId, locationId: rule.locationId, ruleId: rule.id } : null;
@@ -123,8 +122,7 @@ export async function applyClassified(tx: Tx, ctx: Ctx, line: BankLineRow, d: De
 
 export async function buildEnv(tx: Tx): Promise<Env> {
   const accounts = await tx.select({ id: bankAccounts.id, number: bankAccounts.accountNumber, le: bankAccounts.legalEntityId }).from(bankAccounts);
-  const inns = await tx.select({ inn: legalEntities.inn }).from(legalEntities);
-  return { rules: await loadRules(tx), accountByNumber: new Map(accounts.map((a) => [a.number, { id: a.id, legalEntityId: a.le }])), ownInns: new Set(inns.flatMap((i) => (i.inn ? [i.inn.trim()] : []))) };
+  return { rules: await loadRules(tx), accountByNumber: new Map(accounts.map((a) => [a.number, { id: a.id, legalEntityId: a.le }])) };
 }
 
 async function storeOne(tx: Tx, ctx: Ctx, p: ParsedStatement, acc: { id: Id; legalEntityId: Id }, format: StatementFormat, sha: string, fileName: string | null, env: Env, tableMeta: TableMeta | null): Promise<StatementUpload> {
