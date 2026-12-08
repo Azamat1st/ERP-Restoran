@@ -6,7 +6,7 @@ import { storePhotoInTx } from '@/domain/files';
 import { can } from '@/domain/identity/permissions';
 import { err, withTx } from '@/domain/platform';
 import type { Ctx, Id, IsoDateTime, Result } from '@/domain/platform/types';
-import { preparePurchase, submitInTx } from './purchases';
+import { preparePurchase, replayPurchase, submitInTx } from './purchases';
 import type { PurchaseInput, SubmitPurchaseResult } from './types';
 
 export type PurchasePhotoUpload = { n: number; bytes: Uint8Array; mimeType: string; role: 'receipt' | 'invoice' | 'goods';
@@ -26,6 +26,9 @@ export async function submitPurchaseWithPhotos(ctx: Ctx, input: { payload: Purch
   if (!can(ctx.actor, 'purchase.create')) return err('FORBIDDEN');
   const key = typeof input.payload?.idempotencyKey === 'string' ? input.payload.idempotencyKey : '';
   if (!key) return err('VALIDATION', 'errors.validation', { fields: { idempotencyKey: 'errors.field.required' } });
+  // Повтор ключа — раньше остальных проверок: ответ на первую отправку мог не дойти до телефона, а справочник с тех пор изменился.
+  const replayed = await replayPurchase(ctx, key);
+  if (replayed) return replayed;
   // Справочники и вход проверяются до транзакции: вместо "local:<n>" — временные id, после записи фото их сменят настоящие.
   const placeholder = new Map(input.photos.map((ph) => [`${LOCAL_PREFIX}${ph.n}`, randomUUID()]));
   const photos = (Array.isArray(input.payload.photos) ? input.payload.photos : [])

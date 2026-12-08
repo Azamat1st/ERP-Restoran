@@ -180,6 +180,15 @@ async function replay(tx: Tx, ctx: Ctx, key: string): Promise<Result<SubmitPurch
   return { ok: true, data: { documentId: doc.id, number: doc.number, status: doc.status, alerts: [] }, replayed: true };
 }
 
+/**
+ * Повтор ключа до проверки справочников (закупка из очереди телефона): записанная закупка отвечает собой, даже если поставщика
+ * или товар с тех пор отключили. null — закупки с таким ключом нет или ключ не uuid (форму ключа назовёт `prepare`).
+ */
+export async function replayPurchase(ctx: Ctx, key: string): Promise<Result<SubmitPurchaseResult> | null> {
+  if (!z.uuid().safeParse(key).success) return null;
+  return withTx((tx) => replay(tx, ctx, key));
+}
+
 /** Сохранение: «купил сам» → в пути, заказ → заказано; проверки повторяются на сервере, тревоги — в той же транзакции. */
 export async function submitPurchase(ctx: Ctx, input: PurchaseInput): Promise<Result<SubmitPurchaseResult>> {
   const prep = await prepare(ctx, input);
