@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { alertEvents, alerts, documents, locations, products, users } from '@/db/schema';
 import { getSettings } from '@/domain/catalog/settings';
 import { can } from '@/domain/identity/permissions';
+import { lockRow } from '@/domain/ledger/documents';
 import { catchFailure, fail } from '@/domain/ledger/failure';
 import { err, ok, validationError, withTx, type Tx } from '@/domain/platform';
 import { PAGE_DEFAULT_LIMIT, type Ctx, type DocType, type Id, type LocalDate, type Page, type PageReq, type Result } from '@/domain/platform/types';
@@ -149,6 +150,10 @@ export async function act(ctx: Ctx, input: { alertId: Id; actionId: string; comm
   const comment = parsed.data.comment || null;
   const employeeUserId = parsed.data.employeeUserId ?? null;
   return catchFailure(() => withTx(async (tx) => {
+    // Порядок блокировок — сначала источник: у тревоги с документом кнопка берёт документ, потом тревогу. Запись, которая меняет документ,
+    // закрывает его тревогу в конце (`autoClose`): в обратном порядке решение по тревоге и такая запись ждали бы друг друга накрест (40P01).
+    const [bound] = await tx.select({ documentId: alerts.documentId }).from(alerts).where(eq(alerts.id, alertId));
+    if (bound?.documentId) await lockRow(tx, bound.documentId);
     const row = await lockAlert(tx, alertId);
     if (!ACTIVE.includes(row.status)) {
       return err('CONFLICT', 'alerts.alreadyClosed', { meta: { status: row.status, at: row.resolvedAt?.toISOString() ?? null } });
