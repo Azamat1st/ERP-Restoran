@@ -111,12 +111,14 @@ export async function startInventory(ctx: Ctx, input: { idempotencyKey: string }
   return catchFailure(() => withTx(async (tx) => {
     const point = await inventoryPoint(tx, ctx);
     const loc = point.id;
+    // Блокировка — до проверки ключа: дубль запроса ждёт здесь, пока первый начинает подсчёт, и после него видит тот же ключ — это повтор,
+    // а не «подсчёт уже идёт».
+    await tx.execute(sql`select pg_advisory_xact_lock(${START_LOCK_NAMESPACE}, hashtext(${loc}))`);
     const [prior] = await tx.select().from(documents).where(eq(documents.idempotencyKey, parsed.data.idempotencyKey));
     if (prior) {
       if (prior.authorUserId !== ctx.actor.userId || prior.type !== 'inventory') fail('CONFLICT', 'ledger.idempotencyKeyTaken');
       return { ...ok(await sheetOf(tx, prior, ctx.now)), replayed: true };
     }
-    await tx.execute(sql`select pg_advisory_xact_lock(${START_LOCK_NAMESPACE}, hashtext(${loc}))`);
     const [open] = await tx.select({ id: documents.id, at: documents.createdAt }).from(documents)
       .where(and(eq(documents.locationId, loc), eq(documents.type, 'inventory'), eq(documents.status, 'counting'))).limit(1);
     if (open) fail('CONFLICT', 'movement.inventory.err.alreadyOpen', { inventoryId: open.id, at: open.at.toISOString() });
