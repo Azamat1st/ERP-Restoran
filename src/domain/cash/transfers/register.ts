@@ -4,7 +4,7 @@ import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { alerts, cashTransfers, dailyReports, locations, moneyDocs, shifts, users } from '@/db/schema';
 import { autoClose, raise, registerAlertType, type AlertFieldDef } from '@/domain/alerts';
 import { getSettings } from '@/domain/catalog';
-import { approvalState } from '@/domain/money';
+import { approvalState, approvalVacancy } from '@/domain/money';
 import { localDateIn, registerJob, withTx } from '@/domain/platform';
 import type { Ctx, Id } from '@/domain/platform/types';
 import { isoAt, registerTaskSource, type TaskRow } from '@/domain/reports/tasks';
@@ -31,7 +31,10 @@ export async function confirmRows(ctx: Ctx): Promise<TaskRow[]> {
   });
 }
 
-/** Утвердить: гл. бухгалтер — проверка; учредитель — утверждение и решение по недостаче; не свои предложения. */
+/**
+ * Утвердить: гл. бухгалтер — проверка; учредитель — утверждение и решение по недостаче; не свои предложения.
+ * Гл. бухгалтера нет — шаг «проверил» за него проходит учредитель (правило одно — `approvalVacancy`), и задача о проверке приходит ему.
+ */
 export async function approvalRows(ctx: Ctx): Promise<TaskRow[]> {
   const role = ctx.actor.role;
   if (role !== 'chief_accountant' && role !== 'admin') return [];
@@ -40,9 +43,10 @@ export async function approvalRows(ctx: Ctx): Promise<TaskRow[]> {
     const out: TaskRow[] = [];
     const issues = await tx.select().from(moneyDocs).where(and(inArray(moneyDocs.type, ['main_cash_issue', 'manager_expense']), eq(moneyDocs.status, 'awaiting_approval'))).orderBy(desc(moneyDocs.createdAt));
     const states = await approvalState(tx, 'main_cash_issue', issues.map((d) => d.id));
+    const { chiefVacant } = await approvalVacancy(tx, ctx.actor);
     for (const doc of issues) {
       const state = states.get(doc.id);
-      const mine = role === 'chief_accountant' ? state?.next === 'check' : state?.next === 'approve' || state?.next === 'second_approve';
+      const mine = role === 'chief_accountant' ? state?.next === 'check' : state?.next === 'approve' || state?.next === 'second_approve' || (chiefVacant && state?.next === 'check');
       if (!state || !mine || state.authorUserId === ctx.actor.userId) continue;
       out.push({ id: `money.approvals:${doc.id}`, titleKey: `transfers.task.approve.${doc.type}`, titleValues: { number: doc.number, amount: rubles(doc.amount, currencySymbol) },
         href: '/a/money/accounts?tab=main', at: isoAt(doc.createdAt) });

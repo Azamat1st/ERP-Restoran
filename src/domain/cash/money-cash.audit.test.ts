@@ -7,7 +7,7 @@ import { closeBankWeek } from '@/domain/bank';
 import { decideClosedEdit, postOpeningBalance, requestClosedEdit } from '@/domain/money';
 import { paySupplierFromMainCash } from '@/domain/payables';
 import type { Ctx } from '@/domain/platform/types';
-import { listMyTasks } from '@/domain/reports';
+import { countMyTasks, listMyTasks } from '@/domain/reports';
 import { MONEY_WORLD_LEGAL_ENTITY_IDS as LE, REST_WORKER_PIN } from '@/testkit/moneyWorld';
 import { fakePhoto, makeWorld, resetDb, type World } from '@/testkit';
 import { confirmCashTransfer, countShiftClose, createCashHandover, createCashPickup, decideShortage, decideTransferShortage, openShift, submitShift, submitShiftWithPhotos, type ShiftLineInput } from './index';
@@ -206,18 +206,24 @@ describe('MONEY-6: закрытый отчёт дня после первой п
 
 describe('MONEY-11: главного бухгалтера нет — шаг «проверил» за него проходит учредитель', () => {
   it('выдача из главной кассы, ждущая проверки, стоит в задачах учредителя', async () => {
-    // Arrange: второй учредитель завёл оплату поставщику из главной кассы; главный бухгалтер уволен
+    // Arrange: второй учредитель завёл оплату поставщику из главной кассы
     must(await postOpeningBalance(w.ctx.chief, { idempotencyKey: key(), place: { kind: 'main_cash' }, amount: 1_000_000 }));
     const pending = must(await paySupplierFromMainCash(w.ctx.admin2, { idempotencyKey: key(), supplierId: w.suppliers.meatYard, legalEntityId: LE.ip1, amount: 10_000,
       invoiceFileId: await fakePhoto(w.ctx.admin2, { purpose: 'receipt' }) })) as { docId: string; status: string };
     expect(pending.status).toBe('awaiting_approval');
-    await getDb().execute(sql`update users set is_active = false where id = ${w.ctx.chief.actor.userId}`);
+    const taskId = `money.approvals:${pending.docId}`;
+    const has = async (ctx: Ctx) => (must(await listMyTasks(ctx)) as { items: { id: string }[] }).items.some((t) => t.id === taskId);
+    // пока главный бухгалтер работает, шаг «проверил» — его задача, а не учредителя
+    const whileChiefWorks = { chief: await has(w.ctx.chief), founder: await has(w.ctx.admin) };
 
-    // Act
-    const tasks = must(await listMyTasks(w.ctx.admin)) as { items: { id: string }[] };
+    // Act: главный бухгалтер уволен
+    await getDb().execute(sql`update users set is_active = false where id = ${w.ctx.chief.actor.userId}`);
+    const tasks = must(await listMyTasks(w.ctx.admin)) as { items: { id: string }[]; total: number };
+    const vacant = { founder: tasks.items.some((t) => t.id === taskId), author: await has(w.ctx.admin2), countIsList: (await countMyTasks(w.ctx.admin)) === tasks.total };
     const decided = await decideMainCashIssue(w.ctx.admin, { docId: pending.docId, step: 'check', decision: 'approved' });
 
-    // Assert: команда учредителя пускает (правило `approvalVacancy`), значит и задача должна быть у него
-    expect({ decided: outcome(decided), inFounderTasks: tasks.items.some((t) => t.id === `money.approvals:${pending.docId}`) }).toEqual({ decided: 'OK', inFounderTasks: true });
+    // Assert: команда учредителя пускает (правило `approvalVacancy`), значит и задача у него; автору своё предложение не приходит; значок = списку
+    expect({ whileChiefWorks, vacant, decided: outcome(decided) })
+      .toEqual({ whileChiefWorks: { chief: true, founder: false }, vacant: { founder: true, author: false, countIsList: true }, decided: 'OK' });
   });
 });
