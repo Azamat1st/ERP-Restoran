@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { locations } from '@/db/schema';
 import { idempotentId } from '@/domain/identity/idempotency';
 import { err, ok, withTx } from '@/domain/platform';
+import { toKopecks } from '@/domain/platform/kopecks';
 import type { Ctx, Id, Result } from '@/domain/platform/types';
 import { approveRequestAsFounder, submitEmployee, type HireInput, type RateInput } from './people';
 import { isForeignCitizenship, normalizePhone } from './shared';
@@ -15,7 +16,6 @@ export const EMPLOYEE_IMPORT_COLUMNS = ['fullName', 'phone', 'position', 'employ
 export const EMPLOYEE_IMPORT_MAX_BYTES = 5 * 1024 * 1024;
 export const EMPLOYEE_IMPORT_MAX_ROWS = 1000;
 const FIRST_DATA_ROW = 2;
-const KOPECKS = 100;
 
 export type ImportRow = { row: number; fullName: string; phone: string; position: string; employment: EmploymentKind; locationId: Id | null; locationName: string;
   citizenship: string; rateKind: RateKind | null; rateAmount: number | null; hireDate: string };
@@ -73,10 +73,10 @@ function parseDate(raw: string): string | null {
   const date = new Date(Date.UTC(Number(y), Number(m) - 1, Number(d)));
   return date.getUTCMonth() === Number(m) - 1 && date.getUTCDate() === Number(d) ? `${y}-${m}-${d}` : null;
 }
-/** «1 234,50» или «1234.5» → копейки; не число — null. */
+/** «1 234,50» или «1234.5» → копейки общим правилом рублей (`toKopecks`); не число, больше двух знаков после запятой или не больше нуля — null. */
 function parseRubles(raw: string): number | null {
-  const n = Number(raw.replace(/\s/g, '').replace(',', '.'));
-  return Number.isFinite(n) && n > 0 ? Math.round(n * KOPECKS) : null;
+  const kopecks = toKopecks(raw);
+  return kopecks !== null && kopecks > 0 ? kopecks : null;
 }
 
 const canImport = (ctx: Ctx) => ctx.actor.role === 'admin' || ctx.actor.role === 'chief_accountant';
